@@ -172,6 +172,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       parserMemLimitMb: val.CRAWLER_PARSER_MEM_LIMIT_MB,
       parseTimeoutSec: val.CRAWLER_PARSE_TIMEOUT_SEC,
       screenshotTimeoutSec: val.CRAWLER_SCREENSHOT_TIMEOUT_SEC,
+      bannerDownloadTimeoutSec: val.CRAWLER_BANNER_DOWNLOAD_TIMEOUT_SEC,
       htmlContentSizeThreshold: val.HTML_CONTENT_SIZE_INLINE_THRESHOLD_BYTES,
       ipValidation: {
         dnsResolverTimeoutSec:

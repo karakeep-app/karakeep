@@ -484,6 +484,10 @@ export const allEnv = z.object({
     stringBool("true"),
     "Whether to cache the banner image used in the cards locally or fetch it each time directly from the website. Caching it consumes more storage space, but is more resilient against link rot and rate limits from websites.",
   ),
+  CRAWLER_BANNER_DOWNLOAD_TIMEOUT_SEC: crawler(
+    z.coerce.number().default(10),
+    "How long to wait for the banner image download before giving up on it. On timeout the banner is skipped and the crawl continues. Set to 0 to disable the separate timeout and rely on CRAWLER_JOB_TIMEOUT_SEC only.",
+  ),
   CRAWLER_STORE_SCREENSHOT: crawler(
     stringBool("true"),
     "Whether to store a screenshot from the crawled website or not. Screenshots act as a fallback for when we fail to extract an image from a website. You can also view the stored screenshots for any link.",
