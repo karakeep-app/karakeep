@@ -52,6 +52,7 @@ import type {
   ZPublicBookmark,
 } from "@karakeep/shared/types/bookmarks";
 import type { ZCursor } from "@karakeep/shared/types/pagination";
+import { sortTtsChunks } from "@karakeep/shared/utils/ttsChunkUtils";
 import {
   getBookmarkLinkAssetIdOrUrl,
   getBookmarkTitle,
@@ -216,7 +217,14 @@ function hydrateZBookmark({
       a.attachedBy === "ai" ? 1 : b.attachedBy === "ai" ? -1 : 0,
     ),
     content,
-    assets: rawAssets.map((a) => ({
+    // TTS chunks are returned last and ordered by chunk index, since
+    // playback order is encoded only in their file names.
+    assets: [
+      ...rawAssets.filter((a) => a.assetType !== AssetTypes.TTS_AUDIO),
+      ...sortTtsChunks(
+        rawAssets.filter((a) => a.assetType === AssetTypes.TTS_AUDIO),
+      ),
+    ].map((a) => ({
       id: a.id,
       assetType: mapDBAssetTypeToUserType(a.assetType),
       fileName: a.fileName,

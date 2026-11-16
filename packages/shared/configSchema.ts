@@ -55,6 +55,7 @@ const webhook = section("webhook");
 const smtp = section("smtp");
 const proxy = section("proxy");
 const monitoring = section("monitoring");
+const tts = section("tts");
 
 // Keep this independent of process.env so pnpm docs:config can read the
 // input schema without loading credentials or running the server transform.
@@ -599,6 +600,24 @@ export const allEnv = z.object({
   HTML_CONTENT_SIZE_INLINE_THRESHOLD_BYTES: crawler(
     z.coerce.number().default(5 * 1024),
     "The thresholds in bytes after which larger assets will be stored in the assetdb (folder/s3) instead of inline in the database.",
+  ),
+
+  // Text-to-speech
+  TTS_TIMEOUT_SEC: tts(
+    z.coerce.number().positive().default(120),
+    "How long to wait for a text-to-speech request to the provider before timing out.",
+  ),
+  TTS_NUM_WORKERS: tts(
+    z.coerce.number().default(1),
+    "Number of concurrent text-to-speech generation jobs.",
+  ),
+  TTS_JOB_TIMEOUT_SEC: tts(
+    z.coerce.number().default(300),
+    "How long to wait for a text-to-speech job to finish before timing out.",
+  ),
+  TTS_RESPONSE_FORMAT: tts(
+    z.enum(["mp3", "wav", "opus", "aac", "flac"]).default("mp3"),
+    "Audio format requested from the text-to-speech provider.",
   ),
 
   // OCR

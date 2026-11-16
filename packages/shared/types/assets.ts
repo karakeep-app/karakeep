@@ -9,6 +9,7 @@ export enum AssetTypes {
   LINK_PRECRAWLED_ARCHIVE = "linkPrecrawledArchive",
   LINK_VIDEO = "linkVideo",
   LINK_HTML_CONTENT = "linkHtmlContent",
+  TTS_AUDIO = "ttsAudio",
   BOOKMARK_ASSET = "bookmarkAsset",
   USER_UPLOADED = "userUploaded",
   AVATAR = "avatar",

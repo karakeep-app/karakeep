@@ -117,6 +117,12 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       enableAutoTagging: val.INFERENCE_ENABLE_AUTO_TAGGING,
       enableAutoSummarization: val.INFERENCE_ENABLE_AUTO_SUMMARIZATION,
     },
+    tts: {
+      timeoutSec: val.TTS_TIMEOUT_SEC,
+      numWorkers: val.TTS_NUM_WORKERS,
+      jobTimeoutSec: val.TTS_JOB_TIMEOUT_SEC,
+      responseFormat: val.TTS_RESPONSE_FORMAT,
+    },
     chat: {
       enabled: val.CHAT_ENABLED,
     },

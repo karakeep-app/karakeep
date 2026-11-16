@@ -18,6 +18,7 @@ import { referralsAppRouter } from "./referrals";
 import { rulesAppRouter } from "./rules";
 import { subscriptionsRouter } from "./subscriptions";
 import { tagsAppRouter } from "./tags";
+import { ttsAppRouter } from "./tts";
 import { usersAppRouter } from "./users";
 import { webhooksAppRouter } from "./webhooks";
 
@@ -43,6 +44,7 @@ export const appRouter = router({
   referrals: referralsAppRouter,
   config: configAppRouter,
   problemReports: problemReportsAppRouter,
+  tts: ttsAppRouter,
 });
 // export type definition of API
 export type AppRouter = typeof appRouter;
