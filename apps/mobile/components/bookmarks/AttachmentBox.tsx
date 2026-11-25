@@ -125,9 +125,10 @@ export default function AttachmentBox({
   // The row being worked on: an attachment's id, or one of the add rows.
   const [busyRow, setBusyRow] = useState<string | null>(null);
   const isBusy = useRef(false);
-  const assets = [...bookmark.assets].sort((a, b) =>
-    a.assetType.localeCompare(b.assetType),
-  );
+  // Narration chunks belong to the player, not the attachment list.
+  const assets = bookmark.assets
+    .filter((a) => a.assetType !== "ttsAudio")
+    .sort((a, b) => a.assetType.localeCompare(b.assetType));
   const hasMenus =
     !readOnly &&
     assets.some(

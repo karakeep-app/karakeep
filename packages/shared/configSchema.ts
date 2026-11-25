@@ -602,7 +602,9 @@ export const allEnv = z.object({
     "The thresholds in bytes after which larger assets will be stored in the assetdb (folder/s3) instead of inline in the database.",
   ),
 
-  // Text-to-speech
+  // Text-to-speech. The server connection itself (base URL, API key, voice,
+  // provider) is configured per user in the DB via Settings > Text-to-Speech,
+  // not an env var.
   TTS_TIMEOUT_SEC: tts(
     z.coerce.number().positive().default(120),
     "How long to wait for a text-to-speech request to the provider before timing out.",
