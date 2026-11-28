@@ -1,122 +1,25 @@
 import { readFile } from "node:fs/promises";
-
-import type { Rules } from "metascraper";
-import metascraper from "metascraper";
-import metascraperAuthor from "metascraper-author";
-import metascraperDate from "metascraper-date";
-import metascraperDescription from "metascraper-description";
-import metascraperImage from "metascraper-image";
-import metascraperPublisher from "metascraper-publisher";
-import metascraperTitle from "metascraper-title";
-import metascraperUrl from "metascraper-url";
 import winston from "winston";
 
-import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import metascraperSafeFavicon from "../metascraper-plugins/metascraper-safe-favicon";
 import {
-  createYoutubeDatePublishedRule,
-  isAmazonHost,
-  isRedditHost,
   isValidMetadataValue,
-  isXHost,
-  isYoutubeHost,
   normalizeMetadata,
 } from "../workers/utils/html/htmlMetadata";
 import { preprocessHtmlForMetadata } from "../workers/utils/html/htmlPreprocess";
+import { buildMetascraperParser } from "../workers/utils/html/metascraperParser";
 import {
   parseSubprocessErrorSchema,
   parseSubprocessInputSchema,
   parseSubprocessOutputSchema,
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
+import { getSiteAdapters } from "../workers/utils/html/sites";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
 logger.add(new winston.transports.Stream({ stream: process.stderr }));
-
-/**
- * Builds the metascraper rule list for `url`, loading domain-specific plugins
- * (and their heavy network/proxy dependencies) only when the URL matches.
- */
-async function buildMetascraperParser(url: string) {
-  const rules: Rules[] = [];
-
-  if (isYoutubeHost(url)) {
-    rules.push(createYoutubeDatePublishedRule());
-  }
-
-  rules.push(
-    metascraperDate({
-      dateModified: true,
-      datePublished: true,
-    }),
-  );
-
-  if (isAmazonHost(url)) {
-    const [
-      { default: metascraperAmazonImproved },
-      { default: metascraperAmazon },
-    ] = await Promise.all([
-      import("../metascraper-plugins/metascraper-amazon-improved"),
-      import("metascraper-amazon"),
-    ]);
-    rules.push(metascraperAmazonImproved(), metascraperAmazon());
-  }
-
-  if (isYoutubeHost(url)) {
-    const { default: metascraperYoutube } = await import("metascraper-youtube");
-    let httpAgent;
-    let httpsAgent;
-    if (serverConfig.proxy.httpProxy || serverConfig.proxy.httpsProxy) {
-      const [{ HttpProxyAgent }, { HttpsProxyAgent }, { getRandomProxy }] =
-        await Promise.all([
-          import("http-proxy-agent"),
-          import("https-proxy-agent"),
-          import("../network"),
-        ]);
-      httpAgent = serverConfig.proxy.httpProxy
-        ? new HttpProxyAgent(getRandomProxy(serverConfig.proxy.httpProxy))
-        : undefined;
-      httpsAgent = serverConfig.proxy.httpsProxy
-        ? new HttpsProxyAgent(getRandomProxy(serverConfig.proxy.httpsProxy))
-        : undefined;
-    }
-    rules.push(
-      metascraperYoutube({
-        gotOpts: {
-          agent: {
-            http: httpAgent,
-            https: httpsAgent,
-          },
-        },
-      }),
-    );
-  }
-
-  if (isRedditHost(url)) {
-    const { default: metascraperReddit } =
-      await import("../metascraper-plugins/metascraper-reddit");
-    rules.push(metascraperReddit());
-  }
-
-  rules.push(
-    metascraperAuthor(),
-    metascraperPublisher(),
-    metascraperTitle(),
-    metascraperDescription(),
-  );
-
-  if (isXHost(url)) {
-    const { default: metascraperX } = await import("metascraper-x");
-    rules.push(metascraperX());
-  }
-
-  rules.push(metascraperImage(), metascraperSafeFavicon(), metascraperUrl());
-
-  return metascraper(rules);
-}
 
 async function main() {
   // Read all of stdin
@@ -128,12 +31,13 @@ async function main() {
     JSON.parse(Buffer.concat(chunks).toString()),
   );
   const { htmlPath, url, jobId, metadataOnly } = input;
+  const siteAdapters = getSiteAdapters(url);
   const [{ htmlContent, replacementCount, replacedBytes }, metascraperParser] =
     await Promise.all([
       readFile(htmlPath, "utf8").then((rawHtml) =>
         preprocessHtmlForMetadata(rawHtml),
       ),
-      buildMetascraperParser(url),
+      buildMetascraperParser(siteAdapters),
     ]);
   if (replacementCount > 0) {
     logger.info(
@@ -164,11 +68,28 @@ async function main() {
     const { extractReadableContent, sanitizeProvidedContent } =
       await import("../workers/utils/html/readableContent");
 
-    // Skip extraction if metascraper already provided readable content (e.g.
-    // the Reddit plugin).
-    if (meta.readableContentHtml) {
+    // A site adapter can provide the content itself (e.g. Reddit, from its
+    // API), which skips extraction. A failing adapter falls back to
+    // extraction.
+    let providedContent: string | null = null;
+    for (const adapter of siteAdapters) {
+      if (!adapter.provideContent) {
+        continue;
+      }
+      try {
+        providedContent = await adapter.provideContent(url);
+      } catch (e) {
+        logger.warn(
+          `[Crawler][${jobId}] The ${adapter.id} site adapter failed to provide content, falling back to extraction: ${e}`,
+        );
+      }
+      if (providedContent) {
+        break;
+      }
+    }
+    if (providedContent) {
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
-        meta.readableContentHtml,
+        providedContent,
         htmlContent,
         url,
         { alreadyPreprocessed: true },
@@ -178,9 +99,9 @@ async function main() {
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,
       );
       ({ readableContent, readerViewAssessment } = extractReadableContent(
-        meta.contentHtml ?? htmlContent,
+        htmlContent,
         url,
-        { alreadyPreprocessed: !meta.contentHtml },
+        { alreadyPreprocessed: true },
       ));
       logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
     }

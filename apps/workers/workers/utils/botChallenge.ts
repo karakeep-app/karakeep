@@ -14,7 +14,7 @@ import { abortRace, raceWith } from "../../utils";
 import {
   isLikelyChallengePage,
   isWaitableChallenge,
-} from "./html/metadataResolver";
+} from "./html/interstitials";
 
 // Statuses bot-protection vendors serve their interstitials with.
 const CHALLENGE_STATUS_CODES = new Set([401, 403, 429, 503]);

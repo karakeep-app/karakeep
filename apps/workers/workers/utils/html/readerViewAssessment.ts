@@ -5,6 +5,8 @@ import type {
   ZReaderViewStatus,
 } from "@karakeep/shared/types/bookmarks";
 
+import { isBareRootUrl } from "./url";
+
 export const READER_VIEW_CLASSIFIER_VERSION = 6;
 
 export interface ReaderViewAssessment {
@@ -75,12 +77,7 @@ function hasSearchUrlSignal(url: string): boolean {
 
 function isRootUrl(url: string): boolean {
   try {
-    const parsed = new URL(url);
-    return (
-      (parsed.pathname === "/" || parsed.pathname === "") &&
-      !parsed.search &&
-      !parsed.hash
-    );
+    return isBareRootUrl(new URL(url));
   } catch {
     return false;
   }

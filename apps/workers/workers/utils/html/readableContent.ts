@@ -7,9 +7,9 @@ import DOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import { parseHTML } from "linkedom";
 
-import { isAmazonHost, isFacebookHost, isThreadsHost } from "./htmlMetadata";
 import { stripNonContentMarkupForDom } from "./htmlPreprocess";
 import type { ReaderViewAssessment } from "./readerViewAssessment";
+import { getSiteAdapters } from "./sites";
 import {
   assessReaderView,
   unavailableReaderViewAssessment,
@@ -179,49 +179,6 @@ function normalizeLazyLoadImages(document: Document): void {
 }
 
 /**
- * Removes elements hidden by Amazon's `.aok-hidden` utility class (which
- * Defuddle's built-in hidden-element pass does not recognize and which often
- * wraps raw buybox JSON blobs that otherwise leak into reader view).
- */
-function removeAmazonHiddenElements(document: Document): void {
-  for (const el of document.querySelectorAll(".aok-hidden")) {
-    if (
-      el.tagName.toLowerCase() === "math" ||
-      el.querySelector("math, [data-mathml], .katex-mathml")
-    ) {
-      continue;
-    }
-    el.remove();
-  }
-}
-
-/**
- * Un-hides Facebook/Threads main content containers that Meta marks with
- * `aria-hidden="true"` when displaying a logged-out login/cookie modal, and
- * unwraps Facebook post `[role="dialog"]` containers that wrap `[role="article"]`
- * so Defuddle doesn't strip the post itself as a popup overlay.
- */
-function unwrapMetaModalContainers(document: Document, url: string): void {
-  const scrollview = document.querySelector('#scrollview[aria-hidden="true"]');
-  if (scrollview) {
-    scrollview.removeAttribute("aria-hidden");
-  }
-  if (!isFacebookHost(url)) {
-    return;
-  }
-  for (const dialog of document.querySelectorAll('[role="dialog"]')) {
-    if (dialog.querySelector('[role="article"]')) {
-      dialog.removeAttribute("role");
-      dialog.removeAttribute("aria-modal");
-    } else if (
-      dialog.querySelector('input[type="password"], form[action*="login"]')
-    ) {
-      dialog.remove();
-    }
-  }
-}
-
-/**
  * Extracts the main content with Defuddle. Its async extractors (YouTube
  * transcripts, Reddit/X/Bilibili APIs, ...) stay disabled: they make their own
  * HTTP requests, which would bypass the crawler's proxy settings. The sync
@@ -279,10 +236,8 @@ export function extractReadableContent(
   const purifyWindow = new JSDOM("").window;
   try {
     normalizeLazyLoadImages(sourceDocument);
-    if (isAmazonHost(url)) {
-      removeAmazonHiddenElements(sourceDocument);
-    } else if (isFacebookHost(url) || isThreadsHost(url)) {
-      unwrapMetaModalContainers(sourceDocument, url);
+    for (const adapter of getSiteAdapters(url)) {
+      adapter.prepareDocument?.(sourceDocument);
     }
     const purify = DOMPurify(purifyWindow);
     // Defuddle clones internally and leaves `sourceDocument` intact;
@@ -328,8 +283,8 @@ export function extractReadableContent(
 }
 
 /**
- * Sanitizes readable content that a metascraper plugin provided (e.g. the
- * Reddit plugin), so that it goes through DOMPurify like extracted content.
+ * Sanitizes readable content that a site adapter provided (e.g. from the
+ * Reddit API), so that it goes through DOMPurify like extracted content.
  */
 export function sanitizeProvidedContent(
   contentHtml: string,

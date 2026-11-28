@@ -94,9 +94,11 @@ import {
 } from "./utils/crawlerUtils";
 import {
   extractHtmlTitle,
-  isDeepPathRedirectedToRoot,
   isHumanOnlyInterstitial,
   isLikelyChallengePage,
+} from "./utils/html/interstitials";
+import {
+  isDeepPathRedirectedToRoot,
   resolveMetadata,
 } from "./utils/html/metadataResolver";
 import { applyChallengePageAssessment } from "./utils/html/readerViewAssessment";
