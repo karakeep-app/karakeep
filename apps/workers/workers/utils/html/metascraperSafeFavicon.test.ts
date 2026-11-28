@@ -1,7 +1,7 @@
 import metascraper from "metascraper";
 import { describe, expect, test } from "vitest";
 
-import metascraperSafeFavicon from "./metascraper-safe-favicon";
+import metascraperSafeFavicon from "./metascraperSafeFavicon";
 
 describe("metascraperSafeFavicon", () => {
   test("returns favicon candidates discovered by the upstream plugin without fetching them", async () => {

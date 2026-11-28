@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import logger from "@karakeep/shared/logger";
 
-import { fetchWithProxy } from "../network";
+import { fetchWithProxy } from "../../../../../network";
 
 /**
  * This is a metascraper plugin to select a better
@@ -313,40 +313,11 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
   return promise;
 };
 
-const domainFromUrl = (url: string): string => {
-  /**
-   * First-party metascraper plugins import metascraper-helpers,
-   * which exposes a parseUrl function from the tldtr package.
-   * This function does similar to the 'domainWithoutSuffix'
-   * field from the tldtr package, without requiring any
-   * additional packages.
-   **/
-  try {
-    // Create a URL instance to parse the hostname
-    const hostname = new URL(url).hostname;
-    const parts = hostname.split(".");
-    // Return the part before the TLD (assuming at least two segments)
-    // For example, "www.example.com" -> ["www", "example", "com"]
-    if (parts.length >= 2) {
-      return parts[parts.length - 2];
-    }
-    return hostname;
-  } catch (error) {
-    logger.error(
-      "[MetascraperReddit] Test>domainFromUrl received an invalid URL:",
-      error,
-    );
-    return "";
-  }
-};
-
-const test = ({ url }: { url: string }): boolean =>
-  domainFromUrl(url).toLowerCase() === "reddit";
-
 const metascraperReddit = () => {
   const rules: Rules = {
+    // No `test`: the reddit site adapter only loads these rules for Reddit
+    // hosts.
     pkgName: "metascraper-reddit",
-    test,
     image: (async ({ url, htmlDom }: { url: string; htmlDom: CheerioAPI }) => {
       const result = await fetchRedditPostData(url);
       if (result.post) {
@@ -403,18 +374,25 @@ const metascraperReddit = () => {
       }
       return undefined;
     }) as unknown as RulesOptions,
-    readableContentHtml: (async ({ url }: { url: string }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        const decoded = decodeHtmlEntities(result.post.selftext_html ?? "");
-        // The post has no content, return the title
-        return (decoded || result.post.title) ?? null;
-      }
-      return undefined;
-    }) as unknown as RulesOptions,
   };
 
   return rules;
 };
+
+/**
+ * The post's own content (its selftext HTML, or its title when it has none),
+ * from the same cached JSON API response the metadata rules use. Null when the
+ * URL isn't a post or the API didn't return it.
+ */
+export async function getRedditPostContent(
+  url: string,
+): Promise<string | null> {
+  const result = await fetchRedditPostData(url);
+  if (!result.post) {
+    return null;
+  }
+  const decoded = decodeHtmlEntities(result.post.selftext_html ?? "");
+  return decoded || result.post.title || null;
+}
 
 export default metascraperReddit;

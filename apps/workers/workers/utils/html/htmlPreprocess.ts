@@ -1,17 +1,26 @@
 const EMBEDDED_MEDIA_DATA_URI_PATTERN = /data:(?:audio|video)\/[^"'\s<>)]*/gi;
 
+// Scripts kept by `stripHtmlElements`: data scripts (JSON-LD, JSON, math), plus
+// the inline data that Defuddle's site extractors read. Those are kept on every
+// page, not only on the sites' own hosts, because some of the platforms run on
+// custom domains (Substack, Mastodon) and React streaming is used everywhere.
 const PRESERVED_SCRIPT_TYPE_PATTERN =
   /(?:^|\s)type\s*=\s*(?:"\s*(?:application\/(?:ld\+)?json(?:\s*;[^"]*)?|math\/[^"]*)\s*"|'\s*(?:application\/(?:ld\+)?json(?:\s*;[^']*)?|math\/[^']*)\s*'|(?:application\/(?:ld\+)?json(?:;\S*)?|math\/\S*)(?=\s|$))/i;
 
+// `#initial-state`: Mastodon. `#preloads-json`: Substack.
 const PRESERVED_SCRIPT_ID_PATTERN =
   /(?:^|\s)id\s*=\s*(?:"(?:initial-state|preloads-json)"|'(?:initial-state|preloads-json)'|(?:initial-state|preloads-json)(?=\s|$))/i;
 
 const SCRIPT_SRC_ATTR_PATTERN = /(?:^|\s)src\s*=/i;
 
 const PRESERVED_INLINE_SCRIPT_MARKERS = [
+  // React streaming SSR boundaries, which Defuddle swaps in itself.
   "$RC(",
+  // YouTube (`ytInitialData`, `ytInitialPlayerResponse`).
   "ytInitial",
+  // The New York Times.
   "__preloadedData",
+  // Substack.
   "_preloads",
 ];
 

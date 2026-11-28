@@ -18,11 +18,6 @@ import type { Rules } from "metascraper";
  * metadata (title, brand, description) from the original plugin.
  */
 
-const REGEX_AMAZON_URL =
-  /https?:\/\/(.*amazon\..*\/.*|.*amzn\..*\/.*|.*a\.co\/.*)/i;
-
-const test = ({ url }: { url: string }): boolean => REGEX_AMAZON_URL.test(url);
-
 const STOREFRONT_PATTERNS = [
   /^visit the (.+?)\s+store$/i,
   /^besuche den (.+?)(?:\s+|-)+store$/i,
@@ -64,8 +59,9 @@ function cleanAmazonByline(raw: string): string | undefined {
 
 const metascraperAmazonImproved = () => {
   const rules: Rules = {
+    // No `test`: the amazon site adapter only loads these rules for Amazon
+    // hosts.
     pkgName: "metascraper-amazon-improved",
-    test,
     author: ({ htmlDom }) => {
       // Book pages put clean author names inside `#bylineInfo .author` spans
       // (or `.contributorNameID` on older markup), while `#bylineInfo`'s full
