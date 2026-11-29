@@ -48,15 +48,16 @@ const parsed = {
 const writer = new MultipartWriter();
 const body = Buffer.concat([
   writer.start(),
+  writer.part(
+    jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
+  ),
   writer.part({ name: "html", contentType: "text/html", data: html }),
   writer.part({
     name: "screenshot",
     contentType: "image/jpeg",
     data: screenshot,
   }),
-  writer.part(
-    jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
-  ),
+  writer.part(jsonPart("pageEnd", {})),
   writer.part(jsonPart("parsed", parsed), { last: true }),
 ]);
 
@@ -66,18 +67,20 @@ describe("remote sandbox protocol", () => {
     async (chunkSize) => {
       const parts = await readAll(responseOf(writer, chunked(body, chunkSize)));
       expect(parts.map((p) => p.name)).toEqual([
+        "page",
         "html",
         "screenshot",
-        "page",
+        "pageEnd",
         "parsed",
       ]);
-      expect(parts[0].text).toBe(html);
-      expect(Buffer.compare(Buffer.from(parts[1].bytes), screenshot)).toBe(0);
-      expect(readJsonPart(parts[2], "page")).toEqual({
+      expect(readJsonPart(parts[0], "page")).toEqual({
         statusCode: 200,
         url: "https://example.com/",
       });
-      expect(readJsonPart(parts[3], "parsed")).toEqual(parsed);
+      expect(parts[1].text).toBe(html);
+      expect(Buffer.compare(Buffer.from(parts[2].bytes), screenshot)).toBe(0);
+      expect(readJsonPart(parts[3], "pageEnd")).toEqual({});
+      expect(readJsonPart(parts[4], "parsed")).toEqual(parsed);
     },
   );
 

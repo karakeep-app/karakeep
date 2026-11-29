@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CrawlContext } from "./common";
+import type { CrawlContext, CrawlPageResult } from "./common";
 import { jsonPart, MultipartWriter } from "../sandbox/protocol";
 
 const mocks = vi.hoisted(() => ({ postToSandbox: vi.fn() }));
@@ -49,35 +49,56 @@ function sandboxResponds() {
   };
 }
 
+/** Writes the page's parts, up to (not including) "pageEnd". */
+function writePage(sandbox: ReturnType<typeof sandboxResponds>) {
+  sandbox.write(page);
+  sandbox.write({ name: "html", contentType: "text/html", data: html });
+  sandbox.write({
+    name: "screenshot",
+    contentType: "image/jpeg",
+    data: screenshot,
+  });
+}
+
+function expectPage(result: CrawlPageResult) {
+  expect(result).toMatchObject({
+    htmlContent: html,
+    statusCode: 200,
+    url: "https://example.com/",
+    pdf: undefined,
+  });
+  expect(Buffer.compare(result.screenshot!, screenshot)).toBe(0);
+}
+
 describe("remoteCrawler.fetchPage", () => {
   it("returns the page before the parse arrives", async () => {
     const sandbox = sandboxResponds();
-    sandbox.write({ name: "html", contentType: "text/html", data: html });
-    sandbox.write({
-      name: "screenshot",
-      contentType: "image/jpeg",
-      data: screenshot,
-    });
-    sandbox.write(page);
+    writePage(sandbox);
+    sandbox.write(jsonPart("pageEnd", {}));
 
     const result = await remoteCrawler.fetchPage(ctx, opts);
-    expect(result).toMatchObject({
-      htmlContent: html,
-      statusCode: 200,
-      url: "https://example.com/",
-      pdf: undefined,
-    });
-    expect(Buffer.compare(result.screenshot!, screenshot)).toBe(0);
+    expectPage(result);
 
     sandbox.write(jsonPart("parsed", parsed), true);
     sandbox.close();
     await expect(result.parsed).resolves.toEqual(parsed);
   });
 
-  it("rejects the parse when parts follow the page", async () => {
-    // A sandbox that still sends the page first.
+  it("reads a sandbox that doesn't send pageEnd", async () => {
     const sandbox = sandboxResponds();
-    sandbox.write(page);
+    writePage(sandbox);
+    sandbox.write(jsonPart("parsed", parsed), true);
+    sandbox.close();
+
+    const result = await remoteCrawler.fetchPage(ctx, opts);
+    expectPage(result);
+    await expect(result.parsed).resolves.toEqual(parsed);
+  });
+
+  it("rejects the parse when another part follows pageEnd", async () => {
+    const sandbox = sandboxResponds();
+    writePage(sandbox);
+    sandbox.write(jsonPart("pageEnd", {}));
     sandbox.write({ name: "html", contentType: "text/html", data: html });
     sandbox.write(jsonPart("parsed", parsed), true);
     sandbox.close();

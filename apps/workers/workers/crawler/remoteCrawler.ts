@@ -108,18 +108,24 @@ export const remoteCrawler: Crawler = {
     const parts = readParts(
       await request("fetch-page", ctx, params, { html: precrawledHtml }),
     );
-    let htmlContent = precrawledHtml ?? "";
-    const captured: Pick<CrawlPageResult, "screenshot" | "pdf"> = {
+    const page: CrawlPageResult = {
+      htmlContent: precrawledHtml ?? "",
       screenshot: undefined,
       pdf: undefined,
+      ...readJsonPart(await nextPart(parts), "page"),
     };
-    // The page's parts come first, ending with the "page" part.
+    // The page's data follows, up to the "pageEnd" part.
     for (;;) {
       const part = await nextPart(parts);
-      if (part.name === "page") {
-        const { statusCode, url } = readJsonPart(part, "page");
+      if (part.name === "html") {
+        page.htmlContent = Buffer.from(part.bytes).toString("utf8");
+      } else if (part.name === "screenshot" || part.name === "pdf") {
+        page[part.name] = Buffer.from(part.bytes);
+      } else if (part.name === "pageEnd" || part.name === "parsed") {
+        // A sandbox older than "pageEnd" sends "parsed" straight away.
         const parsed = (async () => {
-          const result = readJsonPart(await nextPart(parts), "parsed");
+          const last = part.name === "parsed" ? part : await nextPart(parts);
+          const result = readJsonPart(last, "parsed");
           const end = await parts.next();
           if (!end.done) {
             throw unexpectedPart(end.value);
@@ -128,11 +134,7 @@ export const remoteCrawler: Crawler = {
         })();
         // The caller sees the failure when it awaits parsed.
         parsed.catch(() => undefined);
-        return { htmlContent, ...captured, statusCode, url, parsed };
-      } else if (part.name === "html") {
-        htmlContent = Buffer.from(part.bytes).toString("utf8");
-      } else if (part.name === "screenshot" || part.name === "pdf") {
-        captured[part.name] = Buffer.from(part.bytes);
+        return { ...page, parsed };
       } else {
         throw unexpectedPart(part);
       }
