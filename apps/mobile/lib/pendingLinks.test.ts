@@ -67,6 +67,18 @@ beforeEach(() => {
 });
 
 describe("pending links", () => {
+  it("stops sending when the session signs out mid-flush", async () => {
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
+    state.respond = () => {
+      state.signedInKey = undefined;
+      return Promise.resolve({});
+    };
+
+    await expect(flushPendingLinks(settings)).resolves.toBe(1);
+    expect(state.sent).toEqual(["https://a.example"]);
+  });
+
   it("ignores a save that fails after signing out", () => {
     state.signedInKey = undefined;
     queuePendingLink(settings, "https://a.example");

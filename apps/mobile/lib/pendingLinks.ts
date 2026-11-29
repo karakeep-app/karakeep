@@ -48,11 +48,18 @@ function setPendingLinks(scope: string, links: PendingLink[]) {
   }
 }
 
+// API key sign-ins all share one scope per server, so a save or sync that
+// outlives its session must not touch the queue of whoever signs in next.
+function isCurrentSession(settings: Settings) {
+  return (
+    !!settings.apiKey &&
+    useSettings.getState().settings.settings.apiKey === settings.apiKey
+  );
+}
+
 /** Queues a link for the session in `settings`, if it's still signed in. */
 export function queuePendingLink(settings: Settings, url: string) {
-  // A save that fails after signing out must not land in the queue of whoever
-  // signs in next. API key sign-ins all share one scope per server.
-  if (useSettings.getState().settings.settings.apiKey !== settings.apiKey) {
+  if (!isCurrentSession(settings)) {
     return;
   }
   const scope = getOfflineLibraryScope(settings);
@@ -129,6 +136,9 @@ async function flush(settings: Settings) {
   const client = getTRPCClient(settings);
   let saved = 0;
   for (;;) {
+    if (!isCurrentSession(settings)) {
+      return saved;
+    }
     // Re-read each time: links can be queued while a request is in flight.
     const [next] = getPendingLinks(scope);
     if (!next) {
@@ -149,6 +159,9 @@ async function flush(settings: Settings) {
       if (errorCode(error) !== "BAD_REQUEST") {
         return saved;
       }
+    }
+    if (!isCurrentSession(settings)) {
+      return saved;
     }
     setPendingLinks(
       scope,

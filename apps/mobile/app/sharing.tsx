@@ -67,8 +67,10 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     setMode({ type: "queued" });
   };
   // The server only takes web links, so anything else would be dropped when
-  // the queue is sent. Let those fail as before instead.
-  const canQueue = (url: string) => /^https?:\/\//i.test(url);
+  // the queue is sent, and signed out there's no account to send it to. Let
+  // those fail as before instead.
+  const canQueue = (url: string) =>
+    !!settings.apiKey && /^https?:\/\//i.test(url);
   const saveLink = (url: string) => {
     if (isKnownUnreachable(connectionStatus) && canQueue(url)) {
       queueLink(url);
