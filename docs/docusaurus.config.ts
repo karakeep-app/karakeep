@@ -76,6 +76,19 @@ const config: Config = {
   plugins: [
     ["@docusaurus/plugin-client-redirects", {}],
     [
+      // End-user help pages, for people using Karakeep (cloud or a
+      // self-hosted server) rather than running it. They always describe the
+      // latest release, so unlike the main docs they aren't versioned.
+      "@docusaurus/plugin-content-docs",
+      {
+        id: "help",
+        path: "help",
+        routeBasePath: "help",
+        sidebarPath: "./sidebarsHelp.ts",
+        editUrl: "https://github.com/karakeep-app/karakeep/tree/main/docs/",
+      },
+    ],
+    [
       "docusaurus-plugin-openapi-docs",
       {
         id: "api",
@@ -105,6 +118,19 @@ const config: Config = {
         width: "120px",
       },
       items: [
+        {
+          type: "docSidebar",
+          sidebarId: "help",
+          docsPluginId: "help",
+          label: "Help",
+          position: "left",
+        },
+        {
+          type: "docSidebar",
+          sidebarId: "sidebar",
+          label: "Documentation",
+          position: "left",
+        },
         {
           type: "docsVersionDropdown",
           position: "right",

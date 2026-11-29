@@ -226,7 +226,7 @@ const SearchInput = React.forwardRef<
             empty link that only shows up as a dark square on hover */}
         {parsedValue.result !== "invalid" && (
           <Link
-            href="https://docs.karakeep.com/Guides/search-query-language"
+            href="https://docs.karakeep.com/help/search-query-language"
             target="_blank"
             className="flex size-7 shrink-0 items-center justify-center rounded-md stroke-foreground transition-colors hover:bg-background/80"
           >

@@ -198,12 +198,12 @@ export default function SidebarProfileOptions() {
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <a
-              href="https://docs.karakeep.com"
+              href="https://docs.karakeep.com/help"
               target="_blank"
               rel="noreferrer"
             >
               <BookOpen className="size-4" />
-              {t("options.documentation")}
+              {t("options.help")}
             </a>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

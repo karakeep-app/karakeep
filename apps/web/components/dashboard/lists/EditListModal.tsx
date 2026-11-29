@@ -471,7 +471,7 @@ export function EditListModal({
                         <FormDescription>
                           {t("lists.smart_list_help")}{" "}
                           <Link
-                            href="https://docs.karakeep.com/Guides/search-query-language"
+                            href="https://docs.karakeep.com/help/search-query-language"
                             className="underline underline-offset-4 hover:text-foreground"
                             target="_blank"
                           >

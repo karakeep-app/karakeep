@@ -12,6 +12,7 @@ const footerLinks = {
     { label: "Cloud Status Page", href: "https://status.karakeep.dev" },
   ],
   Resources: [
+    { label: "Help Center", href: `${DOCS_LINK}/help` },
     { label: "Blog", href: "/blog/", internal: true },
     { label: "Release Notes", href: "/blog/releases/", internal: true },
     { label: "Documentation", href: DOCS_LINK },

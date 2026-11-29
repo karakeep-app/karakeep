@@ -1104,7 +1104,7 @@
     "light_mode": "Vaalea tila",
     "system_mode": "Järjestelmän tila",
     "apps_extensions": "Sovellukset ja laajennukset",
-    "documentation": "Dokumentaatio",
+    "help": "Ohje",
     "follow_us_on_x": "Seuraa meitä X:ssä",
     "report_a_problem": "Ilmoita ongelmasta"
   },
