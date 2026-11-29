@@ -1055,6 +1055,9 @@ const storeOfflineCopies = traced(
       skipPdf: !storePdf,
       skipParse: true,
     });
+    // Nothing to parse, but a response that fails after the page has to
+    // fail the job too.
+    await raceWith(page.parsed, abortRace(abortSignal));
     abortSignal.throwIfAborted();
 
     crawlerStatusCodeCounter
