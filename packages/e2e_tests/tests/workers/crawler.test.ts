@@ -130,6 +130,32 @@ describe.each([
     ).toBeDefined();
   });
 
+  // Autoconsent (on by default) makes patchright rewrite the page's HTML to
+  // inject its script, which used to decode non-UTF-8 pages as UTF-8 (#3250).
+  it.each([
+    {
+      page: "charset-iso-8859-1.html",
+      title: "Grüße aus Köln",
+      text: "Schöne Grüße: Ärger, Öfen und Übermut, süß und groß.",
+    },
+    {
+      page: "charset-shift_jis.html",
+      title: "日本語のテストページ",
+      text: "これはシフトJISで書かれた記事です。",
+    },
+  ])("should keep the characters of $page", async ({ page, title, text }) => {
+    const created = await createLinkBookmark(`http://nginx:80/${page}`);
+    const bookmark = await waitForBookmark(
+      created.id,
+      `${page} is crawled`,
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.title).toBe(title);
+    expect(bookmark.content.htmlContent).toContain(text);
+    expect(bookmark.content.htmlContent).not.toContain("�");
+  });
+
   it("should download the banner image", async () => {
     const created = await createLinkBookmark("http://nginx:80/article.html");
     const bookmark = await waitForBookmark(

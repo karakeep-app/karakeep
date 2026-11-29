@@ -34,6 +34,7 @@
     "*.md",
     "*.json",
     "**/migrations/**",
+    "packages/e2e_tests/setup/html/charset-*.html",
     "packages/open-api/karakeep-openapi-spec.json",
     "package-lock.json",
     "yarn.lock"
