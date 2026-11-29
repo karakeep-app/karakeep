@@ -24,6 +24,7 @@ const footerLinks = {
     },
     { label: "API Reference", href: `${DOCS_LINK}/api/karakeep-api` },
     { label: "llms.txt", href: `/llms.txt` },
+    { label: "AI Info", href: "/ai-info/", internal: true },
   ],
   Legal: [
     { label: "Terms of Service", href: "/terms/", internal: true },

@@ -6,6 +6,8 @@ If you want to use Karakeep without running your own servers, the hosted cloud o
 
 [Karakeep Cloud](https://cloud.karakeep.com) is the fully managed version of Karakeep operated by the core team. It handles hosting, updates, monitoring, and backups for you, so you can focus on saving content instead of maintaining infrastructure.
 
+Karakeep Cloud has a free plan for trying it out and a paid Pro plan. See [pricing](https://karakeep.com/pricing/) for current limits and prices.
+
 ### Get started
 
 1. Visit [cloud.karakeep.com](https://cloud.karakeep.com) and create an account.
