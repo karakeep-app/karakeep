@@ -3,13 +3,11 @@ import { create } from "zustand";
 import { ZSortOrder } from "@karakeep/shared/types/bookmarks";
 
 interface SortOrderState {
-  // null means "no override", so consumers fall back to the server-provided
-  // default from the user local settings cookie.
-  sortOrder: ZSortOrder | null;
-  setSortOrder: (sortOrder: ZSortOrder | null) => void;
+  sortOrder: ZSortOrder;
+  setSortOrder: (sortOrder: ZSortOrder) => void;
 }
 
 export const useSortOrderStore = create<SortOrderState>((set) => ({
-  sortOrder: null,
+  sortOrder: "desc", // default sort order
   setSortOrder: (sortOrder) => set({ sortOrder }),
 }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,24 +29,35 @@ export default function SortOrderToggle() {
   const isInSearchPage = useInSearchPageStore((state) => state.inSearchPage);
   const { effectiveSearchMode } = useBookmarkSearchState();
 
-  const defaultSortOrder = useSortOrder();
-  const { sortOrder: overrideSortOrder, setSortOrder } = useSortOrderStore();
-  const currentSort = overrideSortOrder ?? defaultSortOrder;
+  // Outside search, the order is the persisted user local setting. Updating it
+  // re-renders the page on the server, which refetches the bookmarks in the
+  // new order.
+  const savedSortOrder = useSortOrder();
+  const [optimisticSavedSortOrder, setOptimisticSavedSortOrder] =
+    useOptimistic(savedSortOrder);
   const [, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!isInSearchPage && currentSort === "relevance") {
-      setSortOrder(null);
-    }
-  }, [isInSearchPage, currentSort, setSortOrder]);
+  // Search has its own transient order, which defaults to relevance (see
+  // apps/web/app/dashboard/search/page.tsx).
+  const { sortOrder: searchSortOrder, setSortOrder: setSearchSortOrder } =
+    useSortOrderStore();
+
+  const currentSort = isInSearchPage
+    ? searchSortOrder
+    : optimisticSavedSortOrder;
 
   const handleSortOrderChange = (nextSortOrder: ZSortOrder) => {
-    setSortOrder(nextSortOrder);
-    if (nextSortOrder !== "relevance") {
-      startTransition(async () => {
-        await updateSortOrder(nextSortOrder);
-      });
+    if (isInSearchPage) {
+      setSearchSortOrder(nextSortOrder);
+      return;
     }
+    if (nextSortOrder === "relevance") {
+      return;
+    }
+    startTransition(async () => {
+      setOptimisticSavedSortOrder(nextSortOrder);
+      await updateSortOrder(nextSortOrder);
+    });
   };
 
   if (isInSearchPage && effectiveSearchMode !== "fts") {

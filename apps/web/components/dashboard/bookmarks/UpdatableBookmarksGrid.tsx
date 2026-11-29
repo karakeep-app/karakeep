@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from "react";
 import UploadDropzone from "@/components/dashboard/UploadDropzone";
 import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
-import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
 import {
   useBookmarkDisplaySettings,
   useSortOrder,
@@ -31,13 +30,7 @@ export default function UpdatableBookmarksGrid({
 }) {
   const api = useTRPC();
   const { showNewItemCard } = useBookmarkDisplaySettings();
-  const defaultSortOrder = useSortOrder();
-  const overrideSortOrder = useSortOrderStore((state) => state.sortOrder);
-  const sortOrder =
-    overrideSortOrder === null || overrideSortOrder === "relevance"
-      ? // Relevance is not supported in the `getBookmarks` endpoint.
-        defaultSortOrder
-      : overrideSortOrder;
+  const sortOrder = useSortOrder();
 
   const finalQuery = useMemo(
     () => ({ ...query, sortOrder, includeContent: false }),
