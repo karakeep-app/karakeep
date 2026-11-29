@@ -61,7 +61,7 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "../utils/crawlerUtils";
-import { decodeHtml } from "../utils/html/decodeHtml";
+import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
 import { installRedirectGuard } from "../utils/redirectGuard";

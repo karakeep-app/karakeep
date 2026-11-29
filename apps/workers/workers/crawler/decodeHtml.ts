@@ -25,7 +25,17 @@ export function decodeHtml(
   }
 }
 
-function charsetFromContentType(contentType: string | null) {
-  const charset = contentType?.match(/;\s*charset\s*=\s*"?([^";\s]+)/i)?.[1];
-  return charset || undefined;
+// Matches one `; name=value` parameter. Quoted values are consumed whole, so a
+// "charset=" inside another parameter's quoted value isn't mistaken for one.
+const CONTENT_TYPE_PARAM = /;\s*([^\s;=]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)/g;
+
+export function charsetFromContentType(contentType: string | null) {
+  for (const [, name, value] of contentType?.matchAll(CONTENT_TYPE_PARAM) ??
+    []) {
+    if (name.toLowerCase() === "charset") {
+      const charset = value.replace(/^"(.*)"$/, "$1").trim();
+      return charset || undefined;
+    }
+  }
+  return undefined;
 }
