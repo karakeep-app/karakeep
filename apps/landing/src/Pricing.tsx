@@ -106,13 +106,13 @@ function PricingCard({
         </div>
         {billingPeriod === "yearly" && hasYearlyPlan && (
           <p className="mt-2 text-[13px] text-green-700">
-            ${(Number(tier.yearlyPrice.replace("$", "")) / 12).toFixed(2)}/mo
-            equivalent
+            About ${(Number(tier.yearlyPrice.replace("$", "")) / 12).toFixed(2)}
+            /mo
           </p>
         )}
         {billingPeriod === "monthly" && hasYearlyPlan && (
           <p className="mt-2 text-[13px] text-green-700">
-            or {tier.yearlyPrice}/year and save {YEARLY_SAVINGS_PERCENT}%
+            Or {tier.yearlyPrice}/year (save {YEARLY_SAVINGS_PERCENT}%)
           </p>
         )}
         <div className="mt-6 border-t border-neutral-100" />
@@ -191,6 +191,28 @@ function CorporateBand({ tier }: { tier: PricingTier }) {
   );
 }
 
+const SUPPORT_EMAIL = "support@karakeep.com";
+
+function renderFaqAnswer(answer: string) {
+  const parts = answer.split(SUPPORT_EMAIL);
+  if (parts.length === 1) {
+    return answer;
+  }
+  return parts.map((part, index) => (
+    <span key={index}>
+      {part}
+      {index < parts.length - 1 && (
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-900"
+        >
+          {SUPPORT_EMAIL}
+        </a>
+      )}
+    </span>
+  ));
+}
+
 function FAQ() {
   return (
     <div className="mx-auto max-w-4xl py-24">
@@ -204,7 +226,7 @@ function FAQ() {
               {faq.question}
             </h3>
             <p className="mt-2 text-[14.5px] leading-[1.65] text-neutral-500">
-              {faq.answer}
+              {renderFaqAnswer(faq.answer)}
             </p>
           </div>
         ))}

@@ -53,7 +53,7 @@ export default function NavBar() {
               buttonVariants({ variant: "outline" }),
             )}
           >
-            Login
+            Log in
           </a>
           <a
             href={CLOUD_SIGNUP_LINK}
@@ -122,7 +122,7 @@ export default function NavBar() {
                   buttonVariants({ variant: "outline", size: "sm" }),
                 )}
               >
-                Login
+                Log in
               </a>
               <a
                 href={CLOUD_SIGNUP_LINK}

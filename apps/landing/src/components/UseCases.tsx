@@ -56,13 +56,13 @@ export default function UseCases() {
     <section className="bg-white px-4 pb-24 pt-8">
       <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
         <span className="text-xs font-bold tracking-[0.14em] text-neutral-500">
-          USE CASES
+          FEATURES
         </span>
         <h2 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-neutral-900 sm:text-[44px] sm:leading-[1.15]">
           Save, organize, and rediscover
         </h2>
         <p className="mt-4 text-lg leading-[1.6] text-neutral-600">
-          From quick captures to automated workflows. Here&apos;s how Karakeep
+          From quick captures to automated workflows, here&apos;s how Karakeep
           fits the way you collect.
         </p>
       </div>
@@ -72,10 +72,10 @@ export default function UseCases() {
           label="BOOKMARKING"
           tint="lavender"
           headline="One place for all your bookmarks"
-          description="Save links, notes, images, and PDFs from any device. Karakeep automatically fetches titles, descriptions, and images so you never lose context."
+          description="Save links, notes, images, and PDFs from any device. Karakeep automatically fetches titles, descriptions, and previews so you never lose context."
           bullets={[
             { icon: Link2, text: "Save any link with one click" },
-            { icon: FileText, text: "Store notes, images, and PDFs" },
+            { icon: FileText, text: "Import from Pocket, browsers, and more" },
             {
               icon: Archive,
               text: "Full-page archives protect against link rot",
@@ -98,7 +98,7 @@ export default function UseCases() {
           bullets={[
             {
               icon: Zap,
-              text: "Blazingly fast full-text search across everything you save",
+              text: "Millisecond full-text search across titles, notes, and saved article text",
             },
             {
               icon: SearchModesIcon,
@@ -118,11 +118,14 @@ export default function UseCases() {
           label="ORGANIZATION"
           tint="lavender"
           headline="Let AI organize your bookmarks"
-          description="Karakeep uses AI to automatically tag and categorize your bookmarks. Stop spending time filing things away. Just save and let AI do the work."
+          description="Karakeep tags and summarizes new saves automatically, so you don't have to file everything away by hand."
           bullets={[
-            { icon: BrainCircuit, text: "Automatic AI-powered tagging" },
+            {
+              icon: BrainCircuit,
+              text: "Automatic AI tagging based on page content",
+            },
             { icon: Text, text: "AI-generated summaries" },
-            { icon: Zap, text: "Instant organization as you save" },
+            { icon: Zap, text: "Nested lists and smart search lists" },
           ]}
         >
           <TagsCardMockup />
@@ -131,14 +134,14 @@ export default function UseCases() {
         <FeatureShowcase
           label="READING"
           tint="mint"
-          headline="Read and highlight with ease"
-          description="Enjoy saved articles in a clean, distraction-free reader view. Highlight important passages and keep them organized for quick reference."
+          headline="Read, highlight, and revisit"
+          description="Open saved articles in a clean reader view. Highlight key passages and keep them together for quick reference."
           bullets={[
             {
               icon: BookOpen,
-              text: "Distraction-free reader view for articles",
+              text: "Clean, distraction-free article view",
             },
-            { icon: Highlighter, text: "Highlight text on any saved page" },
+            { icon: Highlighter, text: "Highlight passages as you read" },
             { icon: Smartphone, text: "Read offline in the mobile apps" },
           ]}
           reverse
@@ -155,11 +158,20 @@ export default function UseCases() {
           label="AUTOMATION"
           tint="sky"
           headline="Automate your workflow"
-          description="Create powerful automation rules to manage your bookmarks. Automatically tag, move, or organize content based on custom conditions."
+          description="Create rules that tag, file into lists, favourite, or archive bookmarks automatically whenever they're saved or updated."
           bullets={[
-            { icon: Workflow, text: "Build custom automation rules" },
-            { icon: Zap, text: "Trigger actions on new bookmarks" },
-            { icon: Tag, text: "Auto-tag based on URL patterns or content" },
+            {
+              icon: Workflow,
+              text: "Match by URL, title, source, tags, or RSS feed",
+            },
+            {
+              icon: Zap,
+              text: "Trigger on new saves, tag or list changes, and archives",
+            },
+            {
+              icon: Tag,
+              text: "Auto-tag, add to lists, or save full-page archives",
+            },
           ]}
         >
           <RuleCardMockup />
@@ -170,7 +182,7 @@ export default function UseCases() {
             label="RSS FEEDS"
             tint="peach"
             headline="Your feeds, on autopilot"
-            description="Subscribe to blogs and news sites and Karakeep saves new posts automatically. They're tagged, indexed, and searchable like everything else. Any list can be published back out as an RSS feed, too."
+            description="Subscribe to blogs and news sites, and Karakeep saves new posts automatically. They're indexed, searchable, and tagged like everything else. Any list can be published back out as an RSS feed, too."
           >
             <RssFeedsCardMockup />
           </FeatureShowcaseHalf>
@@ -178,7 +190,7 @@ export default function UseCases() {
             label="COLLABORATION"
             tint="mint"
             headline="Curate lists together"
-            description="Invite friends or teammates into any list as editors or viewers. Plan a trip, run a book club, or build a team reading list. Everyone sees the same collection."
+            description="Invite friends or teammates to a shared list as editors or viewers. Plan a trip, run a book club, or build a team reading list. Everyone sees the same collection."
           >
             <CollabListCardMockup />
           </FeatureShowcaseHalf>
