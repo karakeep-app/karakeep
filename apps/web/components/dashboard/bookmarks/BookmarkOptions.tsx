@@ -39,6 +39,7 @@ import {
   FileText,
   FileVideo,
   HardDriveDownload,
+  FolderInput,
   ImagePlus,
   Link,
   List,
@@ -270,6 +271,12 @@ export default function BookmarkOptions({
   const { setOpen: setManageListsModalOpen, content: manageListsModal } =
     useManageListsModal(bookmark.id);
 
+  const { listId } = useBookmarkGridContext() ?? {};
+  const withinListContext = useBookmarkListContext();
+
+  const { setOpen: setMoveToListModalOpen, content: moveToListModal } =
+    useManageListsModal(bookmark.id, withinListContext);
+
   const { setOpen: setTagModalOpen, content: tagModal } = useTagModal(bookmark);
 
   const [deleteBookmarkDialogOpen, setDeleteBookmarkDialogOpen] =
@@ -321,9 +328,6 @@ export default function BookmarkOptions({
         toast.error(e.message, { id: getBannerSonnerId(bookmark.id) });
       },
     });
-
-  const { listId } = useBookmarkGridContext() ?? {};
-  const withinListContext = useBookmarkListContext();
 
   const onError = () => {
     toast.error(t("common.something_went_wrong"));
@@ -526,6 +530,22 @@ export default function BookmarkOptions({
         onClick: openAfterMenuCloses(() => setManageListsModalOpen(true)),
       },
       {
+        id: "move-to-list",
+        title: t("actions.move_to_list"),
+        icon: <FolderInput className="size-4" />,
+        // Adding to the new list requires owning the bookmark, and removing
+        // from the current one requires edit access to it.
+        visible: Boolean(
+          isOwner &&
+          !!listId &&
+          withinListContext?.type === "manual" &&
+          (withinListContext.userRole === "editor" ||
+            withinListContext.userRole === "owner"),
+        ),
+        disabled: demoMode,
+        onClick: openAfterMenuCloses(() => setMoveToListModalOpen(true)),
+      },
+      {
         id: "remove-from-list",
         title: t("actions.remove_from_list"),
         icon: <ListX className="size-4" />,
@@ -698,6 +718,7 @@ export default function BookmarkOptions({
     <>
       {manageListsModal}
       {tagModal}
+      {moveToListModal}
       <EditBookmarkDialog
         bookmark={bookmark}
         open={isEditBookmarkDialogOpen}

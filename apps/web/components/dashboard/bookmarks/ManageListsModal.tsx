@@ -10,6 +10,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -20,7 +21,7 @@ import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 import type { ZBookmarkList } from "@karakeep/shared/types/lists";
 import {
@@ -31,21 +32,28 @@ import {
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { listNameFromPath } from "@karakeep/shared/utils/listUtils";
 
+import { useMoveBookmarkWithUndo } from "./useMoveBookmarkWithUndo";
+
 /** Matches on list names only, as an item's value is its id. */
 function filterByName(_value: string, search: string, keywords?: string[]) {
   const name = keywords?.join(" ").toLowerCase() ?? "";
   return name.includes(search.trim().toLowerCase()) ? 1 : 0;
 }
 
-/** The same search and check list as the preview's lists field. */
+/**
+ * The same search and check list as the preview's lists field. Given a list to
+ * move the bookmark out of, it picks a single list to move it to instead.
+ */
 export default function ManageListsModal({
   bookmarkId,
   open,
   setOpen,
+  moveFrom,
 }: {
   bookmarkId: string;
   open: boolean;
   setOpen: (open: boolean) => void;
+  moveFrom?: ZBookmarkList;
 }) {
   const api = useTRPC();
   const { t } = useTranslation();
@@ -90,13 +98,33 @@ export default function ManageListsModal({
     onSettled,
   });
 
+  const { move } = useMoveBookmarkWithUndo();
+
   const memberIds = new Set(membership?.lists.map((list) => list.id));
 
   // Only manual lists take bookmarks by hand, and viewers can't change them.
   const editablePaths = allLists?.allPaths.filter((path) => {
     const list = path[path.length - 1];
-    return list.type === "manual" && list.userRole !== "viewer";
+    return (
+      list.type === "manual" &&
+      list.userRole !== "viewer" &&
+      list.id !== moveFrom?.id
+    );
   });
+
+  const select = (list: ZBookmarkList) => {
+    if (!moveFrom) {
+      toggle(list);
+      return;
+    }
+    setOpen(false);
+    move({
+      bookmarkId,
+      from: moveFrom,
+      to: list,
+      wasInTarget: memberIds.has(list.id),
+    });
+  };
 
   const toggle = (list: ZBookmarkList) => {
     if (pendingListIds.current.has(list.id)) {
@@ -126,7 +154,16 @@ export default function ManageListsModal({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader className="p-4 pr-12">
-          <DialogTitle>{t("actions.manage_lists")}</DialogTitle>
+          <DialogTitle>
+            {moveFrom ? t("actions.move_to_list") : t("actions.manage_lists")}
+          </DialogTitle>
+          {moveFrom && (
+            <DialogDescription>
+              {t("lists.move_from", {
+                list: `${moveFrom.icon} ${moveFrom.name}`,
+              })}
+            </DialogDescription>
+          )}
         </DialogHeader>
         {isAllListsPending || isMembershipPending ? (
           <LoadingSpinner className="my-4" />
@@ -151,23 +188,33 @@ export default function ManageListsModal({
                       key={list.id}
                       value={list.id}
                       keywords={[name]}
-                      aria-checked={isMember}
+                      aria-checked={moveFrom ? undefined : isMember}
                       disabled={demoMode}
-                      className="cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
-                      onSelect={() => toggle(list)}
+                      className="group cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
+                      onSelect={() => select(list)}
                     >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input",
-                          isMember && "border-primary bg-primary",
-                        )}
-                      >
-                        {isMember && (
-                          <Check className="!size-3 text-primary-foreground" />
-                        )}
-                      </span>
+                      {!moveFrom && (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input",
+                            isMember && "border-primary bg-primary",
+                          )}
+                        >
+                          {isMember && (
+                            <Check className="!size-3 text-primary-foreground" />
+                          )}
+                        </span>
+                      )}
                       <span className="min-w-0 truncate">{name}</span>
+                      {moveFrom &&
+                        (isMember ? (
+                          <span className="ml-auto shrink-0 rounded-full border px-1.5 text-xs text-muted-foreground">
+                            {t("lists.already_in")}
+                          </span>
+                        ) : (
+                          <ArrowRight className="ml-auto opacity-0 group-data-[selected=true]:opacity-100" />
+                        ))}
                     </CommandItem>
                   );
                 })}
@@ -180,14 +227,22 @@ export default function ManageListsModal({
   );
 }
 
-export function useManageListsModal(bookmarkId: string) {
+export function useManageListsModal(
+  bookmarkId: string,
+  moveFrom?: ZBookmarkList,
+) {
   const [open, setOpen] = useState(false);
 
   return {
     open,
     setOpen,
     content: open && (
-      <ManageListsModal bookmarkId={bookmarkId} open={open} setOpen={setOpen} />
+      <ManageListsModal
+        bookmarkId={bookmarkId}
+        open={open}
+        setOpen={setOpen}
+        moveFrom={moveFrom}
+      />
     ),
   };
 }
