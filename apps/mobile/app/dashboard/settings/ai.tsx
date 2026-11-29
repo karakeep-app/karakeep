@@ -33,9 +33,11 @@ function InferenceLanguageRow({
   const { t } = useTranslation();
   const { colors } = useColorScheme();
   const [draft, setDraft] = useState(value ?? "");
-  // Follow the saved value when it changes, e.g. after a save or refetch.
+  const [isEditing, setIsEditing] = useState(false);
+  // Follow the saved value when it changes, e.g. after a save or refetch, but
+  // never over text that's still being typed.
   const [syncedValue, setSyncedValue] = useState(value);
-  if (value !== syncedValue) {
+  if (value !== syncedValue && !isEditing) {
     setSyncedValue(value);
     setDraft(value ?? "");
   }
@@ -55,8 +57,10 @@ function InferenceLanguageRow({
         autoCapitalize="none"
         autoCorrect={false}
         className="flex-1 py-1 text-right text-[17px] text-foreground"
+        onBlur={() => setIsEditing(false)}
         onChangeText={setDraft}
         onEndEditing={save}
+        onFocus={() => setIsEditing(true)}
         placeholder={t("settings.ai_language_default", {
           language: defaultLanguage,
         })}

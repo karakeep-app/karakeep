@@ -15,6 +15,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 const queue: { confirmed?: ZUserSettings; hadFailure: boolean } = {
   hadFailure: false,
 };
+const SCOPE_ID = "user-settings";
 
 /**
  * Saves server-side user settings and shows the change straight away, so
@@ -28,13 +29,18 @@ export function useUpdateUserSettingsOptimistic() {
   const { toast } = useToast();
   const strings = useCommonStrings();
   const queryKey = api.users.settings.queryKey();
-  const mutationKey = api.users.updateSettings.mutationKey();
+  // Only this queue's saves count: other updateSettings callers (e.g. the
+  // reader settings) run outside it.
+  const pendingInQueue = () =>
+    queryClient.isMutating({
+      predicate: (mutation) => mutation.options.scope?.id === SCOPE_ID,
+    });
 
   // Mutation-level callbacks run for every save, even after a later save or
   // an unmount, unlike callbacks passed to mutate().
   const { mutate } = useMutation(
     api.users.updateSettings.mutationOptions({
-      scope: { id: "user-settings" },
+      scope: { id: SCOPE_ID },
       onSuccess: (_res, update) => {
         if (queue.confirmed) {
           queue.confirmed = { ...queue.confirmed, ...update };
@@ -47,7 +53,7 @@ export function useUpdateUserSettingsOptimistic() {
       onSettled: () => {
         // Refetching or rolling back while later saves are queued would undo
         // their optimistic values, so only the last one does it.
-        if (queryClient.isMutating({ mutationKey }) !== 1) return;
+        if (pendingInQueue() !== 1) return;
         if (queue.hadFailure && queue.confirmed) {
           queryClient.setQueryData(queryKey, queue.confirmed);
         }
@@ -63,7 +69,7 @@ export function useUpdateUserSettingsOptimistic() {
   // would otherwise build on stale values.
   return (update: z.infer<typeof zUpdateUserSettingsSchema>) => {
     void queryClient.cancelQueries({ queryKey });
-    if (queryClient.isMutating({ mutationKey }) === 0) {
+    if (pendingInQueue() === 0) {
       queue.confirmed = queryClient.getQueryData(queryKey);
       queue.hadFailure = false;
     }
