@@ -13,7 +13,6 @@ import { SelectionIndicator } from "@/components/ui/AppIcon";
 import { Text } from "@/components/ui/Text";
 import { showUndoToast } from "@/components/ui/Toast";
 import {
-  useCommonActions,
   useCommonStrings,
   useSharedTranslation,
   useTranslation,
@@ -41,7 +40,6 @@ export default function AICuratedTagsPage() {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const strings = useCommonStrings();
-  const actions = useCommonActions();
   const { t: tShared } = useSharedTranslation();
   const { colors } = useColorScheme();
   const searchBarRef = useRef<SearchBarCommands>(
@@ -83,7 +81,6 @@ export default function AICuratedTagsPage() {
     isFetching: isSearchFetching,
     isPaused: isSearchPaused,
     error: searchError,
-    refetch: refetchSearch,
   } = useTagAutocomplete({
     nameContains: debouncedSearch,
     enabled: debouncedSearch.length > 0,
@@ -189,14 +186,7 @@ export default function AICuratedTagsPage() {
             ) : isSearchFetching || debouncedSearch !== search.trim() ? (
               <ActivityIndicator />
             ) : searchError ? (
-              <Pressable
-                accessibilityRole="button"
-                className="items-center gap-1"
-                onPress={() => void refetchSearch()}
-              >
-                <Text color="tertiary">{strings.somethingWentWrong}</Text>
-                <Text className="text-primary">{actions.retry}</Text>
-              </Pressable>
+              <Text color="tertiary">{strings.somethingWentWrong}</Text>
             ) : (
               <Text color="tertiary">{t("manage_tags.no_tags_found")}</Text>
             )}
