@@ -1,6 +1,9 @@
 import { View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
+import { usePendingLinkCount } from "@/lib/pendingLinks";
+import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { CloudOff, WifiOff } from "lucide-react-native";
@@ -13,6 +16,8 @@ export function ConnectionBanner() {
   const status = useConnectionStatus();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
+  const { settings } = useAppSettings();
+  const pendingCount = usePendingLinkCount(getOfflineLibraryScope(settings));
 
   if (status !== "device-offline" && status !== "server-unreachable") {
     return null;
@@ -31,6 +36,8 @@ export function ConnectionBanner() {
         {status === "device-offline"
           ? t("offline_state.banner_offline")
           : t("offline_state.banner_unreachable")}
+        {pendingCount > 0 &&
+          ` ${t("pending_links.banner", { count: pendingCount })}`}
       </Text>
     </View>
   );

@@ -653,7 +653,16 @@
     "saved_existing": "Hoarded again!",
     "saved_subtitle": "Saved to your collection",
     "manage": "Manage",
-    "error_title": "Oops!"
+    "error_title": "Oops!",
+    "queued_title": "Saved offline",
+    "queued_subtitle": "It'll be added to your collection once your server is reachable"
+  },
+  "pending_links": {
+    "queued_toast": "Saved on this device. It'll sync once your server is reachable.",
+    "banner_one": "{{count}} link is waiting to be saved.",
+    "banner_other": "{{count}} links are waiting to be saved.",
+    "flushed_one": "Saved {{count}} waiting link",
+    "flushed_other": "Saved {{count}} waiting links"
   },
   "offline_state": {
     "device_offline": "Offline",

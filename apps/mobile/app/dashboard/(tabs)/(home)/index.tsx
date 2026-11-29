@@ -15,8 +15,14 @@ import AndroidSearchBar from "@/components/ui/AndroidSearchBar";
 import { FAB } from "@/components/ui/FAB";
 import { showOrganizeToast, showUndoToast } from "@/components/ui/Toast";
 
+import {
+  isKnownUnreachable,
+  isUnreachableError,
+  queuePendingLink,
+} from "@/lib/pendingLinks";
 import useAppSettings from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
+import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
@@ -51,6 +57,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { menuIconColor } = useMenuIconColors();
   const uploadToastIdRef = useRef<string | number | null>(null);
   const createBookmark = useCreateBookmark();
+  const connectionStatus = useConnectionStatus();
   const { mutate: deleteBookmark } = useDeleteBookmark();
 
   const { uploadAsset } = useUploadAsset(settings, {
@@ -119,6 +126,11 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
       if (createBookmark.isPending) return;
 
       const toastId = sonnerToast.loading(t("home.reading_clipboard_status"));
+      let url: string | undefined;
+      const queueLink = (link: string) => {
+        queuePendingLink(settings, link);
+        sonnerToast(t("pending_links.queued_toast"), { id: toastId });
+      };
       try {
         const contents = (await Clipboard.getStringAsync()).trim();
         if (!contents) {
@@ -126,11 +138,10 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           return;
         }
 
-        let isUrl = false;
         try {
           const parsed = new URL(contents);
           if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-            isUrl = true;
+            url = parsed.toString();
             sonnerToast.loading(t("home.saving_link"), { id: toastId });
           }
         } catch {
@@ -138,10 +149,15 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           sonnerToast.loading(t("home.saving_note"), { id: toastId });
         }
 
-        const resp = await (isUrl
+        if (url && isKnownUnreachable(connectionStatus)) {
+          queueLink(url);
+          return;
+        }
+
+        const resp = await (url
           ? createBookmark.mutateAsync({
               type: BookmarkTypes.LINK,
-              url: new URL(contents).toString(),
+              url,
               source: "mobile",
             })
           : createBookmark.mutateAsync({
@@ -160,6 +176,10 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           );
         }
       } catch (e) {
+        if (url && isUnreachableError(e)) {
+          queueLink(url);
+          return;
+        }
         sonnerToast.error(
           e instanceof Error ? e.message : t("home.failed_save_clipboard"),
           { id: toastId },
