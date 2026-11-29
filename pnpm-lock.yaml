@@ -981,6 +981,9 @@ importers:
       hono:
         specifier: ^4.13.8
         version: 4.13.16
+      html-encoding-sniffer:
+        specifier: ^7.0.0
+        version: 7.0.0(@noble/hashes@2.4.0)
       html-entities:
         specifier: ^2.6.0
         version: 2.6.0

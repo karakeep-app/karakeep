@@ -30,6 +30,7 @@
     "drizzle-orm": "^0.45.4",
     "execa": "9.3.1",
     "hono": "^4.13.8",
+    "html-encoding-sniffer": "^7.0.0",
     "html-entities": "^2.6.0",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",

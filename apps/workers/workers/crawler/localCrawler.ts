@@ -61,6 +61,7 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "../utils/crawlerUtils";
+import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
 import { installRedirectGuard } from "../utils/redirectGuard";
@@ -150,7 +151,11 @@ async function archivePage(
 ) {
   const { abortSignal, runProxy } = ctx;
   return await execa({
-    input: html,
+    // The serialized DOM is UTF-8 but may still carry the original page's
+    // <meta charset> (e.g. shift_jis), which monolith would decode it with.
+    // A BOM takes precedence over <meta>, and monolith then updates the
+    // declaration to match.
+    input: "\uFEFF" + html,
     cancelSignal: abortSignal,
     // Report failures through the result instead of throwing, so that the
     // caller can handle them and clean up the temp file.
@@ -290,7 +295,10 @@ const getContentTypeAndMetadata = traced(
     // that would regress the asset-vs-webpage routing decision.
     const metadata = (async () => {
       try {
-        const htmlContent = await response.text();
+        const htmlContent = decodeHtml(
+          new Uint8Array(await response.arrayBuffer()),
+          rawContentType,
+        );
         const { metadata: parsedMetadata } = await runParseSubprocess(
           htmlContent,
           response.url,
@@ -861,7 +869,10 @@ const browserlessCrawlPage = traced(
       `Successfully fetched the content of "${truncateUrl(url)}". Status: ${response.status}, Size: ${response.size}`,
     );
     return {
-      htmlContent: await response.text(),
+      htmlContent: decodeHtml(
+        new Uint8Array(await response.arrayBuffer()),
+        response.headers.get("content-type"),
+      ),
       statusCode: response.status,
       screenshot: undefined,
       pdf: undefined,
