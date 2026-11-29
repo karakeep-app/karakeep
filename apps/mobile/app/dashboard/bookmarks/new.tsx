@@ -7,7 +7,6 @@ import { Text } from "@/components/ui/Text";
 import { showOrganizeToast } from "@/components/ui/Toast";
 
 import { useTranslation } from "@/lib/i18n/hooks";
-import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
 import {
   isKnownUnreachable,
   isUnreachableError,
@@ -47,7 +46,7 @@ const NoteEditorPage = () => {
   const connectionStatus = useConnectionStatus();
 
   const queueLink = (url: string) => {
-    queuePendingLink(getOfflineLibraryScope(settings), url);
+    queuePendingLink(settings, url);
     sonnerToast(t("pending_links.queued_toast"));
     allowLeave();
     dismiss();

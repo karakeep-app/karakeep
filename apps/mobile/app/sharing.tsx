@@ -9,7 +9,6 @@ import SuccessAnimation from "@/components/sharing/SuccessAnimation";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
 import {
   isKnownUnreachable,
   isUnreachableError,
@@ -63,12 +62,15 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const { settings, isLoading } = useAppSettings();
   const connectionStatus = useConnectionStatus();
   const queueLink = (url: string) => {
-    queuePendingLink(getOfflineLibraryScope(settings), url);
+    queuePendingLink(settings, url);
     markShareSheetTipSeen();
     setMode({ type: "queued" });
   };
+  // The server only takes web links, so anything else would be dropped when
+  // the queue is sent. Let those fail as before instead.
+  const canQueue = (url: string) => /^https?:\/\//i.test(url);
   const saveLink = (url: string) => {
-    if (isKnownUnreachable(connectionStatus)) {
+    if (isKnownUnreachable(connectionStatus) && canQueue(url)) {
       queueLink(url);
     } else {
       mutate({ type: BookmarkTypes.LINK, url, source: "mobile" });
@@ -117,7 +119,8 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
       onError: (error, variables) => {
         if (
           variables.type === BookmarkTypes.LINK &&
-          isUnreachableError(error)
+          isUnreachableError(error) &&
+          canQueue(variables.url)
         ) {
           queueLink(variables.url);
         } else {

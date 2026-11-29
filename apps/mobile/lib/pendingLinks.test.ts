@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   sent: [] as string[],
   respond: (_url: string): Promise<unknown> => Promise.resolve({}),
+  signedInKey: "key" as string | undefined,
 }));
 
 vi.mock("react-native-mmkv", async () => {
@@ -13,6 +14,14 @@ vi.mock("react-native-mmkv", async () => {
 vi.mock("./offlineLibrary", () => ({
   getOfflineLibraryScope: (s: { address: string; apiKeyId?: string }) =>
     `${s.address}|${s.apiKeyId ?? "anon"}`,
+}));
+
+vi.mock("./settings", () => ({
+  useSettings: {
+    getState: () => ({
+      settings: { settings: { apiKey: state.signedInKey } },
+    }),
+  },
 }));
 
 vi.mock("@karakeep/shared-react/providers/trpc-provider", () => ({
@@ -54,13 +63,20 @@ beforeEach(() => {
   clearPendingLinks();
   state.sent = [];
   state.respond = () => Promise.resolve({});
+  state.signedInKey = "key";
 });
 
 describe("pending links", () => {
+  it("ignores a save that fails after signing out", () => {
+    state.signedInKey = undefined;
+    queuePendingLink(settings, "https://a.example");
+    expect(queued()).toEqual([]);
+  });
+
   it("sends queued links oldest first and empties the queue", async () => {
-    queuePendingLink(scope, "https://a.example");
-    queuePendingLink(scope, "https://b.example");
-    queuePendingLink(scope, "https://a.example");
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
+    queuePendingLink(settings, "https://a.example");
 
     await expect(flushPendingLinks(settings)).resolves.toBe(2);
     expect(state.sent).toEqual(["https://a.example", "https://b.example"]);
@@ -68,9 +84,9 @@ describe("pending links", () => {
   });
 
   it("keeps the rest when the server can't be reached", async () => {
-    queuePendingLink(scope, "https://a.example");
-    queuePendingLink(scope, "https://b.example");
-    queuePendingLink(scope, "https://c.example");
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
+    queuePendingLink(settings, "https://c.example");
     state.respond = (url) =>
       url === "https://b.example"
         ? Promise.reject(trpcError())
@@ -81,8 +97,8 @@ describe("pending links", () => {
   });
 
   it("drops a link the server rejects and carries on", async () => {
-    queuePendingLink(scope, "https://a.example");
-    queuePendingLink(scope, "https://b.example");
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
     state.respond = (url) =>
       url === "https://a.example"
         ? Promise.reject(trpcError("BAD_REQUEST"))
@@ -93,7 +109,7 @@ describe("pending links", () => {
   });
 
   it("sends each link once when flushes overlap", async () => {
-    queuePendingLink(scope, "https://a.example");
+    queuePendingLink(settings, "https://a.example");
 
     await Promise.all([
       flushPendingLinks(settings),

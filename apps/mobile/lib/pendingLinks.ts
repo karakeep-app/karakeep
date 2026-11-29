@@ -8,6 +8,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import type { Settings } from "./settings";
 import type { ConnectionStatus } from "./useConnectionStatus";
 import { getOfflineLibraryScope } from "./offlineLibrary";
+import { useSettings } from "./settings";
 
 // Links saved while the server couldn't be reached, waiting to be sent.
 const zPendingLinks = z.array(
@@ -47,7 +48,14 @@ function setPendingLinks(scope: string, links: PendingLink[]) {
   }
 }
 
-export function queuePendingLink(scope: string, url: string) {
+/** Queues a link for the session in `settings`, if it's still signed in. */
+export function queuePendingLink(settings: Settings, url: string) {
+  // A save that fails after signing out must not land in the queue of whoever
+  // signs in next. API key sign-ins all share one scope per server.
+  if (useSettings.getState().settings.settings.apiKey !== settings.apiKey) {
+    return;
+  }
+  const scope = getOfflineLibraryScope(settings);
   const links = getPendingLinks(scope);
   if (links.some((link) => link.url === url)) {
     return;

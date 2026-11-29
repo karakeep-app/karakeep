@@ -15,7 +15,6 @@ import AndroidSearchBar from "@/components/ui/AndroidSearchBar";
 import { FAB } from "@/components/ui/FAB";
 import { showOrganizeToast, showUndoToast } from "@/components/ui/Toast";
 
-import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
 import {
   isKnownUnreachable,
   isUnreachableError,
@@ -129,7 +128,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
       const toastId = sonnerToast.loading(t("home.reading_clipboard_status"));
       let url: string | undefined;
       const queueLink = (link: string) => {
-        queuePendingLink(getOfflineLibraryScope(settings), link);
+        queuePendingLink(settings, link);
         sonnerToast(t("pending_links.queued_toast"), { id: toastId });
       };
       try {
