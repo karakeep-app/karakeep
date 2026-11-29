@@ -9,12 +9,7 @@ import type { MultipartPart } from "@remix-run/multipart-parser";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import type {
-  CrawlContext,
-  CrawlPageResult,
-  Crawler,
-  FetchedPage,
-} from "./common";
+import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
 import { bodyStream, postToSandbox } from "../sandbox/client";
@@ -110,32 +105,38 @@ export const remoteCrawler: Crawler = {
 
   fetchPage: async (ctx, opts) => {
     const { precrawledHtml, ...params } = opts;
-    let page: CrawlPageResult | undefined;
-    let parsed: FetchedPage["parsed"] | undefined;
-    for await (const part of readParts(
+    const parts = readParts(
       await request("fetch-page", ctx, params, { html: precrawledHtml }),
-    )) {
+    );
+    let htmlContent = precrawledHtml ?? "";
+    const captured: Pick<CrawlPageResult, "screenshot" | "pdf"> = {
+      screenshot: undefined,
+      pdf: undefined,
+    };
+    // The page's parts come first, ending with the "page" part.
+    for (;;) {
+      const part = await nextPart(parts);
       if (part.name === "page") {
-        page = {
-          htmlContent: precrawledHtml ?? "",
-          screenshot: undefined,
-          pdf: undefined,
-          ...readJsonPart(part, "page"),
-        };
-      } else if (!page) {
-        throw unexpectedPart(part);
+        const { statusCode, url } = readJsonPart(part, "page");
+        const parsed = (async () => {
+          const result = readJsonPart(await nextPart(parts), "parsed");
+          const end = await parts.next();
+          if (!end.done) {
+            throw unexpectedPart(end.value);
+          }
+          return result;
+        })();
+        // The caller sees the failure when it awaits parsed.
+        parsed.catch(() => undefined);
+        return { htmlContent, ...captured, statusCode, url, parsed };
       } else if (part.name === "html") {
-        page.htmlContent = Buffer.from(part.bytes).toString("utf8");
+        htmlContent = Buffer.from(part.bytes).toString("utf8");
       } else if (part.name === "screenshot" || part.name === "pdf") {
-        page[part.name] = Buffer.from(part.bytes);
+        captured[part.name] = Buffer.from(part.bytes);
       } else {
-        parsed = readJsonPart(part, "parsed");
+        throw unexpectedPart(part);
       }
     }
-    if (!page || parsed === undefined) {
-      throw new Error("The remote sandbox's response was incomplete");
-    }
-    return { ...page, parsed };
   },
 
   fetchAsset: async (ctx, url, fileType) => {

@@ -88,7 +88,10 @@ async function fetchPage(
   opts: FetchPageOptions,
 ): Promise<FetchedPage> {
   const page = await loadPage(ctx, opts);
-  return { ...page, parsed: await parsePage(ctx, page, opts) };
+  const parsed = parsePage(ctx, page, opts);
+  // The caller sees the failure when it awaits parsed.
+  parsed.catch(() => undefined);
+  return { ...page, parsed };
 }
 
 /**
@@ -122,7 +125,7 @@ export async function parsePage(
   ctx: CrawlContext,
   page: CrawlPageResult,
   opts: FetchPageOptions,
-): Promise<FetchedPage["parsed"]> {
+): FetchedPage["parsed"] {
   const { jobId, abortSignal, runProxy } = ctx;
   if (
     opts.skipParse ||

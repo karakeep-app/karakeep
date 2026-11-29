@@ -10,7 +10,7 @@
 // /process-pdf and /read-image-text take. The remote sandbox responds with:
 //
 //   /probe-url:       multipart parts: contentType, metadata
-//   /fetch-page:      multipart parts: page, [html], [screenshot], [pdf], parsed
+//   /fetch-page:      multipart parts: [html], [screenshot], [pdf], page, parsed
 //   /fetch-asset:     the file
 //   /archive-page:    the archived page
 //   /download-video:  the video, or 204 No Content when there's nothing to
