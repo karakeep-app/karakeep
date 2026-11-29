@@ -16,7 +16,7 @@ import {
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
 import { getSiteAdapters } from "../workers/utils/html/sites";
-import { stashInlineImages } from "../workers/utils/inlineImages";
+import { stashInlineImages } from "../workers/utils/html/inlineImages";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
