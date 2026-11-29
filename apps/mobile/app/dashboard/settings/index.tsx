@@ -182,6 +182,15 @@ export default function Settings() {
           onPress={() => router.push("/dashboard/settings/uploads")}
           value={getTranslatedUploadQualityLabel(settings.imageQuality)}
         />
+        {clientConfig.inference.isConfigured ? (
+          <>
+            <SettingsSeparator />
+            <SettingsNavigationRow
+              label={t("headers.ai_settings")}
+              onPress={() => router.push("/dashboard/settings/ai")}
+            />
+          </>
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup header={t("settings.data")}>
