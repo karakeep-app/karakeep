@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import type { DB } from "@karakeep/db";
@@ -11,7 +11,7 @@ import { importSessions, importStagingBookmarks } from "@karakeep/db/schema";
  *
  * - Users take turns: each user's items are ranked, and the batch takes
  *   everyone's first item, then everyone's second, and so on. Ties go to the
- *   user served least recently.
+ *   user served least recently, across all of their sessions.
  * - Within a user, their least recently served session goes first, and items
  *   within a session come out oldest first.
  *
@@ -41,7 +41,17 @@ export async function selectNextImportBatch(
     .orderBy(oldest.createdAt)
     .limit(limit);
 
-  // drizzle has no window function API, so these two are sql fragments.
+  // When the user was last served, across all of their sessions. This can't
+  // be taken from the candidate rows below: a session drops out of those as
+  // soon as it has no pending items left, and the user would then look like
+  // they were never served.
+  const userSession = alias(importSessions, "userSession");
+  const userLastServedAt = db
+    .select({ at: max(userSession.lastProcessedAt) })
+    .from(userSession)
+    .where(eq(userSession.userId, importSessions.userId));
+
+  // drizzle has no window function API, so the rank is an sql fragment.
   const ranked = db
     .select({
       id: importStagingBookmarks.id,
@@ -50,11 +60,9 @@ export async function selectNextImportBatch(
         PARTITION BY ${importSessions.userId}
         ORDER BY ${importSessions.lastProcessedAt}, ${importStagingBookmarks.createdAt}
       )`.as("userRank"),
-      userLastServedAt: sql<
-        number | null
-      >`MAX(${importSessions.lastProcessedAt}) OVER (
-        PARTITION BY ${importSessions.userId}
-      )`.as("userLastServedAt"),
+      userLastServedAt: sql<number | null>`(${userLastServedAt})`.as(
+        "userLastServedAt",
+      ),
     })
     .from(importSessions)
     .innerJoin(

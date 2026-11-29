@@ -1,3 +1,4 @@
+import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { DB } from "@karakeep/db";
@@ -74,6 +75,24 @@ async function stageItems(
     ownerOf.set(id, userId);
   }
   return ids;
+}
+
+/**
+ * Does what the worker does with a selected batch: claims the items (moving
+ * them out of "pending") and stamps their sessions' lastProcessedAt.
+ */
+async function serve(ids: string[], servedAt: Date) {
+  const claimed = await db
+    .update(importStagingBookmarks)
+    .set({ status: "processing", processingStartedAt: servedAt })
+    .where(inArray(importStagingBookmarks.id, ids))
+    .returning({ sessionId: importStagingBookmarks.importSessionId });
+  for (const sessionId of new Set(claimed.map((c) => c.sessionId))) {
+    await db
+      .update(importSessions)
+      .set({ lastProcessedAt: servedAt })
+      .where(eq(importSessions.id, sessionId));
+  }
 }
 
 function countByUser(ids: string[]) {
@@ -198,5 +217,48 @@ describe("selectNextImportBatch", () => {
     expect(batch).toHaveLength(10);
     expect(batch).toContain(smallId);
     expect(batch.filter((id) => id !== smallId)).toEqual(bigIds.slice(0, 9));
+  });
+
+  test("a user's turn is remembered after the session that took it drains", async () => {
+    // User A has three one-item sessions staged before user B's import.
+    const userA = await createUser();
+    for (let i = 0; i < 3; i++) {
+      await stageItems(userA, await createSession(userA), 1, { startAt: i });
+    }
+    const userB = await createUser();
+    await stageItems(userB, await createSession(userB), 3, { startAt: 100 });
+
+    const turns: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const batch = await selectNextImportBatch(db, 1);
+      turns.push(...batch.map((id) => ownerOf.get(id)!));
+      await serve(batch, at(1000 + i));
+    }
+
+    expect(turns).toEqual([userA, userB, userA, userB]);
+  });
+
+  test("successive batches serve every user before serving anyone twice", async () => {
+    // Ten users with several small sessions each, and one user who started
+    // importing later. Batches of 10 can't fit all 11 users at once.
+    const early = [];
+    for (let u = 0; u < 10; u++) {
+      const userId = await createUser();
+      early.push(userId);
+      for (let i = 0; i < 3; i++) {
+        await stageItems(userId, await createSession(userId), 1, {
+          startAt: u * 10 + i,
+        });
+      }
+    }
+    const late = await createUser();
+    await stageItems(late, await createSession(late), 3, { startAt: 500 });
+
+    const first = await selectNextImportBatch(db, 10);
+    expect(Object.keys(countByUser(first)).sort()).toEqual([...early].sort());
+    await serve(first, at(1000));
+
+    const second = await selectNextImportBatch(db, 10);
+    expect(countByUser(second)[late]).toBe(1);
   });
 });
