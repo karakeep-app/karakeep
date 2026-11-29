@@ -9,12 +9,7 @@ import type { MultipartPart } from "@remix-run/multipart-parser";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import type {
-  CrawlContext,
-  CrawlPageResult,
-  Crawler,
-  FetchedPage,
-} from "./common";
+import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
 import { bodyStream, postToSandbox } from "../sandbox/client";
@@ -110,32 +105,40 @@ export const remoteCrawler: Crawler = {
 
   fetchPage: async (ctx, opts) => {
     const { precrawledHtml, ...params } = opts;
-    let page: CrawlPageResult | undefined;
-    let parsed: FetchedPage["parsed"] | undefined;
-    for await (const part of readParts(
+    const parts = readParts(
       await request("fetch-page", ctx, params, { html: precrawledHtml }),
-    )) {
-      if (part.name === "page") {
-        page = {
-          htmlContent: precrawledHtml ?? "",
-          screenshot: undefined,
-          pdf: undefined,
-          ...readJsonPart(part, "page"),
-        };
-      } else if (!page) {
-        throw unexpectedPart(part);
-      } else if (part.name === "html") {
+    );
+    const page: CrawlPageResult = {
+      htmlContent: precrawledHtml ?? "",
+      screenshot: undefined,
+      pdf: undefined,
+      ...readJsonPart(await nextPart(parts), "page"),
+    };
+    // The captures (html, screenshot, pdf) follow, up to "capturesEnd".
+    for (;;) {
+      const part = await nextPart(parts);
+      if (part.name === "html") {
         page.htmlContent = Buffer.from(part.bytes).toString("utf8");
       } else if (part.name === "screenshot" || part.name === "pdf") {
         page[part.name] = Buffer.from(part.bytes);
+      } else if (part.name === "capturesEnd" || part.name === "parsed") {
+        // A sandbox older than "capturesEnd" sends "parsed" straight away.
+        const parsed = (async () => {
+          const last = part.name === "parsed" ? part : await nextPart(parts);
+          const result = readJsonPart(last, "parsed");
+          const end = await parts.next();
+          if (!end.done) {
+            throw unexpectedPart(end.value);
+          }
+          return result;
+        })();
+        // The caller sees the failure when it awaits parsed.
+        parsed.catch(() => undefined);
+        return { ...page, parsed };
       } else {
-        parsed = readJsonPart(part, "parsed");
+        throw unexpectedPart(part);
       }
     }
-    if (!page || parsed === undefined) {
-      throw new Error("The remote sandbox's response was incomplete");
-    }
-    return { ...page, parsed };
   },
 
   fetchAsset: async (ctx, url, fileType) => {

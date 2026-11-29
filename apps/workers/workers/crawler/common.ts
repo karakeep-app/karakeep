@@ -118,8 +118,12 @@ export interface FetchPageOptions {
 }
 
 export interface FetchedPage extends CrawlPageResult {
-  /** Null when the parse was skipped (see skipParse and skipParseOnRetryableStatus). */
-  parsed: ParseSubprocessOutput | null;
+  /**
+   * Resolves with the parsed page, or null when the parse was skipped (see
+   * skipParse and skipParseOnRetryableStatus). The parse runs in the
+   * background so the caller can store the captured assets meanwhile.
+   */
+  parsed: Promise<ParseSubprocessOutput | null>;
 }
 
 export interface Crawler {
@@ -129,7 +133,10 @@ export interface Crawler {
     ctx: CrawlContext,
     opts?: { skipMetadataExtraction?: boolean },
   ): Promise<UrlProbeResult>;
-  /** Fetches the page (or loads the precrawled archive) and parses it. */
+  /**
+   * Fetches the page (or loads the precrawled archive) and starts parsing it.
+   * Resolves once the page is loaded; the parse result comes in `parsed`.
+   */
   fetchPage(ctx: CrawlContext, opts: FetchPageOptions): Promise<FetchedPage>;
   /** Starts downloading a file. Throws on a non-2xx response. */
   fetchAsset(
