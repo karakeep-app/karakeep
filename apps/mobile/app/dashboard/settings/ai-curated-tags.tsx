@@ -12,7 +12,12 @@ import {
 import { SelectionIndicator } from "@/components/ui/AppIcon";
 import { Text } from "@/components/ui/Text";
 import { showUndoToast } from "@/components/ui/Toast";
-import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
+import {
+  useCommonActions,
+  useCommonStrings,
+  useSharedTranslation,
+  useTranslation,
+} from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useUpdateUserSettingsOptimistic } from "@/lib/userSettings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,6 +40,8 @@ export default function AICuratedTagsPage() {
   const api = useTRPC();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
+  const strings = useCommonStrings();
+  const actions = useCommonActions();
   const { t: tShared } = useSharedTranslation();
   const { colors } = useColorScheme();
   const searchBarRef = useRef<SearchBarCommands>(
@@ -71,11 +78,16 @@ export default function AICuratedTagsPage() {
   );
   const [pickedTags, setPickedTags] = useState<TagRow[]>([]);
 
-  const { data: searchResults, isFetching: isSearchFetching } =
-    useTagAutocomplete({
-      nameContains: debouncedSearch,
-      enabled: debouncedSearch.length > 0,
-    });
+  const {
+    data: searchResults,
+    isFetching: isSearchFetching,
+    isPaused: isSearchPaused,
+    error: searchError,
+    refetch: refetchSearch,
+  } = useTagAutocomplete({
+    nameContains: debouncedSearch,
+    enabled: debouncedSearch.length > 0,
+  });
 
   const selectedIds = useMemo(
     () => new Set(settings?.curatedTagIds ?? []),
@@ -165,8 +177,19 @@ export default function AICuratedTagsPage() {
           </SettingsGroup>
         ) : isSearching ? (
           <View className="items-center py-12">
-            {isSearchFetching || debouncedSearch !== search.trim() ? (
+            {isSearchPaused ? (
+              <Text color="tertiary">{t("offline_state.offline_heading")}</Text>
+            ) : isSearchFetching || debouncedSearch !== search.trim() ? (
               <ActivityIndicator />
+            ) : searchError ? (
+              <Pressable
+                accessibilityRole="button"
+                className="items-center gap-1"
+                onPress={() => void refetchSearch()}
+              >
+                <Text color="tertiary">{strings.somethingWentWrong}</Text>
+                <Text className="text-primary">{actions.retry}</Text>
+              </Pressable>
             ) : (
               <Text color="tertiary">{t("manage_tags.no_tags_found")}</Text>
             )}

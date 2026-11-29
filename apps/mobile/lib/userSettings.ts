@@ -10,9 +10,14 @@ import type { z } from "zod";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 
 // Saves share one app-wide queue, so its bookkeeping is module-wide too:
-// the settings as the server last confirmed them, and whether any save in
-// the current run of queued saves failed.
-const queue: { confirmed?: ZUserSettings; hadFailure: boolean } = {
+// the settings as the server last confirmed them, the fields the current run
+// of queued saves touched, and whether any of those saves failed.
+const queue: {
+  confirmed?: ZUserSettings;
+  touched: Set<keyof ZUserSettings>;
+  hadFailure: boolean;
+} = {
+  touched: new Set(),
   hadFailure: false,
 };
 const SCOPE_ID = "user-settings";
@@ -54,10 +59,19 @@ export function useUpdateUserSettingsOptimistic() {
         // Refetching or rolling back while later saves are queued would undo
         // their optimistic values, so only the last one does it.
         if (pendingInQueue() !== 1) return;
-        if (queue.hadFailure && queue.confirmed) {
-          queryClient.setQueryData(queryKey, queue.confirmed);
+        const confirmed = queue.confirmed;
+        if (queue.hadFailure && confirmed) {
+          // Only this run's fields: others may have been saved meanwhile by
+          // updateSettings callers outside the queue.
+          const reverted = Object.fromEntries(
+            [...queue.touched].map((key) => [key, confirmed[key]]),
+          );
+          queryClient.setQueryData(queryKey, (old) =>
+            old ? { ...old, ...reverted } : old,
+          );
         }
         queue.hadFailure = false;
+        queue.touched.clear();
         queue.confirmed = undefined;
         void queryClient.invalidateQueries({ queryKey });
       },
@@ -72,6 +86,10 @@ export function useUpdateUserSettingsOptimistic() {
     if (pendingInQueue() === 0) {
       queue.confirmed = queryClient.getQueryData(queryKey);
       queue.hadFailure = false;
+      queue.touched.clear();
+    }
+    for (const key of Object.keys(update)) {
+      queue.touched.add(key as keyof ZUserSettings);
     }
     queryClient.setQueryData(queryKey, (old) =>
       old ? { ...old, ...update } : old,
