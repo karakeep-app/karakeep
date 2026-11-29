@@ -74,6 +74,20 @@ export default function SettingsLayout() {
         options={{ title: t("settings.subscription") }}
       />
       <Stack.Screen name="usage" options={{ title: t("headers.statistics") }} />
+      <Stack.Screen name="ai" options={{ title: t("headers.ai_settings") }} />
+      <Stack.Screen
+        name="ai-tag-style"
+        options={{ title: t("headers.tag_style") }}
+      />
+      <Stack.Screen
+        name="ai-curated-tags"
+        options={{ title: t("headers.curated_tags") }}
+      />
+      <Stack.Screen
+        name="ai-rules"
+        options={{ title: t("headers.tagging_rules") }}
+      />
+      <Stack.Screen name="ai-rule" />
       <Stack.Screen
         name="share-sheet"
         options={{ title: t("share_sheet.title") }}
