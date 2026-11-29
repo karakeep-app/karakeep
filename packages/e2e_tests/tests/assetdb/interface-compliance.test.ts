@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { AssetStore } from "@karakeep/shared/assetdb";
@@ -526,6 +527,28 @@ describe.each([
       ).toBe(false);
 
       // Verify asset was saved correctly
+      const { asset, metadata } = await context.store.readAsset({
+        userId: testData.userId,
+        assetId: testData.assetId,
+      });
+
+      expect(asset).toEqual(testData.content);
+      expect(metadata).toEqual(testData.metadata);
+    });
+  });
+
+  describe("Stream Upload Operations", () => {
+    it("should save asset from a stream", async () => {
+      const testData = createTestAssetData();
+
+      await context.store.saveAssetStream({
+        userId: testData.userId,
+        assetId: testData.assetId,
+        stream: Readable.from([testData.content]),
+        size: testData.content.length,
+        metadata: testData.metadata,
+      });
+
       const { asset, metadata } = await context.store.readAsset({
         userId: testData.userId,
         assetId: testData.assetId,

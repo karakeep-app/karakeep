@@ -77,6 +77,32 @@ export async function saveAssetFromFile({
   return store.saveAssetFromFile({ userId, assetId, assetPath, metadata });
 }
 
+export async function saveAssetStream({
+  userId,
+  assetId,
+  stream,
+  size,
+  metadata,
+  quotaApproved,
+}: {
+  userId: string;
+  assetId: string;
+  stream: NodeJS.ReadableStream;
+  size: number;
+  metadata: AssetMetadata;
+  quotaApproved: QuotaApproved;
+}) {
+  if (quotaApproved.userId !== userId) {
+    throw new Error("Quota approval is for a different user");
+  }
+  if (quotaApproved.approvedSize < size) {
+    throw new Error("Asset size exceeds approved quota");
+  }
+
+  const store = await getAssetStore();
+  return store.saveAssetStream({ userId, assetId, stream, size, metadata });
+}
+
 export async function readAsset({
   userId,
   assetId,
