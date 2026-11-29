@@ -15,7 +15,7 @@ import { showUndoToast } from "@/components/ui/Toast";
 import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useUpdateUserSettingsOptimistic } from "@/lib/userSettings";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react-native";
 
 import { useTagAutocomplete } from "@karakeep/shared-react/hooks/tags";
@@ -33,6 +33,7 @@ interface TagRow {
  */
 export default function AICuratedTagsPage() {
   const api = useTRPC();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { t: tShared } = useSharedTranslation();
   const { colors } = useColorScheme();
@@ -191,9 +192,17 @@ export default function AICuratedTagsPage() {
               onPress={() => {
                 const previous = settings.curatedTagIds ?? [];
                 saveIds([]);
-                showUndoToast(t("settings.ai_curated_tags_cleared"), () =>
-                  saveIds(previous),
-                );
+                showUndoToast(t("settings.ai_curated_tags_cleared"), () => {
+                  // Keep anything picked since, rather than restoring the old
+                  // list wholesale.
+                  const current =
+                    queryClient.getQueryData(api.users.settings.queryKey())
+                      ?.curatedTagIds ?? [];
+                  saveIds([
+                    ...previous,
+                    ...current.filter((id) => !previous.includes(id)),
+                  ]);
+                });
               }}
             />
           </SettingsGroup>

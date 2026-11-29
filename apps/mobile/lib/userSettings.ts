@@ -46,9 +46,17 @@ export function useUpdateUserSettingsOptimistic() {
     );
     mutate(update, {
       onError: () => {
-        if (previous) {
-          queryClient.setQueryData(queryKey, previous);
-        }
+        if (!previous) return;
+        // Undo only the fields this save changed, keeping queued later saves.
+        const reverted = Object.fromEntries(
+          Object.keys(update).map((key) => [
+            key,
+            previous[key as keyof typeof previous],
+          ]),
+        );
+        queryClient.setQueryData(queryKey, (old) =>
+          old ? { ...old, ...reverted } : old,
+        );
       },
     });
   };

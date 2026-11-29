@@ -1,6 +1,12 @@
 import type { ZPrompt } from "@karakeep/shared/types/prompts";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Platform, TextInput } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  TextInput,
+  View,
+} from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import QueryPageState from "@/components/QueryPageState";
 import {
@@ -10,6 +16,7 @@ import {
   SettingsScreen,
 } from "@/components/settings/settings-list";
 import { HeaderTextButton, useDiscardGuard } from "@/components/ui/SheetHeader";
+import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
   useCommonActions,
@@ -46,8 +53,14 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
 
   const onSuccess = () => {
     void queryClient.invalidateQueries(api.prompts.list.pathFilter());
-    leave();
-    router.back();
+  };
+  // Passed per call, so it's skipped if the editor was already left: a
+  // mutation-level callback would pop whatever screen is showing by then.
+  const close = {
+    onSuccess: () => {
+      leave();
+      router.back();
+    },
   };
   const onError = () =>
     toast({ message: strings.somethingWentWrong, variant: "destructive" });
@@ -64,11 +77,14 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
 
   const trimmed = text.trim();
   const isSaving = isCreating || isUpdating;
+  // One request at a time, and no edits while it runs, so nothing typed after
+  // Save is lost when the screen closes.
+  const isBusy = isSaving || isDeleting;
   const save = () => {
     if (prompt) {
-      updatePrompt({ promptId: prompt.id, text: trimmed, appliesTo });
+      updatePrompt({ promptId: prompt.id, text: trimmed, appliesTo }, close);
     } else {
-      createPrompt({ text: trimmed, appliesTo });
+      createPrompt({ text: trimmed, appliesTo }, close);
     }
   };
 
@@ -82,7 +98,7 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
         {
           text: actions.delete,
           style: "destructive",
-          onPress: () => deletePrompt({ promptId: prompt.id }),
+          onPress: () => deletePrompt({ promptId: prompt.id }, close),
         },
       ],
     );
@@ -100,7 +116,7 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
               <ActivityIndicator className="px-2" size="small" />
             ) : (
               <HeaderTextButton
-                disabled={trimmed.length === 0 || !isDirty}
+                disabled={trimmed.length === 0 || !isDirty || isBusy}
                 emphasized
                 label={actions.save}
                 onPress={save}
@@ -114,6 +130,7 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
             accessibilityLabel={tShared("settings.ai.tagging_rules")}
             autoFocus={!prompt}
             className="min-h-32 px-4 py-3 text-[17px] leading-[22px] text-foreground"
+            editable={!isBusy}
             maxLength={MAX_RULE_LENGTH}
             multiline
             onChangeText={setText}
@@ -128,7 +145,9 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
         <SettingsGroup>
           <SettingsMenuRow
             label={tShared("settings.ai.applies_to")}
-            onSelect={setAppliesTo}
+            onSelect={(value) => {
+              if (!isBusy) setAppliesTo(value);
+            }}
             options={getPromptAppliesToOptions(tShared)}
             value={appliesTo}
           />
@@ -138,7 +157,7 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
           <SettingsGroup>
             <SettingsActionRow
               centered
-              disabled={isDeleting}
+              disabled={isBusy}
               isLoading={isDeleting}
               label={t("settings.ai_delete_rule")}
               onPress={confirmDelete}
@@ -152,6 +171,7 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
 
 export default function AITaggingRulePage() {
   const api = useTRPC();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const {
     data: prompts,
@@ -162,9 +182,19 @@ export default function AITaggingRulePage() {
   if (!id) {
     return <RuleEditor />;
   }
-  const prompt = prompts?.find((candidate) => candidate.id === id);
-  if (!prompt) {
+  if (!prompts) {
     return <QueryPageState error={error} onRetry={() => void refetch()} />;
+  }
+  const prompt = prompts.find((candidate) => candidate.id === id);
+  if (!prompt) {
+    // Deleted elsewhere, or a stale link.
+    return (
+      <View className="flex-1 items-center justify-center px-8">
+        <Text color="tertiary" className="text-center">
+          {t("settings.ai_rule_not_found")}
+        </Text>
+      </View>
+    );
   }
   return <RuleEditor prompt={prompt} />;
 }

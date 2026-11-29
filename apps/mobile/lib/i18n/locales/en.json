@@ -564,6 +564,7 @@
     "ai_edit_rule": "Edit Rule",
     "ai_rule_placeholder": "e.g. Tag recipes with the cuisine they belong to",
     "ai_rule_hint": "Write the rule in plain language.",
+    "ai_rule_not_found": "This rule no longer exists.",
     "ai_delete_rule": "Delete Rule",
     "ai_delete_rule_title": "Delete this rule?",
     "ai_delete_rule_message": "The AI will stop following it for new bookmarks."
