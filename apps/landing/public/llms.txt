@@ -33,11 +33,12 @@ Teach compatible agents how to search, save, and organize content in Karakeep.
 
 Guides for installing, configuring, using, and administering Karakeep.
 
+- [Help center](https://docs.karakeep.com/help)
 - [Documentation](https://docs.karakeep.com)
 - [Installation](https://docs.karakeep.com/installation/docker)
 - [Configuration](https://docs.karakeep.com/configuration/environment-variables)
-- [Advanced workflows](https://docs.karakeep.com/using-karakeep/advanced-workflows)
-- [Search query language](https://docs.karakeep.com/using-karakeep/search-query-language)
+- [Advanced workflows](https://docs.karakeep.com/help/advanced-workflows)
+- [Search query language](https://docs.karakeep.com/help/search-query-language)
 - [Security considerations](https://docs.karakeep.com/administration/security-considerations)
 
 ## REST API

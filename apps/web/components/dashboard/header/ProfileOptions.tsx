@@ -198,7 +198,7 @@ export default function SidebarProfileOptions() {
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <a
-              href="https://docs.karakeep.com"
+              href="https://docs.karakeep.com/help"
               target="_blank"
               rel="noreferrer"
             >
