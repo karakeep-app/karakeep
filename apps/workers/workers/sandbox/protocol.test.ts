@@ -57,7 +57,7 @@ const body = Buffer.concat([
     contentType: "image/jpeg",
     data: screenshot,
   }),
-  writer.part(jsonPart("pageEnd", {})),
+  writer.part(jsonPart("capturesEnd", {})),
   writer.part(jsonPart("parsed", parsed), { last: true }),
 ]);
 
@@ -70,7 +70,7 @@ describe("remote sandbox protocol", () => {
         "page",
         "html",
         "screenshot",
-        "pageEnd",
+        "capturesEnd",
         "parsed",
       ]);
       expect(readJsonPart(parts[0], "page")).toEqual({
@@ -79,7 +79,7 @@ describe("remote sandbox protocol", () => {
       });
       expect(parts[1].text).toBe(html);
       expect(Buffer.compare(Buffer.from(parts[2].bytes), screenshot)).toBe(0);
-      expect(readJsonPart(parts[3], "pageEnd")).toEqual({});
+      expect(readJsonPart(parts[3], "capturesEnd")).toEqual({});
       expect(readJsonPart(parts[4], "parsed")).toEqual(parsed);
     },
   );

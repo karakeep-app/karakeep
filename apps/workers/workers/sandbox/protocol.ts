@@ -11,7 +11,8 @@
 //
 //   /probe-url:       multipart parts: contentType, metadata
 //   /fetch-page:      multipart parts: page, [html], [screenshot], [pdf],
-//                     pageEnd (the page is all sent), parsed
+//                     capturesEnd, parsed (capturesEnd follows the last of the
+//                     captures, the html, screenshot and pdf parts)
 //   /fetch-asset:     the file
 //   /archive-page:    the archived page
 //   /download-video:  the video, or 204 No Content when there's nothing to
@@ -142,7 +143,7 @@ const zJsonParts = {
   contentType: z.object({ contentType: z.string().nullable() }),
   metadata: parseSubprocessMetadataSchema.nullable(),
   page: z.object({ statusCode: z.number(), url: z.string() }),
-  pageEnd: z.object({}),
+  capturesEnd: z.object({}),
   parsed: parseSubprocessOutputSchema.nullable(),
   pdfText: z.object({
     text: z.string(),

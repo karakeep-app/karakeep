@@ -114,15 +114,15 @@ export const remoteCrawler: Crawler = {
       pdf: undefined,
       ...readJsonPart(await nextPart(parts), "page"),
     };
-    // The page's data follows, up to the "pageEnd" part.
+    // The captures (html, screenshot, pdf) follow, up to "capturesEnd".
     for (;;) {
       const part = await nextPart(parts);
       if (part.name === "html") {
         page.htmlContent = Buffer.from(part.bytes).toString("utf8");
       } else if (part.name === "screenshot" || part.name === "pdf") {
         page[part.name] = Buffer.from(part.bytes);
-      } else if (part.name === "pageEnd" || part.name === "parsed") {
-        // A sandbox older than "pageEnd" sends "parsed" straight away.
+      } else if (part.name === "capturesEnd" || part.name === "parsed") {
+        // A sandbox older than "capturesEnd" sends "parsed" straight away.
         const parsed = (async () => {
           const last = part.name === "parsed" ? part : await nextPart(parts);
           const result = readJsonPart(last, "parsed");

@@ -292,7 +292,7 @@ export function buildSandboxRoutes(token: string) {
           });
         }
         // Lets the worker get on with the page while the parse finishes.
-        await write(jsonPart("pageEnd", {}));
+        await write(jsonPart("capturesEnd", {}));
         return jsonPart("parsed", await parsed);
       }),
     )

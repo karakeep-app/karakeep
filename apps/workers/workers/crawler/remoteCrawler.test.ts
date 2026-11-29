@@ -49,7 +49,7 @@ function sandboxResponds() {
   };
 }
 
-/** Writes the page's parts, up to (not including) "pageEnd". */
+/** Writes the page's parts, up to (not including) "capturesEnd". */
 function writePage(sandbox: ReturnType<typeof sandboxResponds>) {
   sandbox.write(page);
   sandbox.write({ name: "html", contentType: "text/html", data: html });
@@ -74,7 +74,7 @@ describe("remoteCrawler.fetchPage", () => {
   it("returns the page before the parse arrives", async () => {
     const sandbox = sandboxResponds();
     writePage(sandbox);
-    sandbox.write(jsonPart("pageEnd", {}));
+    sandbox.write(jsonPart("capturesEnd", {}));
 
     const result = await remoteCrawler.fetchPage(ctx, opts);
     expectPage(result);
@@ -84,7 +84,7 @@ describe("remoteCrawler.fetchPage", () => {
     await expect(result.parsed).resolves.toEqual(parsed);
   });
 
-  it("reads a sandbox that doesn't send pageEnd", async () => {
+  it("reads a sandbox that doesn't send capturesEnd", async () => {
     const sandbox = sandboxResponds();
     writePage(sandbox);
     sandbox.write(jsonPart("parsed", parsed), true);
@@ -95,10 +95,10 @@ describe("remoteCrawler.fetchPage", () => {
     await expect(result.parsed).resolves.toEqual(parsed);
   });
 
-  it("rejects the parse when another part follows pageEnd", async () => {
+  it("rejects the parse when another part follows capturesEnd", async () => {
     const sandbox = sandboxResponds();
     writePage(sandbox);
-    sandbox.write(jsonPart("pageEnd", {}));
+    sandbox.write(jsonPart("capturesEnd", {}));
     sandbox.write({ name: "html", contentType: "text/html", data: html });
     sandbox.write(jsonPart("parsed", parsed), true);
     sandbox.close();
