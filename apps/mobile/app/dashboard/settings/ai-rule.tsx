@@ -42,13 +42,17 @@ function RuleEditor({ prompt }: { prompt?: ZPrompt }) {
   const { colors } = useColorScheme();
   const { toast } = useToast();
 
-  const [text, setText] = useState(prompt?.text ?? "");
+  // Compare against the rule as it was when the editor opened, not a later
+  // refetch, which the inputs don't follow.
+  const [initial] = useState({
+    text: prompt?.text ?? "",
+    appliesTo: prompt?.appliesTo ?? "all_tagging",
+  });
+  const [text, setText] = useState(initial.text);
   const [appliesTo, setAppliesTo] = useState<ZPrompt["appliesTo"]>(
-    prompt?.appliesTo ?? "all_tagging",
+    initial.appliesTo,
   );
-  const isDirty =
-    text !== (prompt?.text ?? "") ||
-    appliesTo !== (prompt?.appliesTo ?? "all_tagging");
+  const isDirty = text !== initial.text || appliesTo !== initial.appliesTo;
   const leave = useDiscardGuard(isDirty);
 
   const onSuccess = () => {
