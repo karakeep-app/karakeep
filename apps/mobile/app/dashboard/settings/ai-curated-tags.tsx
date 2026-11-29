@@ -133,7 +133,9 @@ export default function AICuratedTagsPage() {
         error={settingsError ?? openingTagsError}
         onRetry={() => {
           void refetchSettings();
-          void refetchOpeningTags();
+          // A refetch runs even while the query is disabled, and an empty id
+          // list means "all tags" to the server.
+          if (hasOpeningTags) void refetchOpeningTags();
         }}
       />
     );
