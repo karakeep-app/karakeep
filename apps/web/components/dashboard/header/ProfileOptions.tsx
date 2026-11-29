@@ -203,7 +203,7 @@ export default function SidebarProfileOptions() {
               rel="noreferrer"
             >
               <BookOpen className="size-4" />
-              {t("options.documentation")}
+              {t("options.help")}
             </a>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
