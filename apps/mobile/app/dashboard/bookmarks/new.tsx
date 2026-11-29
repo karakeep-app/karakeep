@@ -7,6 +7,15 @@ import { Text } from "@/components/ui/Text";
 import { showOrganizeToast } from "@/components/ui/Toast";
 
 import { useTranslation } from "@/lib/i18n/hooks";
+import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
+import {
+  isKnownUnreachable,
+  isUnreachableError,
+  queuePendingLink,
+} from "@/lib/pendingLinks";
+import useAppSettings from "@/lib/settings";
+import { useConnectionStatus } from "@/lib/useConnectionStatus";
+import { toast as sonnerToast } from "sonner-native";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { Link as LinkIcon, NotepadText } from "lucide-react-native";
 
@@ -34,6 +43,15 @@ const NoteEditorPage = () => {
   const [error, setError] = useState<string | undefined>();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
+  const { settings } = useAppSettings();
+  const connectionStatus = useConnectionStatus();
+
+  const queueLink = (url: string) => {
+    queuePendingLink(getOfflineLibraryScope(settings), url);
+    sonnerToast(t("pending_links.queued_toast"));
+    allowLeave();
+    dismiss();
+  };
 
   const { mutate: createBookmark, isPending } = useCreateBookmark({
     onSuccess: (resp) => {
@@ -46,7 +64,11 @@ const NoteEditorPage = () => {
       allowLeave();
       dismiss();
     },
-    onError: (e) => {
+    onError: (e, variables) => {
+      if (variables.type === BookmarkTypes.LINK && isUnreachableError(e)) {
+        queueLink(variables.url);
+        return;
+      }
       setError(
         e.data?.zodError
           ? t("bookmarks.save_invalid")
@@ -66,7 +88,9 @@ const NoteEditorPage = () => {
     if (!trimmed) {
       return;
     }
-    if (parsedUrl) {
+    if (parsedUrl && isKnownUnreachable(connectionStatus)) {
+      queueLink(parsedUrl.toString());
+    } else if (parsedUrl) {
       createBookmark({
         type: BookmarkTypes.LINK,
         url: parsedUrl.toString(),

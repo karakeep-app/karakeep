@@ -7,6 +7,7 @@ import { clearPersistedCache } from "./offlineCache";
 import { clearOfflineDownloadStorage } from "./offlineDownloadPrefs";
 import { clearOfflineLibrary } from "./offlineLibrary";
 import { resetOfflineDownloads } from "./offlineSync";
+import { clearPendingLinks } from "./pendingLinks";
 import { resetPurchasesUser } from "./purchases";
 import useAppSettings from "./settings";
 
@@ -31,6 +32,8 @@ export function useSession() {
     clearPersistedCache();
     clearOfflineLibrary();
     clearOfflineDownloadStorage();
+    // Queued under this sign-in, which the next one can never send.
+    clearPendingLinks();
     // After clearing: it notifies the download status screen, which reloads
     // from storage.
     resetOfflineDownloads();
