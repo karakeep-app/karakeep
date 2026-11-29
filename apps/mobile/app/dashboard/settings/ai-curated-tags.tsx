@@ -104,8 +104,15 @@ export default function AICuratedTagsPage() {
     return [...opening, ...pickedTags.filter((tag) => !openingSet.has(tag.id))];
   }, [openingTags, pickedTags]);
 
+  // While a search is paused offline, the kept previous results would pass
+  // for matches of the new text, so show none.
   const rows: TagRow[] = isSearching
-    ? (searchResults?.tags ?? []).map((tag) => ({ id: tag.id, name: tag.name }))
+    ? isSearchPaused
+      ? []
+      : (searchResults?.tags ?? []).map((tag) => ({
+          id: tag.id,
+          name: tag.name,
+        }))
     : listedTags;
 
   const saveIds = (ids: string[]) =>
