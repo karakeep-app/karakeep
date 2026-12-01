@@ -162,7 +162,9 @@ Each bookmark carries two embeddings, both generated with the same configured mo
 - a lean **similar-articles vector**, computed from the bookmark title plus its AI summary once one is available (bookmarks without a summary use the title plus a readable content excerpt instead). Only used to find similar articles.
 - a rich **search profile vector**, which also includes the bookmark's type, tags, note, domain, URL, description, author, publisher, published date, and asset metadata. Used by semantic search and to refine tag suggestions, where those fields are the strongest matching signals.
 
-If summaries are generated or edited later, both vectors are refreshed automatically.
+The two vectors are stored separately and refreshed independently: editing a note, adding tags, or changing link metadata only recomputes the search profile, while a new or edited summary refreshes both. If summaries are generated or edited later, the affected vectors are refreshed automatically.
+
+Upon upgrading from a version that stored a single embedding per bookmark, Karakeep automatically recreates the missing similar-articles vectors in the background with low priority. Similar articles for those bookmarks stay empty until the background refresh reaches them, and new or updated bookmarks are processed first.
 
 Embeddings can use a different OpenAI-compatible provider. Set either override independently; any unset value falls back to its corresponding `OPENAI_*` setting.
 
@@ -184,7 +186,7 @@ Once you've configured an embedding model, you'll also want to enable auto-embed
 EMBEDDING_ENABLE_AUTO_INDEXING=true
 ```
 
-Note: Embeddings from different models are not compatible with each other. If you're to ever change the embedding model or the number of dimensions, you'll need to regenerate embeddings for *all* of your bookmarks. The same applies when upgrading to this release: existing bookmarks keep their previously generated vectors, which remain usable. To rebuild all vectors with the current format, run the admin regeneration when it's convenient for you:
+Note: Embeddings from different models are not compatible with each other. If you're to ever change the embedding model or the number of dimensions, you'll need to regenerate embeddings for *all* of your bookmarks. This also rebuilds both vector indexes with the current format:
 
 ```
 karakeep admin jobs regenerate-embeddings --status all

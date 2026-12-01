@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 
 import type {
   EmbeddingSlot,
   ZEmbeddingsRequest,
 } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
-import { bookmarks } from "@karakeep/db/schema";
+import { bookmarks, config } from "@karakeep/db/schema";
 import {
   addLogFields,
   EmbeddingsQueue,
   OpenAIQueue,
+  QueuePriority,
   triggerEmbeddingRefresh,
   zEmbeddingsRequestSchema,
 } from "@karakeep/shared-server";
@@ -81,8 +82,96 @@ export class EmbeddingsWorker {
       },
     );
 
+    // Upgrade path: populate the dedicated similar-articles index for
+    // bookmarks that were embedded before it existed. Fire-and-forget so a
+    // large collection doesn't delay worker startup.
+    void backfillSimilarEmbeddings().catch((error) => {
+      logger.error(`Failed to backfill similar-articles embeddings: ${error}`);
+    });
+
     return worker;
   }
+}
+
+const SIMILAR_EMBEDDINGS_BACKFILL_CONFIG_KEY = "similar_embeddings_backfill_v1";
+const SIMILAR_EMBEDDINGS_BACKFILL_PAGE_SIZE = 1000;
+
+/**
+ * One-time upgrade backfill for the dedicated similar-articles vector index.
+ *
+ * Bookmarks embedded by older versions only have their search-profile vector,
+ * so similar articles would stay empty until an admin ran
+ * `regenerate-embeddings`. Instead, enqueue a low-priority refresh that
+ * recomputes only the `similar` slot for every already-embedded bookmark. The
+ * job is idempotent (`embed-refresh:<id>:similar`), so an interrupted backfill
+ * simply resumes on the next start.
+ */
+export async function backfillSimilarEmbeddings(): Promise<void> {
+  if (!serverConfig.embedding.enableAutoIndexing) {
+    logger.debug(
+      "[embeddings] Auto-indexing is disabled, skipping the similar-embeddings backfill",
+    );
+    return;
+  }
+  if (!(await getVectorStoreClient())) {
+    logger.debug(
+      "[embeddings] Vector store is not configured, skipping the similar-embeddings backfill",
+    );
+    return;
+  }
+
+  const marker = await db
+    .select({ key: config.key })
+    .from(config)
+    .where(eq(config.key, SIMILAR_EMBEDDINGS_BACKFILL_CONFIG_KEY))
+    .limit(1);
+  if (marker.length > 0) {
+    return;
+  }
+
+  logger.info(
+    "[embeddings] Backfilling similar-articles embeddings for existing bookmarks ...",
+  );
+  let cursor: string | undefined;
+  let enqueued = 0;
+  for (;;) {
+    const page = await db
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .where(
+        and(
+          eq(bookmarks.embeddingStatus, "success"),
+          cursor ? gt(bookmarks.id, cursor) : undefined,
+        ),
+      )
+      .orderBy(asc(bookmarks.id))
+      .limit(SIMILAR_EMBEDDINGS_BACKFILL_PAGE_SIZE);
+    if (page.length === 0) {
+      break;
+    }
+    await Promise.all(
+      page.map((bookmark) =>
+        triggerEmbeddingRefresh(bookmark.id, {
+          priority: QueuePriority.Low,
+          groupId: "embeddings-backfill",
+          slots: ["similar"],
+        }),
+      ),
+    );
+    enqueued += page.length;
+    cursor = page[page.length - 1]!.id;
+    if (page.length < SIMILAR_EMBEDDINGS_BACKFILL_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  await db
+    .insert(config)
+    .values({ key: SIMILAR_EMBEDDINGS_BACKFILL_CONFIG_KEY, value: "true" })
+    .onConflictDoNothing();
+  logger.info(
+    `[embeddings] Backfill enqueued ${enqueued} similar-articles embedding(s)`,
+  );
 }
 
 /**
@@ -582,9 +671,11 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
         id: bookmarkId,
         userId: data.userId,
         vectors: {
-          search: data.embedding,
-          // Only touch the similar vector when this run computed it: leaving
-          // the key out keeps the stored one, `null` clears it.
+          // Only touch the slots this run computed: leaving a key out keeps
+          // the stored vector, `null` clears it.
+          ...(slots.includes("search")
+            ? { search: data.embedding ?? null }
+            : {}),
           ...(slots.includes("similar")
             ? { similar: data.similarEmbedding ?? null }
             : {}),
@@ -597,7 +688,7 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       // `regenerate-embeddings --status pending/failure`.
       await attemptMarkEmbeddingStatus(data, "success");
       logger.info(
-        `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions${data.similarEmbedding ? ` (and a ${data.similarEmbedding.length}-dimensional similar-articles vector)` : ""}`,
+        `[embeddings][${jobId}] Indexed ${slots.join(" + ")} vector(s) for bookmark ${bookmarkId}`,
       );
       return;
     }
@@ -702,7 +793,10 @@ async function runEmbed(
   requestedEmbeddings.forEach((entry, i) => {
     vectors[entry.slot] = embeddingResponse.embeddings[i]!;
   });
-  if (!vectors.search || !embeddingTexts.search) {
+  if (
+    requestedSlots.includes("search") &&
+    (!vectors.search || !embeddingTexts.search)
+  ) {
     throw new Error(
       `[embeddings][${jobId}] Failed to generate the search-profile embedding for bookmark ${bookmarkId}`,
     );
@@ -722,10 +816,12 @@ async function runEmbed(
       bookmarkId,
       userId: bookmark.userId,
       slots: requestedSlots,
-      embedding: vectors.search,
+      ...(vectors.search ? { embedding: vectors.search } : {}),
       ...(vectors.similar ? { similarEmbedding: vectors.similar } : {}),
       fingerprints: {
-        search: fingerprint(embeddingTexts.search),
+        ...(embeddingTexts.search && requestedSlots.includes("search")
+          ? { search: fingerprint(embeddingTexts.search) }
+          : {}),
         ...(embeddingTexts.similar && requestedSlots.includes("similar")
           ? { similar: fingerprint(embeddingTexts.similar) }
           : {}),

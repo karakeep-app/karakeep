@@ -54,8 +54,20 @@ describe("Embeddings Worker Tests", () => {
           },
         },
       });
-      return bookmark?.embeddingStatus === "success";
-    }, "Text bookmark embedding is indexed");
+      const [searchVector, similarVector] = await Promise.all([
+        getVectorDocument(meiliPort, "bookmarks_vectors", createdBookmark.id),
+        getVectorDocument(
+          meiliPort,
+          "bookmarks_similar_vectors",
+          createdBookmark.id,
+        ),
+      ]);
+      return (
+        bookmark?.embeddingStatus === "success" &&
+        searchVector !== null &&
+        similarVector !== null
+      );
+    }, "Text bookmark embeddings are indexed");
 
     const { response: deleteResponse } = await client.DELETE(
       "/bookmarks/{bookmarkId}",
@@ -71,21 +83,26 @@ describe("Embeddings Worker Tests", () => {
     expect(deleteResponse.status).toBe(204);
 
     await waitUntil(async () => {
-      const deletedVector = await getVectorDocument(
-        meiliPort,
-        createdBookmark.id,
-      );
-      return deletedVector === null;
+      const [searchVector, similarVector] = await Promise.all([
+        getVectorDocument(meiliPort, "bookmarks_vectors", createdBookmark.id),
+        getVectorDocument(
+          meiliPort,
+          "bookmarks_similar_vectors",
+          createdBookmark.id,
+        ),
+      ]);
+      return searchVector === null && similarVector === null;
     }, "Text bookmark embedding is deleted");
   }, 120000);
 });
 
 async function getVectorDocument(
   meiliPort: number,
+  indexName: string,
   bookmarkId: string,
 ): Promise<MeiliVectorDocument | null> {
   const response = await fetch(
-    `http://localhost:${meiliPort}/indexes/bookmarks_vectors/documents/${bookmarkId}?fields=id,userId`,
+    `http://localhost:${meiliPort}/indexes/${indexName}/documents/${bookmarkId}?fields=id,userId`,
     {
       headers: {
         Authorization: "Bearer dummy",

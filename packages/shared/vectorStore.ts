@@ -7,14 +7,13 @@ export const zBookmarkVectorDocument = z.object({
   userId: z.string(),
   vectors: z.object({
     // Rich search profile (title, tags, note, domain, metadata, content
-    // excerpt, ...). Used by semantic search and tag suggestions.
-    search: z.array(z.number()),
+    // excerpt, ...). Used by semantic search and tag suggestions. Stored in
+    // its own index, so slots can be updated independently. `undefined` leaves
+    // the stored vector untouched, `null` removes it.
+    search: z.array(z.number()).nullish(),
     // Lean `Title + Summary` (or `Title + Content excerpt`) text, used for
-    // similar-article lookups. Optional so index jobs enqueued by older
-    // versions — which only computed the search vector — stay processable
-    // after an upgrade. `undefined` leaves the stored similar vector untouched
-    // (a refresh that only recomputed the search profile), while `null` clears
-    // it because the bookmark no longer has any text to embed for it.
+    // similar-article lookups. Stored in its own index. Same tri-state as
+    // `search`.
     similar: z.array(z.number()).nullish(),
   }),
 });
@@ -75,8 +74,8 @@ export interface VectorSearchResponse {
 
 export interface VectorStoreClient {
   /**
-   * Add or update vectors in the vector store. Per document, an omitted
-   * `similar` vector leaves the stored one untouched, while `null` clears it.
+   * Add or update vectors in the vector store. Each slot is independent: an
+   * omitted slot leaves the stored vector untouched, while `null` removes it.
    */
   addVectors(documents: BookmarkVectorDocument[]): Promise<void>;
 

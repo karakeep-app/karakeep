@@ -19,6 +19,21 @@ const dbMock = vi.hoisted(() => {
   const where = vi.fn();
   const set = vi.fn(() => ({ where }));
   const update = vi.fn(() => ({ set }));
+  // Every backfill SELECT ends with `.limit()`, either after `.orderBy()` or
+  // directly after `.where()` (the marker lookup).
+  const selectLimit = vi.fn();
+  const select = vi.fn(() => ({
+    from: vi.fn(() => ({
+      where: vi.fn(() => ({
+        orderBy: vi.fn(() => ({ limit: selectLimit })),
+        limit: selectLimit,
+      })),
+    })),
+  }));
+  const insertValues = vi.fn(() => ({
+    onConflictDoNothing: vi.fn(async () => undefined),
+  }));
+  const insert = vi.fn(() => ({ values: insertValues }));
   return {
     query: {
       bookmarks: {
@@ -28,6 +43,33 @@ const dbMock = vi.hoisted(() => {
     update,
     updateSet: set,
     updateWhere: where,
+    select,
+    selectLimit,
+    insert,
+    insertValues,
+  };
+});
+
+// Tests decide whether embedding generation (and thus the upgrade backfill) is
+// enabled; it is disabled by default in the test environment.
+const configHolder = vi.hoisted(() => ({
+  enableAutoIndexing: false,
+}));
+
+vi.mock("@karakeep/shared/config", async (original) => {
+  const mod = (await original()) as {
+    default: typeof import("@karakeep/shared/config").default;
+  };
+  return {
+    default: {
+      ...mod.default,
+      embedding: {
+        ...mod.default.embedding,
+        get enableAutoIndexing() {
+          return configHolder.enableAutoIndexing;
+        },
+      },
+    },
   };
 });
 
@@ -56,6 +98,7 @@ vi.mock("@karakeep/db", () => ({
 vi.mock("@karakeep/db/schema", async (original) => ({
   ...(await original<typeof import("@karakeep/db/schema")>()),
   bookmarks: { id: "id", embeddingStatus: "embeddingStatus" },
+  config: { key: "key" },
 }));
 
 vi.mock("@karakeep/shared/queueing", () => ({
@@ -101,9 +144,11 @@ vi.mock("@karakeep/trpc/models/bookmarks", async (original) => ({
 }));
 
 import { EmbeddingClientFactory } from "@karakeep/shared/inference";
+import { QueuePriority } from "@karakeep/shared-server";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 import type { EmbeddableBookmark } from "./workers/embeddingsWorker";
 import {
+  backfillSimilarEmbeddings,
   buildEmbeddingTexts,
   buildSimilarEmbeddingText,
   embeddingStatusUpdate,
@@ -630,11 +675,129 @@ describe("runEmbeddings", () => {
     expect(dbMock.updateSet).not.toHaveBeenCalled();
   });
 
+  test("a similar-only index dispatch writes only the similar vector", async () => {
+    const { createHash } = await import("node:crypto");
+    const sha256 = (text: string) =>
+      createHash("sha256").update(text).digest("hex");
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        slots: ["similar"],
+        similarEmbedding: [0.4],
+        fingerprints: {
+          similar: sha256("Title: A note\n\nContent excerpt: note content"),
+        },
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { similar: [0.4] },
+      },
+    ]);
+    expect(dbMock.updateSet).toHaveBeenCalledWith({
+      embeddingStatus: "success",
+    });
+  });
+
+  test("a similar-only embed job only embeds the similar text", async () => {
+    embeddingClient.generateEmbeddingFromText.mockResolvedValue({
+      embeddings: [[0.4, 0.5, 0.6]],
+      promptTokens: 1,
+      totalTokens: 2,
+    });
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        force: true,
+        runTaggingOnComplete: false,
+        slots: ["similar"],
+      }),
+    );
+
+    expect(embeddingClient.generateEmbeddingFromText).toHaveBeenCalledWith([
+      "Title: A note\n\nContent excerpt: note content",
+    ]);
+    const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(indexPayload.type).toBe("index");
+    expect(indexPayload.slots).toEqual(["similar"]);
+    expect(indexPayload.embedding).toBeUndefined();
+    expect(indexPayload.similarEmbedding).toEqual([0.4, 0.5, 0.6]);
+    expect(indexPayload.fingerprints.similar).toMatch(/^[0-9a-f]{64}$/);
+    expect(indexPayload.fingerprints.search).toBeUndefined();
+  });
+
   test("delete dispatch deletes the vector", async () => {
     await runEmbeddings(
       embeddingsJob({ type: "delete", bookmarkId: "bookmark-1" }),
     );
 
     expect(vectorStoreMock.deleteVectors).toHaveBeenCalledWith(["bookmark-1"]);
+  });
+});
+
+describe("backfillSimilarEmbeddings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    configHolder.enableAutoIndexing = true;
+    vectorStoreHolder.client = {
+      addVectors: vectorStoreMock.addVectors,
+      deleteVectors: vectorStoreMock.deleteVectors,
+    };
+  });
+
+  test("enqueues a similar-only refresh for already embedded bookmarks", async () => {
+    dbMock.selectLimit
+      .mockResolvedValueOnce([]) // the one-time marker is absent
+      .mockResolvedValueOnce([{ id: "bookmark-1" }, { id: "bookmark-2" }]);
+
+    await backfillSimilarEmbeddings();
+
+    expect(queueMock.embeddingsEnqueue).toHaveBeenCalledTimes(2);
+    expect(queueMock.embeddingsEnqueue).toHaveBeenCalledWith(
+      {
+        bookmarkId: "bookmark-1",
+        type: "embed",
+        runTaggingOnComplete: false,
+        slots: ["similar"],
+      },
+      {
+        priority: QueuePriority.Low,
+        groupId: "embeddings-backfill",
+        idempotencyKey: "embed-refresh:bookmark-1:similar",
+      },
+    );
+    // The marker is written so the backfill only runs once.
+    expect(dbMock.insertValues).toHaveBeenCalledWith({
+      key: "similar_embeddings_backfill_v1",
+      value: "true",
+    });
+  });
+
+  test("does nothing when the marker is already present", async () => {
+    dbMock.selectLimit.mockResolvedValueOnce([
+      { key: "similar_embeddings_backfill_v1" },
+    ]);
+
+    await backfillSimilarEmbeddings();
+
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+    expect(dbMock.insertValues).not.toHaveBeenCalled();
+  });
+
+  test("does nothing when auto-indexing is disabled", async () => {
+    configHolder.enableAutoIndexing = false;
+
+    await backfillSimilarEmbeddings();
+
+    expect(dbMock.select).not.toHaveBeenCalled();
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
   });
 });

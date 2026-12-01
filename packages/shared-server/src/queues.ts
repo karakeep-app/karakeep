@@ -177,12 +177,13 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     // older versions only carried the search vector plus an optional similar
     // one).
     slots: zEmbeddingSlotsSchema.optional(),
-    // Rich search-profile vector.
-    embedding: z.array(z.number()),
-    // Lean similar-articles vector. Optional for backward compatibility with
-    // index jobs enqueued before the split into search/similar vectors. A
-    // `null` means the similar vector was recomputed from a bookmark with no
-    // content to embed for it, so the stored one must be cleared.
+    // Rich search-profile vector. Absent when the job only refreshes the
+    // similar vector.
+    embedding: z.array(z.number()).optional(),
+    // Lean similar-articles vector. Absent when the job only refreshes the
+    // search vector; `null` means the similar vector was recomputed from a
+    // bookmark with no content to embed for it, so the stored one must be
+    // cleared.
     similarEmbedding: z.array(z.number()).nullish(),
     // Fingerprints of the embedding texts the vectors were computed from.
     // The index job re-derives the texts and skips itself when they changed
@@ -191,7 +192,7 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     // compatibility with jobs enqueued by older versions.
     fingerprints: z
       .object({
-        search: z.string(),
+        search: z.string().optional(),
         similar: z.string().optional(),
       })
       .optional(),
