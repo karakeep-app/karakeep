@@ -173,6 +173,10 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     type: z.literal("index"),
     bookmarkId: z.string(),
     userId: z.string(),
+    // Whether the vectors come from a forced rebuild (admin regeneration).
+    // Carried along so a stale run can re-enqueue another forced embed even
+    // when automatic indexing is disabled.
+    force: z.boolean().optional(),
     // Which vectors this job computed. Absent means both (jobs enqueued by
     // older versions only carried the search vector plus an optional similar
     // one).
@@ -232,15 +236,17 @@ export async function triggerEmbeddingRefresh(
   bookmarkId: string,
   opts?: Omit<EnqueueOptions, "idempotencyKey"> & {
     slots?: EmbeddingSlot[];
+    force?: boolean;
   },
 ) {
-  const { slots, ...enqueueOptions } = opts ?? {};
+  const { slots, force, ...enqueueOptions } = opts ?? {};
   await EmbeddingsQueue.enqueue(
     {
       bookmarkId,
       type: "embed",
       runTaggingOnComplete: false,
       ...(slots ? { slots } : {}),
+      ...(force ? { force } : {}),
     },
     {
       ...enqueueOptions,

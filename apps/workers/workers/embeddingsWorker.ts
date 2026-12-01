@@ -663,6 +663,10 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
             priority: job.priority,
             groupId: bookmark.userId,
             ...(data.slots ? { slots: data.slots } : {}),
+            // Keep the rebuild forced: admin regeneration works with
+            // automatic indexing disabled, so the replacement embed must not
+            // hit that gate and silently do nothing.
+            ...(data.force ? { force: true } : {}),
           });
           return;
         }
@@ -816,6 +820,7 @@ async function runEmbed(
       bookmarkId,
       userId: bookmark.userId,
       slots: requestedSlots,
+      ...(force ? { force } : {}),
       ...(vectors.search ? { embedding: vectors.search } : {}),
       ...(vectors.similar ? { similarEmbedding: vectors.similar } : {}),
       fingerprints: {

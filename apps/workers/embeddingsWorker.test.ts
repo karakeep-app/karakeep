@@ -383,6 +383,8 @@ describe("runEmbeddings", () => {
     expect(indexPayload.userId).toBe("user-1");
     expect(indexPayload.embedding).toEqual([0.1, 0.2, 0.3]);
     expect(indexPayload.similarEmbedding).toEqual([0.4, 0.5, 0.6]);
+    // The forced flag must survive so a stale run can re-embed.
+    expect(indexPayload.force).toBe(true);
     expect(indexPayload.fingerprints.search).toMatch(/^[0-9a-f]{64}$/);
     expect(indexPayload.fingerprints.similar).toMatch(/^[0-9a-f]{64}$/);
 
@@ -656,6 +658,32 @@ describe("runEmbeddings", () => {
     expect(queueMock.embeddingsEnqueue.mock.calls[0]![1]!.idempotencyKey).toBe(
       "embed-refresh:bookmark-1:search",
     );
+  });
+
+  test("stale forced index jobs re-enqueue a forced refresh", async () => {
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        force: true,
+        slots: ["search"],
+        embedding: [0.1],
+        fingerprints: { search: "no-longer-current" },
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).not.toHaveBeenCalled();
+    const refreshPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(refreshPayload).toEqual({
+      bookmarkId: "bookmark-1",
+      type: "embed",
+      runTaggingOnComplete: false,
+      slots: ["search"],
+      // Losing the flag would make the replacement a no-op when automatic
+      // indexing is disabled.
+      force: true,
+    });
   });
 
   test("index dispatch skips bookmarks that were deleted in the meantime", async () => {
