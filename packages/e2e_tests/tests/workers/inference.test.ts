@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { assert, beforeEach, describe, expect, inject, it } from "vitest";
 
 import { createKarakeepClient } from "@karakeep/sdk";
@@ -74,6 +75,64 @@ describe("Inference Worker Tests", () => {
       expect.arrayContaining(["ai-generated", "karakeep", "worker-test"]),
     );
   }, 120000);
+
+  it.each([
+    { title: undefined, description: undefined },
+    { title: "My photo", description: "My own caption" },
+  ])(
+    "tags an image while filling only missing display text (%o)",
+    async ({ title, description }) => {
+      // Upload through the public API so preprocessing, inference and search
+      // all see the same asset that a web or mobile upload would create.
+      const bytes = await readFile(
+        new URL("../../setup/html/image.png", import.meta.url),
+      );
+      const upload = await uploadTestAsset(
+        apiKey,
+        port,
+        new File([new Uint8Array(bytes)], "photo.png", { type: "image/png" }),
+      );
+      const { data: created, error } = await client.POST("/bookmarks", {
+        body: {
+          type: "asset",
+          assetType: "image",
+          assetId: upload.assetId,
+          fileName: upload.fileName,
+          title,
+          description,
+        },
+      });
+      if (error) throw error;
+      assert(created);
+      const expectedTitle = title ?? "Harbor at dusk";
+      const expectedDescription =
+        description ?? "A lighthouse overlooks the waterfront.";
+      // These search terms occur only in the description, never in tags or filenames.
+      await waitUntil(async () => {
+        const { data } = await client.GET("/bookmarks/search", {
+          params: { query: { q: description ? "caption" : "waterfront" } },
+        });
+        return data?.bookmarks.some((b) => b.id === created.id) === true;
+      }, "Image description is searchable");
+      await waitUntil(async () => {
+        const b = await trpc.bookmarks.getBookmark.query({
+          bookmarkId: created.id,
+        });
+        return (
+          b.tags.some((t) => t.name === "landscape") &&
+          b.taggingStatus === "success"
+        );
+      }, "Image tagging completes");
+      // Read after tagging finishes so the preservation case catches overwrites.
+      const tagged = await trpc.bookmarks.getBookmark.query({
+        bookmarkId: created.id,
+      });
+      assert(tagged.content.type === "asset");
+      expect(tagged.title).toBe(expectedTitle);
+      expect(tagged.content.description).toBe(expectedDescription);
+    },
+    120000,
+  );
 
   it("auto-summarizes text bookmarks", async () => {
     await trpc.users.updateSettings.mutate({

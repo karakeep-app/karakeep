@@ -544,8 +544,10 @@ function ListView({
   });
   const note = showNotes ? bookmark.note?.trim() : undefined;
   const hasTitleLink = showTitle && !!title;
+  // The list uses the same excerpt line for page descriptions and image captions.
   const excerpt =
-    bookmark.content.type === BookmarkTypes.LINK
+    bookmark.content.type === BookmarkTypes.LINK ||
+    bookmark.content.type === BookmarkTypes.ASSET
       ? bookmark.content.description?.trim()
       : undefined;
   const isTagging = isBookmarkStillTagging(bookmark);

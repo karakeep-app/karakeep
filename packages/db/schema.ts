@@ -501,6 +501,8 @@ export const bookmarkAssets = sqliteTable("bookmarkAssets", {
     .references(() => bookmarks.id, { onDelete: "cascade" }),
   assetType: text("assetType", { enum: ["image", "pdf"] }).notNull(),
   assetId: text("assetId").notNull(),
+  // A visual description can coexist with OCR text and a bookmark summary.
+  description: text("description"),
   content: text("content"),
   metadata: text("metadata"),
   fileName: text("fileName"),

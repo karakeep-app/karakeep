@@ -231,6 +231,8 @@ export class Bookmark extends BareBookmark {
         type: BookmarkTypes.ASSET,
         assetType: asset.assetType,
         assetId: asset.assetId,
+        // Captions are display metadata, available even when OCR is omitted.
+        description: asset.description,
         fileName: asset.fileName,
         sourceUrl: asset.sourceUrl,
         size: assets.find((a) => a.id == asset.assetId)?.size,
@@ -685,6 +687,7 @@ export class Bookmark extends BareBookmark {
               type: BookmarkTypes.ASSET,
               assetId: row.bookmarkAssets.assetId,
               assetType: row.bookmarkAssets.assetType,
+              description: row.bookmarkAssets.description,
               fileName: row.bookmarkAssets.fileName,
               sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
               size: null, // This will get filled in the asset loop

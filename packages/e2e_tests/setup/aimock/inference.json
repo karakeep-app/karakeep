@@ -395,6 +395,15 @@
     },
     {
       "match": {
+        "model": "gpt-4o-mini",
+        "responseFormat": "json_schema"
+      },
+      "response": {
+        "content": "{\"tags\":[\"landscape\"],\"title\":\"Harbor at dusk\",\"description\":\"A lighthouse overlooks the waterfront.\"}"
+      }
+    },
+    {
+      "match": {
         "model": "gpt-6-luna",
         "responseFormat": "json_schema",
         "userMessage": "automatic tagging for a read-it-later/bookmarking app"

@@ -156,6 +156,8 @@ export const zBookmarkedAssetSchema = z.object({
   type: z.literal(BookmarkTypes.ASSET),
   assetType: z.enum(["image", "pdf"]),
   assetId: z.string(),
+  // Older servers omit the description. Existing assets may have a null one.
+  description: z.string().nullish(),
   fileName: z.string().nullish(),
   sourceUrl: z.string().nullish(),
   size: z.number().nullish(),
@@ -273,6 +275,7 @@ export const zNewBookmarkRequestSchema = z.intersection(
       type: z.literal(BookmarkTypes.ASSET),
       assetType: z.enum(["image", "pdf"]),
       assetId: z.string(),
+      description: z.string().optional(),
       fileName: z.string().optional(),
       sourceUrl: z.string().optional(),
     }),
@@ -320,9 +323,10 @@ export const zUpdateBookmarksRequestSchema = z.object({
     .date()
     .optional()
     .meta({ type: "string", format: "date-time" }),
+  // Links and images both support an editable description.
+  description: z.string().nullish(),
   // Link specific fields (optional)
   url: zBookmarkUrlSchema.optional(),
-  description: z.string().nullish(),
   author: z.string().nullish(),
   publisher: z.string().nullish(),
   datePublished: z.coerce.date().nullish(),

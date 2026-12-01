@@ -72,6 +72,12 @@ export function EditBookmarkDialog({
 }) {
   const api = useTRPC();
   const { t } = useTranslation();
+  // An older server omits this property and only accepts description edits on links.
+  const supportsDescription =
+    bookmark.content.type === BookmarkTypes.LINK ||
+    (bookmark.content.type === BookmarkTypes.ASSET &&
+      bookmark.content.assetType === "image" &&
+      bookmark.content.description !== undefined);
 
   const { data: assetContent, isLoading: isAssetContentLoading } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
@@ -99,7 +105,9 @@ export function EditBookmarkDialog({
         ? bookmark.content.url
         : undefined,
     description:
-      bookmark.content.type === BookmarkTypes.LINK
+      (bookmark.content.type === BookmarkTypes.LINK ||
+        bookmark.content.type === BookmarkTypes.ASSET) &&
+      supportsDescription
         ? (bookmark.content.description ?? "")
         : undefined,
     author:
@@ -143,10 +151,21 @@ export function EditBookmarkDialog({
 
   function onSubmit(values: BookmarkFormValues) {
     // Ensure optional fields that are empty strings are sent as null/undefined if appropriate
-    const payload = {
+    const payload: BookmarkFormValues = {
       ...values,
       title: values.title ?? null,
     };
+    // The worker can finish while the editor is open. Send only the image
+    // fields the user edited so a stale form or fallback filename cannot
+    // replace a newly inferred value.
+    if (
+      bookmark.content.type === BookmarkTypes.ASSET &&
+      bookmark.content.assetType === "image"
+    ) {
+      if (!form.getFieldState("title").isDirty) delete payload.title;
+      if (!form.getFieldState("description").isDirty)
+        delete payload.description;
+    }
     updateBookmarkMutate(payload);
   }
 
@@ -245,7 +264,7 @@ export function EditBookmarkDialog({
                 />
               }
 
-              {isLink && (
+              {supportsDescription && (
                 <FormField
                   control={form.control}
                   name="description"
@@ -259,9 +278,11 @@ export function EditBookmarkDialog({
                           value={field.value ?? ""}
                         />
                       </FormControl>
-                      <FormDescription>
-                        {t("bookmark_editor.description_help")}
-                      </FormDescription>
+                      {isLink && (
+                        <FormDescription>
+                          {t("bookmark_editor.description_help")}
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

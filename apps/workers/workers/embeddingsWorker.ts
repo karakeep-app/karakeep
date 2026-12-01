@@ -314,6 +314,8 @@ async function buildEmbeddingText(
       hostnameFromUrl(bookmark.asset.sourceUrl),
     );
     appendProfileField(parts, "File name", bookmark.asset.fileName);
+    // Include visual details even for images with no extractable text.
+    appendProfileField(parts, "Description", bookmark.asset.description);
     appendProfileField(parts, "Asset type", bookmark.asset.assetType);
     appendProfileField(
       parts,

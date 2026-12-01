@@ -915,6 +915,7 @@ export interface components {
             /** @enum {string} */
             assetType: "image" | "pdf";
             assetId: string;
+            description?: string | null;
             fileName?: string | null;
             sourceUrl?: string | null;
             size?: number | null;
@@ -1206,6 +1207,7 @@ export interface operations {
               /** @enum {string} */
               assetType: "image" | "pdf";
               assetId: string;
+              description?: string;
               fileName?: string;
               sourceUrl?: string;
             }
@@ -1432,9 +1434,9 @@ export interface operations {
           title?: string | null;
           /** Format: date-time */
           createdAt?: string;
+          description?: string | null;
           /** Format: uri */
           url?: string;
-          description?: string | null;
           author?: string | null;
           publisher?: string | null;
           /** Format: date-time */

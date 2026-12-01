@@ -439,6 +439,8 @@ export const bookmarksAppRouter = router({
                   id: bookmark.id,
                   assetType: input.assetType,
                   assetId: input.assetId,
+                  description:
+                    input.assetType === "image" ? input.description : undefined,
                   content: null,
                   metadata: null,
                   fileName: input.fileName ?? null,
@@ -462,6 +464,7 @@ export const bookmarksAppRouter = router({
                 type: BookmarkTypes.ASSET,
                 assetType: asset.assetType,
                 assetId: asset.assetId,
+                description: asset.description,
                 fileName: asset.fileName,
                 sourceUrl: asset.sourceUrl,
               };
@@ -599,7 +602,23 @@ export const bookmarksAppRouter = router({
           linkUpdateData.url = input.url.trim();
         }
         if (input.description !== undefined) {
-          linkUpdateData.description = input.description;
+          // Store an image caption on the asset. Other bookmark types keep
+          // the existing link update and its type check below.
+          const image = tx
+            .update(bookmarkAssets)
+            .set({ description: input.description })
+            .where(
+              and(
+                eq(bookmarkAssets.id, input.bookmarkId),
+                eq(bookmarkAssets.assetType, "image"),
+              ),
+            )
+            .run();
+          if (image.changes) {
+            somethingChanged = true;
+          } else {
+            linkUpdateData.description = input.description;
+          }
         }
         if (input.author !== undefined) {
           linkUpdateData.author = input.author;

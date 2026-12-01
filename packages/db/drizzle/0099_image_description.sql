@@ -1,0 +1,1 @@
+ALTER TABLE `bookmarkAssets` ADD `description` text;

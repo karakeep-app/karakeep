@@ -107,6 +107,8 @@ async function runIndex(
       : {}),
     ...(bookmark.asset
       ? {
+          // Use the same searchable field as link descriptions, alongside OCR.
+          description: bookmark.asset.description,
           content: bookmark.asset.content,
           metadata: bookmark.asset.metadata,
         }

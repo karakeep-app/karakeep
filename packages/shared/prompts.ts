@@ -12,6 +12,7 @@ function preprocessContent(content: string) {
   return content.replace(/(\s){10,}/g, "$1");
 }
 
+/** Ask for searchable image text in the same vision request as the tags. */
 export function buildImagePrompt(
   lang: string,
   customPrompts: string[],
@@ -45,7 +46,8 @@ ${curatedInstruction}
 ${potentialRelevantTagsInstruction}
 ${tagStyleInstruction}
 ${customPrompts && customPrompts.map((p) => `- ${p}`).join("\n")}
-You must respond in valid JSON with the key "tags" and the value is list of tags. Don't wrap the response in a markdown code.`;
+Also give the image a short title and describe what is visible in one or two plain-language sentences. Write both in ${lang} using only details supported by the image. If there is no discernible subject, leave the title and description empty.
+Return a JSON object with "tags" (an array of strings), "title" (a string), and "description" (a string). Omit Markdown formatting.`;
 }
 
 /**

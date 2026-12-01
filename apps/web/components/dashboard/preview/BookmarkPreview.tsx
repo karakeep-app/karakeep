@@ -230,6 +230,13 @@ function DetailsTitle({ bookmark }: { bookmark: ZBookmark }) {
       <p className="line-clamp-2 text-ellipsis break-words text-lg font-medium">
         {getBookmarkDisplayTitle(bookmark) ?? t("common.untitled")}
       </p>
+      {/* Keep the caption with the image title in both the sidebar and phone Details tab. */}
+      {bookmark.content.type === BookmarkTypes.ASSET &&
+        bookmark.content.description && (
+          <p className="break-words text-sm text-muted-foreground">
+            {bookmark.content.description}
+          </p>
+        )}
       <Separator />
     </>
   );

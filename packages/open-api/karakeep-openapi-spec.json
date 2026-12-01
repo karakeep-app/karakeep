@@ -398,6 +398,10 @@
                   "assetId": {
                     "type": "string"
                   },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "fileName": {
                     "type": "string",
                     "nullable": true
@@ -1245,6 +1249,9 @@
                           "assetId": {
                             "type": "string"
                           },
+                          "description": {
+                            "type": "string"
+                          },
                           "fileName": {
                             "type": "string"
                           },
@@ -1635,13 +1642,13 @@
                     "type": "string",
                     "format": "date-time"
                   },
-                  "url": {
-                    "type": "string",
-                    "format": "uri"
-                  },
                   "description": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
                   },
                   "author": {
                     "type": "string",

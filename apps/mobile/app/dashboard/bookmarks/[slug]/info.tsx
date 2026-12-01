@@ -682,6 +682,13 @@ const ViewBookmarkPage = () => {
           isPending={isEditPending}
           disabled={!isOwner}
         />
+        {/* A visual description belongs with the image title; OCR summaries have their own section. */}
+        {bookmark.content.type === BookmarkTypes.ASSET &&
+          bookmark.content.description && (
+            <Text variant="subhead" color="secondary" selectable>
+              {bookmark.content.description}
+            </Text>
+          )}
         <AISummarySection bookmark={bookmark} readOnly={!isOwner} />
         <TagList bookmark={bookmark} readOnly={!isOwner} />
         <NotesEditor

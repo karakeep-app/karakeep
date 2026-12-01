@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
 
@@ -10,6 +10,7 @@ import type {
 import type { ZTagStyle } from "@karakeep/shared/types/users";
 import { db } from "@karakeep/db";
 import {
+  bookmarkAssets,
   bookmarks,
   bookmarkTags,
   customPrompts,
@@ -19,6 +20,7 @@ import {
 import {
   addLogFields,
   ASSET_TYPES,
+  EmbeddingsQueue,
   readAsset,
   setSpanAttributes,
   triggerSearchReindex,
@@ -28,6 +30,7 @@ import logger from "@karakeep/shared/logger";
 import { buildImagePrompt } from "@karakeep/shared/prompts";
 import { buildTextPrompt } from "@karakeep/shared/prompts.server";
 import { DequeuedJob, EnqueueOptions } from "@karakeep/shared/queueing";
+import { MAX_BOOKMARK_TITLE_LENGTH } from "@karakeep/shared/types/bookmarks";
 import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
@@ -42,6 +45,12 @@ const RELEVANT_TAG_TRUNCATE_LENGTH = 1000;
 
 const openAIResponseSchema = z.object({
   tags: z.array(z.string()),
+});
+
+// Ask structured-output providers for all three fields in one vision call.
+const imageResponseSchema = openAIResponseSchema.extend({
+  title: z.string(),
+  description: z.string(),
 });
 
 function parseJsonFromLLMResponse(response: string): unknown {
@@ -182,7 +191,7 @@ async function inferTagsFromImage(
     ),
     metadata.contentType,
     base64,
-    { schema: openAIResponseSchema, abortSignal },
+    { schema: imageResponseSchema, abortSignal },
   );
 }
 
@@ -382,9 +391,16 @@ async function inferTags(
   }
 
   try {
-    let tags = openAIResponseSchema.parse(
-      parseJsonFromLLMResponse(response.response),
-    ).tags;
+    const json = parseJsonFromLLMResponse(response.response);
+    // Plain-output models can still return just tags. Only an image response
+    // may supply display text, so a text model cannot rename a bookmark.
+    const result =
+      bookmark.asset?.assetType === "image"
+        ? imageResponseSchema
+            .partial({ title: true, description: true })
+            .parse(json)
+        : openAIResponseSchema.parse(json);
+    let tags = result.tags;
     logger.info(
       `[inference][${jobId}] Inferring tag for bookmark "${bookmark.id}" used ${response.totalTokens} tokens and inferred: ${tags}`,
     );
@@ -403,7 +419,7 @@ async function inferTags(
       "inference.total_tokens": response.totalTokens,
     });
 
-    return tags;
+    return { ...result, tags };
   } catch (e) {
     const responseSneak = response.response.substring(0, 20);
     throw new Error(
@@ -412,19 +428,56 @@ async function inferTags(
   }
 }
 
-async function connectTags(
+async function saveTaggingResult(
   bookmarkId: string,
-  inferredTags: string[],
+  result: { tags: string[]; title?: string; description?: string },
   userId: string,
 ) {
-  if (inferredTags.length == 0) {
-    return;
+  const { tags: inferredTags } = result;
+  const title = result.title?.trim().slice(0, MAX_BOOKMARK_TITLE_LENGTH);
+  const description = result.description?.trim();
+  if (!inferredTags.length && !title && !description) {
+    return false;
   }
 
   // This transaction reads before writing, so reserve the writer slot before
   // taking a WAL snapshot that another connection could invalidate.
   const res = await db.transaction(
     (tx) => {
+      // Check each field at write time. Edits made while the model was
+      // running and values saved by an earlier attempt both take precedence.
+      let imageTextChanged = false;
+      if (title) {
+        const updated = tx
+          .update(bookmarks)
+          .set({ title })
+          .where(
+            and(
+              eq(bookmarks.id, bookmarkId),
+              sql`coalesce(trim(${bookmarks.title}), '') = ''`,
+            ),
+          )
+          .run();
+        imageTextChanged = updated.changes > 0;
+      }
+      if (description) {
+        const updated = tx
+          .update(bookmarkAssets)
+          .set({ description })
+          .where(
+            and(
+              eq(bookmarkAssets.id, bookmarkId),
+              sql`coalesce(trim(${bookmarkAssets.description}), '') = ''`,
+            ),
+          )
+          .run();
+        imageTextChanged ||= updated.changes > 0;
+      }
+      // An image can have a useful caption even when no tags were suggested.
+      if (!inferredTags.length) {
+        return { detachedTags: [], attachedTags: [], imageTextChanged };
+      }
+
       // Attempt to match exiting tags with the new ones
       const { matchedTagIds, notFoundTagNames } = (() => {
         const { normalizeTag } = tagNormalizer();
@@ -506,7 +559,7 @@ async function connectTags(
           .all();
       }
 
-      return { detachedTags, attachedTags };
+      return { detachedTags, attachedTags, imageTextChanged };
     },
     { behavior: "immediate" },
   );
@@ -521,6 +574,7 @@ async function connectTags(
       tagId: t.tagId,
     })),
   ]);
+  return res.imageTextChanged;
 }
 
 async function fetchBookmark(linkId: string) {
@@ -697,7 +751,7 @@ export async function runTagging(
     `[inference][${jobId}] Starting an inference job for bookmark with id "${bookmark.id}"`,
   );
 
-  const tags = await inferTags(
+  const result = await inferTags(
     jobId,
     bookmark,
     inferenceClient,
@@ -708,14 +762,18 @@ export async function runTagging(
     potentialRelevantTags,
   );
 
-  if (tags === null) {
+  if (result === null) {
     logger.info(
       `[inference][${jobId}] Skipping tagging for bookmark "${bookmark.id}" due to missing content.`,
     );
     return;
   }
 
-  await connectTags(bookmarkId, tags, bookmark.userId);
+  const imageTextChanged = await saveTaggingResult(
+    bookmarkId,
+    result,
+    bookmark.userId,
+  );
 
   // Propagate priority to child jobs
   const enqueueOpts: EnqueueOptions = {
@@ -736,4 +794,19 @@ export async function runTagging(
 
   // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
+
+  // The first embedding precedes tagging. Index newly saved visual details
+  // without sending the bookmark back through vision inference.
+  // A previous attempt may have committed the text but failed to enqueue it.
+  const retryImageIndex =
+    job.runNumber > 0 && bookmark.asset?.assetType === "image";
+  if (
+    (imageTextChanged || retryImageIndex) &&
+    serverConfig.embedding.enableAutoIndexing
+  ) {
+    await EmbeddingsQueue.enqueue(
+      { type: "embed", bookmarkId, runTaggingOnComplete: false },
+      enqueueOpts,
+    );
+  }
 }
