@@ -652,7 +652,18 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       return;
     }
     case "index": {
-      const slots = data.slots ?? (["search", "similar"] as const);
+      // Jobs enqueued before the search/similar split carry neither `slots`
+      // nor `similarEmbedding`: they only ever computed the search profile.
+      // Treating them as "both" would coerce the missing `similarEmbedding` to
+      // `null` below, which clears (or, on upgrade, deletes a just-backfilled)
+      // similar vector. They are search-only.
+      const isLegacyJob =
+        data.slots === undefined && data.similarEmbedding === undefined;
+      const slots =
+        data.slots ??
+        (isLegacyJob
+          ? (["search"] as const)
+          : (["search", "similar"] as const));
       // Guard against stale generations: the bookmark may have changed (or
       // been deleted) between the vector generation and this run. Re-derive
       // the texts and only index when they still match what the vectors were
@@ -714,6 +725,21 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       logger.info(
         `[embeddings][${jobId}] Indexed ${slots.join(" + ")} vector(s) for bookmark ${bookmarkId}`,
       );
+      if (isLegacyJob) {
+        // The startup backfill only looked at bookmarks that had already been
+        // indexed successfully, so a legacy index job that was still queued at
+        // upgrade time left its bookmark without a similar-articles vector.
+        // Schedule it now that this job is done. The key is the same one the
+        // backfill uses, so the two coalesce.
+        logger.info(
+          `[embeddings][${jobId}] Legacy index job, scheduling the similar-articles vector for bookmark ${bookmarkId}`,
+        );
+        await triggerEmbeddingRefresh(bookmarkId, {
+          priority: job.priority,
+          groupId: bookmark.userId,
+          slots: ["similar"],
+        });
+      }
       return;
     }
     case "embed": {

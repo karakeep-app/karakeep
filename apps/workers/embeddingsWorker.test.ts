@@ -747,6 +747,71 @@ describe("runEmbeddings", () => {
     });
   });
 
+  test("legacy index jobs only write the search vector and schedule the similar one", async () => {
+    // Jobs enqueued before the split carry neither `slots` nor
+    // `similarEmbedding`. Treating them as "both" would clear the similar
+    // vector (`undefined` is coerced to `null`), including one the upgrade
+    // backfill had just written.
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        embedding: [0.1],
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { search: [0.1] },
+      },
+    ]);
+    expect(dbMock.updateSet).toHaveBeenCalledWith({
+      embeddingStatus: "success",
+    });
+    // The startup backfill may have skipped the bookmarked while its status
+    // was still pending, so the legacy job repairs the missing vector itself.
+    expect(queueMock.embeddingsEnqueue).toHaveBeenCalledWith(
+      {
+        bookmarkId: "bookmark-1",
+        type: "embed",
+        runTaggingOnComplete: false,
+        slots: ["similar"],
+      },
+      {
+        priority: 0,
+        groupId: "user-1",
+        idempotencyKey: "embed-refresh:bookmark-1:similar",
+      },
+    );
+  });
+
+  test("index jobs without slots but with a similar vector write both", async () => {
+    // Jobs from between the split and the slot list carried the similar vector
+    // without naming the slots; they must keep writing both.
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        embedding: [0.1],
+        similarEmbedding: [0.4],
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { search: [0.1], similar: [0.4] },
+      },
+    ]);
+    // Nothing is missing, so no follow-up refresh is scheduled.
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
   test("index dispatch skips stale vectors and re-enqueues an embed", async () => {
     await runEmbeddings(
       embeddingsJob({
