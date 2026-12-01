@@ -537,6 +537,7 @@ export default function BookmarkPreview({
       <SimilarBookmarksBox
         bookmarkId={bookmark.id}
         isOwner={isOwner}
+        embeddingStatus={bookmark.embeddingStatus}
         variant="list"
       />
       <Separator />

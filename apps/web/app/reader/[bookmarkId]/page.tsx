@@ -51,6 +51,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkRefreshInterval,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -77,7 +78,18 @@ export default function ReaderViewPage() {
       {
         bookmarkId,
       },
-      { retry: retryBookmarkQuery },
+      {
+        retry: retryBookmarkQuery,
+        // Keep the page fresh while the bookmark is still being processed, so
+        // the related-articles grid appears once its embedding is indexed.
+        refetchInterval: (query) => {
+          const data = query.state.data;
+          if (!data) {
+            return false;
+          }
+          return getBookmarkRefreshInterval(data);
+        },
+      },
     ),
   );
 
@@ -294,6 +306,7 @@ export default function ReaderViewPage() {
             <SimilarBookmarksBox
               bookmarkId={bookmarkId}
               isOwner={isOwner}
+              embeddingStatus={bookmark.embeddingStatus}
               variant="grid"
             />
           )}

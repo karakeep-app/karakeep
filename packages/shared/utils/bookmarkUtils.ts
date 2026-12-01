@@ -45,11 +45,18 @@ export function isBookmarkStillSummarizing(bookmark: ZBookmark) {
   return bookmark.summarizationStatus == "pending";
 }
 
+export function isBookmarkStillEmbedding(bookmark: ZBookmark) {
+  return bookmark.embeddingStatus == "pending";
+}
+
 export function isBookmarkStillLoading(bookmark: ZBookmark) {
   return (
     isBookmarkStillTagging(bookmark) ||
     isBookmarkStillCrawling(bookmark) ||
-    isBookmarkStillSummarizing(bookmark)
+    isBookmarkStillSummarizing(bookmark) ||
+    // Similar-articles suggestions only appear once the embedding is indexed,
+    // so keep polling until then.
+    isBookmarkStillEmbedding(bookmark)
   );
 }
 

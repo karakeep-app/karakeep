@@ -207,10 +207,14 @@ function SimilarBookmarkCard({
 export default function SimilarBookmarksBox({
   bookmarkId,
   isOwner,
+  embeddingStatus = "success",
   variant = "list",
 }: {
   bookmarkId: string;
   isOwner: boolean;
+  // Waiting for a pending embedding avoids caching an empty response before
+  // the background job has indexed the bookmark's vector.
+  embeddingStatus?: ZBookmark["embeddingStatus"];
   variant?: "list" | "grid";
 }) {
   const api = useTRPC();
@@ -219,18 +223,24 @@ export default function SimilarBookmarksBox({
   const [expanded, setExpanded] = useState(false);
   const [gridOverflows, setGridOverflows] = useState(false);
 
-  const { data, isPending, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useInfiniteQuery(
-      api.bookmarks.getSimilarBookmarks.infiniteQueryOptions(
-        { bookmarkId },
-        {
-          initialCursor: null,
-          getNextPageParam: (lastPage) => lastPage.nextCursor,
-          enabled: isOwner,
-          staleTime: 5 * 60 * 1000,
-        },
-      ),
-    );
+  const {
+    data,
+    isPending,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery(
+    api.bookmarks.getSimilarBookmarks.infiniteQueryOptions(
+      { bookmarkId },
+      {
+        initialCursor: null,
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        enabled: isOwner && embeddingStatus === "success",
+        staleTime: 5 * 60 * 1000,
+      },
+    ),
+  );
 
   const bookmarks = useMemo(
     () => data?.pages.flatMap((page) => page.bookmarks) ?? [],
@@ -242,14 +252,31 @@ export default function SimilarBookmarksBox({
     setExpanded(false);
   }, [bookmarkId]);
 
-  // While expanded, keep paging until everything is loaded.
+  // While expanded, keep paging until everything is loaded. When the loaded
+  // pages contain no visible bookmarks yet (e.g. they were all archived), keep
+  // advancing so later matches aren't hidden behind the empty state.
   useEffect(() => {
-    if (expanded && hasNextPage && !isFetchingNextPage) {
+    if (
+      (expanded || bookmarks.length === 0) &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      // A failed page keeps the same cursor; don't restart it forever.
+      !isFetchNextPageError
+    ) {
       fetchNextPage();
     }
-  }, [expanded, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [
+    expanded,
+    bookmarks.length,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   // Detect whether the folded grid actually hides content at this viewport.
+  // Re-measure when the grid resizes (window resizes, cards reflow, images
+  // load) and not just when the data changes.
   useEffect(() => {
     if (variant !== "grid" || expanded) {
       return;
@@ -258,7 +285,13 @@ export default function SimilarBookmarksBox({
     if (!el) {
       return;
     }
-    setGridOverflows(el.scrollHeight > el.clientHeight + 1);
+    const measure = () => {
+      setGridOverflows(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [variant, expanded, bookmarks.length]);
 
   if (!isOwner || isPending || bookmarks.length === 0) {

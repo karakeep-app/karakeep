@@ -136,6 +136,7 @@ describe("getBookmarkRefreshInterval", () => {
     createdAt: Date;
     modifiedAt: Date | null;
     crawlStatus: "pending" | "success";
+    embeddingStatus?: "pending" | "success" | "failure";
   }) =>
     ({
       id: "bookmark",
@@ -143,6 +144,7 @@ describe("getBookmarkRefreshInterval", () => {
       modifiedAt: opts.modifiedAt,
       taggingStatus: "success",
       summarizationStatus: "success",
+      embeddingStatus: opts.embeddingStatus ?? "success",
       content: {
         type: BookmarkTypes.LINK,
         url: "https://example.com",
@@ -187,5 +189,19 @@ describe("getBookmarkRefreshInterval", () => {
         link({ createdAt: now, modifiedAt: now, crawlStatus: "success" }),
       ),
     ).toBe(false);
+  });
+
+  it("keeps polling while the embedding is still pending", () => {
+    const now = new Date();
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: now,
+          modifiedAt: now,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+      ),
+    ).toBe(1000);
   });
 });
