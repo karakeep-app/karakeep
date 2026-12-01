@@ -1232,9 +1232,9 @@
       "available_actions": "Dostupné akcie",
       "embeddings_scope": {
         "label": "Vektory na obnovenie",
-        "both": "Vyhľadávanie + podobné články",
-        "search": "Iba vyhľadávací profil",
-        "similar": "Iba podobné články"
+        "both": "Oba vektory",
+        "search": "Iba vyhľadávanie",
+        "similar": "Iba podobné"
       },
       "status": {
         "title": "Vysvetlenie stavov úloh",

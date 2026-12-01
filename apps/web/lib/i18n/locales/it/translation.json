@@ -1040,9 +1040,9 @@
       "available_actions": "Azioni disponibili",
       "embeddings_scope": {
         "label": "Vettori da rigenerare",
-        "both": "Ricerca + articoli simili",
-        "search": "Solo profilo di ricerca",
-        "similar": "Solo articoli simili"
+        "both": "Entrambi i vettori",
+        "search": "Solo ricerca",
+        "similar": "Solo simili"
       },
       "status": {
         "title": "Comprendere gli stati dei processi",

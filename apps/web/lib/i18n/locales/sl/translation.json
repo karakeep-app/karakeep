@@ -842,9 +842,9 @@
       "available_actions": "Razpoložljiva dejanja",
       "embeddings_scope": {
         "label": "Vektorji za ponovno ustvarjanje",
-        "both": "Iskanje + podobni članki",
-        "search": "Samo iskalni profil",
-        "similar": "Samo podobni članki"
+        "both": "Oba vektorja",
+        "search": "Samo iskanje",
+        "similar": "Samo podobni"
       },
       "status": {
         "title": "Razumevanje stanj opravil",

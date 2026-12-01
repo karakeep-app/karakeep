@@ -964,9 +964,9 @@
       "available_actions": "Tillgängliga åtgärder",
       "embeddings_scope": {
         "label": "Vektorer att återskapa",
-        "both": "Sökning + liknande artiklar",
-        "search": "Endast sökprofil",
-        "similar": "Endast liknande artiklar"
+        "both": "Båda vektorerna",
+        "search": "Endast sökning",
+        "similar": "Endast liknande"
       },
       "status": {
         "title": "Förstå jobbstatus",

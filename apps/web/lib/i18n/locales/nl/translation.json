@@ -963,9 +963,9 @@
       "available_actions": "Beschikbare acties",
       "embeddings_scope": {
         "label": "Te vernieuwen vectoren",
-        "both": "Zoeken + vergelijkbare artikelen",
-        "search": "Alleen zoekprofiel",
-        "similar": "Alleen vergelijkbare artikelen"
+        "both": "Beide vectoren",
+        "search": "Alleen zoeken",
+        "similar": "Alleen vergelijkbare"
       },
       "status": {
         "title": "Taakstatussen begrijpen",

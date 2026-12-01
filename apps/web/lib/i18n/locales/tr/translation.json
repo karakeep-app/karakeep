@@ -982,9 +982,9 @@
       "available_actions": "Kullanılabilir eylemler",
       "embeddings_scope": {
         "label": "Yeniden oluşturulacak vektörler",
-        "both": "Arama + benzer makaleler",
-        "search": "Yalnızca arama profili",
-        "similar": "Yalnızca benzer makaleler"
+        "both": "Her iki vektör",
+        "search": "Yalnızca arama",
+        "similar": "Yalnızca benzer"
       },
       "status": {
         "title": "İş durumlarını anlama",

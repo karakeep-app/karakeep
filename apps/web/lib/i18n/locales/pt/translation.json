@@ -961,9 +961,9 @@
       "available_actions": "Ações disponíveis",
       "embeddings_scope": {
         "label": "Vetores a regenerar",
-        "both": "Pesquisa + artigos semelhantes",
-        "search": "Apenas perfil de pesquisa",
-        "similar": "Apenas artigos semelhantes"
+        "both": "Ambos os vetores",
+        "search": "Apenas pesquisa",
+        "similar": "Apenas semelhantes"
       },
       "status": {
         "title": "Compreender os estados das tarefas",

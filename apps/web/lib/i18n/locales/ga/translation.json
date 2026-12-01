@@ -1386,9 +1386,9 @@
       "available_actions": "Gníomhartha ar fáil",
       "embeddings_scope": {
         "label": "Veicteoirí le hathghiniúint",
-        "both": "Cuardach + míreanna comhchosúla",
-        "search": "Próifíl cuardaigh amháin",
-        "similar": "Míreanna comhchosúla amháin"
+        "both": "An dá veicteoir",
+        "search": "Cuardach amháin",
+        "similar": "Comhchosúla amháin"
       },
       "status": {
         "title": "Tuiscint ar staideanna na bpost",

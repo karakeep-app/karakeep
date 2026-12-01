@@ -964,9 +964,9 @@
       "available_actions": "Verfügbare Aktionen",
       "embeddings_scope": {
         "label": "Zu erneuernde Vektoren",
-        "both": "Suche + ähnliche Artikel",
-        "search": "Nur Suchprofil",
-        "similar": "Nur ähnliche Artikel"
+        "both": "Beide Vektoren",
+        "search": "Nur Suche",
+        "similar": "Nur ähnliche"
       },
       "status": {
         "title": "Job-Status verstehen",

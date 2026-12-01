@@ -982,9 +982,9 @@
       "available_actions": "Käytettävissä olevat toiminnot",
       "embeddings_scope": {
         "label": "Uudelleen luotavat vektorit",
-        "both": "Haku + samankaltaiset artikkelit",
-        "search": "Vain hakuprofiili",
-        "similar": "Vain samankaltaiset artikkelit"
+        "both": "Molemmat vektorit",
+        "search": "Vain haku",
+        "similar": "Vain samankaltaiset"
       },
       "status": {
         "title": "Työn tilat",

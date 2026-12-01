@@ -141,9 +141,9 @@
       "available_actions": "Tilgjengelige handlinger",
       "embeddings_scope": {
         "label": "Vektorer som skal gjenopprettes",
-        "both": "Søk + lignende artikler",
-        "search": "Kun søkeprofil",
-        "similar": "Kun lignende artikler"
+        "both": "Begge vektorer",
+        "search": "Kun søk",
+        "similar": "Kun lignende"
       },
       "status": {
         "title": "Forstå jobbtilstander",

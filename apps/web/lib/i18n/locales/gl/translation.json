@@ -1092,9 +1092,9 @@
       "available_actions": "Accións dispoñibles",
       "embeddings_scope": {
         "label": "Vectores para rexerar",
-        "both": "Busca + artigos similares",
-        "search": "Só perfil de busca",
-        "similar": "Só artigos similares"
+        "both": "Ambos vectores",
+        "search": "Só busca",
+        "similar": "Só similares"
       },
       "status": {
         "title": "Os estados dos traballos",

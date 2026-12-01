@@ -1247,9 +1247,9 @@
       "available_actions": "Elérhető műveletek",
       "embeddings_scope": {
         "label": "Újragenerálandó vektorok",
-        "both": "Keresés + hasonló cikkek",
-        "search": "Csak keresési profil",
-        "similar": "Csak hasonló cikkek"
+        "both": "Mindkét vektor",
+        "search": "Csak keresés",
+        "similar": "Csak hasonló"
       },
       "status": {
         "title": "A feladatállapotok magyarázata",

@@ -73,9 +73,9 @@
       "available_actions": "Dostupne radnje",
       "embeddings_scope": {
         "label": "Vektori za ponovno stvaranje",
-        "both": "Pretraživanje + slični članci",
-        "search": "Samo profil pretraživanja",
-        "similar": "Samo slični članci"
+        "both": "Oba vektora",
+        "search": "Samo pretraživanje",
+        "similar": "Samo slični"
       },
       "status": {
         "title": "Razumijevanje stanja poslova",

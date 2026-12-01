@@ -887,9 +887,9 @@
       "available_actions": "Hành động khả dụng",
       "embeddings_scope": {
         "label": "Vector cần tạo lại",
-        "both": "Tìm kiếm + bài viết tương tự",
-        "search": "Chỉ hồ sơ tìm kiếm",
-        "similar": "Chỉ bài viết tương tự"
+        "both": "Cả hai vector",
+        "search": "Chỉ tìm kiếm",
+        "similar": "Chỉ tương tự"
       },
       "status": {
         "title": "Tìm hiểu trạng thái công việc",

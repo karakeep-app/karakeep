@@ -882,9 +882,9 @@
       "available_actions": "Tilgængelige handlinger",
       "embeddings_scope": {
         "label": "Vektorer der skal gendannes",
-        "both": "Søgning + lignende artikler",
-        "search": "Kun søgeprofil",
-        "similar": "Kun lignende artikler"
+        "both": "Begge vektorer",
+        "search": "Kun søgning",
+        "similar": "Kun lignende"
       },
       "status": {
         "title": "Forstå jobtilstande",

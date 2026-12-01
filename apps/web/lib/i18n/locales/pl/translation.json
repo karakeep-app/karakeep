@@ -994,9 +994,9 @@
       "available_actions": "Dostępne akcje",
       "embeddings_scope": {
         "label": "Wektory do ponownego wygenerowania",
-        "both": "Wyszukiwanie + podobne artykuły",
-        "search": "Tylko profil wyszukiwania",
-        "similar": "Tylko podobne artykuły"
+        "both": "Oba wektory",
+        "search": "Tylko wyszukiwanie",
+        "similar": "Tylko podobne"
       },
       "status": {
         "title": "Stany zadań",

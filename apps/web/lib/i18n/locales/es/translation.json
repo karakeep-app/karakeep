@@ -974,9 +974,9 @@
       "available_actions": "Acciones disponibles",
       "embeddings_scope": {
         "label": "Vectores a regenerar",
-        "both": "Búsqueda + artículos similares",
-        "search": "Solo perfil de búsqueda",
-        "similar": "Solo artículos similares"
+        "both": "Ambos vectores",
+        "search": "Solo búsqueda",
+        "similar": "Solo similares"
       },
       "status": {
         "title": "Estados de los trabajos",

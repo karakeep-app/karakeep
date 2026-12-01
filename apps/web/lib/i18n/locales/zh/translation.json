@@ -954,8 +954,8 @@
       "available_actions": "可用操作",
       "embeddings_scope": {
         "label": "要重新生成的向量",
-        "both": "搜索 + 相似文章",
-        "search": "仅搜索配置",
+        "both": "两个向量",
+        "search": "仅搜索",
         "similar": "仅相似文章"
       },
       "status": {

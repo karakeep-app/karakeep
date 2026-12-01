@@ -974,9 +974,9 @@
       "available_actions": "Actions disponibles",
       "embeddings_scope": {
         "label": "Vecteurs à régénérer",
-        "both": "Recherche + articles similaires",
-        "search": "Profil de recherche uniquement",
-        "similar": "Articles similaires uniquement"
+        "both": "Les deux vecteurs",
+        "search": "Recherche seule",
+        "similar": "Similaires seuls"
       },
       "status": {
         "title": "Comprendre les états des tâches",
