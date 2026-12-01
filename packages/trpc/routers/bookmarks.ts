@@ -97,6 +97,13 @@ const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
  */
 const SEMANTIC_SCORE_THRESHOLD = 0.6;
 /**
+ * Relevance floor for similar bookmarks. Without it the vector store returns
+ * its `limit` nearest neighbours regardless of how unrelated they are, so a
+ * small collection would pad "Similar Articles" with arbitrary bookmarks. Kept
+ * in line with the semantic search floor above.
+ */
+const SIMILAR_BOOKMARKS_SCORE_THRESHOLD = SEMANTIC_SCORE_THRESHOLD;
+/**
  * Maximum number of vector-store pages to scan while looking for similar
  * bookmarks that are eligible to be shown. Archived bookmarks are filtered out
  * after the vector search, so a page can come back empty even when further
@@ -1386,6 +1393,8 @@ export const bookmarksAppRouter = router({
             limit: remaining + 1,
             offset: offset + consumed,
             embedder: "similar",
+            // Drop unrelated neighbours instead of padding the list with them.
+            rankingScoreThreshold: SIMILAR_BOOKMARKS_SCORE_THRESHOLD,
           });
         } catch (e) {
           // A stale or missing vector shouldn't break the preview page.
