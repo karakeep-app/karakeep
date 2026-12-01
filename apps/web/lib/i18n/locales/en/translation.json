@@ -1006,6 +1006,12 @@
       "monitor_and_manage": "Monitor and manage background job queues and system processing tasks.",
       "active": "Active",
       "available_actions": "Available actions",
+      "embeddings_scope": {
+        "label": "Vectors to regenerate",
+        "both": "Search + similar articles",
+        "search": "Search profile only",
+        "similar": "Similar articles only"
+      },
       "status": {
         "title": "Understanding job states",
         "queued": {

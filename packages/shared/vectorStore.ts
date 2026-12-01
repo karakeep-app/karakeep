@@ -100,9 +100,10 @@ export interface VectorStoreClient {
   ): Promise<VectorSearchResponse>;
 
   /**
-   * Clear all vectors from the index
+   * Clear the vector store. Pass the slots to clear to rebuild only one of the
+   * indexes; defaults to both.
    */
-  clearIndex(): Promise<void>;
+  clearIndex(slots?: BookmarkVectorSlot[]): Promise<void>;
 
   /**
    * Get the vector store health

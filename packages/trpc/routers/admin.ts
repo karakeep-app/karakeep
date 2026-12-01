@@ -332,6 +332,12 @@ export const adminAppRouter = router({
       z
         .object({
           status: z.enum(["failure", "pending", "all"]).default("all"),
+          // Which vectors to regenerate. Defaults to both; admins can rebuild
+          // just the search profile or just the similar-articles vectors.
+          slots: z
+            .array(z.enum(["search", "similar"]))
+            .min(1)
+            .default(["search", "similar"]),
           modifiedWithinSeconds:
             zAdminJobModifiedWithinSecondsSchema.optional(),
         })
@@ -339,11 +345,12 @@ export const adminAppRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const status = input?.status ?? "all";
+      const slots = input?.slots ?? ["search", "similar"];
       const modifiedAtFilter = modifiedWithin(input?.modifiedWithinSeconds);
 
       if (status === "all" && input?.modifiedWithinSeconds === undefined) {
         const vectorStore = await getVectorStoreClient();
-        await vectorStore?.clearIndex();
+        await vectorStore?.clearIndex(slots);
       }
 
       // Stream through the matching bookmarks in keyset-paginated batches so we
@@ -387,6 +394,7 @@ export const adminAppRouter = router({
                 type: "embed",
                 force: true,
                 runTaggingOnComplete: false,
+                slots,
               },
               {
                 priority: QueuePriority.Low,

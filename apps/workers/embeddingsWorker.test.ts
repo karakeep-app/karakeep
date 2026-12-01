@@ -294,11 +294,19 @@ describe("embeddingStatusUpdate", () => {
   };
   const deleteJob = { type: "delete" as const, bookmarkId: "b" };
 
-  test("only index jobs confirm success", () => {
+  test("only index jobs that write the search vector confirm success", () => {
     expect(embeddingStatusUpdate(indexJob, "success")).toEqual({
       value: "success",
       onlyWhenPending: false,
     });
+    // A similar-only run must not mark a bookmark without a search vector as
+    // embedded.
+    expect(
+      embeddingStatusUpdate(
+        { ...indexJob, slots: ["similar"], embedding: undefined },
+        "success",
+      ),
+    ).toBeNull();
     expect(embeddingStatusUpdate(embedJob, "success")).toBeNull();
     expect(embeddingStatusUpdate(deleteJob, "success")).toBeNull();
   });
@@ -321,6 +329,7 @@ describe("runEmbeddings", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    configHolder.enableAutoIndexing = false;
     vectorStoreHolder.client = {
       addVectors: vectorStoreMock.addVectors,
       deleteVectors: vectorStoreMock.deleteVectors,
@@ -452,6 +461,7 @@ describe("runEmbeddings", () => {
   test("a slot-scoped refresh still embeds both vectors for unindexed bookmarks", async () => {
     // A bookmark that was never successfully indexed must not end up with only
     // a search vector, so the missing slots are generated as well.
+    configHolder.enableAutoIndexing = true;
     dbMock.query.bookmarks.findFirst.mockResolvedValue({
       id: "bookmark-1",
       userId: "user-1",
@@ -470,7 +480,6 @@ describe("runEmbeddings", () => {
       embeddingsJob({
         type: "embed",
         bookmarkId: "bookmark-1",
-        force: true,
         runTaggingOnComplete: false,
         slots: ["search"],
       }),
@@ -482,6 +491,47 @@ describe("runEmbeddings", () => {
     const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
     expect(indexPayload.slots).toEqual(["search", "similar"]);
     expect(indexPayload.similarEmbedding).toEqual([0.4, 0.5, 0.6]);
+  });
+
+  test("a forced slot-scoped regeneration honors the requested slot even for unindexed bookmarks", async () => {
+    // Admin regenerations (`force: true`) can explicitly rebuild only one
+    // vector, e.g. the similar-articles vectors of bookmarks whose search
+    // vectors already exist but whose status hasn't caught up.
+    dbMock.query.bookmarks.findFirst.mockResolvedValue({
+      id: "bookmark-1",
+      userId: "user-1",
+      type: BookmarkTypes.TEXT,
+      title: "A note",
+      summary: null,
+      note: null,
+      embeddingStatus: "pending",
+      link: null,
+      text: { text: "note content" },
+      asset: null,
+      tagsOnBookmarks: [],
+    });
+    embeddingClient.generateEmbeddingFromText.mockResolvedValue({
+      embeddings: [[0.4, 0.5, 0.6]],
+      promptTokens: 1,
+      totalTokens: 2,
+    });
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        force: true,
+        runTaggingOnComplete: false,
+        slots: ["similar"],
+      }),
+    );
+
+    const inputs = embeddingClient.generateEmbeddingFromText.mock
+      .calls[0]![0] as string[];
+    expect(inputs).toEqual(["Title: A note\n\nContent excerpt: note content"]);
+    const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(indexPayload.slots).toEqual(["similar"]);
+    expect(indexPayload.embedding).toBeUndefined();
   });
 
   test("without a vector store only tagging is enqueued", async () => {
@@ -728,9 +778,9 @@ describe("runEmbeddings", () => {
         vectors: { similar: [0.4] },
       },
     ]);
-    expect(dbMock.updateSet).toHaveBeenCalledWith({
-      embeddingStatus: "success",
-    });
+    // The embedding status tracks the search-profile vector, so a similar-only
+    // run doesn't confirm it.
+    expect(dbMock.updateSet).not.toHaveBeenCalled();
   });
 
   test("a similar-only embed job only embeds the similar text", async () => {

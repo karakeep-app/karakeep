@@ -192,8 +192,14 @@ export function embeddingStatusUpdate(
   status: "success" | "failure",
 ): { value: "success" | "failure"; onlyWhenPending: boolean } | null {
   if (status === "success") {
-    // Only a completed index job confirms that a vector is persisted.
-    return request.type === "index"
+    if (request.type !== "index") {
+      return null;
+    }
+    // "success" tracks whether the bookmark has a usable search-profile
+    // vector. A similar-only run (e.g. an explicit similarity regeneration)
+    // must not mark a bookmark that has no search vector as embedded.
+    const slots = request.slots ?? ["search", "similar"];
+    return slots.includes("search")
       ? { value: "success", onlyWhenPending: false }
       : null;
   }
@@ -749,11 +755,12 @@ async function runEmbed(
   }
 
   const embeddingTexts = await buildEmbeddingTexts(bookmark);
-  // Only compute the vectors whose inputs changed. A search-only refresh on a
-  // bookmark that was never indexed would leave it without a similar vector,
-  // so such bookmarks always get both.
+  // Only compute the vectors whose inputs changed. A narrow refresh on a
+  // bookmark that was never indexed would leave it without the other vector,
+  // so such bookmarks get both — unless this is a forced (admin) regeneration
+  // that explicitly asked for a single slot.
   const requestedSlots: EmbeddingSlot[] =
-    bookmark.embeddingStatus === "success" && data.slots
+    data.slots && (bookmark.embeddingStatus === "success" || force)
       ? data.slots
       : ["search", "similar"];
 

@@ -282,6 +282,7 @@ describe("Admin Routes", () => {
           type: "embed",
           force: true,
           runTaggingOnComplete: false,
+          slots: ["search", "similar"],
         },
         {
           priority: QueuePriority.Low,
@@ -378,6 +379,59 @@ describe("Admin Routes", () => {
           .map(([payload]) => payload.bookmarkId)
           .sort(),
       ).toEqual([firstBookmark.id, secondBookmark.id].sort());
+    });
+
+    test<CustomTestContext>("regenerates a single vector slot", async ({
+      apiCallers,
+      db,
+    }) => {
+      const adminApi = await getAdminApi(db);
+      const bookmark = await apiCallers[0].bookmarks.createBookmark({
+        text: "similar only",
+        type: BookmarkTypes.TEXT,
+      });
+      testQueueMocks.embeddingsEnqueue.mockClear();
+      adminJobMocks.vectorClearIndex.mockClear();
+
+      await adminApi.regenerateAllBookmarkEmbeddings({
+        status: "all",
+        slots: ["similar"],
+      });
+
+      // Only the similar-articles index is rebuilt.
+      expect(adminJobMocks.vectorClearIndex).toHaveBeenCalledWith(["similar"]);
+      expect(testQueueMocks.embeddingsEnqueue).toHaveBeenCalledWith(
+        {
+          bookmarkId: bookmark.id,
+          type: "embed",
+          force: true,
+          runTaggingOnComplete: false,
+          slots: ["similar"],
+        },
+        {
+          priority: QueuePriority.Low,
+          groupId: "admin",
+        },
+      );
+    });
+
+    test<CustomTestContext>("doesn't clear the index when filtering by status", async ({
+      apiCallers,
+      db,
+    }) => {
+      const adminApi = await getAdminApi(db);
+      await apiCallers[0].bookmarks.createBookmark({
+        text: "failed",
+        type: BookmarkTypes.TEXT,
+      });
+      adminJobMocks.vectorClearIndex.mockClear();
+
+      await adminApi.regenerateAllBookmarkEmbeddings({
+        status: "failure",
+        slots: ["search"],
+      });
+
+      expect(adminJobMocks.vectorClearIndex).not.toHaveBeenCalled();
     });
   });
 

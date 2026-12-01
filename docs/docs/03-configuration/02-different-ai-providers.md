@@ -192,4 +192,4 @@ Note: Embeddings from different models are not compatible with each other. If yo
 karakeep admin jobs regenerate-embeddings --status all
 ```
 
-The CLI can also regenerate embeddings selectively (`--status failure` / `--status pending`, optionally limited to bookmarks modified within a duration, e.g. `--modified-within 24h`).
+The CLI can also regenerate embeddings selectively (`--status failure` / `--status pending`, optionally limited to bookmarks modified within a duration, e.g. `--modified-within 24h`). Use `--vectors search` or `--vectors similar` to rebuild only the search-profile or only the similar-articles index; the default is `both`. The admin background-jobs page exposes the same choice through a “Vectors to regenerate” selector.

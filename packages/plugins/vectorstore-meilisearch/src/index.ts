@@ -3,6 +3,7 @@ import { Meilisearch } from "meilisearch";
 
 import type {
   BookmarkVectorDocument,
+  BookmarkVectorSlot,
   VectorFilterQuery,
   VectorSearchOptions,
   VectorSearchResponse,
@@ -232,11 +233,17 @@ class MeiliSearchVectorClient implements VectorStoreClient {
     };
   }
 
-  async clearIndex(): Promise<void> {
-    await Promise.all([
-      this.clearVectorIndex(this.searchIndex, "search"),
-      this.clearVectorIndex(this.similarIndex, "similar"),
-    ]);
+  async clearIndex(
+    slots: BookmarkVectorSlot[] = ["search", "similar"],
+  ): Promise<void> {
+    const clears: Promise<void>[] = [];
+    if (slots.includes("search")) {
+      clears.push(this.clearVectorIndex(this.searchIndex, "search"));
+    }
+    if (slots.includes("similar")) {
+      clears.push(this.clearVectorIndex(this.similarIndex, "similar"));
+    }
+    await Promise.all(clears);
   }
 
   private async clearVectorIndex(

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import ActionConfirmingDialog from "@/components/ui/action-confirming-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
@@ -159,12 +167,14 @@ function JobCard({
   stats,
   description,
   actions = [],
+  actionsHeader,
 }: {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   stats: JobStats;
   description: string;
   actions?: JobAction[];
+  actionsHeader?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const total = stats.queued + (stats.pending || 0) + (stats.failed || 0);
@@ -225,6 +235,7 @@ function JobCard({
             <h4 className="text-sm font-medium text-muted-foreground">
               {t("admin.background_jobs.available_actions")}
             </h4>
+            {actionsHeader}
             <div className="grid gap-2">
               {actions.map((action, index) => (
                 <ActionConfirmingDialog
@@ -268,6 +279,11 @@ function JobCard({
 function useJobActions() {
   const api = useTRPC();
   const { t } = useTranslation();
+  const [embeddingSlots, setEmbeddingSlots] = useState<
+    "both" | "search" | "similar"
+  >("both");
+  const embeddingSlotsToRegenerate: ("search" | "similar")[] =
+    embeddingSlots === "both" ? ["search", "similar"] : [embeddingSlots];
 
   const { mutateAsync: recrawlLinks, isPending: isRecrawlPending } =
     useMutation(
@@ -479,7 +495,11 @@ function useJobActions() {
         label: t(
           "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
         ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "pending" }),
+        onClick: () =>
+          regenerateBookmarkEmbeddings({
+            status: "pending",
+            slots: embeddingSlotsToRegenerate,
+          }),
         variant: "secondary" as const,
         loading: isRegenerateEmbeddingsPending,
       },
@@ -487,7 +507,11 @@ function useJobActions() {
         label: t(
           "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
         ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "failure" }),
+        onClick: () =>
+          regenerateBookmarkEmbeddings({
+            status: "failure",
+            slots: embeddingSlotsToRegenerate,
+          }),
         variant: "secondary" as const,
         loading: isRegenerateEmbeddingsPending,
       },
@@ -495,10 +519,42 @@ function useJobActions() {
         label: t(
           "admin.background_jobs.actions.regenerate_embeddings_for_all_bookmarks",
         ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "all" }),
+        onClick: () =>
+          regenerateBookmarkEmbeddings({
+            status: "all",
+            slots: embeddingSlotsToRegenerate,
+          }),
         loading: isRegenerateEmbeddingsPending,
       },
     ],
+    embeddingsActionsHeader: (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">
+          {t("admin.background_jobs.embeddings_scope.label")}
+        </span>
+        <Select
+          value={embeddingSlots}
+          onValueChange={(value) =>
+            setEmbeddingSlots(value as "both" | "search" | "similar")
+          }
+        >
+          <SelectTrigger className="h-8 w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="both">
+              {t("admin.background_jobs.embeddings_scope.both")}
+            </SelectItem>
+            <SelectItem value="search">
+              {t("admin.background_jobs.embeddings_scope.search")}
+            </SelectItem>
+            <SelectItem value="similar">
+              {t("admin.background_jobs.embeddings_scope.similar")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    ),
     assetPreprocessingActions: [
       {
         label: t("admin.background_jobs.actions.reprocess_assets_fix_mode"),
@@ -589,6 +645,7 @@ export default function BackgroundJobs() {
       stats: serverStats.embeddingsStats,
       description: t("admin.background_jobs.jobs.embeddings.description"),
       actions: actions.embeddingsActions,
+      actionsHeader: actions.embeddingsActionsHeader,
     },
     {
       title: t("admin.background_jobs.jobs.asset_preprocessing.title"),
