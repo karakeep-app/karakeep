@@ -1368,8 +1368,8 @@
       "active": "Aktivní",
       "available_actions": "Dostupné akce",
       "embeddings_scope": {
-        "label": "Vektory k obnovení",
-        "both": "Oba vektory",
+        "label": "Embeddingy k obnovení",
+        "both": "Oba",
         "search": "Jen vyhledávání",
         "similar": "Jen podobné"
       },

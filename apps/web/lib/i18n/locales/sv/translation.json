@@ -963,8 +963,8 @@
       "active": "Aktiv",
       "available_actions": "Tillgängliga åtgärder",
       "embeddings_scope": {
-        "label": "Vektorer att återskapa",
-        "both": "Båda vektorerna",
+        "label": "Inbäddningar att återskapa",
+        "both": "Båda",
         "search": "Endast sökning",
         "similar": "Endast liknande"
       },

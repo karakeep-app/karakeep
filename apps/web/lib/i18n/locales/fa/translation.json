@@ -1030,8 +1030,8 @@
       "confirm_action_description": "{{action}}؟",
       "available_actions": "اقدامات موجود",
       "embeddings_scope": {
-        "label": "بردارهای قابل بازسازی",
-        "both": "هر دو بردار",
+        "label": "جاسازی‌های قابل بازسازی",
+        "both": "هر دو",
         "search": "فقط جستجو",
         "similar": "فقط مشابه"
       }

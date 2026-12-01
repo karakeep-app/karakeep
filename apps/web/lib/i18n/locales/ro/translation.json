@@ -1017,8 +1017,8 @@
       "active": "Active",
       "available_actions": "Acțiuni disponibile",
       "embeddings_scope": {
-        "label": "Vectori de regenerat",
-        "both": "Ambii vectori",
+        "label": "Embedding-uri de regenerat",
+        "both": "Ambele",
         "search": "Doar căutare",
         "similar": "Doar similare"
       },

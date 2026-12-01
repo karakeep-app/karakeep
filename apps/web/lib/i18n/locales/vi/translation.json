@@ -886,8 +886,8 @@
       "active": "Đang hoạt động",
       "available_actions": "Hành động khả dụng",
       "embeddings_scope": {
-        "label": "Vector cần tạo lại",
-        "both": "Cả hai vector",
+        "label": "Bản nhúng cần tạo lại",
+        "both": "Cả hai",
         "search": "Chỉ tìm kiếm",
         "similar": "Chỉ tương tự"
       },

@@ -981,8 +981,8 @@
       "active": "Etkin",
       "available_actions": "Kullanılabilir eylemler",
       "embeddings_scope": {
-        "label": "Yeniden oluşturulacak vektörler",
-        "both": "Her iki vektör",
+        "label": "Yeniden oluşturulacak gömmeler",
+        "both": "İkisi de",
         "search": "Yalnızca arama",
         "similar": "Yalnızca benzer"
       },

@@ -1096,8 +1096,8 @@
       "active": "Active",
       "available_actions": "Available actions",
       "embeddings_scope": {
-        "label": "Vectors to regenerate",
-        "both": "Both vectors",
+        "label": "Embeddings to regenerate",
+        "both": "Both",
         "search": "Search only",
         "similar": "Similar only"
       },

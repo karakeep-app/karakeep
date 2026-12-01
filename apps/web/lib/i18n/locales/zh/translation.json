@@ -953,8 +953,8 @@
       "active": "活跃",
       "available_actions": "可用操作",
       "embeddings_scope": {
-        "label": "要重新生成的向量",
-        "both": "两个向量",
+        "label": "要重新生成的嵌入",
+        "both": "两者",
         "search": "仅搜索",
         "similar": "仅相似文章"
       },

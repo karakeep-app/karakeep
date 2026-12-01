@@ -1091,8 +1091,8 @@
       "active": "Activas",
       "available_actions": "Accións dispoñibles",
       "embeddings_scope": {
-        "label": "Vectores para rexerar",
-        "both": "Ambos vectores",
+        "label": "Incrustacións para rexerar",
+        "both": "Ambas",
         "search": "Só busca",
         "similar": "Só similares"
       },

@@ -881,8 +881,8 @@
       "active": "Aktiv",
       "available_actions": "Tilgængelige handlinger",
       "embeddings_scope": {
-        "label": "Vektorer der skal gendannes",
-        "both": "Begge vektorer",
+        "label": "Embeddings der skal gendannes",
+        "both": "Begge",
         "search": "Kun søgning",
         "similar": "Kun lignende"
       },

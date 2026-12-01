@@ -993,8 +993,8 @@
       "active": "Aktywne",
       "available_actions": "Dostępne akcje",
       "embeddings_scope": {
-        "label": "Wektory do ponownego wygenerowania",
-        "both": "Oba wektory",
+        "label": "Osadzenia do ponownego wygenerowania",
+        "both": "Oba",
         "search": "Tylko wyszukiwanie",
         "similar": "Tylko podobne"
       },

@@ -1231,8 +1231,8 @@
       "active": "Aktívne",
       "available_actions": "Dostupné akcie",
       "embeddings_scope": {
-        "label": "Vektory na obnovenie",
-        "both": "Oba vektory",
+        "label": "Embeddingy na obnovenie",
+        "both": "Oba",
         "search": "Iba vyhľadávanie",
         "similar": "Iba podobné"
       },

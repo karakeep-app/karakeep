@@ -963,8 +963,8 @@
       "active": "Aktiv",
       "available_actions": "Verfügbare Aktionen",
       "embeddings_scope": {
-        "label": "Zu erneuernde Vektoren",
-        "both": "Beide Vektoren",
+        "label": "Zu erneuernde Embeddings",
+        "both": "Beide",
         "search": "Nur Suche",
         "similar": "Nur ähnliche"
       },

@@ -72,8 +72,8 @@
       "active": "Aktivan",
       "available_actions": "Dostupne radnje",
       "embeddings_scope": {
-        "label": "Vektori za ponovno stvaranje",
-        "both": "Oba vektora",
+        "label": "Ugradnje za ponovno stvaranje",
+        "both": "Oba",
         "search": "Samo pretraživanje",
         "similar": "Samo slični"
       },

@@ -981,8 +981,8 @@
       "active": "Aktiivinen",
       "available_actions": "Käytettävissä olevat toiminnot",
       "embeddings_scope": {
-        "label": "Uudelleen luotavat vektorit",
-        "both": "Molemmat vektorit",
+        "label": "Uudelleen luotavat upotukset",
+        "both": "Molemmat",
         "search": "Vain haku",
         "similar": "Vain samankaltaiset"
       },

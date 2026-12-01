@@ -991,8 +991,8 @@
       "active": "Ativo",
       "available_actions": "Ações disponíveis",
       "embeddings_scope": {
-        "label": "Vetores a regenerar",
-        "both": "Ambos os vetores",
+        "label": "Embeddings a regenerar",
+        "both": "Ambos",
         "search": "Apenas busca",
         "similar": "Apenas semelhantes"
       },

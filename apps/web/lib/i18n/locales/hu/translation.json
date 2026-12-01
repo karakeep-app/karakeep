@@ -1246,8 +1246,8 @@
       "active": "Aktív",
       "available_actions": "Elérhető műveletek",
       "embeddings_scope": {
-        "label": "Újragenerálandó vektorok",
-        "both": "Mindkét vektor",
+        "label": "Újragenerálandó beágyazások",
+        "both": "Mindkettő",
         "search": "Csak keresés",
         "similar": "Csak hasonló"
       },

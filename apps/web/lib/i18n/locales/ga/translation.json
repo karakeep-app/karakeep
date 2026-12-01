@@ -1385,8 +1385,8 @@
       "active": "Gníomhach",
       "available_actions": "Gníomhartha ar fáil",
       "embeddings_scope": {
-        "label": "Veicteoirí le hathghiniúint",
-        "both": "An dá veicteoir",
+        "label": "Leabuithe le hathghiniúint",
+        "both": "An dá cheann",
         "search": "Cuardach amháin",
         "similar": "Comhchosúla amháin"
       },

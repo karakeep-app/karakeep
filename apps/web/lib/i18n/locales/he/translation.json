@@ -1017,8 +1017,8 @@
       "active": "פעיל",
       "available_actions": "פעולות זמינות",
       "embeddings_scope": {
-        "label": "וקטורים לשיחזור",
-        "both": "שני הוקטורים",
+        "label": "הטמעות לשיחזור",
+        "both": "שתיהן",
         "search": "חיפוש בלבד",
         "similar": "דומים בלבד"
       },

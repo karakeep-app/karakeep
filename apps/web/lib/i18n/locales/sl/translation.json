@@ -841,8 +841,8 @@
       "active": "Aktivno",
       "available_actions": "Razpoložljiva dejanja",
       "embeddings_scope": {
-        "label": "Vektorji za ponovno ustvarjanje",
-        "both": "Oba vektorja",
+        "label": "Vdelave za ponovno ustvarjanje",
+        "both": "Oba",
         "search": "Samo iskanje",
         "similar": "Samo podobni"
       },

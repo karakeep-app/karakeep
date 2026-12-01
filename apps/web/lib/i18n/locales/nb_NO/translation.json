@@ -140,8 +140,8 @@
       "active": "Aktiv",
       "available_actions": "Tilgjengelige handlinger",
       "embeddings_scope": {
-        "label": "Vektorer som skal gjenopprettes",
-        "both": "Begge vektorer",
+        "label": "Innbeddinger som skal gjenopprettes",
+        "both": "Begge",
         "search": "Kun søk",
         "similar": "Kun lignende"
       },

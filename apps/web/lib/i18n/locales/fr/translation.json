@@ -973,8 +973,8 @@
       "active": "Active",
       "available_actions": "Actions disponibles",
       "embeddings_scope": {
-        "label": "Vecteurs à régénérer",
-        "both": "Les deux vecteurs",
+        "label": "Indexation vectorielle à régénérer",
+        "both": "Les deux",
         "search": "Recherche seule",
         "similar": "Similaires seuls"
       },

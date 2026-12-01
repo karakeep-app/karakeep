@@ -131,8 +131,8 @@
       "active": "アクティブ",
       "available_actions": "利用可能なアクション",
       "embeddings_scope": {
-        "label": "再生成するベクトル",
-        "both": "両方のベクトル",
+        "label": "再生成する埋め込み",
+        "both": "両方",
         "search": "検索のみ",
         "similar": "類似記事のみ"
       },
