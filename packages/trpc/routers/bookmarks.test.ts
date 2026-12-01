@@ -323,6 +323,15 @@ describe("Bookmark Routes", () => {
     expect(refreshMock).toHaveBeenCalledWith(bookmark.id, {
       groupId: expect.any(String),
     });
+
+    // The note is only part of the search profile, so refreshing it skips the
+    // lean similar-articles vector.
+    refreshMock.mockClear();
+    await api.updateBookmark({ bookmarkId: bookmark.id, note: "A note" });
+    expect(refreshMock).toHaveBeenCalledWith(bookmark.id, {
+      groupId: expect.any(String),
+      slots: ["search"],
+    });
   });
 
   test<CustomTestContext>("update bookmark - non-link type error", async ({

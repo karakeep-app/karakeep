@@ -12,7 +12,9 @@ export const zBookmarkVectorDocument = z.object({
     // Lean `Title + Summary` (or `Title + Content excerpt`) text, used for
     // similar-article lookups. Optional so index jobs enqueued by older
     // versions — which only computed the search vector — stay processable
-    // after an upgrade.
+    // after an upgrade. `undefined` leaves the stored similar vector untouched
+    // (a refresh that only recomputed the search profile), while `null` clears
+    // it because the bookmark no longer has any text to embed for it.
     similar: z.array(z.number()).nullish(),
   }),
 });
@@ -73,7 +75,8 @@ export interface VectorSearchResponse {
 
 export interface VectorStoreClient {
   /**
-   * Add or update vectors in the vector store
+   * Add or update vectors in the vector store. Per document, an omitted
+   * `similar` vector leaves the stored one untouched, while `null` clears it.
    */
   addVectors(documents: BookmarkVectorDocument[]): Promise<void>;
 

@@ -152,18 +152,63 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   }
 
   async addVectors(documents: BookmarkVectorDocument[]): Promise<void> {
-    const meiliDocs: MeiliVectorDocument[] = documents.map((doc) => ({
-      id: doc.id,
-      userId: doc.userId,
-      _vectors: {
-        default: doc.vectors.search,
-        ...(doc.vectors.similar ? { similar: doc.vectors.similar } : {}),
-      },
-    }));
+    // A document without a `similar` entry asks to leave the stored similar
+    // vector untouched (e.g. a refresh that only recomputed the search
+    // profile). Meilisearch replaces the whole document on add, so re-read the
+    // existing vectors and carry them over.
+    const existingSimilarVectors = await this.fetchSimilarVectors(
+      documents
+        .filter((doc) => doc.vectors.similar === undefined)
+        .map((doc) => doc.id),
+    );
+
+    const meiliDocs: MeiliVectorDocument[] = documents.map((doc) => {
+      const existingSimilar = existingSimilarVectors.get(doc.id);
+      return {
+        id: doc.id,
+        userId: doc.userId,
+        _vectors: {
+          default: doc.vectors.search,
+          ...(doc.vectors.similar !== undefined
+            ? doc.vectors.similar
+              ? { similar: doc.vectors.similar }
+              : {}
+            : existingSimilar !== undefined
+              ? { similar: existingSimilar }
+              : {}),
+        },
+      };
+    });
 
     await Promise.all(
       meiliDocs.map((document) => this.batchQueue.addDocument(document)),
     );
+  }
+
+  /**
+   * Reads the already stored `similar` vector entries for the passed ids. The
+   * entries are returned verbatim so they can be written back with the next
+   * document replacement.
+   */
+  private async fetchSimilarVectors(
+    ids: string[],
+  ): Promise<Map<string, unknown>> {
+    const vectors = new Map<string, unknown>();
+    if (ids.length === 0) {
+      return vectors;
+    }
+    const result = await this.index.getDocuments({
+      ids,
+      limit: ids.length,
+      retrieveVectors: true,
+    });
+    for (const doc of result.results) {
+      const similar = doc._vectors?.similar;
+      if (similar !== undefined && similar !== null) {
+        vectors.set(doc.id, similar);
+      }
+    }
+    return vectors;
   }
 
   async deleteVectors(ids: string[]): Promise<void> {

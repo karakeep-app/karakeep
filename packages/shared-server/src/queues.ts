@@ -150,21 +150,40 @@ export const OpenAIQueue = createDeferredQueue<ZOpenAIRequest>("openai_queue", {
 //   optional lean similar-articles vector) in the vector store. Its retries (the
 //   slow Meilisearch index build) are isolated and never re-trigger tagging.
 // - "delete": removes the vector from the store.
+//
+// Both "embed" and "index" carry the vector slots they are concerned with, so a
+// refresh that only affects one profile (e.g. the note, which is part of the
+// search profile only) can leave the other vector alone.
+const zEmbeddingSlotsSchema = z.array(z.enum(["search", "similar"])).min(1);
+export type EmbeddingSlot = z.infer<typeof zEmbeddingSlotsSchema>[number];
+
 export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("embed"),
     bookmarkId: z.string(),
     force: z.boolean().optional(),
     runTaggingOnComplete: z.boolean().optional().default(true),
+    // Which vectors to (re)compute. Defaults to both. "search" can be
+    // requested on its own because the search profile includes inputs (the
+    // note, tags, link metadata, ...) that the lean similar-articles text does
+    // not embed.
+    slots: zEmbeddingSlotsSchema.optional(),
   }),
   z.object({
     type: z.literal("index"),
     bookmarkId: z.string(),
     userId: z.string(),
+    // Which vectors this job computed. Absent means both (jobs enqueued by
+    // older versions only carried the search vector plus an optional similar
+    // one).
+    slots: zEmbeddingSlotsSchema.optional(),
+    // Rich search-profile vector.
     embedding: z.array(z.number()),
     // Lean similar-articles vector. Optional for backward compatibility with
-    // index jobs enqueued before the split into search/similar vectors.
-    similarEmbedding: z.array(z.number()).optional(),
+    // index jobs enqueued before the split into search/similar vectors. A
+    // `null` means the similar vector was recomputed from a bookmark with no
+    // content to embed for it, so the stored one must be cleared.
+    similarEmbedding: z.array(z.number()).nullish(),
     // Fingerprints of the embedding texts the vectors were computed from.
     // The index job re-derives the texts and skips itself when they changed
     // in the meantime (a fresh embed job is enqueued instead), so a stale
@@ -199,24 +218,34 @@ export const EmbeddingsQueue = createDeferredQueue<ZEmbeddingsRequest>(
  * (e.g. a new or edited summary). Tagging is intentionally not re-run: the
  * embedding is only refreshed so similarity results stay up to date.
  *
- * The idempotency key is derived from the bookmark, so refreshes enqueued
- * while an identical one is still pending coalesce instead of piling up. The
+ * `slots` narrows the refresh to the vectors whose inputs actually changed
+ * (e.g. a note edit only needs the search profile). Omitting it refreshes both.
+ *
+ * The idempotency key is derived from the bookmark (and the refreshed slots),
+ * so refreshes enqueued while an identical one is still pending coalesce
+ * instead of piling up, without a narrow refresh swallowing a full one. The
  * pending job re-reads the bookmark state at run time, so the last enqueued
  * refresh always works on the newest text.
  */
 export async function triggerEmbeddingRefresh(
   bookmarkId: string,
-  opts?: Omit<EnqueueOptions, "idempotencyKey">,
+  opts?: Omit<EnqueueOptions, "idempotencyKey"> & {
+    slots?: EmbeddingSlot[];
+  },
 ) {
+  const { slots, ...enqueueOptions } = opts ?? {};
   await EmbeddingsQueue.enqueue(
     {
       bookmarkId,
       type: "embed",
       runTaggingOnComplete: false,
+      ...(slots ? { slots } : {}),
     },
     {
-      ...opts,
-      idempotencyKey: `embed-refresh:${bookmarkId}`,
+      ...enqueueOptions,
+      idempotencyKey: slots
+        ? `embed-refresh:${bookmarkId}:${[...slots].sort().join("+")}`
+        : `embed-refresh:${bookmarkId}`,
     },
   );
 }

@@ -297,6 +297,8 @@ describe("runEmbeddings", () => {
       type: BookmarkTypes.TEXT,
       title: "A note",
       summary: null,
+      note: null,
+      embeddingStatus: "success",
       link: null,
       text: { text: "note content" },
       asset: null,
@@ -363,6 +365,76 @@ describe("runEmbeddings", () => {
 
     expect(queueMock.embeddingsEnqueue).toHaveBeenCalledTimes(1);
     expect(queueMock.openaiEnqueue).not.toHaveBeenCalled();
+  });
+
+  test("a slot-scoped refresh only embeds the requested profile", async () => {
+    // Only the search profile changed (e.g. a note edit), so the similar
+    // vector is neither recomputed nor rewritten.
+    embeddingClient.generateEmbeddingFromText.mockResolvedValue({
+      embeddings: [[0.1, 0.2, 0.3]],
+      promptTokens: 1,
+      totalTokens: 2,
+    });
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        force: true,
+        runTaggingOnComplete: false,
+        slots: ["search"],
+      }),
+    );
+
+    expect(embeddingClient.generateEmbeddingFromText).toHaveBeenCalledTimes(1);
+    const inputs = embeddingClient.generateEmbeddingFromText.mock
+      .calls[0]![0] as string[];
+    expect(inputs).toEqual([
+      "Title: A note\n\nType: text\n\nContent excerpt: note content",
+    ]);
+
+    const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(indexPayload.type).toBe("index");
+    expect(indexPayload.slots).toEqual(["search"]);
+    expect(indexPayload.embedding).toEqual([0.1, 0.2, 0.3]);
+    expect(indexPayload.similarEmbedding).toBeUndefined();
+    expect(indexPayload.fingerprints.search).toMatch(/^[0-9a-f]{64}$/);
+    expect(indexPayload.fingerprints.similar).toBeUndefined();
+  });
+
+  test("a slot-scoped refresh still embeds both vectors for unindexed bookmarks", async () => {
+    // A bookmark that was never successfully indexed must not end up with only
+    // a search vector, so the missing slots are generated as well.
+    dbMock.query.bookmarks.findFirst.mockResolvedValue({
+      id: "bookmark-1",
+      userId: "user-1",
+      type: BookmarkTypes.TEXT,
+      title: "A note",
+      summary: null,
+      note: null,
+      embeddingStatus: "pending",
+      link: null,
+      text: { text: "note content" },
+      asset: null,
+      tagsOnBookmarks: [],
+    });
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        force: true,
+        runTaggingOnComplete: false,
+        slots: ["search"],
+      }),
+    );
+
+    const inputs = embeddingClient.generateEmbeddingFromText.mock
+      .calls[0]![0] as string[];
+    expect(inputs).toHaveLength(2);
+    const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(indexPayload.slots).toEqual(["search", "similar"]);
+    expect(indexPayload.similarEmbedding).toEqual([0.4, 0.5, 0.6]);
   });
 
   test("without a vector store only tagging is enqueued", async () => {
@@ -477,6 +549,68 @@ describe("runEmbeddings", () => {
     );
     // Skipping the index must not report a persisted vector.
     expect(dbMock.updateSet).not.toHaveBeenCalled();
+  });
+
+  test("index dispatch only writes the slots it computed", async () => {
+    const { createHash } = await import("node:crypto");
+    const sha256 = (text: string) =>
+      createHash("sha256").update(text).digest("hex");
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        slots: ["search"],
+        embedding: [0.1],
+        // The similar text is untouched, so its fingerprint is not part of the
+        // job — even a stale one must not make this run look stale.
+        fingerprints: {
+          search: sha256(
+            "Title: A note\n\nType: text\n\nContent excerpt: note content",
+          ),
+        },
+      }),
+    );
+
+    // Omitting the similar vector tells the vector store to keep the stored
+    // one; the search vector is updated in place.
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { search: [0.1] },
+      },
+    ]);
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+    expect(dbMock.updateSet).toHaveBeenCalledWith({
+      embeddingStatus: "success",
+    });
+  });
+
+  test("stale slot-scoped index jobs re-enqueue the same slots", async () => {
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        slots: ["search"],
+        embedding: [0.1],
+        fingerprints: { search: "no-longer-current" },
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).not.toHaveBeenCalled();
+    const refreshPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(refreshPayload).toEqual({
+      bookmarkId: "bookmark-1",
+      type: "embed",
+      runTaggingOnComplete: false,
+      slots: ["search"],
+    });
+    expect(queueMock.embeddingsEnqueue.mock.calls[0]![1]!.idempotencyKey).toBe(
+      "embed-refresh:bookmark-1:search",
+    );
   });
 
   test("index dispatch skips bookmarks that were deleted in the meantime", async () => {

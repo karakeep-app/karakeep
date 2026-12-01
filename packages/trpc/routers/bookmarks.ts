@@ -775,18 +775,25 @@ export const bookmarksAppRouter = router({
           ctx.db,
         );
       }
+      // The search profile embeds the title, summary, note and content, while
+      // the lean similar-articles text only embeds the title and the
+      // summary/content. Refresh the slots whose inputs actually changed; a
+      // note edit, for instance, only needs the search vector.
+      const refreshesSimilar =
+        input.summary !== undefined ||
+        input.title !== undefined ||
+        input.text !== undefined ||
+        input.assetContent !== undefined;
+      const refreshesSearch = refreshesSimilar || input.note !== undefined;
+
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
-        // The embedding is derived from the title and the summary/content, so
-        // refresh it whenever any of those inputs changes.
-        input.summary !== undefined ||
-        input.title !== undefined ||
-        input.text !== undefined ||
-        input.assetContent !== undefined
+        refreshesSearch
           ? triggerEmbeddingRefresh(input.bookmarkId, {
               groupId: ctx.user.id,
+              ...(refreshesSimilar ? {} : { slots: ["search"] }),
             })
           : Promise.resolve(),
         new WebhooksService(ctx.db).triggerWebhook(

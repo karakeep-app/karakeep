@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
-import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
+import type {
+  EmbeddingSlot,
+  ZEmbeddingsRequest,
+} from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
 import { bookmarks } from "@karakeep/db/schema";
 import {
@@ -540,6 +543,7 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       return;
     }
     case "index": {
+      const slots = data.slots ?? (["search", "similar"] as const);
       // Guard against stale generations: the bookmark may have changed (or
       // been deleted) between the vector generation and this run. Re-derive
       // the texts and only index when they still match what the vectors were
@@ -555,7 +559,7 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       if (data.fingerprints) {
         const fingerprints = data.fingerprints;
         const current = await buildEmbeddingTexts(bookmark);
-        const isStale = (["search", "similar"] as const).some((slot) => {
+        const isStale = slots.some((slot) => {
           const expected = fingerprints[slot];
           if (!expected) {
             return false;
@@ -569,6 +573,7 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
           await triggerEmbeddingRefresh(bookmarkId, {
             priority: job.priority,
             groupId: bookmark.userId,
+            ...(data.slots ? { slots: data.slots } : {}),
           });
           return;
         }
@@ -578,7 +583,11 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
         userId: data.userId,
         vectors: {
           search: data.embedding,
-          similar: data.similarEmbedding ?? null,
+          // Only touch the similar vector when this run computed it: leaving
+          // the key out keeps the stored one, `null` clears it.
+          ...(slots.includes("similar")
+            ? { similar: data.similarEmbedding ?? null }
+            : {}),
         },
       };
       await vectorStoreClient.addVectors([document]);
@@ -645,13 +654,20 @@ async function runEmbed(
   }
 
   const embeddingTexts = await buildEmbeddingTexts(bookmark);
-  const slots = ["search", "similar"] as const;
-  const inputs: string[] = [];
-  for (const slot of slots) {
-    if (embeddingTexts[slot]) {
-      inputs.push(embeddingTexts[slot]!);
-    }
-  }
+  // Only compute the vectors whose inputs changed. A search-only refresh on a
+  // bookmark that was never indexed would leave it without a similar vector,
+  // so such bookmarks always get both.
+  const requestedSlots: EmbeddingSlot[] =
+    bookmark.embeddingStatus === "success" && data.slots
+      ? data.slots
+      : ["search", "similar"];
+
+  const requestedEmbeddings = requestedSlots
+    .map((slot) => ({ slot, text: embeddingTexts[slot] }))
+    .filter(
+      (entry): entry is { slot: EmbeddingSlot; text: string } => !!entry.text,
+    );
+  const inputs = requestedEmbeddings.map((entry) => entry.text);
   if (inputs.length === 0) {
     logger.info(
       `[embeddings][${jobId}] No content found for bookmark ${bookmarkId}, skipping embedding generation`,
@@ -662,12 +678,10 @@ async function runEmbed(
     return;
   }
 
-  for (const slot of slots) {
-    if (embeddingTexts[slot]) {
-      logger.debug(
-        `[embeddings][${jobId}] Embedding text length (${slot === "search" ? "search profile" : "similar articles"}): ${embeddingTexts[slot]!.length} characters`,
-      );
-    }
+  for (const { slot, text } of requestedEmbeddings) {
+    logger.debug(
+      `[embeddings][${jobId}] Embedding text length (${slot === "search" ? "search profile" : "similar articles"}): ${text.length} characters`,
+    );
   }
 
   // One inference call generates all requested vectors (one per slot). The
@@ -684,11 +698,15 @@ async function runEmbed(
     );
   }
 
-  const vectors = Object.fromEntries(
-    slots
-      .filter((slot) => embeddingTexts[slot])
-      .map((slot, i) => [slot, embeddingResponse.embeddings[i]!]),
-  ) as { search: number[]; similar?: number[] };
+  const vectors: Partial<Record<EmbeddingSlot, number[]>> = {};
+  requestedEmbeddings.forEach((entry, i) => {
+    vectors[entry.slot] = embeddingResponse.embeddings[i]!;
+  });
+  if (!vectors.search || !embeddingTexts.search) {
+    throw new Error(
+      `[embeddings][${jobId}] Failed to generate the search-profile embedding for bookmark ${bookmarkId}`,
+    );
+  }
   addLogFields<"embeddingsWorker.run">({
     "embedding.prompt_tokens": embeddingResponse.promptTokens,
     "embedding.total_tokens": embeddingResponse.totalTokens,
@@ -703,11 +721,12 @@ async function runEmbed(
       type: "index",
       bookmarkId,
       userId: bookmark.userId,
+      slots: requestedSlots,
       embedding: vectors.search,
-      similarEmbedding: vectors.similar,
+      ...(vectors.similar ? { similarEmbedding: vectors.similar } : {}),
       fingerprints: {
-        search: fingerprint(embeddingTexts.search!),
-        ...(embeddingTexts.similar
+        search: fingerprint(embeddingTexts.search),
+        ...(embeddingTexts.similar && requestedSlots.includes("similar")
           ? { similar: fingerprint(embeddingTexts.similar) }
           : {}),
       },
