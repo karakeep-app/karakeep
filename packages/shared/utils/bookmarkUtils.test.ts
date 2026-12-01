@@ -235,11 +235,26 @@ describe("getBookmarkRefreshInterval", () => {
     ).toBe(10_000);
   });
 
-  it("stops polling an embedding that never settles", () => {
-    // Crawl, tagging, and summarization are done, so the only reason to keep
-    // polling is the embedding. Installs without embeddings would otherwise
-    // poll for six hours, so the embedding-only window is short.
+  it("keeps polling a pending embedding past the one-minute mark", () => {
+    // Indexing can lag behind the rest of the pipeline (slow crawl, queue
+    // backlog, Meilisearch catch-up). Stopping early would leave the preview
+    // and reader without related articles until a manual reload.
     const createdAt = new Date(Date.now() - 2 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(10_000);
+  });
+
+  it("stops polling a pending embedding after the normal six-hour window", () => {
+    const createdAt = new Date(Date.now() - 7 * 60 * 60 * 1000);
     expect(
       getBookmarkRefreshInterval(
         link({
@@ -253,7 +268,7 @@ describe("getBookmarkRefreshInterval", () => {
     ).toBe(false);
   });
 
-  it("still honors the full window while other statuses are pending", () => {
+  it("keeps polling while other statuses are pending too", () => {
     const createdAt = new Date(Date.now() - 2 * 60 * 1000);
     const bookmark = link({
       createdAt,
@@ -261,8 +276,7 @@ describe("getBookmarkRefreshInterval", () => {
       crawlStatus: "success",
       embeddingStatus: "pending",
     });
-    // The embedding-only shortcut must not cut short the normal polling while
-    // the bookmark is still being tagged.
+    // Polling continues normally while the bookmark is still being tagged.
     (bookmark as { taggingStatus: string }).taggingStatus = "pending";
     expect(
       getBookmarkRefreshInterval(bookmark, { includeEmbedding: true }),
