@@ -1230,6 +1230,12 @@
       "monitor_and_manage": "Monitoruj a spravuj fronty úloh na pozadí a systémové úlohy spracovania.",
       "active": "Aktívne",
       "available_actions": "Dostupné akcie",
+      "embeddings_scope": {
+        "label": "Vektory na obnovenie",
+        "both": "Vyhľadávanie + podobné články",
+        "search": "Iba vyhľadávací profil",
+        "similar": "Iba podobné články"
+      },
       "status": {
         "title": "Vysvetlenie stavov úloh",
         "queued": {

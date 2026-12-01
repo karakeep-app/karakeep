@@ -130,6 +130,12 @@
       "monitor_and_manage": "バックグラウンドジョブキューとシステム処理タスクを監視・管理します。",
       "active": "アクティブ",
       "available_actions": "利用可能なアクション",
+      "embeddings_scope": {
+        "label": "再生成するベクトル",
+        "both": "検索 + 類似記事",
+        "search": "検索プロファイルのみ",
+        "similar": "類似記事のみ"
+      },
       "status": {
         "title": "ジョブの状態について",
         "queued": {

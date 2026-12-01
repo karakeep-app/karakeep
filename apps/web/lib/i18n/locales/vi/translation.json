@@ -885,6 +885,12 @@
       "monitor_and_manage": "Theo dõi và quản lý hàng đợi công việc chạy nền và các tác vụ xử lý hệ thống.",
       "active": "Đang hoạt động",
       "available_actions": "Hành động khả dụng",
+      "embeddings_scope": {
+        "label": "Vector cần tạo lại",
+        "both": "Tìm kiếm + bài viết tương tự",
+        "search": "Chỉ hồ sơ tìm kiếm",
+        "similar": "Chỉ bài viết tương tự"
+      },
       "status": {
         "title": "Tìm hiểu trạng thái công việc",
         "queued": {

@@ -1028,7 +1028,13 @@
       },
       "confirm_action": "تأیید عملیات",
       "confirm_action_description": "{{action}}؟",
-      "available_actions": "اقدامات موجود"
+      "available_actions": "اقدامات موجود",
+      "embeddings_scope": {
+        "label": "بردارهای قابل بازسازی",
+        "both": "جستجو + مقالات مشابه",
+        "search": "فقط نمایه جستجو",
+        "similar": "فقط مقالات مشابه"
+      }
     },
     "users_list": {
       "change_role": "تغییر نقش",

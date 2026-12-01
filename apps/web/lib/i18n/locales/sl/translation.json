@@ -840,6 +840,12 @@
       "monitor_and_manage": "Spremljaj in upravljaj čakalne vrste opravil v ozadju ter sistemske naloge obdelave.",
       "active": "Aktivno",
       "available_actions": "Razpoložljiva dejanja",
+      "embeddings_scope": {
+        "label": "Vektorji za ponovno ustvarjanje",
+        "both": "Iskanje + podobni članki",
+        "search": "Samo iskalni profil",
+        "similar": "Samo podobni članki"
+      },
       "status": {
         "title": "Razumevanje stanj opravil",
         "queued": {

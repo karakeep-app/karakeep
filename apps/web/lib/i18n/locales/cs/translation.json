@@ -1367,6 +1367,12 @@
       "monitor_and_manage": "Monitoruj a spravuj fronty úloh na pozadí a úlohy zpracování systému.",
       "active": "Aktivní",
       "available_actions": "Dostupné akce",
+      "embeddings_scope": {
+        "label": "Vektory k obnovení",
+        "both": "Vyhledávání + podobné články",
+        "search": "Pouze vyhledávací profil",
+        "similar": "Pouze podobné články"
+      },
       "status": {
         "title": "Vysvětlení stavů úloh",
         "queued": {

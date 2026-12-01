@@ -139,6 +139,12 @@
       "monitor_and_manage": "Overvåk og administrer bakgrunnsjobbkøer og systembehandlingsoppgaver.",
       "active": "Aktiv",
       "available_actions": "Tilgjengelige handlinger",
+      "embeddings_scope": {
+        "label": "Vektorer som skal gjenopprettes",
+        "both": "Søk + lignende artikler",
+        "search": "Kun søkeprofil",
+        "similar": "Kun lignende artikler"
+      },
       "status": {
         "title": "Forstå jobbtilstander",
         "queued": {

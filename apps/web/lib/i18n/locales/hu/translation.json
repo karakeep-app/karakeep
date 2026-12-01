@@ -1245,6 +1245,12 @@
       "monitor_and_manage": "Háttérfeladat-sorok és rendszerfeldolgozási feladatok figyelése és kezelése.",
       "active": "Aktív",
       "available_actions": "Elérhető műveletek",
+      "embeddings_scope": {
+        "label": "Újragenerálandó vektorok",
+        "both": "Keresés + hasonló cikkek",
+        "search": "Csak keresési profil",
+        "similar": "Csak hasonló cikkek"
+      },
       "status": {
         "title": "A feladatállapotok magyarázata",
         "queued": {

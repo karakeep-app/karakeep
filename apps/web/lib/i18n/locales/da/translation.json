@@ -880,6 +880,12 @@
       "monitor_and_manage": "Overvåg og administrer baggrundsjobkøer og systemets behandlingsopgaver.",
       "active": "Aktiv",
       "available_actions": "Tilgængelige handlinger",
+      "embeddings_scope": {
+        "label": "Vektorer der skal gendannes",
+        "both": "Søgning + lignende artikler",
+        "search": "Kun søgeprofil",
+        "similar": "Kun lignende artikler"
+      },
       "status": {
         "title": "Forstå jobtilstande",
         "queued": {

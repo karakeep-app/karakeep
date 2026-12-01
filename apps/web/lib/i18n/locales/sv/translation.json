@@ -962,6 +962,12 @@
       "monitor_and_manage": "Övervaka och hantera köer för bakgrundsjobb och systemets bearbetningsuppgifter.",
       "active": "Aktiv",
       "available_actions": "Tillgängliga åtgärder",
+      "embeddings_scope": {
+        "label": "Vektorer att återskapa",
+        "both": "Sökning + liknande artiklar",
+        "search": "Endast sökprofil",
+        "similar": "Endast liknande artiklar"
+      },
       "status": {
         "title": "Förstå jobbstatus",
         "queued": {

@@ -71,6 +71,12 @@
       "monitor_and_manage": "Prati i upravljaj redovima pozadinskih poslova i zadacima obrade sustava.",
       "active": "Aktivan",
       "available_actions": "Dostupne radnje",
+      "embeddings_scope": {
+        "label": "Vektori za ponovno stvaranje",
+        "both": "Pretraživanje + slični članci",
+        "search": "Samo profil pretraživanja",
+        "similar": "Samo slični članci"
+      },
       "status": {
         "title": "Razumijevanje stanja poslova",
         "queued": {

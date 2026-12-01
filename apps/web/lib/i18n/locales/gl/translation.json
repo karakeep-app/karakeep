@@ -1090,6 +1090,12 @@
       "monitor_and_manage": "Supervisa e xestiona as colas de traballos en segundo plano e as tarefas de procesamento do sistema.",
       "active": "Activas",
       "available_actions": "Accións dispoñibles",
+      "embeddings_scope": {
+        "label": "Vectores para rexerar",
+        "both": "Busca + artigos similares",
+        "search": "Só perfil de busca",
+        "similar": "Só artigos similares"
+      },
       "status": {
         "title": "Os estados dos traballos",
         "queued": {

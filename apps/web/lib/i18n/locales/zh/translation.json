@@ -952,6 +952,12 @@
       "monitor_and_manage": "监控和管理后台任务队列及系统处理任务。",
       "active": "活跃",
       "available_actions": "可用操作",
+      "embeddings_scope": {
+        "label": "要重新生成的向量",
+        "both": "搜索 + 相似文章",
+        "search": "仅搜索配置",
+        "similar": "仅相似文章"
+      },
       "status": {
         "title": "了解任务状态",
         "queued": {

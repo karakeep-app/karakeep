@@ -952,6 +952,12 @@
       "monitor_and_manage": "監控和管理背景任務佇列及系統處理任務。",
       "active": "啟用中",
       "available_actions": "可用動作",
+      "embeddings_scope": {
+        "label": "要重新生成的向量",
+        "both": "搜尋 + 相似文章",
+        "search": "僅搜尋設定",
+        "similar": "僅相似文章"
+      },
       "status": {
         "title": "了解任務狀態",
         "queued": {

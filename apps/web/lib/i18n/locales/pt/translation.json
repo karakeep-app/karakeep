@@ -959,6 +959,12 @@
       "monitor_and_manage": "Monitorize e gira as filas de tarefas em segundo plano e as tarefas de processamento do sistema.",
       "active": "Ativo",
       "available_actions": "Ações disponíveis",
+      "embeddings_scope": {
+        "label": "Vetores a regenerar",
+        "both": "Pesquisa + artigos semelhantes",
+        "search": "Apenas perfil de pesquisa",
+        "similar": "Apenas artigos semelhantes"
+      },
       "status": {
         "title": "Compreender os estados das tarefas",
         "queued": {

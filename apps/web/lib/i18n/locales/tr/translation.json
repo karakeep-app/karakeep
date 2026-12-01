@@ -980,6 +980,12 @@
       "monitor_and_manage": "Arka plan iş kuyruklarını ve sistem işleme görevlerini izle ve yönet.",
       "active": "Etkin",
       "available_actions": "Kullanılabilir eylemler",
+      "embeddings_scope": {
+        "label": "Yeniden oluşturulacak vektörler",
+        "both": "Arama + benzer makaleler",
+        "search": "Yalnızca arama profili",
+        "similar": "Yalnızca benzer makaleler"
+      },
       "status": {
         "title": "İş durumlarını anlama",
         "queued": {

@@ -992,6 +992,12 @@
       "monitor_and_manage": "Monitoruj kolejki zadań w tle i systemowe zadania przetwarzania oraz zarządzaj nimi.",
       "active": "Aktywne",
       "available_actions": "Dostępne akcje",
+      "embeddings_scope": {
+        "label": "Wektory do ponownego wygenerowania",
+        "both": "Wyszukiwanie + podobne artykuły",
+        "search": "Tylko profil wyszukiwania",
+        "similar": "Tylko podobne artykuły"
+      },
       "status": {
         "title": "Stany zadań",
         "queued": {

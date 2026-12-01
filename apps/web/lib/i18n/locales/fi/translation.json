@@ -980,6 +980,12 @@
       "monitor_and_manage": "Seuraa ja hallitse taustatyöjonoja ja järjestelmän käsittelytehtäviä.",
       "active": "Aktiivinen",
       "available_actions": "Käytettävissä olevat toiminnot",
+      "embeddings_scope": {
+        "label": "Uudelleen luotavat vektorit",
+        "both": "Haku + samankaltaiset artikkelit",
+        "search": "Vain hakuprofiili",
+        "similar": "Vain samankaltaiset artikkelit"
+      },
       "status": {
         "title": "Työn tilat",
         "queued": {

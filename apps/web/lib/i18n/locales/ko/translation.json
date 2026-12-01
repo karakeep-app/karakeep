@@ -1328,6 +1328,12 @@
       },
       "active": "활성",
       "available_actions": "사용 가능한 액션",
+      "embeddings_scope": {
+        "label": "재생성할 벡터",
+        "both": "검색 + 유사 문서",
+        "search": "검색 프로필만",
+        "similar": "유사 문서만"
+      },
       "status": {
         "title": "작업 상태 이해하기",
         "queued": {

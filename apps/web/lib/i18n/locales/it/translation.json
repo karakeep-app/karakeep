@@ -1038,6 +1038,12 @@
       "monitor_and_manage": "Monitora e gestisci le code dei processi in background e le attività di elaborazione del sistema.",
       "active": "Attivo",
       "available_actions": "Azioni disponibili",
+      "embeddings_scope": {
+        "label": "Vettori da rigenerare",
+        "both": "Ricerca + articoli simili",
+        "search": "Solo profilo di ricerca",
+        "similar": "Solo articoli simili"
+      },
       "status": {
         "title": "Comprendere gli stati dei processi",
         "queued": {

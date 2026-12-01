@@ -962,6 +962,12 @@
       "monitor_and_manage": "Überwache und verwalte Hintergrund-Job-Warteschlangen und Systemverarbeitungsaufgaben.",
       "active": "Aktiv",
       "available_actions": "Verfügbare Aktionen",
+      "embeddings_scope": {
+        "label": "Zu erneuernde Vektoren",
+        "both": "Suche + ähnliche Artikel",
+        "search": "Nur Suchprofil",
+        "similar": "Nur ähnliche Artikel"
+      },
       "status": {
         "title": "Job-Status verstehen",
         "queued": {

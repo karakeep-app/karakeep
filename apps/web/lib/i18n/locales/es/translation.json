@@ -972,6 +972,12 @@
       "monitor_and_manage": "Supervisa y gestiona las colas de trabajos en segundo plano y las tareas de procesamiento del sistema.",
       "active": "Activo",
       "available_actions": "Acciones disponibles",
+      "embeddings_scope": {
+        "label": "Vectores a regenerar",
+        "both": "Búsqueda + artículos similares",
+        "search": "Solo perfil de búsqueda",
+        "similar": "Solo artículos similares"
+      },
       "status": {
         "title": "Estados de los trabajos",
         "queued": {

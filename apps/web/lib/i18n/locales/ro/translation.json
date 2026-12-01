@@ -1016,6 +1016,12 @@
       "monitor_and_manage": "Monitorizează și gestionează cozile de sarcini de fundal și sarcinile de procesare ale sistemului.",
       "active": "Active",
       "available_actions": "Acțiuni disponibile",
+      "embeddings_scope": {
+        "label": "Vectori de regenerat",
+        "both": "Căutare + articole similare",
+        "search": "Doar profilul de căutare",
+        "similar": "Doar articole similare"
+      },
       "status": {
         "title": "Înțelegerea stărilor sarcinilor",
         "queued": {
