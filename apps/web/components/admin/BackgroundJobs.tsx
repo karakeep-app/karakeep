@@ -712,6 +712,7 @@ export default function BackgroundJobs() {
             stats={job.stats}
             description={job.description}
             actions={job.actions}
+            actionsHeader={job.actionsHeader}
           />
         ))}
       </div>
