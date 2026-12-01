@@ -242,6 +242,23 @@ describe("getSimilarBookmarks", () => {
     expect(similarMocks.findSimilar).not.toHaveBeenCalled();
   });
 
+  test<CustomTestContext>("returns nothing when the vector store client fails to initialize", async (context) => {
+    const { apiCallers } = context;
+    const source = await createEmbeddedBookmark(context, "source");
+    // Client initialization can reject (e.g. Meilisearch restarting), not just
+    // resolve to null.
+    similarMocks.getVectorStoreClient.mockRejectedValue(
+      new Error("meilisearch is unreachable"),
+    );
+
+    const result = await apiCallers[0].bookmarks.getSimilarBookmarks({
+      bookmarkId: source.id,
+    });
+
+    expect(result).toEqual({ bookmarks: [], nextCursor: null });
+    expect(similarMocks.findSimilar).not.toHaveBeenCalled();
+  });
+
   test<CustomTestContext>("degrades gracefully when the vector query fails", async (context) => {
     const { apiCallers } = context;
     const source = await createEmbeddedBookmark(context, "source");

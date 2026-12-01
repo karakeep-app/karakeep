@@ -1341,7 +1341,17 @@ export const bookmarksAppRouter = router({
         return { bookmarks: [], nextCursor: null };
       }
 
-      const vectorStoreClient = await getVectorStoreClient();
+      // Initializing the client can reject as well as return null (e.g. while
+      // Meilisearch is restarting or misconfigured). Similar articles are
+      // decorative, so degrade to an empty list instead of failing the page.
+      const vectorStoreClient = await getVectorStoreClient().catch(
+        (error: unknown) => {
+          logger.warn(
+            `Failed to initialize the vector store client for similar bookmarks: ${error}`,
+          );
+          return null;
+        },
+      );
       if (!vectorStoreClient) {
         return { bookmarks: [], nextCursor: null };
       }
