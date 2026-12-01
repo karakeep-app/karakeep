@@ -87,7 +87,7 @@ export default function ReaderViewPage() {
           if (!data) {
             return false;
           }
-          return getBookmarkRefreshInterval(data);
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
         },
       },
     ),

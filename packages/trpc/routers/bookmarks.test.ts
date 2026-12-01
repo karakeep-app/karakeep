@@ -332,6 +332,45 @@ describe("Bookmark Routes", () => {
       groupId: expect.any(String),
       slots: ["search"],
     });
+
+    // Link metadata is part of the search profile as well.
+    const link = await api.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com",
+    });
+    refreshMock.mockClear();
+    await api.updateBookmark({
+      bookmarkId: link.id,
+      description: "A new description",
+    });
+    expect(refreshMock).toHaveBeenCalledWith(link.id, {
+      groupId: expect.any(String),
+      slots: ["search"],
+    });
+  });
+
+  test<CustomTestContext>("updating tags refreshes the search embedding", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const bookmark = await api.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "some content",
+    });
+    const refreshMock = getTestQueueMocks().embeddingsEnqueue;
+    refreshMock.mockClear();
+
+    await api.updateTags({
+      bookmarkId: bookmark.id,
+      attach: [{ tagName: "rust" }],
+      detach: [],
+    });
+
+    // Tags are embedded by the search profile only.
+    expect(refreshMock).toHaveBeenCalledWith(bookmark.id, {
+      groupId: expect.any(String),
+      slots: ["search"],
+    });
   });
 
   test<CustomTestContext>("update bookmark - non-link type error", async ({

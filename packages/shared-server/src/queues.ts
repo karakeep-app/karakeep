@@ -157,6 +157,46 @@ export const OpenAIQueue = createDeferredQueue<ZOpenAIRequest>("openai_queue", {
 const zEmbeddingSlotsSchema = z.array(z.enum(["search", "similar"])).min(1);
 export type EmbeddingSlot = z.infer<typeof zEmbeddingSlotsSchema>[number];
 
+/**
+ * Which bookmark fields changed, grouped by the embedding inputs they feed.
+ *
+ * Keep this in sync with `buildSearchEmbeddingText` and
+ * `buildSimilarEmbeddingText` in `apps/workers/workers/embeddingsWorker.ts`:
+ * the lean similar-articles text embeds the title and the summary (or content
+ * excerpt), while the rich search profile also embeds the note, the tags and
+ * the link metadata.
+ */
+export interface BookmarkEmbeddingChangeSet {
+  title?: boolean;
+  summary?: boolean;
+  /** The bookmark's text/asset content (used as the similar-text fallback). */
+  content?: boolean;
+  note?: boolean;
+  tags?: boolean;
+  /** URL, description, author, publisher, publication dates, ... */
+  linkMetadata?: boolean;
+}
+
+/**
+ * Returns the embedding slots that need to be regenerated after the passed
+ * bookmark fields changed. Callers should not hand-roll this: forgetting a
+ * field silently leaves a stale vector behind.
+ */
+export function getAffectedEmbeddingSlots(
+  changes: BookmarkEmbeddingChangeSet,
+): EmbeddingSlot[] {
+  const affectsSimilar = Boolean(
+    changes.title || changes.summary || changes.content,
+  );
+  const affectsSearch = Boolean(
+    affectsSimilar || changes.note || changes.tags || changes.linkMetadata,
+  );
+  return [
+    ...(affectsSearch ? (["search"] as const) : []),
+    ...(affectsSimilar ? (["similar"] as const) : []),
+  ];
+}
+
 export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("embed"),

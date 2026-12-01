@@ -390,6 +390,12 @@ describe("Admin Routes", () => {
         text: "similar only",
         type: BookmarkTypes.TEXT,
       });
+      // Pretend the search vector is indexed, like a bookmark the backfill
+      // targets.
+      await db
+        .update(bookmarks)
+        .set({ embeddingStatus: "success" })
+        .where(eq(bookmarks.id, bookmark.id));
       testQueueMocks.embeddingsEnqueue.mockClear();
       adminJobMocks.vectorClearIndex.mockClear();
 
@@ -413,6 +419,29 @@ describe("Admin Routes", () => {
           groupId: "admin",
         },
       );
+      // A similar-only run doesn't touch the search vector, so it must not
+      // reset `embeddingStatus` to "pending": the index job it produces never
+      // writes "success" back and the bookmark would be stranded there.
+      const afterSimilar = await db.query.bookmarks.findFirst({
+        where: eq(bookmarks.id, bookmark.id),
+      });
+      expect(afterSimilar?.embeddingStatus).toBe("success");
+
+      // A search-only run does rebuild the tracked vector, so it resets the
+      // status while the job is in flight.
+      testQueueMocks.embeddingsEnqueue.mockClear();
+      adminJobMocks.vectorClearIndex.mockClear();
+
+      await adminApi.regenerateAllBookmarkEmbeddings({
+        status: "all",
+        slots: ["search"],
+      });
+
+      expect(adminJobMocks.vectorClearIndex).toHaveBeenCalledWith(["search"]);
+      const afterSearch = await db.query.bookmarks.findFirst({
+        where: eq(bookmarks.id, bookmark.id),
+      });
+      expect(afterSearch?.embeddingStatus).toBe("pending");
     });
 
     test<CustomTestContext>("doesn't clear the index when filtering by status", async ({
@@ -432,6 +461,43 @@ describe("Admin Routes", () => {
       });
 
       expect(adminJobMocks.vectorClearIndex).not.toHaveBeenCalled();
+    });
+
+    test<CustomTestContext>("pending regeneration covers bookmarks that were never embedded", async ({
+      apiCallers,
+      db,
+    }) => {
+      const adminApi = await getAdminApi(db);
+      const bookmark = await apiCallers[0].bookmarks.createBookmark({
+        text: "never embedded",
+        type: BookmarkTypes.TEXT,
+      });
+      // A null status means "not embedded and nothing queued", e.g. an install
+      // without embeddings or a page whose crawl was skipped.
+      await db
+        .update(bookmarks)
+        .set({ embeddingStatus: null })
+        .where(eq(bookmarks.id, bookmark.id));
+      testQueueMocks.embeddingsEnqueue.mockClear();
+
+      await adminApi.regenerateAllBookmarkEmbeddings({
+        status: "pending",
+        slots: ["search"],
+      });
+
+      expect(testQueueMocks.embeddingsEnqueue).toHaveBeenCalledWith(
+        {
+          bookmarkId: bookmark.id,
+          type: "embed",
+          force: true,
+          runTaggingOnComplete: false,
+          slots: ["search"],
+        },
+        {
+          priority: QueuePriority.Low,
+          groupId: "admin",
+        },
+      );
     });
   });
 

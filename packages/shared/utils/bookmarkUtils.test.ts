@@ -191,7 +191,7 @@ describe("getBookmarkRefreshInterval", () => {
     ).toBe(false);
   });
 
-  it("keeps polling while the embedding is still pending", () => {
+  it("doesn't poll for a pending embedding by default", () => {
     const now = new Date();
     expect(
       getBookmarkRefreshInterval(
@@ -202,6 +202,70 @@ describe("getBookmarkRefreshInterval", () => {
           embeddingStatus: "pending",
         }),
       ),
+    ).toBe(false);
+  });
+
+  it("polls a pending embedding only when explicitly asked to", () => {
+    const now = new Date();
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: now,
+          modifiedAt: now,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
     ).toBe(1000);
+  });
+
+  it("back off while only the embedding is still pending", () => {
+    const createdAt = new Date(Date.now() - 45 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(10_000);
+  });
+
+  it("stops polling an embedding that never settles", () => {
+    // Crawl, tagging, and summarization are done, so the only reason to keep
+    // polling is the embedding. Installs without embeddings would otherwise
+    // poll for six hours, so the embedding-only window is short.
+    const createdAt = new Date(Date.now() - 2 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(false);
+  });
+
+  it("still honors the full window while other statuses are pending", () => {
+    const createdAt = new Date(Date.now() - 2 * 60 * 1000);
+    const bookmark = link({
+      createdAt,
+      modifiedAt: createdAt,
+      crawlStatus: "success",
+      embeddingStatus: "pending",
+    });
+    // The embedding-only shortcut must not cut short the normal polling while
+    // the bookmark is still being tagged.
+    (bookmark as { taggingStatus: string }).taggingStatus = "pending";
+    expect(
+      getBookmarkRefreshInterval(bookmark, { includeEmbedding: true }),
+    ).toBe(10_000);
   });
 });

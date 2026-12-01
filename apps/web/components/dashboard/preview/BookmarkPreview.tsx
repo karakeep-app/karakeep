@@ -427,7 +427,9 @@ export default function BookmarkPreview({
           if (!data) {
             return false;
           }
-          return getBookmarkRefreshInterval(data);
+          // The preview renders the similar-articles list, so keep polling
+          // while its embedding is being indexed.
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
         },
       },
     ),

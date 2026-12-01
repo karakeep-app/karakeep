@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCrawlIdempotencyKey } from "./queues";
+import { buildCrawlIdempotencyKey, getAffectedEmbeddingSlots } from "./queues";
 
 describe("buildCrawlIdempotencyKey", () => {
   it("gives the same key whether a flag is left out or set to its default", () => {
@@ -28,5 +28,41 @@ describe("buildCrawlIdempotencyKey", () => {
     expect(buildCrawlIdempotencyKey(base)).not.toBe(
       buildCrawlIdempotencyKey({ ...base, runInference: false }),
     );
+  });
+});
+
+describe("getAffectedEmbeddingSlots", () => {
+  it("only refreshes the search profile for a note edit", () => {
+    expect(getAffectedEmbeddingSlots({ note: true })).toEqual(["search"]);
+  });
+
+  it("only refreshes the search profile for tag and link metadata changes", () => {
+    expect(getAffectedEmbeddingSlots({ tags: true })).toEqual(["search"]);
+    expect(getAffectedEmbeddingSlots({ linkMetadata: true })).toEqual([
+      "search",
+    ]);
+  });
+
+  it("refreshes both vectors for title, summary and content changes", () => {
+    expect(getAffectedEmbeddingSlots({ title: true })).toEqual([
+      "search",
+      "similar",
+    ]);
+    expect(getAffectedEmbeddingSlots({ summary: true })).toEqual([
+      "search",
+      "similar",
+    ]);
+    expect(getAffectedEmbeddingSlots({ content: true })).toEqual([
+      "search",
+      "similar",
+    ]);
+  });
+
+  it("returns nothing when no embedding input changed", () => {
+    expect(getAffectedEmbeddingSlots({})).toEqual([]);
+    // Archiving/favouriting doesn't feed any embedding text.
+    expect(
+      getAffectedEmbeddingSlots({ title: false, note: false, tags: false }),
+    ).toEqual([]);
   });
 });

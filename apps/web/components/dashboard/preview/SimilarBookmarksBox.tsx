@@ -252,12 +252,15 @@ export default function SimilarBookmarksBox({
     setExpanded(false);
   }, [bookmarkId]);
 
-  // While expanded, keep paging until everything is loaded. When the loaded
-  // pages contain no visible bookmarks yet (e.g. they were all archived), keep
-  // advancing so later matches aren't hidden behind the empty state.
+  // The first page can consist entirely of archived hits, which are filtered
+  // out on the server: `bookmarks` stays empty while `hasNextPage` is set, and
+  // returning null here would hide a real match behind the empty state. Advance
+  // through those pages. This is the only automatic paging: expanding shows the
+  // pages that are already loaded, and further pages are fetched one click at a
+  // time below, so a large collection cannot flood the page with requests.
   useEffect(() => {
     if (
-      (expanded || bookmarks.length === 0) &&
+      bookmarks.length === 0 &&
       hasNextPage &&
       !isFetchingNextPage &&
       // A failed page keeps the same cursor; don't restart it forever.
@@ -266,7 +269,6 @@ export default function SimilarBookmarksBox({
       fetchNextPage();
     }
   }, [
-    expanded,
     bookmarks.length,
     hasNextPage,
     isFetchingNextPage,
@@ -367,6 +369,16 @@ export default function SimilarBookmarksBox({
         <div className="flex items-center justify-center py-2">
           <LoadingSpinner className="size-4" />
         </div>
+      )}
+      {expanded && hasNextPage && !isFetchingNextPage && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => fetchNextPage()}
+        >
+          {t("actions.load_more")}
+        </Button>
       )}
       {expanded && (
         <Button

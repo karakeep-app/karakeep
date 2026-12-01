@@ -94,6 +94,7 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "./utils/crawlerUtils";
+import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 import {
   extractHtmlTitle,
   isLikelyChallengePage,
@@ -1130,8 +1131,12 @@ async function enqueuePostCrawlJobs(
   );
 
   // Enqueue openai job (if not set, assume it's true for backward compatibility)
+  const willEmbed =
+    job.data.runInference !== false &&
+    serverConfig.embedding.enableAutoIndexing &&
+    hasEmbeddableContent;
   if (job.data.runInference !== false) {
-    if (serverConfig.embedding.enableAutoIndexing && hasEmbeddableContent) {
+    if (willEmbed) {
       await EmbeddingsQueue.enqueue(
         {
           bookmarkId,
@@ -1158,6 +1163,13 @@ async function enqueuePostCrawlJobs(
         enqueueOpts,
       );
     }
+  }
+
+  if (!willEmbed) {
+    // No embedding job will be enqueued for this bookmark (inference skipped,
+    // auto-indexing disabled, or nothing worth embedding), so it must not stay
+    // marked as pending.
+    await clearPendingEmbeddingStatus(bookmarkId);
   }
 
   // Update the search index

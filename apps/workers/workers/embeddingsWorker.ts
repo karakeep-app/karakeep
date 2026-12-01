@@ -31,6 +31,7 @@ import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 
 import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
+import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
 const MAX_EMBEDDING_METADATA_LENGTH = 800;
@@ -176,7 +177,7 @@ export async function backfillSimilarEmbeddings(): Promise<void> {
 
 /**
  * Pure decision for how a job outcome updates the bookmark's embedding
- * status, which tracks whether a usable vector is indexed:
+ * status, which tracks whether a usable search-profile vector is indexed:
  *
  * - "success" is only confirmed by an index job that actually persisted the
  *   vectors. It is never downgraded: when a later embed (e.g. an embedding
@@ -186,28 +187,36 @@ export async function backfillSimilarEmbeddings(): Promise<void> {
  *   no usable vector is known to exist, so it only applies to bookmarks that
  *   are still "pending". Those are picked up again by the admin
  *   "regenerate embeddings (status: failure)" action.
+ *
+ * Jobs that don't touch the search slot (i.e. similar-only runs) never change
+ * the status in either direction.
  */
 export function embeddingStatusUpdate(
   request: ZEmbeddingsRequest,
   status: "success" | "failure",
 ): { value: "success" | "failure"; onlyWhenPending: boolean } | null {
-  if (status === "success") {
-    if (request.type !== "index") {
-      return null;
-    }
-    // "success" tracks whether the bookmark has a usable search-profile
-    // vector. A similar-only run (e.g. an explicit similarity regeneration)
-    // must not mark a bookmark that has no search vector as embedded.
-    const slots = request.slots ?? ["search", "similar"];
-    return slots.includes("search")
-      ? { value: "success", onlyWhenPending: false }
-      : null;
+  // Delete jobs don't track a status.
+  if (request.type === "delete") {
+    return null;
   }
-  // Delete jobs don't track a status, and failures must not downgrade
-  // bookmarks that already have a usable (indexed) vector.
-  return request.type === "delete"
+
+  // "success" tracks whether the bookmark has a usable search-profile vector.
+  // A similar-only run (e.g. an explicit similarity regeneration) must never
+  // mutate that status: it can neither confirm that a search vector exists nor
+  // report that the search-indexing failed. The same holds for a similar-only
+  // failure, since the search slot was never attempted. "failure" means vector
+  // generation or persistence permanently failed while no usable vector is
+  // known to exist, so it only applies to bookmarks that are still "pending".
+  // Those are picked up again by the admin "regenerate embeddings (status:
+  // failure)" action.
+  const slots = request.slots ?? ["search", "similar"];
+  if (!slots.includes("search")) {
+    return null;
+  }
+
+  return status === "success" && request.type !== "index"
     ? null
-    : { value: "failure", onlyWhenPending: true };
+    : { value: status, onlyWhenPending: status === "failure" };
 }
 
 async function attemptMarkEmbeddingStatus(
@@ -624,6 +633,11 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
     logger.debug(
       `[embeddings][${jobId}] Vector store is not configured, skipping embedding ${data.type}`,
     );
+    // The vector cannot be stored, so the bookmark must not stay "pending":
+    // only a queued/running job means pending, and this one is done.
+    if (data.type !== "delete") {
+      await clearPendingEmbeddingStatus(bookmarkId);
+    }
     // The vector cannot be stored, but the bookmark should still be tagged.
     if (data.type === "embed" && data.runTaggingOnComplete !== false) {
       await enqueueTaggingFallback(job);
@@ -725,6 +739,8 @@ async function runEmbed(
     logger.debug(
       `[embeddings][${jobId}] Bookmark embedding indexing is disabled, skipping embedding generation`,
     );
+    // Nothing is queued any more, so the bookmark must not stay "pending".
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTaggingFallback(job);
     }
@@ -748,6 +764,8 @@ async function runEmbed(
     logger.debug(
       `[embeddings][${jobId}] No embedding client configured, skipping embedding generation`,
     );
+    // No vector will be produced, so this bookmark cannot be "pending".
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
     }
@@ -757,10 +775,16 @@ async function runEmbed(
   const embeddingTexts = await buildEmbeddingTexts(bookmark);
   // Only compute the vectors whose inputs changed. A narrow refresh on a
   // bookmark that was never indexed would leave it without the other vector,
-  // so such bookmarks get both — unless this is a forced (admin) regeneration
-  // that explicitly asked for a single slot.
+  // so such bookmarks get both.
+  //
+  // A forced (admin) regeneration may still request one slot on its own, but a
+  // similar-only rebuild of a bookmark without a search vector is not a real
+  // use case: it would leave the bookmark permanently without a search vector
+  // (and without ever reaching "success"), so it is widened to both as well.
   const requestedSlots: EmbeddingSlot[] =
-    data.slots && (bookmark.embeddingStatus === "success" || force)
+    data.slots &&
+    (bookmark.embeddingStatus === "success" ||
+      (force && data.slots.includes("search")))
       ? data.slots
       : ["search", "similar"];
 
@@ -774,6 +798,9 @@ async function runEmbed(
     logger.info(
       `[embeddings][${jobId}] No content found for bookmark ${bookmarkId}, skipping embedding generation`,
     );
+    // There is nothing to embed, so no vector will ever be produced for this
+    // bookmark by this job.
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
     }

@@ -20,6 +20,7 @@ import {
   AssetPreprocessingQueue,
   buildCrawlIdempotencyKey,
   EmbeddingsQueue,
+  getAffectedEmbeddingSlots,
   LinkCrawlerQueue,
   logEvent,
   LowPriorityCrawlerQueue,
@@ -326,13 +327,21 @@ export const bookmarksAppRouter = router({
                 eq(bookmarks.id, alreadyExists.id),
               ),
             );
+          const affectedSlots = getAffectedEmbeddingSlots({
+            title: input.title !== undefined,
+            summary: input.summary !== undefined,
+            note: input.note !== undefined,
+          });
           await Promise.all([
             triggerSearchReindex(alreadyExists.id, {
               groupId: ctx.user.id,
             }),
-            input.summary !== undefined || input.title !== undefined
+            affectedSlots.includes("search")
               ? triggerEmbeddingRefresh(alreadyExists.id, {
                   groupId: ctx.user.id,
+                  ...(affectedSlots.includes("similar")
+                    ? {}
+                    : { slots: ["search"] }),
                 })
               : Promise.resolve(),
             new WebhooksService(ctx.db).triggerWebhook(
@@ -402,6 +411,12 @@ export const bookmarksAppRouter = router({
               // worker already clears this back to null if it gives up before
               // enqueueing one.
               summarizationStatus: "pending",
+              // "pending" means an embedding job is queued or running. When
+              // auto-indexing is off no job will ever be enqueued, so the
+              // bookmark starts as "not embedded" instead.
+              embeddingStatus: serverConfig.embedding.enableAutoIndexing
+                ? "pending"
+                : null,
             })
             .returning()
             .all()[0];
@@ -606,6 +621,16 @@ export const bookmarksAppRouter = router({
     .output(zBookmarkSchema)
     .use(ensureBookmarkOwnership)
     .mutation(async ({ input, ctx }) => {
+      // URL, description, author, publisher and dates are all part of the
+      // search profile, and they're only applied to link bookmarks.
+      const changesLinkMetadata =
+        Boolean(input.url) ||
+        input.description !== undefined ||
+        input.author !== undefined ||
+        input.publisher !== undefined ||
+        input.datePublished !== undefined ||
+        input.dateModified !== undefined;
+
       await ctx.db.transaction((tx) => {
         let somethingChanged = false;
 
@@ -775,25 +800,30 @@ export const bookmarksAppRouter = router({
           ctx.db,
         );
       }
-      // The search profile embeds the title, summary, note and content, while
-      // the lean similar-articles text only embeds the title and the
-      // summary/content. Refresh the slots whose inputs actually changed; a
-      // note edit, for instance, only needs the search vector.
-      const refreshesSimilar =
-        input.summary !== undefined ||
-        input.title !== undefined ||
-        input.text !== undefined ||
-        input.assetContent !== undefined;
-      const refreshesSearch = refreshesSimilar || input.note !== undefined;
+      // Refresh the embedding slots whose inputs actually changed. A note edit,
+      // for instance, only needs the search profile (the lean similar-articles
+      // text doesn't embed the note), while a title/summary/content change
+      // affects both.
+      const affectedSlots = getAffectedEmbeddingSlots({
+        title: input.title !== undefined,
+        summary: input.summary !== undefined,
+        content: input.text !== undefined || input.assetContent !== undefined,
+        note: input.note !== undefined,
+        // URL, description, author, publisher and dates are all part of the
+        // search profile.
+        linkMetadata: changesLinkMetadata,
+      });
 
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
-        refreshesSearch
+        affectedSlots.includes("search")
           ? triggerEmbeddingRefresh(input.bookmarkId, {
               groupId: ctx.user.id,
-              ...(refreshesSimilar ? {} : { slots: ["search"] }),
+              ...(affectedSlots.includes("similar")
+                ? {}
+                : { slots: ["search"] }),
             })
           : Promise.resolve(),
         new WebhooksService(ctx.db).triggerWebhook(
@@ -1716,6 +1746,13 @@ export const bookmarksAppRouter = router({
           ),
           triggerSearchReindex(input.bookmarkId, {
             groupId: ctx.user.id,
+          }),
+          // Tags are part of the search-profile embedding text, so a tag
+          // change makes the stored search vector stale. The lean
+          // similar-articles text doesn't embed tags.
+          triggerEmbeddingRefresh(input.bookmarkId, {
+            groupId: ctx.user.id,
+            slots: ["search"],
           }),
           new WebhooksService(ctx.db).triggerWebhook(
             input.bookmarkId,

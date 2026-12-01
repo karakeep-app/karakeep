@@ -21,6 +21,7 @@ import {
   ASSET_TYPES,
   readAsset,
   setSpanAttributes,
+  triggerEmbeddingRefresh,
   triggerSearchReindex,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -416,9 +417,9 @@ async function connectTags(
   bookmarkId: string,
   inferredTags: string[],
   userId: string,
-) {
+): Promise<boolean> {
   if (inferredTags.length == 0) {
-    return;
+    return false;
   }
 
   // This transaction reads before writing, so reserve the writer slot before
@@ -521,6 +522,14 @@ async function connectTags(
       tagId: t.tagId,
     })),
   ]);
+
+  // AI tags are detached and re-attached wholesale on every run, so comparing
+  // the two sets is what tells whether the bookmark's tag set actually changed.
+  const previousTagIds = new Set(res.detachedTags.map((t) => t.tagId));
+  const currentTagIds = new Set(res.attachedTags.map((t) => t.tagId));
+  const added = [...currentTagIds].some((id) => !previousTagIds.has(id));
+  const removed = [...previousTagIds].some((id) => !currentTagIds.has(id));
+  return added || removed;
 }
 
 async function fetchBookmark(linkId: string) {
@@ -720,7 +729,7 @@ export async function runTagging(
     return;
   }
 
-  await connectTags(bookmarkId, tags, bookmark.userId);
+  const tagsChanged = await connectTags(bookmarkId, tags, bookmark.userId);
 
   // Propagate priority to child jobs
   const enqueueOpts: EnqueueOptions = {
@@ -741,4 +750,14 @@ export async function runTagging(
 
   // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
+  if (tagsChanged) {
+    // Tags are part of the search-profile embedding text, so the vector
+    // written by the embed run (which happens before tagging) is stale now.
+    // The lean similar-articles text doesn't embed tags, so only the search
+    // slot changes.
+    await triggerEmbeddingRefresh(bookmarkId, {
+      ...enqueueOpts,
+      slots: ["search"],
+    });
+  }
 }

@@ -484,30 +484,37 @@ function useJobActions() {
       },
     ],
     embeddingsActions: [
-      {
-        label: t(
-          "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
-        ),
-        onClick: () =>
-          regenerateBookmarkEmbeddings({
-            status: "pending",
-            slots: embeddingSlotsToRegenerate,
-          }),
-        variant: "secondary" as const,
-        loading: isRegenerateEmbeddingsPending,
-      },
-      {
-        label: t(
-          "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
-        ),
-        onClick: () =>
-          regenerateBookmarkEmbeddings({
-            status: "failure",
-            slots: embeddingSlotsToRegenerate,
-          }),
-        variant: "secondary" as const,
-        loading: isRegenerateEmbeddingsPending,
-      },
+      // A similar-only rebuild can't repair a missing search vector, so it is
+      // only offered for the whole collection. Pending/failed bookmarks are
+      // exactly the ones without a search vector.
+      ...(embeddingSlots === "similar"
+        ? []
+        : [
+            {
+              label: t(
+                "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
+              ),
+              onClick: () =>
+                regenerateBookmarkEmbeddings({
+                  status: "pending",
+                  slots: embeddingSlotsToRegenerate,
+                }),
+              variant: "secondary" as const,
+              loading: isRegenerateEmbeddingsPending,
+            },
+            {
+              label: t(
+                "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
+              ),
+              onClick: () =>
+                regenerateBookmarkEmbeddings({
+                  status: "failure",
+                  slots: embeddingSlotsToRegenerate,
+                }),
+              variant: "secondary" as const,
+              loading: isRegenerateEmbeddingsPending,
+            },
+          ]),
       {
         label: t(
           "admin.background_jobs.actions.regenerate_embeddings_for_all_bookmarks",

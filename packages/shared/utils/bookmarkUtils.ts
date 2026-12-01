@@ -53,17 +53,29 @@ export function isBookmarkStillLoading(bookmark: ZBookmark) {
   return (
     isBookmarkStillTagging(bookmark) ||
     isBookmarkStillCrawling(bookmark) ||
-    isBookmarkStillSummarizing(bookmark) ||
-    // Similar-articles suggestions only appear once the embedding is indexed,
-    // so keep polling until then.
-    isBookmarkStillEmbedding(bookmark)
+    isBookmarkStillSummarizing(bookmark)
   );
 }
 
+// Once crawl, tagging, and summarization have settled, embedding indexing
+// finishes within seconds on installations that have embeddings configured. A
+// bookmark whose embedding is still "pending" after this window almost always
+// means embeddings are disabled or unavailable (no vector store, no embedding
+// model, `EMBEDDING_ENABLE_AUTO_INDEXING=false`, skipped error pages, ...), so
+// the embedding-only polling stops instead of running for the full six hours.
+const EMBEDDING_ONLY_POLL_WINDOW_MS = 60 * 1000;
+
 export function getBookmarkRefreshInterval(
   bookmark: ZBookmark,
+  opts?: { includeEmbedding?: boolean },
 ): number | false {
-  if (!isBookmarkStillLoading(bookmark)) {
+  const stillLoadingCore = isBookmarkStillLoading(bookmark);
+  // Embedding status is only polled by the surfaces that render similar
+  // articles (the preview and the reader). Everywhere else it would make the
+  // whole dashboard poll for hours on installs without embeddings.
+  const stillEmbedding =
+    Boolean(opts?.includeEmbedding) && isBookmarkStillEmbedding(bookmark);
+  if (!stillLoadingCore && !stillEmbedding) {
     return false;
   }
 
@@ -74,6 +86,12 @@ export function getBookmarkRefreshInterval(
     bookmark.modifiedAt?.valueOf() ?? 0,
   );
   const elapsed = Date.now() - lastChangedAt;
+
+  // Only the embedding is still pending, so nothing else will change the
+  // bookmark's visible state once it settles.
+  if (!stillLoadingCore && elapsed >= EMBEDDING_ONLY_POLL_WINDOW_MS) {
+    return false;
+  }
 
   // For the first 30 seconds, we'll refresh the bookmark every second
   if (elapsed < 30 * 1000) {

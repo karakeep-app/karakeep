@@ -42,6 +42,7 @@ import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import { localAssetProcessor } from "./assetPreprocessing/localAssetProcessor";
 import { remoteAssetProcessor } from "./assetPreprocessing/remoteAssetProcessor";
+import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 
 // The PDF parsing, PDF screenshots and OCR (but not the LLM OCR) happen on the
 // remote sandbox when there's one.
@@ -482,7 +483,8 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
     groupId: bookmark.userId,
   };
   if (!isFixMode || anythingChanged) {
-    if (serverConfig.embedding.enableAutoIndexing) {
+    const willEmbed = serverConfig.embedding.enableAutoIndexing;
+    if (willEmbed) {
       await EmbeddingsQueue.enqueue(
         {
           bookmarkId,
@@ -510,5 +512,11 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
 
     // Update the search index
     await triggerSearchReindex(bookmarkId, enqueueOpts);
+
+    if (!willEmbed) {
+      // Auto-indexing is disabled, so no embedding job will run for this
+      // bookmark and it must not sit as "pending" forever.
+      await clearPendingEmbeddingStatus(bookmarkId);
+    }
   }
 }
