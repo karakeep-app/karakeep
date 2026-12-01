@@ -45,7 +45,10 @@ export class EmbeddingsWorker {
           workerStatsCounter.labels("embeddings", "completed").inc();
           const jobId = job.id;
           logger.info(`[embeddings][${jobId}] Completed successfully`);
-          await attemptMarkEmbeddingStatus(job.data, "success");
+          // Note: "index" jobs mark the bookmark as successfully embedded
+          // themselves, right after the vectors are persisted. Completing an
+          // index job that skipped (stale text, deleted bookmark, ...) must not
+          // report a persisted vector.
         },
         onError: async (job) => {
           workerStatsCounter.labels("embeddings", "failed").inc();
@@ -83,10 +86,10 @@ export class EmbeddingsWorker {
  * Pure decision for how a job outcome updates the bookmark's embedding
  * status, which tracks whether a usable vector is indexed:
  *
- * - "success" is only confirmed by a completed index job. It is never
- *   downgraded: when a later embed (e.g. an embedding refresh after an edit)
- *   fails permanently, the previously indexed — possibly stale — vector
- *   remains usable for similarity results.
+ * - "success" is only confirmed by an index job that actually persisted the
+ *   vectors. It is never downgraded: when a later embed (e.g. an embedding
+ *   refresh after an edit) fails permanently, the previously indexed — possibly
+ *   stale — vector remains usable for similarity results.
  * - "failure" means vector generation or persistence permanently failed while
  *   no usable vector is known to exist, so it only applies to bookmarks that
  *   are still "pending". Those are picked up again by the admin
@@ -579,6 +582,11 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
         },
       };
       await vectorStoreClient.addVectors([document]);
+      // Only a run that actually persisted the vectors may confirm "success".
+      // The early returns above (deleted bookmark, stale generation) leave the
+      // status untouched so the bookmark stays discoverable by
+      // `regenerate-embeddings --status pending/failure`.
+      await attemptMarkEmbeddingStatus(data, "success");
       logger.info(
         `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions${data.similarEmbedding ? ` (and a ${data.similarEmbedding.length}-dimensional similar-articles vector)` : ""}`,
       );

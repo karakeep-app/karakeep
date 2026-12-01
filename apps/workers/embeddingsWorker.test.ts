@@ -15,14 +15,21 @@ vi.mock("workerTracing", () => ({
   withWorkerTracing: () => (fn: unknown) => fn,
 }));
 
-const dbMock = vi.hoisted(() => ({
-  query: {
-    bookmarks: {
-      findFirst: vi.fn(),
+const dbMock = vi.hoisted(() => {
+  const where = vi.fn();
+  const set = vi.fn(() => ({ where }));
+  const update = vi.fn(() => ({ set }));
+  return {
+    query: {
+      bookmarks: {
+        findFirst: vi.fn(),
+      },
     },
-  },
-  update: vi.fn(),
-}));
+    update,
+    updateSet: set,
+    updateWhere: where,
+  };
+});
 
 const queueMock = vi.hoisted(() => ({
   embeddingsEnqueue: vi.fn(),
@@ -439,6 +446,10 @@ describe("runEmbeddings", () => {
       },
     ]);
     expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+    // Persisting the vectors is what confirms the embedding status.
+    expect(dbMock.updateSet).toHaveBeenCalledWith({
+      embeddingStatus: "success",
+    });
   });
 
   test("index dispatch skips stale vectors and re-enqueues an embed", async () => {
@@ -464,6 +475,8 @@ describe("runEmbeddings", () => {
     expect(queueMock.embeddingsEnqueue.mock.calls[0]![1]!.idempotencyKey).toBe(
       "embed-refresh:bookmark-1",
     );
+    // Skipping the index must not report a persisted vector.
+    expect(dbMock.updateSet).not.toHaveBeenCalled();
   });
 
   test("index dispatch skips bookmarks that were deleted in the meantime", async () => {
@@ -480,6 +493,7 @@ describe("runEmbeddings", () => {
 
     expect(vectorStoreMock.addVectors).not.toHaveBeenCalled();
     expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+    expect(dbMock.updateSet).not.toHaveBeenCalled();
   });
 
   test("delete dispatch deletes the vector", async () => {
