@@ -528,7 +528,7 @@ function useJobActions() {
         <div
           role="group"
           aria-label={t("admin.background_jobs.embeddings_scope.label")}
-          className="inline-flex flex-wrap items-center gap-1 rounded-md border bg-muted/40 p-1"
+          className="flex w-full items-center gap-1 rounded-md border bg-muted/40 p-1"
         >
           {(
             [
@@ -542,7 +542,7 @@ function useJobActions() {
               type="button"
               size="sm"
               variant={embeddingSlots === scope ? "secondary" : "ghost"}
-              className="h-8 px-3 text-sm"
+              className="h-8 flex-1 px-3 text-sm"
               aria-pressed={embeddingSlots === scope}
               onClick={() => setEmbeddingSlots(scope)}
             >
