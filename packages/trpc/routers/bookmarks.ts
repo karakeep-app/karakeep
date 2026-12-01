@@ -1375,6 +1375,7 @@ export const bookmarksAppRouter = router({
             // Fetch one extra hit so we can tell whether another page exists.
             limit: remaining + 1,
             offset: offset + consumed,
+            embedder: "similar",
           });
         } catch (e) {
           // A stale or missing vector shouldn't break the preview page.

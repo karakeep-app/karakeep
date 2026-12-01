@@ -19,6 +19,9 @@ export const zBookmarkVectorDocument = z.object({
 
 export type BookmarkVectorDocument = z.infer<typeof zBookmarkVectorDocument>;
 
+// The two vectors stored per bookmark (see zBookmarkVectorDocument above).
+export type BookmarkVectorSlot = "search" | "similar";
+
 export type VectorFilterableAttributes = "userId" | "id";
 export type VectorFilterQuery =
   | {
@@ -56,6 +59,11 @@ export interface VectorSimilarSearchOptions {
   offset?: number;
   // Drop hits whose ranking score is below this threshold (0..1)
   rankingScoreThreshold?: number;
+  // Which representation to rank against. "similar" (the default) uses the
+  // lean similar-articles vectors; "search" uses the rich search-profile
+  // vectors — the same representation `search({vector})` ranks against, which
+  // is what tag suggestions need.
+  embedder?: BookmarkVectorSlot;
 }
 
 export interface VectorSearchResponse {
@@ -81,7 +89,9 @@ export interface VectorStoreClient {
   search(options: VectorSearchOptions): Promise<VectorSearchResponse>;
 
   /**
-   * Search for bookmarks similar to the passed bookmarkId
+   * Search for bookmarks similar to the passed bookmarkId. Uses the lean
+   * similar-articles vectors unless `options.embedder` selects the rich search
+   * profile.
    */
   findSimilar(
     options: VectorSimilarSearchOptions,

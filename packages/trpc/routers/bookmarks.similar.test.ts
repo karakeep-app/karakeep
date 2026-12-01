@@ -90,6 +90,7 @@ describe("getSimilarBookmarks", () => {
       ],
       limit: 21,
       offset: 0,
+      embedder: "similar",
     });
   });
 

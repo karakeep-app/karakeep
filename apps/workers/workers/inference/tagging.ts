@@ -589,6 +589,9 @@ async function getPotentiallyRelevantTags(
             limit: 10,
             filter: userFilter,
             rankingScoreThreshold: RELEVANT_TAG_SCORE_THRESHOLD,
+            // Rank against the rich search-profile vectors, so this path sees
+            // the same neighbours as the search({vector}) path above.
+            embedder: "search",
           })
           .then((r) => r.hits.map((r) => r.id));
 

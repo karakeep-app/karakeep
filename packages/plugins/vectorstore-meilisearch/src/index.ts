@@ -196,6 +196,11 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   async findSimilar(
     options: VectorSimilarSearchOptions,
   ): Promise<VectorSearchResponse> {
+    // "similar" (the default) ranks against the lean similar-articles vectors.
+    // "search" ranks against the rich search-profile vectors, matching what
+    // search({vector}) uses (e.g. for tag suggestions).
+    const embedder =
+      options.embedder === "search" ? "default" : this.similarEmbedder;
     const results = await this.index.searchSimilarDocuments({
       id: options.id,
       filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
@@ -203,7 +208,7 @@ class MeiliSearchVectorClient implements VectorStoreClient {
       offset: options.offset,
       attributesToRetrieve: ["id"],
       showRankingScore: true,
-      embedder: this.similarEmbedder,
+      embedder,
       rankingScoreThreshold: options.rankingScoreThreshold,
     });
 
