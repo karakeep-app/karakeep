@@ -11,13 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
@@ -532,27 +525,31 @@ function useJobActions() {
         <span className="text-sm text-muted-foreground">
           {t("admin.background_jobs.embeddings_scope.label")}
         </span>
-        <Select
-          value={embeddingSlots}
-          onValueChange={(value) =>
-            setEmbeddingSlots(value as "both" | "search" | "similar")
-          }
+        <div
+          role="group"
+          aria-label={t("admin.background_jobs.embeddings_scope.label")}
+          className="inline-flex flex-wrap items-center gap-1 rounded-md border bg-muted/40 p-1"
         >
-          <SelectTrigger className="h-8 w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="both">
-              {t("admin.background_jobs.embeddings_scope.both")}
-            </SelectItem>
-            <SelectItem value="search">
-              {t("admin.background_jobs.embeddings_scope.search")}
-            </SelectItem>
-            <SelectItem value="similar">
-              {t("admin.background_jobs.embeddings_scope.similar")}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+          {(
+            [
+              ["both", "admin.background_jobs.embeddings_scope.both"],
+              ["search", "admin.background_jobs.embeddings_scope.search"],
+              ["similar", "admin.background_jobs.embeddings_scope.similar"],
+            ] as const
+          ).map(([scope, label]) => (
+            <Button
+              key={scope}
+              type="button"
+              size="sm"
+              variant={embeddingSlots === scope ? "secondary" : "ghost"}
+              className="h-8 px-3 text-sm"
+              aria-pressed={embeddingSlots === scope}
+              onClick={() => setEmbeddingSlots(scope)}
+            >
+              {t(label)}
+            </Button>
+          ))}
+        </div>
       </div>
     ),
     assetPreprocessingActions: [

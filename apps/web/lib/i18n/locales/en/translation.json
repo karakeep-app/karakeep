@@ -1008,9 +1008,9 @@
       "available_actions": "Available actions",
       "embeddings_scope": {
         "label": "Vectors to regenerate",
-        "both": "Search + similar articles",
-        "search": "Search profile only",
-        "similar": "Similar articles only"
+        "both": "Both vectors",
+        "search": "Search only",
+        "similar": "Similar only"
       },
       "status": {
         "title": "Understanding job states",
