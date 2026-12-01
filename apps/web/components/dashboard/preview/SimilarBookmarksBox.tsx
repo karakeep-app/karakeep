@@ -120,7 +120,8 @@ function SimilarBookmarkRow({
   bookmark: ZBookmark;
   href: string;
 }) {
-  const title = getBookmarkTitle(bookmark) ?? "Untitled";
+  const { t } = useTranslation();
+  const title = getBookmarkTitle(bookmark) ?? t("common.untitled");
   return (
     <Link
       href={href}
@@ -146,7 +147,8 @@ function SimilarBookmarkCard({
   bookmark: ZBookmark;
   href: string;
 }) {
-  const title = getBookmarkTitle(bookmark) ?? "Untitled";
+  const { t } = useTranslation();
+  const title = getBookmarkTitle(bookmark) ?? t("common.untitled");
   const subtitle = getBookmarkSubtitle(bookmark);
 
   return (
