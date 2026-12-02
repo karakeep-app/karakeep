@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import serverConfig from "@karakeep/shared/config";
+
 import { buildCrawlIdempotencyKey, getAffectedEmbeddingSlots } from "./queues";
 
 describe("buildCrawlIdempotencyKey", () => {
@@ -56,6 +58,18 @@ describe("getAffectedEmbeddingSlots", () => {
       "search",
       "similar",
     ]);
+  });
+
+  it("only refreshes the search profile when similar articles are disabled", () => {
+    const original = serverConfig.embedding.enableSimilarArticles;
+    serverConfig.embedding.enableSimilarArticles = false;
+    try {
+      expect(getAffectedEmbeddingSlots({ title: true })).toEqual(["search"]);
+      expect(getAffectedEmbeddingSlots({ summary: true })).toEqual(["search"]);
+      expect(getAffectedEmbeddingSlots({ content: true })).toEqual(["search"]);
+    } finally {
+      serverConfig.embedding.enableSimilarArticles = original;
+    }
   });
 
   it("returns nothing when no embedding input changed", () => {

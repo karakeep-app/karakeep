@@ -18,6 +18,7 @@ import {
   users,
 } from "@karakeep/db/schema";
 import { QueuePriority } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
@@ -498,6 +499,52 @@ describe("Admin Routes", () => {
           groupId: "admin",
         },
       );
+    });
+
+    test<CustomTestContext>("only regenerates search embeddings when similar articles are disabled", async ({
+      apiCallers,
+      db,
+    }) => {
+      const adminApi = await getAdminApi(db);
+      const bookmark = await apiCallers[0].bookmarks.createBookmark({
+        text: "note",
+        type: BookmarkTypes.TEXT,
+      });
+      const original = serverConfig.embedding.enableSimilarArticles;
+      serverConfig.embedding.enableSimilarArticles = false;
+      try {
+        testQueueMocks.embeddingsEnqueue.mockClear();
+        adminJobMocks.vectorClearIndex.mockClear();
+
+        await adminApi.regenerateAllBookmarkEmbeddings({ status: "all" });
+
+        expect(adminJobMocks.vectorClearIndex).toHaveBeenCalledWith(["search"]);
+        expect(testQueueMocks.embeddingsEnqueue).toHaveBeenCalledWith(
+          {
+            bookmarkId: bookmark.id,
+            type: "embed",
+            force: true,
+            runTaggingOnComplete: false,
+            slots: ["search"],
+          },
+          {
+            priority: QueuePriority.Low,
+            groupId: "admin",
+          },
+        );
+
+        // A similar-only request has nothing to rebuild while disabled.
+        testQueueMocks.embeddingsEnqueue.mockClear();
+        adminJobMocks.vectorClearIndex.mockClear();
+        await adminApi.regenerateAllBookmarkEmbeddings({
+          status: "all",
+          slots: ["similar"],
+        });
+        expect(adminJobMocks.vectorClearIndex).not.toHaveBeenCalled();
+        expect(testQueueMocks.embeddingsEnqueue).not.toHaveBeenCalled();
+      } finally {
+        serverConfig.embedding.enableSimilarArticles = original;
+      }
     });
   });
 

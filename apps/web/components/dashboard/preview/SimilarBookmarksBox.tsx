@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import LoadingSpinner from "@/components/ui/spinner";
+import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -219,6 +220,7 @@ export default function SimilarBookmarksBox({
 }) {
   const api = useTRPC();
   const { t } = useTranslation();
+  const { similarArticlesEnabled } = useClientConfig().search;
   const gridRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [gridOverflows, setGridOverflows] = useState(false);
@@ -236,7 +238,8 @@ export default function SimilarBookmarksBox({
       {
         initialCursor: null,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
-        enabled: isOwner && embeddingStatus === "success",
+        enabled:
+          similarArticlesEnabled && isOwner && embeddingStatus === "success",
         staleTime: 5 * 60 * 1000,
       },
     ),
@@ -296,7 +299,12 @@ export default function SimilarBookmarksBox({
     return () => observer.disconnect();
   }, [variant, expanded, bookmarks.length]);
 
-  if (!isOwner || isPending || bookmarks.length === 0) {
+  if (
+    !similarArticlesEnabled ||
+    !isOwner ||
+    isPending ||
+    bookmarks.length === 0
+  ) {
     return null;
   }
 

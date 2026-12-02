@@ -164,6 +164,8 @@ Each bookmark carries two embeddings, both generated with the same configured mo
 
 The two vectors are stored separately and refreshed independently: editing a note, adding tags, or changing link metadata only recomputes the search profile, while a new or edited summary refreshes both. If summaries are generated or edited later, the affected vectors are refreshed automatically.
 
+Set `SIMILAR_ARTICLES_ENABLED=false` to disable related articles entirely: the section is hidden from the preview and reader, and Karakeep stops generating the lean similar-articles vector, so new and refreshed bookmarks only store the search-profile vector. This roughly halves vector index growth. Vectors generated while the feature was enabled are left untouched, and bookmarks embedded while it was disabled have no similar-articles vector, so re-enabling the feature may require regenerating embeddings for them.
+
 Upon upgrading from a version that stored a single embedding per bookmark, Karakeep automatically recreates the missing similar-articles vectors in the background with low priority. Similar articles for those bookmarks stay empty until the background refresh reaches them, and new or updated bookmarks are processed first.
 
 Embeddings can use a different OpenAI-compatible provider. Set either override independently; any unset value falls back to its corresponding `OPENAI_*` setting.

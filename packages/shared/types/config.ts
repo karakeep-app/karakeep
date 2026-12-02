@@ -30,6 +30,7 @@ export const zClientConfigSchema = z.object({
   }),
   search: z.object({
     semanticSearchEnabled: z.boolean(),
+    similarArticlesEnabled: z.boolean(),
   }),
   stripe: z.object({
     isConfigured: z.boolean(),

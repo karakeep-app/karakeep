@@ -1359,6 +1359,12 @@ export const bookmarksAppRouter = router({
     .input(zGetSimilarBookmarksRequestSchema)
     .output(zGetSimilarBookmarksResponseSchema)
     .query(async ({ input, ctx }) => {
+      // Related articles can be disabled entirely: don't touch the database or
+      // the vector store in that case.
+      if (!serverConfig.embedding.enableSimilarArticles) {
+        return { bookmarks: [], nextCursor: null };
+      }
+
       const limit = input.limit ?? DEFAULT_NUM_SIMILAR_BOOKMARKS;
       const offset = input.cursor?.offset ?? 0;
 

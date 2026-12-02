@@ -54,6 +54,7 @@ const dbMock = vi.hoisted(() => {
 // enabled; it is disabled by default in the test environment.
 const configHolder = vi.hoisted(() => ({
   enableAutoIndexing: false,
+  enableSimilarArticles: true,
 }));
 
 vi.mock("@karakeep/shared/config", async (original) => {
@@ -67,6 +68,9 @@ vi.mock("@karakeep/shared/config", async (original) => {
         ...mod.default.embedding,
         get enableAutoIndexing() {
           return configHolder.enableAutoIndexing;
+        },
+        get enableSimilarArticles() {
+          return configHolder.enableSimilarArticles;
         },
       },
     },
@@ -353,6 +357,7 @@ describe("runEmbeddings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     configHolder.enableAutoIndexing = false;
+    configHolder.enableSimilarArticles = true;
     vectorStoreHolder.client = {
       addVectors: vectorStoreMock.addVectors,
       deleteVectors: vectorStoreMock.deleteVectors,
@@ -430,6 +435,51 @@ describe("runEmbeddings", () => {
 
     // The embed run itself never writes vectors.
     expect(vectorStoreMock.addVectors).not.toHaveBeenCalled();
+  });
+
+  test("only generates the search vector when similar articles are disabled", async () => {
+    configHolder.enableAutoIndexing = true;
+    configHolder.enableSimilarArticles = false;
+    embeddingClient.generateEmbeddingFromText.mockResolvedValue({
+      embeddings: [[0.1, 0.2, 0.3]],
+      promptTokens: 1,
+      totalTokens: 2,
+    });
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        runTaggingOnComplete: false,
+      }),
+    );
+
+    expect(embeddingClient.generateEmbeddingFromText).toHaveBeenCalledWith([
+      "Title: A note\n\nType: text\n\nContent excerpt: note content",
+    ]);
+    const indexPayload = queueMock.embeddingsEnqueue.mock.calls[0]![0]!;
+    expect(indexPayload.slots).toEqual(["search"]);
+    expect(indexPayload.embedding).toEqual([0.1, 0.2, 0.3]);
+    expect(indexPayload.similarEmbedding).toBeUndefined();
+    expect(indexPayload.fingerprints.search).toMatch(/^[0-9a-f]{64}$/);
+    expect(indexPayload.fingerprints.similar).toBeUndefined();
+  });
+
+  test("skips similar-only embed jobs when similar articles are disabled", async () => {
+    configHolder.enableSimilarArticles = false;
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "embed",
+        bookmarkId: "bookmark-1",
+        force: true,
+        runTaggingOnComplete: false,
+        slots: ["similar"],
+      }),
+    );
+
+    expect(embeddingClient.generateEmbeddingFromText).not.toHaveBeenCalled();
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
   });
 
   test("embedding refreshes don't re-run tagging", async () => {
@@ -750,6 +800,28 @@ describe("runEmbeddings", () => {
     });
   });
 
+  test("index dispatch drops the similar vector when similar articles are disabled", async () => {
+    configHolder.enableSimilarArticles = false;
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        embedding: [0.1],
+        similarEmbedding: [0.4],
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { search: [0.1] },
+      },
+    ]);
+  });
+
   test("legacy index jobs only write the search vector and schedule the similar one", async () => {
     // Jobs enqueued before the split carry neither `slots` nor
     // `similarEmbedding`. Treating them as "both" would clear the similar
@@ -789,6 +861,28 @@ describe("runEmbeddings", () => {
         idempotencyKey: "embed-refresh:bookmark-1:similar",
       },
     );
+  });
+
+  test("legacy index jobs don't schedule the similar backfill when similar articles are disabled", async () => {
+    configHolder.enableSimilarArticles = false;
+
+    await runEmbeddings(
+      embeddingsJob({
+        type: "index",
+        bookmarkId: "bookmark-1",
+        userId: "user-1",
+        embedding: [0.1],
+      }),
+    );
+
+    expect(vectorStoreMock.addVectors).toHaveBeenCalledWith([
+      {
+        id: "bookmark-1",
+        userId: "user-1",
+        vectors: { search: [0.1] },
+      },
+    ]);
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
   });
 
   test("index jobs without slots but with a similar vector write both", async () => {
@@ -1019,6 +1113,7 @@ describe("backfillSimilarEmbeddings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     configHolder.enableAutoIndexing = true;
+    configHolder.enableSimilarArticles = true;
     vectorStoreHolder.client = {
       addVectors: vectorStoreMock.addVectors,
       deleteVectors: vectorStoreMock.deleteVectors,
@@ -1066,6 +1161,15 @@ describe("backfillSimilarEmbeddings", () => {
 
   test("does nothing when auto-indexing is disabled", async () => {
     configHolder.enableAutoIndexing = false;
+
+    await backfillSimilarEmbeddings();
+
+    expect(dbMock.select).not.toHaveBeenCalled();
+    expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
+  test("does nothing when similar articles are disabled", async () => {
+    configHolder.enableSimilarArticles = false;
 
     await backfillSimilarEmbeddings();
 

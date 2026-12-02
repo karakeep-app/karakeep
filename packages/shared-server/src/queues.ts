@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import serverConfig from "@karakeep/shared/config";
 import {
   EnqueueOptions,
   getQueueClient,
@@ -187,11 +188,15 @@ export interface BookmarkEmbeddingChangeSet {
 export function getAffectedEmbeddingSlots(
   changes: BookmarkEmbeddingChangeSet,
 ): EmbeddingSlot[] {
-  const affectsSimilar = Boolean(
+  const affectsContent = Boolean(
     changes.title || changes.summary || changes.content,
   );
+  // Without the related-articles feature there is no similar vector to keep
+  // up to date.
+  const affectsSimilar =
+    serverConfig.embedding.enableSimilarArticles && affectsContent;
   const affectsSearch = Boolean(
-    affectsSimilar || changes.note || changes.tags || changes.linkMetadata,
+    affectsContent || changes.note || changes.tags || changes.linkMetadata,
   );
   return [
     ...(affectsSearch ? (["search"] as const) : []),
@@ -285,7 +290,20 @@ export async function triggerEmbeddingRefresh(
     force?: boolean;
   },
 ) {
-  const { slots, force, ...enqueueOptions } = opts ?? {};
+  const { slots: requestedSlots, force, ...enqueueOptions } = opts ?? {};
+  // When related articles are disabled there is no similar vector to generate,
+  // so an unscoped refresh only needs the search profile. A similar-only
+  // refresh has nothing left to do.
+  const slots = (
+    requestedSlots ??
+    (serverConfig.embedding.enableSimilarArticles ? undefined : ["search"])
+  )?.filter(
+    (slot) =>
+      slot !== "similar" || serverConfig.embedding.enableSimilarArticles,
+  );
+  if (slots?.length === 0) {
+    return;
+  }
   await EmbeddingsQueue.enqueue(
     {
       bookmarkId,

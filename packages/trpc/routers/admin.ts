@@ -366,15 +366,24 @@ export const adminAppRouter = router({
     .mutation(async ({ ctx, input }) => {
       const status = input?.status ?? "all";
       const requestedSlots = input?.slots ?? ["search", "similar"];
-      // A similar-only rebuild can only refresh bookmarks that already have a
-      // search vector. When pending/failed bookmarks are targeted, the search
-      // vector is exactly what's missing, so include it: otherwise those
-      // bookmarks would still have none, never reach "success", and stay
-      // unusable for search and related articles.
-      const slots: ("search" | "similar")[] =
-        status !== "all" && !requestedSlots.includes("search")
-          ? ["search", "similar"]
-          : requestedSlots;
+      let slots: ("search" | "similar")[];
+      if (!serverConfig.embedding.enableSimilarArticles) {
+        // Related articles are disabled, so only the search profile can be
+        // rebuilt. A similar-only request has nothing left to do.
+        slots = requestedSlots.includes("search") ? ["search"] : [];
+      } else if (status !== "all" && !requestedSlots.includes("search")) {
+        // A similar-only rebuild can only refresh bookmarks that already have a
+        // search vector. When pending/failed bookmarks are targeted, the search
+        // vector is exactly what's missing, so include it: otherwise those
+        // bookmarks would still have none, never reach "success", and stay
+        // unusable for search and related articles.
+        slots = ["search", "similar"];
+      } else {
+        slots = requestedSlots;
+      }
+      if (slots.length === 0) {
+        return;
+      }
       const modifiedAtFilter = modifiedWithin(input?.modifiedWithinSeconds);
 
       if (status === "all" && input?.modifiedWithinSeconds === undefined) {

@@ -36,6 +36,16 @@ import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
 const MAX_EMBEDDING_METADATA_LENGTH = 800;
 
+/**
+ * The vector slots a bookmark gets by default. The lean similar-articles
+ * vector only exists when the related-articles feature is enabled.
+ */
+function getDefaultEmbeddingSlots(): EmbeddingSlot[] {
+  return serverConfig.embedding.enableSimilarArticles
+    ? ["search", "similar"]
+    : ["search"];
+}
+
 export class EmbeddingsWorker {
   static async build() {
     logger.info("Starting embeddings worker ...");
@@ -108,6 +118,12 @@ const SIMILAR_EMBEDDINGS_BACKFILL_PAGE_SIZE = 1000;
  * simply resumes on the next start.
  */
 export async function backfillSimilarEmbeddings(): Promise<void> {
+  if (!serverConfig.embedding.enableSimilarArticles) {
+    logger.debug(
+      "[embeddings] Similar articles are disabled, skipping the similar-embeddings backfill",
+    );
+    return;
+  }
   if (!serverConfig.embedding.enableAutoIndexing) {
     logger.debug(
       "[embeddings] Auto-indexing is disabled, skipping the similar-embeddings backfill",
@@ -673,11 +689,19 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       // similar vector. They are search-only.
       const isLegacyJob =
         data.slots === undefined && data.similarEmbedding === undefined;
-      const slots =
-        data.slots ??
-        (isLegacyJob
-          ? (["search"] as const)
-          : (["search", "similar"] as const));
+      const requestedSlots: EmbeddingSlot[] =
+        data.slots ?? (isLegacyJob ? ["search"] : getDefaultEmbeddingSlots());
+      // When related articles are disabled, never write the similar vector.
+      // Jobs queued before the feature was turned off may still carry one.
+      const slots = serverConfig.embedding.enableSimilarArticles
+        ? requestedSlots
+        : requestedSlots.filter((slot) => slot !== "similar");
+      if (slots.length === 0) {
+        logger.debug(
+          `[embeddings][${jobId}] Similar articles are disabled, skipping similar-only vector indexing`,
+        );
+        return;
+      }
       // Guard against stale generations: the bookmark may have changed (or
       // been deleted) between the vector generation and this run. Re-derive
       // the texts and only index when they still match what the vectors were
@@ -755,7 +779,7 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       logger.info(
         `[embeddings][${jobId}] Indexed ${slots.join(" + ")} vector(s) for bookmark ${bookmarkId}`,
       );
-      if (isLegacyJob) {
+      if (isLegacyJob && serverConfig.embedding.enableSimilarArticles) {
         // The startup backfill only looked at bookmarks that had already been
         // indexed successfully, so a legacy index job that was still queued at
         // upgrade time left its bookmark without a similar-articles vector.
@@ -837,12 +861,30 @@ async function runEmbed(
   // similar-only rebuild of a bookmark without a search vector is not a real
   // use case: it would leave the bookmark permanently without a search vector
   // (and without ever reaching "success"), so it is widened to both as well.
+  //
+  // When related articles are disabled there is no similar vector to refresh:
+  // drop that slot, and skip a similar-only job for an already indexed
+  // bookmark. One for an unindexed bookmark still repairs the missing search
+  // vector below.
+  const activeSlots = data.slots?.filter(
+    (slot) =>
+      slot !== "similar" || serverConfig.embedding.enableSimilarArticles,
+  );
+  if (data.slots && activeSlots?.length === 0) {
+    if (bookmark.embeddingStatus === "success") {
+      logger.debug(
+        `[embeddings][${jobId}] Similar articles are disabled, skipping similar-only embedding generation`,
+      );
+      return;
+    }
+  }
   const requestedSlots: EmbeddingSlot[] =
-    data.slots &&
+    activeSlots &&
+    activeSlots.length > 0 &&
     (bookmark.embeddingStatus === "success" ||
-      (force && data.slots.includes("search")))
-      ? data.slots
-      : ["search", "similar"];
+      (force && activeSlots.includes("search")))
+      ? activeSlots
+      : getDefaultEmbeddingSlots();
 
   const requestedEmbeddings = requestedSlots
     .map((slot) => ({ slot, text: embeddingTexts[slot] }))

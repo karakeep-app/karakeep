@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
+import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -272,11 +273,14 @@ function JobCard({
 function useJobActions() {
   const api = useTRPC();
   const { t } = useTranslation();
+  const { similarArticlesEnabled } = useClientConfig().search;
   const [embeddingSlots, setEmbeddingSlots] = useState<
     "both" | "search" | "similar"
   >("both");
   const embeddingSlotsToRegenerate: ("search" | "similar")[] =
-    embeddingSlots === "both" ? ["search", "similar"] : [embeddingSlots];
+    !similarArticlesEnabled || embeddingSlots === "both"
+      ? ["search"]
+      : [embeddingSlots];
 
   const { mutateAsync: recrawlLinks, isPending: isRecrawlPending } =
     useMutation(
@@ -527,7 +531,7 @@ function useJobActions() {
         loading: isRegenerateEmbeddingsPending,
       },
     ],
-    embeddingsActionsHeader: (
+    embeddingsActionsHeader: similarArticlesEnabled ? (
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted-foreground">
           {t("admin.background_jobs.embeddings_scope.label")}
@@ -558,7 +562,7 @@ function useJobActions() {
           ))}
         </div>
       </div>
-    ),
+    ) : undefined,
     assetPreprocessingActions: [
       {
         label: t("admin.background_jobs.actions.reprocess_assets_fix_mode"),

@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { bookmarks } from "@karakeep/db/schema";
+import serverConfig from "@karakeep/shared/config";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
@@ -19,6 +20,7 @@ vi.mock("@karakeep/shared/vectorStore", async (original) => ({
 
 beforeEach<CustomTestContext>(async (context) => {
   await defaultBeforeEach(true)(context);
+  serverConfig.embedding.enableSimilarArticles = true;
   similarMocks.findSimilar.mockReset();
   similarMocks.getVectorStoreClient.mockReset();
   similarMocks.getVectorStoreClient.mockResolvedValue({
@@ -281,6 +283,20 @@ describe("getSimilarBookmarks", () => {
         bookmarkId: source.id,
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(similarMocks.findSimilar).not.toHaveBeenCalled();
+  });
+
+  test<CustomTestContext>("returns nothing without touching the vector store when similar articles are disabled", async (context) => {
+    const { apiCallers } = context;
+    const source = await createEmbeddedBookmark(context, "source");
+    serverConfig.embedding.enableSimilarArticles = false;
+
+    const result = await apiCallers[0].bookmarks.getSimilarBookmarks({
+      bookmarkId: source.id,
+    });
+
+    expect(result).toEqual({ bookmarks: [], nextCursor: null });
+    expect(similarMocks.getVectorStoreClient).not.toHaveBeenCalled();
     expect(similarMocks.findSimilar).not.toHaveBeenCalled();
   });
 
