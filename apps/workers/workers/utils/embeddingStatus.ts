@@ -36,3 +36,27 @@ export async function clearPendingEmbeddingStatus(bookmarkId: string) {
     );
   }
 }
+
+/**
+ * Clears a bookmark's `pending` summarization status when no summarization job
+ * will run for it (e.g. error or challenge pages skipped by the crawler, or
+ * crawls with inference disabled). Only `pending` is cleared so an existing
+ * summary status is preserved on recrawls.
+ */
+export async function clearPendingSummarizationStatus(bookmarkId: string) {
+  try {
+    await db
+      .update(bookmarks)
+      .set({ summarizationStatus: null })
+      .where(
+        and(
+          eq(bookmarks.id, bookmarkId),
+          eq(bookmarks.summarizationStatus, "pending"),
+        ),
+      );
+  } catch (e) {
+    logger.error(
+      `Something went wrong when clearing the pending summarization status: ${e}`,
+    );
+  }
+}

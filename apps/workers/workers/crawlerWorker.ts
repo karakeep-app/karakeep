@@ -93,7 +93,10 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "./utils/crawlerUtils";
-import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
+import {
+  clearPendingEmbeddingStatus,
+  clearPendingSummarizationStatus,
+} from "./utils/embeddingStatus";
 import {
   extractHtmlTitle,
   isHumanOnlyInterstitial,
@@ -1189,6 +1192,21 @@ async function enqueuePostCrawlJobs(
     job.data.runInference !== false &&
     serverConfig.embedding.enableAutoIndexing &&
     hasEmbeddableContent;
+  const willSummarize = job.data.runInference !== false && hasEmbeddableContent;
+
+  if (!willEmbed) {
+    // No embedding job will be enqueued for this bookmark (inference skipped,
+    // auto-indexing disabled, or nothing worth embedding), so it must not stay
+    // marked as pending.
+    await clearPendingEmbeddingStatus(bookmarkId);
+  }
+  if (!willSummarize) {
+    // No summarization job will be enqueued for this bookmark (inference
+    // skipped or nothing worth summarizing), so it must not stay marked as
+    // pending either.
+    await clearPendingSummarizationStatus(bookmarkId);
+  }
+
   if (job.data.runInference !== false) {
     if (willEmbed) {
       await EmbeddingsQueue.enqueue(
@@ -1208,7 +1226,7 @@ async function enqueuePostCrawlJobs(
         enqueueOpts,
       );
     }
-    if (hasEmbeddableContent) {
+    if (willSummarize) {
       await OpenAIQueue.enqueue(
         {
           bookmarkId,
@@ -1217,13 +1235,6 @@ async function enqueuePostCrawlJobs(
         enqueueOpts,
       );
     }
-  }
-
-  if (!willEmbed) {
-    // No embedding job will be enqueued for this bookmark (inference skipped,
-    // auto-indexing disabled, or nothing worth embedding), so it must not stay
-    // marked as pending.
-    await clearPendingEmbeddingStatus(bookmarkId);
   }
 
   // Update the search index

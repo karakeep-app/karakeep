@@ -35,6 +35,7 @@ import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
 
 import { getBookmarkDomain } from "../../network";
 import { buildImpersonatingTRPCClient } from "../../trpc";
+import { shouldRefreshEmbeddingAfterTagging } from "../utils/crawlerUtils";
 
 /**
  * The maximum length of the relevant tag names to avoid bloating the inference context.
@@ -750,7 +751,13 @@ export async function runTagging(
 
   // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
-  if (tagsChanged) {
+  if (
+    tagsChanged &&
+    shouldRefreshEmbeddingAfterTagging(
+      bookmark,
+      Boolean(job.data.embedding && job.data.embedding.length > 0),
+    )
+  ) {
     // Tags are part of the search-profile embedding text, so the vector
     // written by the embed run (which happens before tagging) is stale now.
     // The lean similar-articles text doesn't embed tags, so only the search

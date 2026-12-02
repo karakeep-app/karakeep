@@ -101,7 +101,11 @@ vi.mock("@karakeep/db", () => ({
 
 vi.mock("@karakeep/db/schema", async (original) => ({
   ...(await original<typeof import("@karakeep/db/schema")>()),
-  bookmarks: { id: "id", embeddingStatus: "embeddingStatus" },
+  bookmarks: {
+    id: "id",
+    embeddingStatus: "embeddingStatus",
+    summarizationStatus: "summarizationStatus",
+  },
   config: { key: "key" },
 }));
 
@@ -1175,5 +1179,19 @@ describe("backfillSimilarEmbeddings", () => {
 
     expect(dbMock.select).not.toHaveBeenCalled();
     expect(queueMock.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearPendingSummarizationStatus", () => {
+  test("clears summarizationStatus back to null when skipped", async () => {
+    const { clearPendingSummarizationStatus } =
+      await import("./workers/utils/embeddingStatus");
+    vi.clearAllMocks();
+
+    await clearPendingSummarizationStatus("bookmark-404");
+
+    expect(dbMock.updateSet).toHaveBeenCalledWith({
+      summarizationStatus: null,
+    });
   });
 });

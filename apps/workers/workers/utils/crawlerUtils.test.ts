@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeBrowserUserAgent,
   shouldEmbedAfterCrawl,
+  shouldRefreshEmbeddingAfterTagging,
 } from "./crawlerUtils";
 
 describe("normalizeBrowserUserAgent", () => {
@@ -48,5 +49,94 @@ describe("shouldEmbedAfterCrawl", () => {
   it("skips bot-challenge pages even when they return 200", () => {
     expect(shouldEmbedAfterCrawl(200, true)).toBe(false);
     expect(shouldEmbedAfterCrawl(null, true)).toBe(false);
+  });
+});
+
+describe("shouldRefreshEmbeddingAfterTagging", () => {
+  it("refreshes when the tag job received an embedding from the preceding embed job", () => {
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "pending",
+          link: { crawlStatusCode: 200, readerViewReasons: null },
+        },
+        true,
+      ),
+    ).toBe(true);
+  });
+
+  it("refreshes when an already-indexed bookmark is re-tagged", () => {
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "success",
+          link: { crawlStatusCode: 200, readerViewReasons: null },
+        },
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "success",
+          link: null,
+        },
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it("skips when the bookmark was not embedded before tagging", () => {
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: null,
+          link: { crawlStatusCode: 404, readerViewReasons: null },
+        },
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: null,
+          link: null,
+        },
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "failure",
+          link: { crawlStatusCode: 200, readerViewReasons: null },
+        },
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("skips error and challenge pages even if the bookmark had a prior embedding", () => {
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "success",
+          link: { crawlStatusCode: 404, readerViewReasons: null },
+        },
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "success",
+          link: {
+            crawlStatusCode: 200,
+            readerViewReasons: ["challenge_page"],
+          },
+        },
+        false,
+      ),
+    ).toBe(false);
   });
 });
