@@ -29,6 +29,11 @@ export function printStatusMessage(success: boolean, message: unknown): void {
   const status = success ? "Success" : "Error";
   const colorFunction = success ? chalk.green : chalk.red;
   console.error(colorFunction(`${status}: ${message}`));
+  if (!success) {
+    // The catch handlers print the error and resolve, so without this a failed
+    // command still exits 0 and scripts read it as a success.
+    process.exitCode = 1;
+  }
 }
 
 /**
