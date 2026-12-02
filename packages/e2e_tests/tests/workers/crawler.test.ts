@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { assert, beforeEach, describe, expect, inject, it } from "vitest";
 
 import { createKarakeepClient } from "@karakeep/sdk";
@@ -102,6 +103,62 @@ describe.each([
     return new Uint8Array(await assetResponse.arrayBuffer());
   }
 
+  interface ParsedPdfPage {
+    text: string;
+    /** Text items with their baseline in PDF points, measured from the bottom. */
+    items: { str: string; y: number }[];
+    links: string[];
+    /** Page height in PDF points. */
+    height: number;
+  }
+
+  /**
+   * Extracts the text, links and text positions of a PDF. Chromium compresses
+   * page content streams and subsets its fonts, so the raw bytes only expose a
+   * few dictionaries; parsing them is the only way to assert that the Screen
+   * PDF really kept screen-only content, selectable text and link annotations.
+   */
+  async function parsePdf(bytes: Uint8Array): Promise<ParsedPdfPage[]> {
+    const loadingTask = getDocument({
+      data: new Uint8Array(bytes),
+      useSystemFonts: true,
+      // Text extraction doesn't need the optional canvas package.
+      verbosity: 0,
+    });
+    const doc = await loadingTask.promise;
+    try {
+      const pages: ParsedPdfPage[] = [];
+      for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber++) {
+        const page = await doc.getPage(pageNumber);
+        const [textContent, annotations] = await Promise.all([
+          page.getTextContent(),
+          page.getAnnotations(),
+        ]);
+        pages.push({
+          text: textContent.items
+            .flatMap((item) => ("str" in item ? [item.str] : []))
+            .join(" "),
+          items: textContent.items.flatMap((item) =>
+            "str" in item && item.str.trim()
+              ? [{ str: item.str, y: item.transform[5] }]
+              : [],
+          ),
+          links: annotations
+            .filter((annotation) => annotation.subtype === "Link")
+            .flatMap((annotation) => {
+              const link = annotation as { url?: string; unsafeUrl?: string };
+              const url = link.url ?? link.unsafeUrl;
+              return url ? [url] : [];
+            }),
+          height: page.view[3] - page.view[1],
+        });
+      }
+      return pages;
+    } finally {
+      await loadingTask.destroy();
+    }
+  }
+
   beforeEach(async () => {
     apiKey = await createTestUser(undefined, String(port));
     client = createKarakeepClient({
@@ -175,16 +232,81 @@ describe.each([
 
     const printBytes = await fetchAssetBytes(pdfAssetId);
     expect(new TextDecoder().decode(printBytes.slice(0, 4))).toBe("%PDF");
+    const printText = (await parsePdf(printBytes))
+      .map((page) => page.text)
+      .join("\n");
+    // The print PDF is paginated with `@media print`, where the screen-only
+    // block is hidden.
+    expect(printText).not.toContain("SCREEN ONLY CONTENT");
 
     const screenBytes = await fetchAssetBytes(screenPdfAssetId);
     expect(new TextDecoder().decode(screenBytes.slice(0, 4))).toBe("%PDF");
     // The fixture is ~24,000 CSS px tall (a 100vh hero plus 12 long sections),
     // so the default 19,200px page cap must split it across pages instead of
     // stretching a single page.
-    const screenPages = pdfPageCount(screenBytes);
-    expect(screenPages).toBeGreaterThanOrEqual(2);
-    expect(screenPages).toBeLessThanOrEqual(4);
+    const screenPageCount = pdfPageCount(screenBytes);
+    expect(screenPageCount).toBeGreaterThanOrEqual(2);
+    expect(screenPageCount).toBeLessThanOrEqual(4);
     expect(screenBytes.byteLength).toBeGreaterThan(5_000);
+
+    const screenPdf = await parsePdf(screenBytes);
+    const screenText = screenPdf.map((page) => page.text).join("\n");
+    // Proves the screen media was used and that text stays selectable.
+    expect(screenText).toContain("SCREEN ONLY CONTENT");
+    // The default color scheme is the system one, which Chrome resolves to
+    // light in the test container.
+    expect(screenText).toContain("LIGHT THEME CAPTURE");
+    expect(screenText).not.toContain("DARK THEME CAPTURE");
+    // Links stay clickable annotations in the PDF.
+    const screenLinks = screenPdf.flatMap((page) => page.links);
+    expect(screenLinks).toContain("https://example.com/section-1");
+    expect(screenLinks).toContain("https://example.com/final");
+    // Fixed elements must be anchored once instead of repeating on every page,
+    // and must stay at the top despite the positioned wrapper they sit in.
+    const fixedHeaderPages = screenPdf.filter((page) =>
+      page.text.includes("FIXED HEADER"),
+    );
+    expect(fixedHeaderPages).toHaveLength(1);
+    const fixedHeaderItems = screenPdf[0].items.filter((item) =>
+      item.str.includes("FIXED"),
+    );
+    expect(fixedHeaderItems.length).toBeGreaterThan(0);
+    const fixedHeaderTopmostY = Math.max(
+      ...fixedHeaderItems.map((item) => item.y),
+    );
+    expect(screenPdf[0].height - fixedHeaderTopmostY).toBeLessThan(100);
+
+    // A themed recrawl must refresh the existing Screen PDF even though
+    // automatic Screen PDF capture is off: the worker regenerates copies the
+    // bookmark already has.
+    await trpc.bookmarks.recrawlBookmark.mutate({
+      bookmarkId: bookmark.id,
+      colorScheme: "dark",
+    });
+    let darkScreenPdfAssetId: string | undefined;
+    await waitUntil(
+      async () => {
+        const data = await getBookmark(bookmark!.id);
+        assert(data);
+        darkScreenPdfAssetId = data.assets.find(
+          (a) => a.assetType === "screenPdf",
+        )?.id;
+        return (
+          darkScreenPdfAssetId !== undefined &&
+          darkScreenPdfAssetId !== screenPdfAssetId
+        );
+      },
+      "Screen PDF is refreshed in the dark theme",
+      120000,
+    );
+    assert(darkScreenPdfAssetId);
+    const darkScreenText = (
+      await parsePdf(await fetchAssetBytes(darkScreenPdfAssetId))
+    )
+      .map((page) => page.text)
+      .join("\n");
+    expect(darkScreenText).toContain("DARK THEME CAPTURE");
+    expect(darkScreenText).not.toContain("LIGHT THEME CAPTURE");
   });
 
   it("should clip and paginate very long screen pdfs", async () => {
@@ -382,6 +504,7 @@ describe.each([
     const archiveHtml =
       "<!doctype html><html><head><meta charset='utf-8'>" +
       "<title>Précrawled title</title></head><body>" +
+      "<p>PRECRAWLED_ARCHIVE_MARKER</p>" +
       '<p>Précrawled "content" \\ only</p></body></html>';
     const form = new FormData();
     form.append("url", "http://nginx:80/hello.html");
@@ -438,10 +561,58 @@ describe.each([
     for (const assetId of [pdfAssetId, screenPdfAssetId]) {
       const bytes = await downloadAsset(assetId);
       expect(bytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      // The PDFs must be rendered from the uploaded archive, not from the live
+      // URL (which points at hello.html here).
+      const text = (await parsePdf(new Uint8Array(bytes)))
+        .map((page) => page.text)
+        .join("\n");
+      expect(text).toContain("PRECRAWLED_ARCHIVE_MARKER");
+      expect(text).not.toContain("Hello World");
     }
     expect(
       withCopies.assets.find((a) => a.assetType === "precrawledArchive"),
     ).toBeDefined();
+
+    // On-demand offline copies (the bookmark menu's "Preserve as PDF" /
+    // "Preserve as Screen PDF") must also render the archive instead of
+    // fetching the live URL, which may be behind a login.
+    await trpc.bookmarks.preserveOfflineCopy.mutate({
+      bookmarkId: created.id,
+      kind: "pdf",
+    });
+    await trpc.bookmarks.preserveOfflineCopy.mutate({
+      bookmarkId: created.id,
+      kind: "screenPdf",
+    });
+    const preserved = await waitForBookmark(
+      created.id,
+      "Offline copies are preserved from the precrawled archive",
+      (b) => {
+        const pdfId = b.assets.find((a) => a.assetType === "pdf")?.id;
+        const screenPdfId = b.assets.find(
+          (a) => a.assetType === "screenPdf",
+        )?.id;
+        return (
+          pdfId !== undefined &&
+          pdfId !== pdfAssetId &&
+          screenPdfId !== undefined &&
+          screenPdfId !== screenPdfAssetId
+        );
+      },
+    );
+    for (const assetType of ["pdf", "screenPdf"]) {
+      const assetId = preserved.assets.find(
+        (a) => a.assetType === assetType,
+      )?.id;
+      assert(assetId);
+      const text = (
+        await parsePdf(new Uint8Array(await downloadAsset(assetId)))
+      )
+        .map((page) => page.text)
+        .join("\n");
+      expect(text).toContain("PRECRAWLED_ARCHIVE_MARKER");
+      expect(text).not.toContain("Hello World");
+    }
   });
 
   it("should fail crawling a disallowed non-redirect URL", async () => {

@@ -119,7 +119,7 @@ const allEnv = z.object({
   BROWSER_WEBSOCKET_URL: z.string().optional(),
   BROWSER_CONNECT_ONDEMAND: stringBool("false"),
   BROWSER_COOKIE_PATH: z.string().optional(),
-  CRAWLER_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
+  CRAWLER_JOB_TIMEOUT_SEC: z.coerce.number().default(180),
   CRAWLER_NAVIGATE_TIMEOUT_SEC: z.coerce.number().default(30),
   CRAWLER_CHALLENGE_WAIT_SEC: z.coerce.number().default(15),
   CRAWLER_BROWSER_TIMEZONE: z

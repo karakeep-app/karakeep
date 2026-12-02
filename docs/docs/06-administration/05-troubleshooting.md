@@ -36,7 +36,7 @@ Check the logs of the container and this will usually tell you what's wrong. Com
 
 Connections to Browserless through `BROWSER_WEBSOCKET_URL` use the Playwright protocol. The server must support the same Playwright major/minor version as Karakeep's bundled client.
 
-Karakeep 0.34.0 bundles Patchright 1.59.4 (a Playwright fork), but Browserless v2.57.1 no longer includes a Playwright 1.59 server. As reported in [#3207](https://github.com/karakeep-app/karakeep/issues/3207), this mismatch can leave every crawl stuck after `Successfully navigated to "…". Waiting for the page to load ...` until `CRAWLER_JOB_TIMEOUT_SEC` expires (60 seconds by default), even though the browser connection succeeds. The reporter's working comparison was Browserless v2.57.0, which still includes Playwright 1.59 support.
+Karakeep 0.34.0 bundles Patchright 1.59.4 (a Playwright fork), but Browserless v2.57.1 no longer includes a Playwright 1.59 server. As reported in [#3207](https://github.com/karakeep-app/karakeep/issues/3207), this mismatch can leave every crawl stuck after `Successfully navigated to "…". Waiting for the page to load ...` until `CRAWLER_JOB_TIMEOUT_SEC` expires (180 seconds by default), even though the browser connection succeeds. The reporter's working comparison was Browserless v2.57.0, which still includes Playwright 1.59 support.
 
 Prefer [migrating to the Karakeep Chrome image](09-chrome-image-migration.md). Set `BROWSER_WEB_URL=http://chrome:9222` (adjust the hostname for your setup) and remove `BROWSER_WEBSOCKET_URL`. If you continue using Browserless, choose a release that supports your Karakeep client's Playwright major/minor version.
 

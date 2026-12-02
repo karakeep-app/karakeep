@@ -6,7 +6,7 @@
     <title>Screen PDF test page</title>
     <style>
       :root {
-        color-scheme: light;
+        color-scheme: light dark;
       }
 
       * {
@@ -17,6 +17,36 @@
         margin: 0;
         font-family: system-ui, sans-serif;
         line-height: 1.5;
+      }
+
+      /* Marks which theme the capture used. The default (no preference) is
+         light, matching the Chrome container the e2e tests run against. */
+      .theme-dark-only {
+        display: none;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #111827;
+          color: #f9fafb;
+        }
+
+        .theme-light-only {
+          display: none;
+        }
+
+        .theme-dark-only {
+          display: block;
+        }
+      }
+
+      /* A positioned ancestor for the fixed header. Switching fixed elements to
+         absolute must translate their document coordinates into this ancestor's
+         coordinate space, or the header shifts down by this offset. */
+      .fixed-wrapper {
+        position: relative;
+        top: 300px;
+        left: 40px;
       }
 
       .fixed-header {
@@ -83,9 +113,11 @@
     </style>
   </head>
   <body>
-    <header class="fixed-header">
-      FIXED HEADER — should appear once at the top of the PDF
-    </header>
+    <div class="fixed-wrapper">
+      <header class="fixed-header">
+        FIXED HEADER — should appear once at the top of the PDF
+      </header>
+    </div>
 
     <div class="hero">HERO — 100vh</div>
 
@@ -93,6 +125,9 @@
       <p class="screen-only">
         SCREEN ONLY CONTENT — visible only when @media screen is used.
       </p>
+
+      <p class="theme-light-only">LIGHT THEME CAPTURE</p>
+      <p class="theme-dark-only">DARK THEME CAPTURE</p>
 
       <section>
         <h2>Section 1</h2>

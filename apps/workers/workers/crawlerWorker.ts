@@ -342,7 +342,11 @@ async function runCrawler(
   });
 
   log.info(`Will crawl "${truncateUrl(url)}" for link with id "${bookmarkId}"`);
-  await checkDomainRateLimit(ctx);
+  // A precrawled archive is rendered offline from its stored asset, so there's
+  // no request to the target domain to rate limit.
+  if (!precrawledArchiveAssetId) {
+    await checkDomainRateLimit(ctx);
+  }
 
   if (offlineCopiesOnly) {
     await storeOfflineCopies(ctx, {
@@ -418,8 +422,10 @@ async function runCrawler(
         contentAssetId: oldContentAssetId,
       },
       precrawledArchiveAssetId,
-      forceStorePdf: storePdf ?? false,
-      forceStoreScreenPdf: storeScreenPdf ?? false,
+      // Refresh the copies the bookmark already has so a recrawl (from any
+      // entry point) never leaves a stale PDF/Screen PDF behind.
+      forceStorePdf: Boolean(storePdf || oldPdfAssetId),
+      forceStoreScreenPdf: Boolean(storeScreenPdf || oldScreenPdfAssetId),
       numRetriesLeft,
       probeMetadataPromise,
     });
@@ -690,6 +696,29 @@ interface CrawlAndParseUrlArgs {
 }
 
 /**
+ * Loads the HTML of a bookmark's precrawled archive (e.g. a SingleFile capture
+ * uploaded by the browser extension). Returns undefined when the bookmark has
+ * no such archive. The stored archive is used instead of the live URL so
+ * bookmarks behind a login (or that are otherwise uncrawlable) still render.
+ */
+async function loadPrecrawledHtml(
+  ctx: CrawlContext,
+  precrawledArchiveAssetId: string | undefined,
+): Promise<string | undefined> {
+  if (!precrawledArchiveAssetId) {
+    return undefined;
+  }
+  ctx.log.info(
+    `The page has been precrawled. Will use the precrawled archive instead.`,
+  );
+  const asset = await readAsset({
+    userId: ctx.userId,
+    assetId: precrawledArchiveAssetId,
+  });
+  return asset.asset.toString();
+}
+
+/**
  * Crawls the url, parses it, and persists the bookmark's metadata, content,
  * and assets. Returns the rendered page's html and final url, which the
  * full-page archival (run later by the caller) works from.
@@ -718,17 +747,10 @@ const crawlAndParseUrl = traced(
       "crawler.forceStoreScreenPdf": forceStoreScreenPdf,
       "crawler.hasPrecrawledArchive": !!precrawledArchiveAssetId,
     });
-    let precrawledHtml: string | undefined;
-    if (precrawledArchiveAssetId) {
-      log.info(
-        `The page has been precrawled. Will use the precrawled archive instead.`,
-      );
-      const asset = await readAsset({
-        userId,
-        assetId: precrawledArchiveAssetId,
-      });
-      precrawledHtml = asset.asset.toString();
-    }
+    const precrawledHtml = await loadPrecrawledHtml(
+      ctx,
+      precrawledArchiveAssetId,
+    );
     const result = await crawler.fetchPage(ctx, {
       forceStorePdf,
       forceStoreScreenPdf,
@@ -1040,10 +1062,12 @@ interface StoreOfflineCopiesArgs {
 }
 
 /**
- * Captures only the offline copies the user asked for (a PDF and/or a
- * full-page archive) from a fresh fetch of the page. Unlike a recrawl, the
- * bookmark's metadata, content, screenshot and crawl status are left as they
- * are, and no post-crawl jobs (inference, reindexing, webhooks) are enqueued.
+ * Captures only the offline copies the user asked for (a PDF, a Screen PDF
+ * and/or a full-page archive) from the bookmark's page source: its precrawled
+ * archive when it has one, otherwise a fresh fetch of the page. Unlike a
+ * recrawl, the bookmark's metadata, content, screenshot and crawl status are
+ * left as they are, and no post-crawl jobs (inference, reindexing, webhooks)
+ * are enqueued.
  */
 const storeOfflineCopies = traced(
   "storeOfflineCopies",
@@ -1064,9 +1088,14 @@ const storeOfflineCopies = traced(
       return;
     }
 
+    const precrawledHtml = await loadPrecrawledHtml(
+      ctx,
+      args.precrawledArchiveAssetId,
+    );
     const page = await crawler.fetchPage(ctx, {
       forceStorePdf: storePdf,
       forceStoreScreenPdf: storeScreenPdf,
+      precrawledHtml,
       skipParseOnRetryableStatus: true,
       skipScreenshot: true,
       skipPdf: !storePdf,
@@ -1085,15 +1114,18 @@ const storeOfflineCopies = traced(
       "crawler.status_code": page.statusCode,
     });
 
-    // Unlike a regular crawl, there's nothing worth keeping from a blocked
-    // page, and storing it would replace a good copy from an earlier capture.
+    // A precrawled archive is user-provided HTML, not a live response, so it
+    // can't be a bot wall. For live pages, there's nothing worth keeping from a
+    // blocked page, and storing it would replace a good copy from an earlier
+    // capture.
     if (
-      shouldRetryCrawlStatusCode(page.statusCode) ||
-      isLikelyChallengePage({
-        // The page isn't parsed, so read the title straight from the html.
-        title: extractHtmlTitle(page.htmlContent),
-        htmlContent: page.htmlContent,
-      })
+      precrawledHtml === undefined &&
+      (shouldRetryCrawlStatusCode(page.statusCode) ||
+        isLikelyChallengePage({
+          // The page isn't parsed, so read the title straight from the html.
+          title: extractHtmlTitle(page.htmlContent),
+          htmlContent: page.htmlContent,
+        }))
     ) {
       throw new Error(
         `[Crawler][${jobId}] The page looks blocked (status code ${page.statusCode}). Not storing offline copies.${args.numRetriesLeft > 0 ? ` Will retry. Retries left: ${args.numRetriesLeft}` : ""}`,

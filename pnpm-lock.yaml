@@ -1282,6 +1282,9 @@ importers:
       '@trpc/client':
         specifier: ^11.9.0
         version: 11.9.0(@trpc/server@11.9.0(typescript@5.9.3))(typescript@5.9.3)
+      pdfjs-dist:
+        specifier: 6.4.299
+        version: 6.4.299
       superjson:
         specifier: ^2.2.1
         version: 2.2.1
