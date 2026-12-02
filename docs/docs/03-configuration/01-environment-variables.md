@@ -43,7 +43,7 @@ Karakeep supports two storage backends for assets: local filesystem (default) an
 | Name                             | Required          | Default | Description                                                                                               |
 | -------------------------------- | ----------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | ASSET_STORE_S3_ENDPOINT          | No                | Not set | The S3 endpoint URL. Required for S3-compatible services like MinIO. **Setting this enables S3 storage**. |
-| ASSET_STORE_S3_REGION            | No                | Not set | The S3 region to use.                                                                                     |
+| ASSET_STORE_S3_REGION            | Yes when using S3 | Not set | The S3 region to use.                                                                                     |
 | ASSET_STORE_S3_BUCKET            | Yes when using S3 | Not set | The S3 bucket name where assets will be stored.                                                           |
 | ASSET_STORE_S3_ACCESS_KEY_ID     | Yes when using S3 | Not set | The S3 access key ID for authentication.                                                                  |
 | ASSET_STORE_S3_SECRET_ACCESS_KEY | Yes when using S3 | Not set | The S3 secret access key for authentication.                                                              |
