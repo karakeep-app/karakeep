@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
-import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -270,10 +269,9 @@ function JobCard({
   );
 }
 
-function useJobActions() {
+function useJobActions(similarArticlesEnabled: boolean) {
   const api = useTRPC();
   const { t } = useTranslation();
-  const { similarArticlesEnabled } = useClientConfig().search;
   const [embeddingSlots, setEmbeddingSlots] = useState<
     "both" | "search" | "similar"
   >("both");
@@ -606,7 +604,7 @@ export default function BackgroundJobs() {
     }),
   );
 
-  const actions = useJobActions();
+  const actions = useJobActions(serverStats?.similarArticlesEnabled ?? false);
 
   if (!serverStats) {
     return (

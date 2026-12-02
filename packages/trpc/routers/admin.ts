@@ -131,6 +131,10 @@ export const adminAppRouter = router({
         feedStats: z.object({
           queued: z.number(),
         }),
+        // Whether the related-articles feature is enabled for this server, so
+        // the admin UI only offers the vector scopes that are actually
+        // generated.
+        similarArticlesEnabled: z.boolean(),
       }),
     )
     .query(async ({ ctx }) => {
@@ -283,6 +287,7 @@ export const adminAppRouter = router({
         feedStats: {
           queued: queuedFeed.pending + queuedFeed.pending_retry,
         },
+        similarArticlesEnabled: serverConfig.embedding.enableSimilarArticles,
       };
     }),
   recrawlLinks: adminBookmarksProcedure
