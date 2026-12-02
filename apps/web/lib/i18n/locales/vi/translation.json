@@ -885,12 +885,6 @@
       "monitor_and_manage": "Theo dõi và quản lý hàng đợi công việc chạy nền và các tác vụ xử lý hệ thống.",
       "active": "Đang hoạt động",
       "available_actions": "Hành động khả dụng",
-      "embeddings_scope": {
-        "label": "Bản nhúng cần tạo lại",
-        "both": "Cả hai",
-        "search": "Chỉ tìm kiếm",
-        "similar": "Chỉ tương tự"
-      },
       "status": {
         "title": "Tìm hiểu trạng thái công việc",
         "queued": {
@@ -1615,10 +1609,7 @@
     "crawl_failed": "Không thể tải trang này",
     "continue_reading": "Tiếp tục từ chỗ bạn đã dừng lại",
     "continue_reading_percent": "Tiếp tục từ chỗ bạn đã dừng lại ({{percent}}%)",
-    "continue_button": "Tiếp tục",
-    "similar_articles": "Bài viết tương tự",
-    "similar_articles_show_all": "Hiển thị tất cả",
-    "similar_articles_show_less": "Hiển thị ít hơn"
+    "continue_button": "Tiếp tục"
   },
   "bookmark_editor": {
     "title": "Sửa chi tiết",

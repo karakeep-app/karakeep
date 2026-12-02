@@ -972,12 +972,6 @@
       "monitor_and_manage": "Surveillez et gérez les files d'attente des tâches en arrière-plan et les tâches de traitement du système.",
       "active": "Active",
       "available_actions": "Actions disponibles",
-      "embeddings_scope": {
-        "label": "Indexation vectorielle à régénérer",
-        "both": "Les deux",
-        "search": "Recherche seule",
-        "similar": "Similaires seuls"
-      },
       "status": {
         "title": "Comprendre les états des tâches",
         "queued": {
@@ -1397,10 +1391,7 @@
     "crawl_failed": "Impossible de récupérer cette page",
     "continue_reading": "Continuez là où vous vous êtes arrêté",
     "continue_reading_percent": "Continuez là où vous vous êtes arrêté ({{percent}} %)",
-    "continue_button": "Continuer",
-    "similar_articles": "Articles similaires",
-    "similar_articles_show_all": "Tout afficher",
-    "similar_articles_show_less": "Afficher moins"
+    "continue_button": "Continuer"
   },
   "editor": {
     "multiple_urls_dialog_title": "Importer les URL comme marque-pages séparés ?",

@@ -880,12 +880,6 @@
       "monitor_and_manage": "Overvåg og administrer baggrundsjobkøer og systemets behandlingsopgaver.",
       "active": "Aktiv",
       "available_actions": "Tilgængelige handlinger",
-      "embeddings_scope": {
-        "label": "Embeddings der skal gendannes",
-        "both": "Begge",
-        "search": "Kun søgning",
-        "similar": "Kun lignende"
-      },
       "status": {
         "title": "Forstå jobtilstande",
         "queued": {
@@ -1449,10 +1443,7 @@
     "crawl_failed": "Siden kunne ikke hentes",
     "continue_reading": "Fortsæt, hvor du slap",
     "continue_reading_percent": "Fortsæt, hvor du slap ({{percent}}%)",
-    "continue_button": "Fortsæt",
-    "similar_articles": "Lignende artikler",
-    "similar_articles_show_all": "Vis alle",
-    "similar_articles_show_less": "Vis færre"
+    "continue_button": "Fortsæt"
   },
   "toasts": {
     "highlights": {

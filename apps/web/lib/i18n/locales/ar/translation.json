@@ -1020,12 +1020,6 @@
       "monitor_and_manage": "راقب قوائم انتظار المهام الخلفية ومهام معالجة النظام وأدرها.",
       "active": "نشط",
       "available_actions": "الإجراءات المتاحة",
-      "embeddings_scope": {
-        "label": "التضمينات المراد إعادة إنشائها",
-        "both": "كليهما",
-        "search": "البحث فقط",
-        "similar": "المشابهة فقط"
-      },
       "status": {
         "title": "فهم حالات المهام",
         "queued": {
@@ -1530,10 +1524,7 @@
     "crawl_failed": "تعذر جلب هذه الصفحة",
     "continue_reading": "استمر من حيث توقفت",
     "continue_reading_percent": "استمر من حيث توقفت ({{percent}}%)",
-    "continue_button": "استمر",
-    "similar_articles": "مقالات مشابهة",
-    "similar_articles_show_all": "عرض الكل",
-    "similar_articles_show_less": "عرض أقل"
+    "continue_button": "استمر"
   },
   "editor": {
     "multiple_urls_dialog_title": "استيراد الروابط كإشارات مرجعية منفصلة؟",

@@ -1028,13 +1028,7 @@
       },
       "confirm_action": "تأیید عملیات",
       "confirm_action_description": "{{action}}؟",
-      "available_actions": "اقدامات موجود",
-      "embeddings_scope": {
-        "label": "جاسازی‌های قابل بازسازی",
-        "both": "هر دو",
-        "search": "فقط جستجو",
-        "similar": "فقط مشابه"
-      }
+      "available_actions": "اقدامات موجود"
     },
     "users_list": {
       "change_role": "تغییر نقش",
@@ -1474,10 +1468,7 @@
     "crawl_failed": "دریافت این صفحه ممکن نشد",
     "continue_reading": "ادامه از جایی که متوقف شدید",
     "continue_reading_percent": "ادامه از جایی که متوقف شدید ({{percent}}%)",
-    "continue_button": "ادامه",
-    "similar_articles": "مقالات مشابه",
-    "similar_articles_show_all": "نمایش همه",
-    "similar_articles_show_less": "نمایش کمتر"
+    "continue_button": "ادامه"
   },
   "editor": {
     "multiple_urls_dialog_title": "آدرس‌ها به‌عنوان نشانک‌های جداگانه درون‌ریزی شوند؟",

@@ -972,12 +972,6 @@
       "monitor_and_manage": "Supervisa y gestiona las colas de trabajos en segundo plano y las tareas de procesamiento del sistema.",
       "active": "Activo",
       "available_actions": "Acciones disponibles",
-      "embeddings_scope": {
-        "label": "Incrustaciones a regenerar",
-        "both": "Ambas",
-        "search": "Solo búsqueda",
-        "similar": "Solo similares"
-      },
       "status": {
         "title": "Estados de los trabajos",
         "queued": {
@@ -1397,10 +1391,7 @@
     "crawl_failed": "No se pudo obtener esta página",
     "continue_reading": "Continúa donde lo dejaste",
     "continue_reading_percent": "Continúa donde lo dejaste ({{percent}}%)",
-    "continue_button": "Continuar",
-    "similar_articles": "Artículos similares",
-    "similar_articles_show_all": "Mostrar todo",
-    "similar_articles_show_less": "Mostrar menos"
+    "continue_button": "Continuar"
   },
   "editor": {
     "multiple_urls_dialog_title": "¿Importar URLs como marcadores independientes?",

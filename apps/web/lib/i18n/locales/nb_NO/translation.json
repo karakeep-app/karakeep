@@ -139,12 +139,6 @@
       "monitor_and_manage": "Overvåk og administrer bakgrunnsjobbkøer og systembehandlingsoppgaver.",
       "active": "Aktiv",
       "available_actions": "Tilgjengelige handlinger",
-      "embeddings_scope": {
-        "label": "Innbeddinger som skal gjenopprettes",
-        "both": "Begge",
-        "search": "Kun søk",
-        "similar": "Kun lignende"
-      },
       "status": {
         "title": "Forstå jobbtilstander",
         "queued": {
@@ -1614,10 +1608,7 @@
     "crawl_failed": "Kunne ikke hente denne siden",
     "continue_reading": "Fortsett der du slapp",
     "continue_reading_percent": "Fortsett der du slapp ({{percent}} %)",
-    "continue_button": "Fortsett",
-    "similar_articles": "Lignende artikler",
-    "similar_articles_show_all": "Vis alle",
-    "similar_articles_show_less": "Vis færre"
+    "continue_button": "Fortsett"
   },
   "dialogs": {
     "bookmarks": {

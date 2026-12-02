@@ -959,12 +959,6 @@
       "monitor_and_manage": "Monitorize e gira as filas de tarefas em segundo plano e as tarefas de processamento do sistema.",
       "active": "Ativo",
       "available_actions": "Ações disponíveis",
-      "embeddings_scope": {
-        "label": "Incorporações a regenerar",
-        "both": "Ambas",
-        "search": "Apenas pesquisa",
-        "similar": "Apenas semelhantes"
-      },
       "status": {
         "title": "Compreender os estados das tarefas",
         "queued": {
@@ -1464,10 +1458,7 @@
     "crawl_failed": "Não foi possível obter esta página",
     "continue_reading": "Continuar de onde parou",
     "continue_reading_percent": "Continuar de onde parou ({{percent}}%)",
-    "continue_button": "Continuar",
-    "similar_articles": "Artigos semelhantes",
-    "similar_articles_show_all": "Mostrar tudo",
-    "similar_articles_show_less": "Mostrar menos"
+    "continue_button": "Continuar"
   },
   "editor": {
     "new_item": "Novo marcador",

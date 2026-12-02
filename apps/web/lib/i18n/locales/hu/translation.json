@@ -1245,12 +1245,6 @@
       "monitor_and_manage": "Háttérfeladat-sorok és rendszerfeldolgozási feladatok figyelése és kezelése.",
       "active": "Aktív",
       "available_actions": "Elérhető műveletek",
-      "embeddings_scope": {
-        "label": "Újragenerálandó beágyazások",
-        "both": "Mindkettő",
-        "search": "Csak keresés",
-        "similar": "Csak hasonló"
-      },
       "status": {
         "title": "A feladatállapotok magyarázata",
         "queued": {
@@ -1522,10 +1516,7 @@
     "crawl_failed": "Nem sikerült letölteni ezt az oldalt",
     "continue_reading": "Folytasd, ahol abbahagytad",
     "continue_reading_percent": "Folytasd, ahol abbahagytad ({{percent}}%)",
-    "continue_button": "Folytatás",
-    "similar_articles": "Hasonló cikkek",
-    "similar_articles_show_all": "Összes megjelenítése",
-    "similar_articles_show_less": "Kevesebb megjelenítése"
+    "continue_button": "Folytatás"
   },
   "dialogs": {
     "bookmarks": {

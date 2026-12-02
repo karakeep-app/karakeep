@@ -1243,12 +1243,6 @@
       "monitor_and_manage": "Мониторинг и управление очередями фоновых задач и задачами системной обработки.",
       "active": "Активные",
       "available_actions": "Доступные действия",
-      "embeddings_scope": {
-        "label": "Эмбеддинги для пересоздания",
-        "both": "Оба",
-        "search": "Только поиск",
-        "similar": "Только похожие"
-      },
       "status": {
         "title": "Описание состояний задач",
         "queued": {
@@ -1477,10 +1471,7 @@
     "crawl_failed": "Не удалось загрузить эту страницу",
     "continue_reading": "Продолжить с места, где остановились",
     "continue_reading_percent": "Продолжить с места, где остановились ({{percent}}%)",
-    "continue_button": "Продолжить",
-    "similar_articles": "Похожие статьи",
-    "similar_articles_show_all": "Показать все",
-    "similar_articles_show_less": "Показать меньше"
+    "continue_button": "Продолжить"
   },
   "toasts": {
     "highlights": {

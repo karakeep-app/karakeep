@@ -1016,12 +1016,6 @@
       "monitor_and_manage": "Monitorizează și gestionează cozile de sarcini de fundal și sarcinile de procesare ale sistemului.",
       "active": "Active",
       "available_actions": "Acțiuni disponibile",
-      "embeddings_scope": {
-        "label": "Embedding-uri de regenerat",
-        "both": "Ambele",
-        "search": "Doar căutare",
-        "similar": "Doar similare"
-      },
       "status": {
         "title": "Înțelegerea stărilor sarcinilor",
         "queued": {
@@ -1423,9 +1417,6 @@
     "continue_reading": "Continuă de unde ai rămas",
     "continue_reading_percent": "Continuă de unde ai rămas ({{percent}}%)",
     "continue_button": "Continuă",
-    "similar_articles": "Articole similare",
-    "similar_articles_show_all": "Afișează tot",
-    "similar_articles_show_less": "Afișează mai puțin",
     "tabs": {
       "content": "Conținut",
       "details": "Detalii"

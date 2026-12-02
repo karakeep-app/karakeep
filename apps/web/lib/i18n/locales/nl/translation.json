@@ -961,12 +961,6 @@
       "monitor_and_manage": "Bewaak en beheer wachtrijen voor achtergrondtaken en systeemverwerkingstaken.",
       "active": "Actief",
       "available_actions": "Beschikbare acties",
-      "embeddings_scope": {
-        "label": "Te vernieuwen embeddings",
-        "both": "Beide",
-        "search": "Alleen zoeken",
-        "similar": "Alleen vergelijkbare"
-      },
       "status": {
         "title": "Taakstatussen begrijpen",
         "queued": {
@@ -1216,10 +1210,7 @@
     "crawl_failed": "Deze pagina kon niet worden opgehaald",
     "continue_reading": "Ga verder waar je was gebleven",
     "continue_reading_percent": "Ga verder waar je was gebleven ({{percent}}%)",
-    "continue_button": "Ga door",
-    "similar_articles": "Vergelijkbare artikelen",
-    "similar_articles_show_all": "Alles tonen",
-    "similar_articles_show_less": "Minder tonen"
+    "continue_button": "Ga door"
   },
   "editor": {
     "text_toolbar": {

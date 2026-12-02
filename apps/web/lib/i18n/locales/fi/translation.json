@@ -980,12 +980,6 @@
       "monitor_and_manage": "Seuraa ja hallitse taustatyöjonoja ja järjestelmän käsittelytehtäviä.",
       "active": "Aktiivinen",
       "available_actions": "Käytettävissä olevat toiminnot",
-      "embeddings_scope": {
-        "label": "Uudelleen luotavat upotukset",
-        "both": "Molemmat",
-        "search": "Vain haku",
-        "similar": "Vain samankaltaiset"
-      },
       "status": {
         "title": "Työn tilat",
         "queued": {
@@ -1474,10 +1468,7 @@
     "crawl_failed": "Tämän sivun hakeminen epäonnistui",
     "continue_reading": "Jatka siitä, mihin jäit",
     "continue_reading_percent": "Jatka siitä, mihin jäit ({{percent}} %)",
-    "continue_button": "Jatka",
-    "similar_articles": "Samankaltaiset artikkelit",
-    "similar_articles_show_all": "Näytä kaikki",
-    "similar_articles_show_less": "Näytä vähemmän"
+    "continue_button": "Jatka"
   },
   "editor": {
     "multiple_urls_dialog_title": "Tuodaanko URL-osoitteet erillisinä kirjanmerkkeinä?",

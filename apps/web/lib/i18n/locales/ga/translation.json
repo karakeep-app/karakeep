@@ -1384,12 +1384,6 @@
       "monitor_and_manage": "Déan monatóireacht agus bainistigh scuainí post cúlra agus tascanna próiseála córais.",
       "active": "Gníomhach",
       "available_actions": "Gníomhartha ar fáil",
-      "embeddings_scope": {
-        "label": "Leabuithe le hathghiniúint",
-        "both": "An dá cheann",
-        "search": "Cuardach amháin",
-        "similar": "Comhchosúla amháin"
-      },
       "status": {
         "title": "Tuiscint ar staideanna na bpost",
         "queued": {
@@ -1650,10 +1644,7 @@
     "crawl_failed": "Níorbh fhéidir an leathanach seo a fháil",
     "continue_reading": "Lean ar aghaidh ón áit ar stop tú",
     "continue_reading_percent": "Lean ar aghaidh ón áit ar stop tú ({{percent}}%)",
-    "continue_button": "Lean ar aghaidh",
-    "similar_articles": "Ailt chosúla",
-    "similar_articles_show_all": "Taispeáin uile",
-    "similar_articles_show_less": "Taispeáin níos lú"
+    "continue_button": "Lean ar aghaidh"
   },
   "dialogs": {
     "bookmarks": {

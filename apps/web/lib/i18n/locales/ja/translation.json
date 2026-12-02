@@ -130,12 +130,6 @@
       "monitor_and_manage": "バックグラウンドジョブキューとシステム処理タスクを監視・管理します。",
       "active": "アクティブ",
       "available_actions": "利用可能なアクション",
-      "embeddings_scope": {
-        "label": "再生成する埋め込み",
-        "both": "両方",
-        "search": "検索のみ",
-        "similar": "類似記事のみ"
-      },
       "status": {
         "title": "ジョブの状態について",
         "queued": {
@@ -1445,10 +1439,7 @@
     "crawl_failed": "このページを取得できませんでした",
     "continue_reading": "続きから再開",
     "continue_reading_percent": "続きから再開（{{percent}}%）",
-    "continue_button": "続ける",
-    "similar_articles": "類似記事",
-    "similar_articles_show_all": "すべて表示",
-    "similar_articles_show_less": "表示を減らす"
+    "continue_button": "続ける"
   },
   "editor": {
     "multiple_urls_dialog_title": "URLを個別のブックマークとしてインポートしますか？",

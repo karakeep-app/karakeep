@@ -980,12 +980,6 @@
       "monitor_and_manage": "Παρακολούθηση και διαχείριση ουρών εργασιών παρασκηνίου και εργασιών επεξεργασίας συστήματος.",
       "active": "Ενεργό",
       "available_actions": "Διαθέσιμες ενέργειες",
-      "embeddings_scope": {
-        "label": "Ενσωματώσεις προς αναδημιουργία",
-        "both": "Και τα δύο",
-        "search": "Μόνο αναζήτηση",
-        "similar": "Μόνο παρόμοια"
-      },
       "status": {
         "title": "Κατανόηση των καταστάσεων εργασιών",
         "queued": {
@@ -1474,10 +1468,7 @@
     "crawl_failed": "Δεν ήταν δυνατή η λήψη αυτής της σελίδας",
     "continue_reading": "Συνεχίστε από εκεί που σταματήσατε",
     "continue_reading_percent": "Συνεχίστε από εκεί που σταματήσατε ({{percent}}%)",
-    "continue_button": "Συνεχίστε",
-    "similar_articles": "Παρόμοια άρθρα",
-    "similar_articles_show_all": "Εμφάνιση όλων",
-    "similar_articles_show_less": "Εμφάνιση λιγότερων"
+    "continue_button": "Συνεχίστε"
   },
   "editor": {
     "multiple_urls_dialog_title": "Εισαγωγή των URL ως ξεχωριστών σελιδοδεικτών;",

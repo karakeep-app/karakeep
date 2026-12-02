@@ -1087,10 +1087,7 @@
     "crawl_failed": "Не вдалося отримати цю сторінку",
     "continue_reading": "Продовжити з місця, де зупинилися",
     "continue_reading_percent": "Продовжити з місця, де зупинились ({{percent}}%)",
-    "continue_button": "Продовжити",
-    "similar_articles": "Схожі статті",
-    "similar_articles_show_all": "Показати все",
-    "similar_articles_show_less": "Показати менше"
+    "continue_button": "Продовжити"
   },
   "layouts": {
     "masonry": "Кам'яна кладка",
@@ -1172,12 +1169,6 @@
       "monitor_and_manage": "Моніторинг і керування чергами фонових завдань та системними задачами обробки.",
       "active": "Активний",
       "available_actions": "Доступні дії",
-      "embeddings_scope": {
-        "label": "Вбудовування для повторного створення",
-        "both": "Обидва",
-        "search": "Лише пошук",
-        "similar": "Лише схожі"
-      },
       "status": {
         "title": "Що означають стани завдань",
         "queued": {

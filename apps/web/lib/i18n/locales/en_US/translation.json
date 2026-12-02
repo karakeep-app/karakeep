@@ -1095,12 +1095,6 @@
       "monitor_and_manage": "Monitor and manage background job queues and system processing tasks.",
       "active": "Active",
       "available_actions": "Available actions",
-      "embeddings_scope": {
-        "label": "Embeddings to regenerate",
-        "both": "Both",
-        "search": "Search only",
-        "similar": "Similar only"
-      },
       "status": {
         "title": "Understanding job states",
         "queued": {
@@ -1553,10 +1547,7 @@
     "crawl_failed": "Couldn't fetch this page",
     "continue_reading": "Continue where you left off",
     "continue_reading_percent": "Continue where you left off ({{percent}}%)",
-    "continue_button": "Continue",
-    "similar_articles": "Similar Articles",
-    "similar_articles_show_all": "Show all",
-    "similar_articles_show_less": "Show less"
+    "continue_button": "Continue"
   },
   "toasts": {
     "highlights": {

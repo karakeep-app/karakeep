@@ -980,12 +980,6 @@
       "monitor_and_manage": "Arka plan iş kuyruklarını ve sistem işleme görevlerini izle ve yönet.",
       "active": "Etkin",
       "available_actions": "Kullanılabilir eylemler",
-      "embeddings_scope": {
-        "label": "Yeniden oluşturulacak gömmeler",
-        "both": "İkisi de",
-        "search": "Yalnızca arama",
-        "similar": "Yalnızca benzer"
-      },
       "status": {
         "title": "İş durumlarını anlama",
         "queued": {
@@ -1401,10 +1395,7 @@
     "crawl_failed": "Bu sayfa getirilemedi",
     "continue_reading": "Kaldığın yerden devam et",
     "continue_reading_percent": "Kaldığınız yerden devam edin ({{percent}}%)",
-    "continue_button": "Devam et",
-    "similar_articles": "Benzer makaleler",
-    "similar_articles_show_all": "Tümünü göster",
-    "similar_articles_show_less": "Daha az göster"
+    "continue_button": "Devam et"
   },
   "editor": {
     "multiple_urls_dialog_title": "URL'ler ayrı yer işaretleri olarak mı içe aktarılsın?",

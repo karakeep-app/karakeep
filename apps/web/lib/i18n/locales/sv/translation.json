@@ -962,12 +962,6 @@
       "monitor_and_manage": "Övervaka och hantera köer för bakgrundsjobb och systemets bearbetningsuppgifter.",
       "active": "Aktiv",
       "available_actions": "Tillgängliga åtgärder",
-      "embeddings_scope": {
-        "label": "Inbäddningar att återskapa",
-        "both": "Båda",
-        "search": "Endast sökning",
-        "similar": "Endast liknande"
-      },
       "status": {
         "title": "Förstå jobbstatus",
         "queued": {
@@ -1523,10 +1517,7 @@
     "crawl_failed": "Det gick inte att hämta den här sidan",
     "continue_reading": "Fortsätt där du slutade",
     "continue_reading_percent": "Fortsätt där du slutade ({{percent}} %)",
-    "continue_button": "Fortsätt",
-    "similar_articles": "Liknande artiklar",
-    "similar_articles_show_all": "Visa alla",
-    "similar_articles_show_less": "Visa färre"
+    "continue_button": "Fortsätt"
   },
   "dialogs": {
     "bookmarks": {

@@ -1367,12 +1367,6 @@
       "monitor_and_manage": "Monitoruj a spravuj fronty úloh na pozadí a úlohy zpracování systému.",
       "active": "Aktivní",
       "available_actions": "Dostupné akce",
-      "embeddings_scope": {
-        "label": "Embeddingy k obnovení",
-        "both": "Oba",
-        "search": "Jen vyhledávání",
-        "similar": "Jen podobné"
-      },
       "status": {
         "title": "Vysvětlení stavů úloh",
         "queued": {
@@ -1633,10 +1627,7 @@
     "crawl_failed": "Tuto stránku se nepodařilo načíst",
     "continue_reading": "Pokračuj tam, kde jsi skončil",
     "continue_reading_percent": "Pokračuj tam, kde jsi skončil ({{percent}} %)",
-    "continue_button": "Pokračovat",
-    "similar_articles": "Podobné články",
-    "similar_articles_show_all": "Zobrazit vše",
-    "similar_articles_show_less": "Zobrazit méně"
+    "continue_button": "Pokračovat"
   },
   "dialogs": {
     "bookmarks": {

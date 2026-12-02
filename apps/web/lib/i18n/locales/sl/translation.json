@@ -840,12 +840,6 @@
       "monitor_and_manage": "Spremljaj in upravljaj čakalne vrste opravil v ozadju ter sistemske naloge obdelave.",
       "active": "Aktivno",
       "available_actions": "Razpoložljiva dejanja",
-      "embeddings_scope": {
-        "label": "Vdelave za ponovno ustvarjanje",
-        "both": "Oba",
-        "search": "Samo iskanje",
-        "similar": "Samo podobni"
-      },
       "status": {
         "title": "Razumevanje stanj opravil",
         "queued": {
@@ -1654,10 +1648,7 @@
     "crawl_failed": "Te strani ni bilo mogoče pridobiti",
     "continue_reading": "Nadaljuj, kjer si končal",
     "continue_reading_percent": "Nadaljuj, kjer si končal ({{percent}} %)",
-    "continue_button": "Nadaljuj",
-    "similar_articles": "Podobni članki",
-    "similar_articles_show_all": "Prikaži vse",
-    "similar_articles_show_less": "Prikaži manj"
+    "continue_button": "Nadaljuj"
   },
   "highlights": {
     "no_highlights": "Še nimaš nobenih poudarkov.",

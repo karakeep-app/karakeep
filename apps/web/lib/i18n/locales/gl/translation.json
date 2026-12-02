@@ -1090,12 +1090,6 @@
       "monitor_and_manage": "Supervisa e xestiona as colas de traballos en segundo plano e as tarefas de procesamento do sistema.",
       "active": "Activas",
       "available_actions": "Accións dispoñibles",
-      "embeddings_scope": {
-        "label": "Incrustacións para rexerar",
-        "both": "Ambas",
-        "search": "Só busca",
-        "similar": "Só similares"
-      },
       "status": {
         "title": "Os estados dos traballos",
         "queued": {
@@ -1475,10 +1469,7 @@
     "crawl_failed": "Non se puido obter esta páxina",
     "continue_reading": "Continúa onde o deixaches",
     "continue_reading_percent": "Continúa onde o deixaches ({{percent}}%)",
-    "continue_button": "Continúa",
-    "similar_articles": "Artigos similares",
-    "similar_articles_show_all": "Amosar todo",
-    "similar_articles_show_less": "Amosar menos"
+    "continue_button": "Continúa"
   },
   "editor": {
     "multiple_urls_dialog_title": "Importar os URL como marcadores separados?",

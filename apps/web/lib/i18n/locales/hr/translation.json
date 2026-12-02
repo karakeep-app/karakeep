@@ -71,12 +71,6 @@
       "monitor_and_manage": "Prati i upravljaj redovima pozadinskih poslova i zadacima obrade sustava.",
       "active": "Aktivan",
       "available_actions": "Dostupne radnje",
-      "embeddings_scope": {
-        "label": "Ugradnje za ponovno stvaranje",
-        "both": "Oba",
-        "search": "Samo pretraživanje",
-        "similar": "Samo slični"
-      },
       "status": {
         "title": "Razumijevanje stanja poslova",
         "queued": {
@@ -1415,10 +1409,7 @@
     "crawl_failed": "Nije moguće dohvatiti ovu stranicu",
     "continue_reading": "Nastavi gdje si stao",
     "continue_reading_percent": "Nastavi gdje si stao ({{percent}}%)",
-    "continue_button": "Nastavi",
-    "similar_articles": "Slični članci",
-    "similar_articles_show_all": "Prikaži sve",
-    "similar_articles_show_less": "Prikaži manje"
+    "continue_button": "Nastavi"
   },
   "editor": {
     "import_as_text": "Uvezi kao tekstualnu oznaku",

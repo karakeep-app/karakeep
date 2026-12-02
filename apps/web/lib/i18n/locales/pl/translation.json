@@ -992,12 +992,6 @@
       "monitor_and_manage": "Monitoruj kolejki zadań w tle i systemowe zadania przetwarzania oraz zarządzaj nimi.",
       "active": "Aktywne",
       "available_actions": "Dostępne akcje",
-      "embeddings_scope": {
-        "label": "Osadzenia do ponownego wygenerowania",
-        "both": "Oba",
-        "search": "Tylko wyszukiwanie",
-        "similar": "Tylko podobne"
-      },
       "status": {
         "title": "Stany zadań",
         "queued": {
@@ -1561,10 +1555,7 @@
     "crawl_failed": "Nie udało się pobrać tej strony",
     "continue_reading": "Kontynuuj, gdzie skończyłeś",
     "continue_reading_percent": "Kontynuuj tam, gdzie skończyłeś ({{percent}}%)",
-    "continue_button": "Kontynuuj",
-    "similar_articles": "Podobne artykuły",
-    "similar_articles_show_all": "Pokaż wszystko",
-    "similar_articles_show_less": "Pokaż mniej"
+    "continue_button": "Kontynuuj"
   },
   "highlights": {
     "no_highlights": "Nie masz jeszcze żadnych wyróżnień.",
