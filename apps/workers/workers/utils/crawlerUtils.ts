@@ -42,6 +42,19 @@ export function shouldRetryCrawlStatusCode(statusCode: number | null): boolean {
 }
 
 /**
+ * Whether a captured copy must not replace the bookmark's existing one. A
+ * blocked render (a bot wall served with a 200, or a retryable status code on
+ * the last attempt) carries no useful content, so an earlier good copy from a
+ * successful crawl must survive it.
+ */
+export function shouldKeepExistingCapturedAsset(
+  renderBlocked: boolean,
+  oldAssetId: string | undefined,
+): boolean {
+  return renderBlocked && oldAssetId !== undefined;
+}
+
+/**
  * Turns the browser's own user agent into the one a regular (non-headless)
  * Chrome of the same version and platform would send: drops the "Headless"
  * marker and applies Chrome's user-agent reduction (minor version zeroed).

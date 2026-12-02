@@ -354,6 +354,74 @@ describe.each([
     expect(pdfPageCount(bytes)).toBe(4);
   });
 
+  it("should keep existing PDFs when a recrawl is blocked", async () => {
+    const created = await createLinkBookmark(
+      "http://nginx:80/offline-copy-guard.html",
+    );
+    await waitForBookmark(
+      created.id,
+      "Bookmark is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+
+    const trpc = getTrpcClient(apiKey, String(port));
+    await trpc.bookmarks.recrawlBookmark.mutate({
+      bookmarkId: created.id,
+      storePdf: true,
+      storeScreenPdf: true,
+    });
+    const withCopies = await waitForBookmark(
+      created.id,
+      "PDFs are captured",
+      (b) =>
+        b.assets.some((a) => a.assetType === "pdf") &&
+        b.assets.some((a) => a.assetType === "screenPdf"),
+    );
+    assert(withCopies.content.type === "link");
+    const crawledAtBefore = withCopies.content.crawledAt;
+    const pdfAssetId = withCopies.assets.find((a) => a.assetType === "pdf")?.id;
+    const screenPdfAssetId = withCopies.assets.find(
+      (a) => a.assetType === "screenPdf",
+    )?.id;
+    assert(pdfAssetId);
+    assert(screenPdfAssetId);
+
+    // Point the bookmark at a bot wall and recrawl. The recrawl forces a
+    // refresh of the existing copies, but they must survive the blocked render
+    // instead of being replaced by the challenge page.
+    await trpc.bookmarks.updateBookmark.mutate({
+      bookmarkId: created.id,
+      url: "http://nginx:80/challenge.html",
+    });
+    await trpc.bookmarks.recrawlBookmark.mutate({
+      bookmarkId: created.id,
+      colorScheme: "dark",
+    });
+    const afterBlockedRecrawl = await waitForBookmark(
+      created.id,
+      "Blocked recrawl finishes",
+      (b) =>
+        b.content.type === "link" &&
+        b.content.crawlStatus === "success" &&
+        b.content.crawledAt !== crawledAtBefore,
+    );
+    for (const [assetType, assetId] of [
+      ["pdf", pdfAssetId],
+      ["screenPdf", screenPdfAssetId],
+    ] as const) {
+      expect(
+        afterBlockedRecrawl.assets.find((a) => a.assetType === assetType)?.id,
+      ).toBe(assetId);
+      const text = (
+        await parsePdf(new Uint8Array(await downloadAsset(assetId)))
+      )
+        .map((page) => page.text)
+        .join("\n");
+      expect(text).toContain("GOOD_COPY_MARKER");
+      expect(text).not.toContain("CHALLENGE_PAGE_MARKER");
+    }
+  });
+
   it("should crawl browser-rendered content", async () => {
     const created = await createLinkBookmark(
       "http://nginx:80/browser-rendered.html",

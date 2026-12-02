@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeBrowserUserAgent } from "./crawlerUtils";
+import {
+  normalizeBrowserUserAgent,
+  shouldKeepExistingCapturedAsset,
+} from "./crawlerUtils";
 
 describe("normalizeBrowserUserAgent", () => {
   it("drops the headless marker and reduces the version", () => {
@@ -27,5 +30,23 @@ describe("normalizeBrowserUserAgent", () => {
     const ua =
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36";
     expect(normalizeBrowserUserAgent(ua)).toBe(ua);
+  });
+});
+
+describe("shouldKeepExistingCapturedAsset", () => {
+  it("keeps an existing copy when the render is blocked", () => {
+    expect(shouldKeepExistingCapturedAsset(true, "asset-id")).toBe(true);
+  });
+
+  it("stores the captured copy when there is no earlier one", () => {
+    expect(shouldKeepExistingCapturedAsset(true, undefined)).toBe(false);
+  });
+
+  it("replaces the existing copy when the render is not blocked", () => {
+    expect(shouldKeepExistingCapturedAsset(false, "asset-id")).toBe(false);
+  });
+
+  it("stores the captured copy when there is nothing to keep", () => {
+    expect(shouldKeepExistingCapturedAsset(false, undefined)).toBe(false);
   });
 });

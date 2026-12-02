@@ -90,6 +90,7 @@ import { getGlobalBrowser } from "./utils/browser";
 import {
   normalizeContentType,
   redactUrlCredentials,
+  shouldKeepExistingCapturedAsset,
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "./utils/crawlerUtils";
@@ -870,16 +871,45 @@ const crawlAndParseUrl = traced(
     );
     abortSignal.throwIfAborted();
 
-    const pdfAssetInfo = await raceWith(
-      storeCapturedAsset(ctx, "pdf", pdf),
-      abortRace(abortSignal),
+    // A blocked render (a bot wall served with a 200, or a retryable status
+    // code on the last attempt) carries no useful content. Never let it replace
+    // a copy captured from an earlier, successful crawl: recrawls refresh the
+    // copies a bookmark already has, so without this guard a site that starts
+    // blocking would overwrite and delete a good PDF/Screen PDF.
+    const keepExistingPdf = shouldKeepExistingCapturedAsset(
+      renderBlocked,
+      oldAssets.pdfAssetId,
     );
+    const keepExistingScreenPdf = shouldKeepExistingCapturedAsset(
+      renderBlocked,
+      oldAssets.screenPdfAssetId,
+    );
+    if (keepExistingPdf || keepExistingScreenPdf) {
+      const kept = [
+        keepExistingPdf ? "PDF" : null,
+        keepExistingScreenPdf ? "Screen PDF" : null,
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      log.info(
+        `The rendered page looks blocked (status ${statusCode}); keeping the existing ${kept} instead of replacing it with the challenge page.`,
+      );
+    }
+
+    const pdfAssetInfo = keepExistingPdf
+      ? null
+      : await raceWith(
+          storeCapturedAsset(ctx, "pdf", pdf),
+          abortRace(abortSignal),
+        );
     abortSignal.throwIfAborted();
 
-    const screenPdfAssetInfo = await raceWith(
-      storeCapturedAsset(ctx, "screenPdf", screenPdf),
-      abortRace(abortSignal),
-    );
+    const screenPdfAssetInfo = keepExistingScreenPdf
+      ? null
+      : await raceWith(
+          storeCapturedAsset(ctx, "screenPdf", screenPdf),
+          abortRace(abortSignal),
+        );
     abortSignal.throwIfAborted();
 
     const htmlContentAssetInfo = await storeHtmlContent(
