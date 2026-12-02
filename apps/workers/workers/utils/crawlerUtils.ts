@@ -77,7 +77,11 @@ export function shouldRefreshEmbeddingAfterTagging(
   },
   hasEmbeddingFromJob: boolean,
 ): boolean {
-  if (!hasEmbeddingFromJob && bookmark.embeddingStatus !== "success") {
+  if (
+    !hasEmbeddingFromJob &&
+    bookmark.embeddingStatus !== "success" &&
+    bookmark.embeddingStatus !== "pending"
+  ) {
     return false;
   }
   if (

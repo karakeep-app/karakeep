@@ -65,11 +65,20 @@ describe("shouldRefreshEmbeddingAfterTagging", () => {
     ).toBe(true);
   });
 
-  it("refreshes when an already-indexed bookmark is re-tagged", () => {
+  it("refreshes when an already-indexed or in-flight bookmark is re-tagged", () => {
     expect(
       shouldRefreshEmbeddingAfterTagging(
         {
           embeddingStatus: "success",
+          link: { crawlStatusCode: 200, readerViewReasons: null },
+        },
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRefreshEmbeddingAfterTagging(
+        {
+          embeddingStatus: "pending",
           link: { crawlStatusCode: 200, readerViewReasons: null },
         },
         false,

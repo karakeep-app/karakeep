@@ -751,20 +751,39 @@ export async function runTagging(
 
   // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
-  if (
-    tagsChanged &&
-    shouldRefreshEmbeddingAfterTagging(
-      bookmark,
-      Boolean(job.data.embedding && job.data.embedding.length > 0),
-    )
-  ) {
-    // Tags are part of the search-profile embedding text, so the vector
-    // written by the embed run (which happens before tagging) is stale now.
-    // The lean similar-articles text doesn't embed tags, so only the search
-    // slot changes.
-    await triggerEmbeddingRefresh(bookmarkId, {
-      ...enqueueOpts,
-      slots: ["search"],
+  if (tagsChanged) {
+    // Re-read the bookmark's current status after saving the tags: an
+    // in-flight embedding or index job may have settled while `inferTags` was
+    // running.
+    const currentBookmark = await db.query.bookmarks.findFirst({
+      where: eq(bookmarks.id, bookmarkId),
+      columns: {
+        embeddingStatus: true,
+      },
+      with: {
+        link: {
+          columns: {
+            crawlStatusCode: true,
+            readerViewReasons: true,
+          },
+        },
+      },
     });
+    if (
+      currentBookmark &&
+      shouldRefreshEmbeddingAfterTagging(
+        currentBookmark,
+        Boolean(job.data.embedding && job.data.embedding.length > 0),
+      )
+    ) {
+      // Tags are part of the search-profile embedding text, so the vector
+      // written by the embed run (which happens before tagging) is stale now.
+      // The lean similar-articles text doesn't embed tags, so only the search
+      // slot changes.
+      await triggerEmbeddingRefresh(bookmarkId, {
+        ...enqueueOpts,
+        slots: ["search"],
+      });
+    }
   }
 }
