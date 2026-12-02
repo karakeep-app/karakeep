@@ -32,7 +32,7 @@ import {
   SettingsSection,
 } from "./SettingsPage";
 
-const IMPORT_HELP_URL = "https://docs.karakeep.com/using-karakeep/import";
+const IMPORT_HELP_URL = "https://docs.karakeep.com/help/import";
 
 const IMPORT_PROVIDERS: {
   source: ImportSource;

@@ -85,6 +85,11 @@ export interface VectorStoreClient {
   deleteVectors(ids: string[]): Promise<void>;
 
   /**
+   * Delete every vector belonging to the given user
+   */
+  deleteUserVectors(userId: string): Promise<void>;
+
+  /**
    * Search for similar vectors. `options.vector` is expected to be an
    * embedding of the rich search profile (the "search"/"default" embedder).
    */

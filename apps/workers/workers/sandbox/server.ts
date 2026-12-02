@@ -264,7 +264,9 @@ export function buildSandboxRoutes(token: string) {
           ctx.abortSignal.throwIfAborted();
           return loadPage(ctx, opts);
         });
-        // Send the page before parsing it, so it's on its way meanwhile.
+        // Parse while the page is on its way.
+        const parsed = parsePage(ctx, page, opts);
+        parsed.catch(() => undefined); // Surfaced by the await below.
         await write(
           jsonPart("page", { statusCode: page.statusCode, url: page.url }),
         );
@@ -289,7 +291,9 @@ export function buildSandboxRoutes(token: string) {
             data: page.pdf,
           });
         }
-        return jsonPart("parsed", await parsePage(ctx, page, opts));
+        // Lets the worker get on with the page while the parse finishes.
+        await write(jsonPart("capturesEnd", {}));
+        return jsonPart("parsed", await parsed);
       }),
     )
     .post("/fetch-asset", (c) =>

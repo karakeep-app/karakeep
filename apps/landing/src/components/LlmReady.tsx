@@ -25,13 +25,12 @@ const miniFeatures: MiniFeature[] = [
   {
     icon: KeyRound,
     title: "Scoped API keys",
-    description:
-      "Per-scope permissions: no access, read-only, or read & write.",
+    description: "Set read-only, read & write, or no access per resource.",
   },
   {
     icon: FileText,
-    title: "Markdown-first content",
-    description: "Saved pages are served as clean markdown through the API.",
+    title: "Clean Markdown output",
+    description: "The API returns readable article text as clean Markdown.",
   },
 ];
 
@@ -47,9 +46,9 @@ export default function LlmReady() {
             Works with your AI assistant
           </h3>
           <p className="text-base leading-[1.65] text-[#a3a3a3]">
-            Skills, a first-party MCP server, a CLI, and a markdown-first API
-            with granular permissions. Everything an agent needs to search and
-            save on your behalf.
+            Connect Claude, ChatGPT, or your own agents to search your library,
+            read saved pages, and save new links on your behalf, with
+            permissions you control.
           </p>
           <div className="mt-3 grid gap-6 sm:grid-cols-2">
             {miniFeatures.map((feature) => (

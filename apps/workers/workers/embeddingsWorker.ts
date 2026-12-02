@@ -196,7 +196,7 @@ export function embeddingStatusUpdate(
   status: "success" | "failure",
 ): { value: "success" | "failure"; onlyWhenPending: boolean } | null {
   // Delete jobs don't track a status.
-  if (request.type === "delete") {
+  if (request.type === "delete" || request.type === "delete_user") {
     return null;
   }
 
@@ -228,6 +228,10 @@ async function attemptMarkEmbeddingStatus(
   }
   try {
     const request = zEmbeddingsRequestSchema.parse(jobData);
+    // Only bookmark-scoped jobs carry an embedding status.
+    if (request.type !== "embed" && request.type !== "index") {
+      return;
+    }
     const update = embeddingStatusUpdate(request, status);
     if (!update) {
       return;
@@ -275,10 +279,10 @@ async function enqueueTagging(
 async function enqueueTaggingFallback(
   job: DequeuedJob<ZEmbeddingsRequest> | DequeuedJobError<ZEmbeddingsRequest>,
 ) {
-  const bookmarkId = job.data?.bookmarkId;
-  if (!bookmarkId) {
+  if (job.data?.type !== "embed") {
     return;
   }
+  const bookmarkId = job.data.bookmarkId;
   const bookmark = await db.query.bookmarks.findFirst({
     where: eq(bookmarks.id, bookmarkId),
     columns: {
@@ -622,10 +626,11 @@ type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
 export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
   const jobId = job.id;
   const data = job.data;
-  const bookmarkId = data.bookmarkId;
   addLogFields<"embeddingsWorker.run">({
-    "bookmark.id": bookmarkId,
     "embedding.mode": data.type,
+    ...(data.type === "delete_user"
+      ? { "user.id": data.userId }
+      : { "bookmark.id": data.bookmarkId }),
   });
 
   const vectorStoreClient = await getVectorStoreClient();
@@ -635,8 +640,8 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
     );
     // The vector cannot be stored, so the bookmark must not stay "pending":
     // only a queued/running job means pending, and this one is done.
-    if (data.type !== "delete") {
-      await clearPendingEmbeddingStatus(bookmarkId);
+    if (data.type === "embed" || data.type === "index") {
+      await clearPendingEmbeddingStatus(data.bookmarkId);
     }
     // The vector cannot be stored, but the bookmark should still be tagged.
     if (data.type === "embed" && data.runTaggingOnComplete !== false) {
@@ -646,12 +651,21 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
   }
 
   switch (data.type) {
+    case "delete_user": {
+      await vectorStoreClient.deleteUserVectors(data.userId);
+      logger.info(
+        `[embeddings][${jobId}] Deleted all embeddings of user ${data.userId}`,
+      );
+      return;
+    }
     case "delete": {
+      const bookmarkId = data.bookmarkId;
       await vectorStoreClient.deleteVectors([bookmarkId]);
       logger.info(`[embeddings][${jobId}] Deleted embedding for ${bookmarkId}`);
       return;
     }
     case "index": {
+      const bookmarkId = data.bookmarkId;
       // Jobs enqueued before the search/similar split carry neither `slots`
       // nor `similarEmbedding`: they only ever computed the search profile.
       // Treating them as "both" would coerce the missing `similarEmbedding` to
@@ -717,6 +731,22 @@ export async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
         },
       };
       await vectorStoreClient.addVectors([document]);
+
+      // The bookmark (or its whole user) might have been deleted after the
+      // "embed" job read it, and the delete could have reached the store
+      // before this add. If it's gone now, remove the vector again.
+      const stillExists = await db.query.bookmarks.findFirst({
+        where: eq(bookmarks.id, bookmarkId),
+        columns: { id: true },
+      });
+      if (!stillExists) {
+        logger.info(
+          `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
+        );
+        await vectorStoreClient.deleteVectors([bookmarkId]);
+        return;
+      }
+
       // Only a run that actually persisted the vectors may confirm "success".
       // The early returns above (deleted bookmark, stale generation) leave the
       // status untouched so the bookmark stays discoverable by

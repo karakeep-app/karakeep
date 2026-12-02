@@ -42,3 +42,43 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
        context = this._defaultContext;
      }
      if (targetInfo.type === "other" && targetInfo.url.startsWith("devtools://devtools") && this._devtools) {
+diff --git a/lib/server/chromium/crNetworkManager.js b/lib/server/chromium/crNetworkManager.js
+index 5e5423d1cddcaf162d6793536fc1bcebfbcf7d87..87c8d73f16314e9b9591229114571a49587ddd02 100644
+--- a/lib/server/chromium/crNetworkManager.js
++++ b/lib/server/chromium/crNetworkManager.js
+@@ -551,10 +551,17 @@ class RouteImpl {
+     const pageDelegate = this._page?.delegate ?? null;
+     const initScriptTag = pageDelegate?.initScriptTag ?? "";
+     const allInjections = pageDelegate ? [...pageDelegate._mainFrameSession._evaluateOnNewDocumentScripts] : [];
++    let bodyEncoding = "utf-8";
+     if (isTextHtml && allInjections.length && initScriptTag) {
+       if (response.isBase64) {
+         response.isBase64 = false;
+-        response.body = Buffer.from(response.body, "base64").toString("utf-8");
++        // Karakeep patch: decode the raw bytes as latin1 (one char per byte)
++        // instead of UTF-8, and encode back the same way below. The edits here
++        // only look for ASCII markup, so this keeps the body's bytes intact in
++        // any ASCII-compatible charset; decoding as UTF-8 replaced every
++        // non-UTF-8 byte (e.g. ISO-8859-1 umlauts, Shift_JIS) with U+FFFD.
++        response.body = Buffer.from(response.body, "base64").toString("latin1");
++        bodyEncoding = "latin1";
+       }
+       const cspHeaderNames = ["content-security-policy", "content-security-policy-report-only"];
+       const extractNonce = (cspValue) => {
+@@ -599,12 +606,15 @@ class RouteImpl {
+       allInjections.forEach((script) => {
+         let scriptId = import_crypto.default.randomBytes(22).toString("hex");
+         let scriptSource = script.source ?? script;
++        // Karakeep patch: escape non-ASCII so the injected script survives
++        // being encoded back into the page's bytes whatever its charset.
++        scriptSource = scriptSource.replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+         injectionHTML += `<script class="${initScriptTag}" ${nonceAttr} id="${scriptId}" type="text/javascript">document.getElementById("${scriptId}")?.remove();${scriptSource}</script>`;
+       });
+       response.body = this._injectIntoHead(response.body, injectionHTML);
+     }
+     this._fulfilled = true;
+-    const body = response.isBase64 ? response.body : Buffer.from(response.body).toString("base64");
++    const body = response.isBase64 ? response.body : Buffer.from(response.body, bodyEncoding).toString("base64");
+     const responseHeaders = splitSetCookieHeader(response.headers);
+     await catchDisallowedErrors(async () => {
+       await this._session.send("Fetch.fulfillRequest", {

@@ -1,5 +1,8 @@
+import type { SharedTFunction } from "@/lib/i18n/hooks";
 import type { Settings } from "@/lib/settings";
 
+import type { ZPrompt } from "@karakeep/shared/types/prompts";
+import type { ZTagStyle } from "@karakeep/shared/types/users";
 import { i18n } from "@/lib/i18n";
 
 /**
@@ -60,6 +63,61 @@ export function getTranslatedUploadQualityLabel(value: number) {
       ? option
       : closest,
   ).label;
+}
+
+export function getTagStyleOptions(t: SharedTFunction): {
+  examples: string;
+  label: string;
+  value: ZTagStyle;
+}[] {
+  return [
+    {
+      value: "lowercase-hyphens",
+      label: t("settings.ai.lowercase_hyphens"),
+      examples: "machine-learning, web-development",
+    },
+    {
+      value: "lowercase-spaces",
+      label: t("settings.ai.lowercase_spaces"),
+      examples: "machine learning, web development",
+    },
+    {
+      value: "lowercase-underscores",
+      label: t("settings.ai.lowercase_underscores"),
+      examples: "machine_learning, web_development",
+    },
+    {
+      value: "titlecase-spaces",
+      label: t("settings.ai.titlecase_spaces"),
+      examples: "Machine Learning, Web Development",
+    },
+    {
+      value: "titlecase-hyphens",
+      label: t("settings.ai.titlecase_hyphens"),
+      examples: "Machine-Learning, Web-Development",
+    },
+    {
+      value: "camelCase",
+      label: t("settings.ai.camelCase"),
+      examples: "machineLearning, webDevelopment",
+    },
+    {
+      value: "as-generated",
+      label: t("settings.ai.no_preference"),
+      examples: "Machine Learning, web development, AI_generated",
+    },
+  ];
+}
+
+export function getPromptAppliesToOptions(
+  t: SharedTFunction,
+): { label: string; value: ZPrompt["appliesTo"] }[] {
+  return [
+    { value: "all_tagging", label: t("settings.ai.all_tagging") },
+    { value: "text", label: t("settings.ai.text_tagging") },
+    { value: "images", label: t("settings.ai.image_tagging") },
+    { value: "summary", label: t("settings.ai.summarization") },
+  ];
 }
 
 const THEME_LABELS: Record<Settings["theme"], string> = {

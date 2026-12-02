@@ -293,6 +293,7 @@ describe("embeddingStatusUpdate", () => {
     runTaggingOnComplete: true,
   };
   const deleteJob = { type: "delete" as const, bookmarkId: "b" };
+  const deleteUserJob = { type: "delete_user" as const, userId: "u" };
 
   test("only index jobs that write the search vector confirm success", () => {
     expect(embeddingStatusUpdate(indexJob, "success")).toEqual({
@@ -309,6 +310,7 @@ describe("embeddingStatusUpdate", () => {
     ).toBeNull();
     expect(embeddingStatusUpdate(embedJob, "success")).toBeNull();
     expect(embeddingStatusUpdate(deleteJob, "success")).toBeNull();
+    expect(embeddingStatusUpdate(deleteUserJob, "success")).toBeNull();
   });
 
   test("failures only apply to still-pending bookmarks", () => {
@@ -321,6 +323,7 @@ describe("embeddingStatusUpdate", () => {
       onlyWhenPending: true,
     });
     expect(embeddingStatusUpdate(deleteJob, "failure")).toBeNull();
+    expect(embeddingStatusUpdate(deleteUserJob, "failure")).toBeNull();
   });
 
   test("similar-only jobs never change the search-vector status", () => {

@@ -182,6 +182,19 @@ class MeiliSearchVectorClient implements VectorStoreClient {
     ]);
   }
 
+  async deleteUserVectors(userId: string): Promise<void> {
+    // Filter-based deletion can't go through the id-based batch queue, so it
+    // is sent directly. Both indexes hold vectors for this user.
+    await Promise.all(
+      [this.searchIndex, this.similarIndex].map(async (index) => {
+        const task = await index.deleteDocuments({
+          filter: `userId = ${JSON.stringify(userId)}`,
+        });
+        await this.ensureTaskSuccess(task.taskUid);
+      }),
+    );
+  }
+
   async search(options: VectorSearchOptions): Promise<VectorSearchResponse> {
     const result = await this.searchIndex.search("", {
       vector: options.vector,

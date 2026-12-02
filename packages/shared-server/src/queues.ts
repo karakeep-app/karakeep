@@ -150,6 +150,8 @@ export const OpenAIQueue = createDeferredQueue<ZOpenAIRequest>("openai_queue", {
 //   optional lean similar-articles vector) in the vector store. Its retries (the
 //   slow Meilisearch index build) are isolated and never re-trigger tagging.
 // - "delete": removes the vector from the store.
+// - "delete_user": removes every vector of the user from the store (e.g. on
+//   account deletion, where the bookmarks are cascade deleted from the DB).
 //
 // Both "embed" and "index" carry the vector slots they are concerned with, so a
 // refresh that only affects one profile (e.g. the note, which is part of the
@@ -245,6 +247,10 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     type: z.literal("delete"),
     bookmarkId: z.string(),
   }),
+  z.object({
+    type: z.literal("delete_user"),
+    userId: z.string(),
+  }),
 ]);
 export type ZEmbeddingsRequest = z.infer<typeof zEmbeddingsRequestSchema>;
 
@@ -298,10 +304,18 @@ export async function triggerEmbeddingRefresh(
 }
 
 // Search Indexing Worker
-export const zSearchIndexingRequestSchema = z.object({
-  bookmarkId: z.string(),
-  type: z.enum(["index", "delete"]),
-});
+export const zSearchIndexingRequestSchema = z.union([
+  z.object({
+    bookmarkId: z.string(),
+    type: z.enum(["index", "delete"]),
+  }),
+  z.object({
+    // Removes every document of the user from the index (e.g. on account
+    // deletion, where the bookmarks are cascade deleted from the DB).
+    userId: z.string(),
+    type: z.literal("delete_user"),
+  }),
+]);
 export type ZSearchIndexingRequest = z.infer<
   typeof zSearchIndexingRequestSchema
 >;

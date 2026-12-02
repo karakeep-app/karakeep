@@ -46,7 +46,11 @@
     "server_connection": "Server Connection",
     "edit_details": "Edit Details",
     "add_bookmarks": "Add Bookmarks",
-    "reader_settings": "Reader Settings"
+    "reader_settings": "Reader Settings",
+    "ai_settings": "AI Settings",
+    "tag_style": "Tag Style",
+    "curated_tags": "Curated Tags",
+    "tagging_rules": "Tagging Rules"
   },
   "auth": {
     "email": "Email",
@@ -118,6 +122,7 @@
     "menu_save_from_clipboard": "Save from Clipboard",
     "menu_new_link_or_note": "New Link or Note",
     "menu_add_from_photos": "Add from Photos",
+    "menu_save_from_other_apps": "Save from Other Apps",
     "empty_title": "Nothing Saved Yet",
     "empty_subtitle": "Paste a link, write a note, or share to Karakeep from any app.",
     "empty_action": "Add Your First Bookmark",
@@ -304,7 +309,18 @@
     "edit_toolbar_menu": "Edit Toolbar…",
     "unarchive_short": "Unarchive",
     "delete_permanent_message": "This also removes its highlights and notes. This can't be undone.",
-    "delete_this_title": "Delete this bookmark?"
+    "delete_this_title": "Delete this bookmark?",
+    "recrawl": "Recrawl",
+    "recrawl_queued": "Recrawl queued",
+    "remove_from_list": "Remove from List",
+    "removed_from_list": "Removed from list",
+    "saved_copies": "Saved Copies",
+    "save_copy": "Save a Copy",
+    "save_pdf": "Save a PDF",
+    "save_video": "Save the Video",
+    "saving_copy": "Saving a copy",
+    "saving_pdf": "Saving a PDF",
+    "video_queued": "Video download queued"
   },
   "manage_tags": {
     "no_tags_found": "No tags found",
@@ -451,6 +467,10 @@
     "toolbar_visible_empty": "No visible actions. Only the overflow menu will show.",
     "toolbar_overflow": "Overflow actions",
     "toolbar_overflow_empty": "No overflow actions. All actions are visible on the toolbar.",
+    "toolbar_move_up": "Move up",
+    "toolbar_move_down": "Move down",
+    "toolbar_add": "Add to toolbar",
+    "toolbar_remove": "Remove from toolbar",
     "toolbar_reset": "Reset to Defaults",
     "reader_font_family": "Font Family",
     "reader_preview": "Preview",
@@ -530,7 +550,24 @@
     "delete_account_confirm_title": "Delete your account?",
     "delete_account_confirm_message": "This permanently deletes all your bookmarks, lists, tags and highlights from this server. It can't be undone.",
     "loading_ellipsis": "Loading…",
-    "unknown_version": "Unknown"
+    "unknown_version": "Unknown",
+    "ai_language_default": "Default ({{language}})",
+    "ai_tagging_group": "Tagging",
+    "ai_curated_tags_any": "Any",
+    "ai_curated_tags_count_one": "{{count}} tag",
+    "ai_curated_tags_count_other": "{{count}} tags",
+    "ai_curated_tags_add": "Add Tags",
+    "ai_curated_tags_cleared": "Curated tags cleared",
+    "ai_rules_footer": "Rules are added to the instructions the AI follows when it tags or summarises your bookmarks.",
+    "ai_add_rule": "Add Rule",
+    "ai_new_rule": "New Rule",
+    "ai_edit_rule": "Edit Rule",
+    "ai_rule_placeholder": "e.g. Tag recipes with the cuisine they belong to",
+    "ai_rule_hint": "Write the rule in plain language.",
+    "ai_rule_not_found": "This rule no longer exists.",
+    "ai_delete_rule": "Delete Rule",
+    "ai_delete_rule_title": "Delete this rule?",
+    "ai_delete_rule_message": "The AI will stop following it for new bookmarks."
   },
   "stats": {
     "no_pattern": "No pattern yet",
@@ -586,6 +623,29 @@
     "asset_uploads": "Uploads",
     "asset_backups": "Backups"
   },
+  "share_sheet": {
+    "title": "Save from Other Apps",
+    "guide_title": "Save from Any App",
+    "guide_subtitle": "Add Karakeep to your share sheet, then save links from your browser, YouTube, or any other app without copying them.",
+    "steps_header": "How to Set It Up",
+    "ios_step_share_title": "Tap Share",
+    "ios_step_share_body": "In Safari or any other app, tap the Share button.",
+    "ios_step_more_title": "Tap More",
+    "ios_step_more_body": "Swipe the row of app icons to the end and tap More.",
+    "ios_step_favorite_title": "Add Karakeep to Favorites",
+    "ios_step_favorite_body": "Tap Edit, then tap + next to Karakeep. Drag it to the top so it’s always first.",
+    "android_step_share_title": "Tap Share",
+    "android_step_share_body": "In Chrome or any other app, tap Share.",
+    "android_step_find_title": "Find Karakeep",
+    "android_step_find_body": "Scroll the list of apps until you see Karakeep.",
+    "android_step_pin_title": "Pin It",
+    "android_step_pin_body": "Touch and hold Karakeep, then tap Pin to keep it at the top. Not every phone offers this.",
+    "supported_types": "From then on, tap Karakeep in the share sheet to save. It works with links, text, photos, and PDFs.",
+    "tip_title": "Save from any app",
+    "tip_body": "Add Karakeep to your share sheet to save links without copying them.",
+    "tip_action": "Show Me How",
+    "tip_dismiss": "Dismiss tip"
+  },
   "sharing": {
     "still_saving": "Still saving...",
     "dismiss": "Dismiss",
@@ -593,7 +653,16 @@
     "saved_existing": "Hoarded again!",
     "saved_subtitle": "Saved to your collection",
     "manage": "Manage",
-    "error_title": "Oops!"
+    "error_title": "Oops!",
+    "queued_title": "Saved offline",
+    "queued_subtitle": "It'll be added to your collection once your server is reachable"
+  },
+  "pending_links": {
+    "queued_toast": "Saved on this device. It'll sync once your server is reachable.",
+    "banner_one": "{{count}} link is waiting to be saved.",
+    "banner_other": "{{count}} links are waiting to be saved.",
+    "flushed_one": "Saved {{count}} waiting link",
+    "flushed_other": "Saved {{count}} waiting links"
   },
   "offline_state": {
     "device_offline": "Offline",

@@ -41,7 +41,7 @@ export default function Platforms() {
     <section className="border-y border-neutral-100 bg-white px-4 py-6">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
         <p className="w-full text-center text-neutral-500 sm:w-auto">
-          Save here. Read anywhere.
+          Save and read on every device.
         </p>
         {platforms.map((platform) => (
           <a
