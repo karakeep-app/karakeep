@@ -276,9 +276,11 @@ function useJobActions(similarArticlesEnabled: boolean) {
     "both" | "search" | "similar"
   >("both");
   const embeddingSlotsToRegenerate: ("search" | "similar")[] =
-    !similarArticlesEnabled || embeddingSlots === "both"
+    !similarArticlesEnabled
       ? ["search"]
-      : [embeddingSlots];
+      : embeddingSlots === "both"
+        ? ["search", "similar"]
+        : [embeddingSlots];
 
   const { mutateAsync: recrawlLinks, isPending: isRecrawlPending } =
     useMutation(
