@@ -57,7 +57,7 @@ You can access the demo at [https://try.karakeep.com](https://try.karakeep.com).
 
 email:
 ```
- demo@karakeep.app
+demo@karakeep.app
 ```
 password:
 ```
