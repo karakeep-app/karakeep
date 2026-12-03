@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import {
   afterEach,
   assert,
@@ -222,6 +224,50 @@ describe("Bookmark Routes", () => {
     await expect(() =>
       api.getBookmark({ bookmarkId: bookmark.id }),
     ).rejects.toThrow(/Bookmark not found/);
+  });
+
+  test<CustomTestContext>("deletes a bookmark whose asset files cannot be removed", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const userId = (await apiCallers[0].users.whoami()).id;
+    const [bookmark] = await db
+      .insert(bookmarks)
+      .values({ userId, type: BookmarkTypes.ASSET })
+      .returning();
+    await db.insert(bookmarkAssets).values({
+      id: bookmark.id,
+      assetId: "read-only-asset",
+      assetType: "pdf",
+      fileName: "video.pdf",
+    });
+
+    // A file that a reader still has open on NFS turns into a .nfs* entry, so
+    // its directory can't be removed and cleanup fails after the row is gone.
+    // A read-only directory fails the same cleanup on any filesystem.
+    const assetDir = path.join(
+      serverConfig.assetsDir,
+      userId,
+      "read-only-asset",
+    );
+    await fs.promises.mkdir(assetDir, { recursive: true });
+    await fs.promises.writeFile(path.join(assetDir, "asset.bin"), "video");
+    await fs.promises.chmod(assetDir, 0o500);
+
+    try {
+      await api.deleteBookmark({ bookmarkId: bookmark.id });
+      // The file is still there, so the path under test is the failed cleanup,
+      // not a cleanup that happened to succeed.
+      expect(fs.existsSync(path.join(assetDir, "asset.bin"))).toBe(true);
+    } finally {
+      await fs.promises.chmod(assetDir, 0o700);
+      await fs.promises.rm(assetDir, { recursive: true, force: true });
+    }
+
+    await expect(api.getBookmark({ bookmarkId: bookmark.id })).rejects.toThrow(
+      /Bookmark not found/,
+    );
   });
 
   test<CustomTestContext>("update bookmark", async ({ apiCallers }) => {
