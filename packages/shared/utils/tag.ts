@@ -29,6 +29,40 @@ export function getTagStylePrompt(style: TagStyle): string {
   }
 }
 
+export interface TagPlaceholderTag {
+  name: string;
+  numBookmarksByAttachedType: Record<string, number>;
+}
+
+function formatTagList(tags: TagPlaceholderTag[]) {
+  return `[${tags.map((tag) => tag.name).join(", ")}]`;
+}
+
+/**
+ * Expands the $tags / $aiTags / $userTags placeholders of a prompt.
+ *
+ * $aiTags holds the tags only the AI attached, $userTags the ones a human
+ * attached. A tag that got both stays a user tag.
+ */
+export function expandTagPlaceholders(
+  text: string,
+  tags: TagPlaceholderTag[],
+): string {
+  const aiTags = tags.filter(
+    (tag) =>
+      (tag.numBookmarksByAttachedType.ai ?? 0) > 0 &&
+      (tag.numBookmarksByAttachedType.human ?? 0) === 0,
+  );
+  const userTags = tags.filter(
+    (tag) => (tag.numBookmarksByAttachedType.human ?? 0) > 0,
+  );
+
+  return text
+    .replaceAll("$tags", formatTagList(tags))
+    .replaceAll("$aiTags", formatTagList(aiTags))
+    .replaceAll("$userTags", formatTagList(userTags));
+}
+
 export function getCuratedTagsPrompt(curatedTags?: string[]): string {
   if (curatedTags && curatedTags.length > 0) {
     return `- ONLY use tags from this predefined list: [${curatedTags.join(", ")}]. Do not create any new tags outside this list. If no tags fit, don't emit any.`;

@@ -31,6 +31,7 @@ import { DequeuedJob, EnqueueOptions } from "@karakeep/shared/queueing";
 import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
+import { expandTagPlaceholders } from "@karakeep/shared/utils/tag";
 
 import { getBookmarkDomain } from "../../network";
 import { buildImpersonatingTRPCClient } from "../../trpc";
@@ -218,22 +219,8 @@ async function replaceTagsPlaceholders(
 ): Promise<string[]> {
   const api = await buildImpersonatingTRPCClient(userId);
   const tags = (await api.tags.list({})).tags;
-  const tagsString = `[${tags.map((tag) => tag.name).join(", ")}]`;
-  const aiTagsString = `[${tags
-    .filter((tag) => tag.numBookmarksByAttachedType.human ?? true)
-    .map((tag) => tag.name)
-    .join(", ")}]`;
-  const userTagsString = `[${tags
-    .filter((tag) => tag.numBookmarksByAttachedType.human ?? false)
-    .map((tag) => tag.name)
-    .join(", ")}]`;
 
-  return prompts.map((p) =>
-    p
-      .replaceAll("$tags", tagsString)
-      .replaceAll("$aiTags", aiTagsString)
-      .replaceAll("$userTags", userTagsString),
-  );
+  return prompts.map((p) => expandTagPlaceholders(p, tags));
 }
 
 function containsTagsPlaceholder(prompts: { text: string }[]): boolean {

@@ -60,6 +60,7 @@ import {
   zUpdatePromptSchema,
 } from "@karakeep/shared/types/prompts";
 import { zUpdateUserSettingsSchema } from "@karakeep/shared/types/users";
+import { expandTagPlaceholders as expandTagPlaceholdersInText } from "@karakeep/shared/utils/tag";
 
 import {
   Empty,
@@ -786,29 +787,14 @@ export function TaggingRules() {
  * Expand $tags / $aiTags / $userTags placeholders in custom prompt texts so
  * that the preview panel shows exactly what will be sent to the AI.
  *
- * The logic mirrors apps/workers/workers/inference/tagging.ts
- * `replaceTagsPlaceholders` to keep the preview accurate.
+ * The expansion itself lives in @karakeep/shared/utils/tag, next to the
+ * worker that builds the real prompt.
  */
 function expandTagPlaceholders(
   texts: string[],
   tags: { name: string; numBookmarksByAttachedType: Record<string, number> }[],
 ): string[] {
-  const tagsStr = `[${tags.map((t) => t.name).join(", ")}]`;
-  const aiTagsStr = `[${tags
-    .filter((t) => t.numBookmarksByAttachedType["human"] ?? true)
-    .map((t) => t.name)
-    .join(", ")}]`;
-  const userTagsStr = `[${tags
-    .filter((t) => t.numBookmarksByAttachedType["human"] ?? false)
-    .map((t) => t.name)
-    .join(", ")}]`;
-
-  return texts.map((text) =>
-    text
-      .replaceAll("$tags", tagsStr)
-      .replaceAll("$aiTags", aiTagsStr)
-      .replaceAll("$userTags", userTagsStr),
-  );
+  return texts.map((text) => expandTagPlaceholdersInText(text, tags));
 }
 
 function hasTagPlaceholder(texts: string[]): boolean {
