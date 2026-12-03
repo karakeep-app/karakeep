@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSet } from "@uidotdev/usehooks";
+import { defaultFilter } from "cmdk";
 import { Check, Plus } from "lucide-react";
 
 import {
@@ -18,21 +19,58 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "./ui/command";
 import { DynamicPopoverContent } from "./ui/dynamic-popover";
 import { Popover, PopoverTrigger } from "./ui/popover";
 
+const CREATE_TAG_VALUE = "create-tag";
+
+// cmdk's asChild list expects a component rather than an intrinsic element.
+function TagListbox(props: React.ComponentProps<"div">) {
+  return <div {...props} />;
+}
+
 export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
   const api = useTRPC();
-  const { data: allTags } = useQuery(api.tags.list.queryOptions({}));
+  const { data: allTags, isPending } = useQuery(api.tags.list.queryOptions({}));
   const { data: bookmark } = useAutoRefreshingBookmarkQuery({ bookmarkId });
 
   const existingTagIds = new Set(bookmark?.tags.map((t) => t.id) ?? []);
 
   const [input, setInput] = React.useState("");
   const [open, setOpen] = React.useState(false);
+  const optionIdPrefix = React.useId();
+  const [selection, setSelection] = React.useState<{
+    input: string;
+    defaultValue: string;
+    value: string;
+  }>();
   const currentlyUpdating = useSet<string>();
+  const query = input.trim();
+  const matchingTags = (allTags?.tags ?? [])
+    .map((tag) => ({ tag, score: query ? defaultFilter(tag.name, query) : 1 }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.tag.name.localeCompare(b.tag.name));
+  const canCreate = Boolean(query && allTags);
+  const defaultValue =
+    matchingTags.find(({ tag }) => !currentlyUpdating.has(tag.id))?.tag.id ??
+    (canCreate ? CREATE_TAG_VALUE : "");
+  // A fresh query or a new best match takes precedence over a stale selection.
+  const selectedValue =
+    selection?.input === input &&
+    selection.defaultValue === defaultValue &&
+    (selection.value === CREATE_TAG_VALUE
+      ? canCreate
+      : matchingTags.some(
+          ({ tag }) =>
+            tag.id === selection.value && !currentlyUpdating.has(tag.id),
+        ))
+      ? selection.value
+      : defaultValue;
+  // cmdk does not sync aria-activedescendant when its controlled value changes.
+  const activeOptionId = selectedValue
+    ? `${optionIdPrefix}-${selectedValue}`
+    : undefined;
 
   const { mutate } = useUpdateBookmarkTags({
     onMutate: (req) => {
@@ -75,56 +113,74 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
         collisionPadding={16}
         className="w-[320px] p-0"
       >
-        <Command>
+        <Command
+          shouldFilter={false}
+          value={selectedValue}
+          onValueChange={(value) =>
+            setSelection({ input, defaultValue, value })
+          }
+        >
           <CommandInput
+            asChild
             value={input}
             onValueChange={setInput}
             placeholder="Search or create a tag…"
-          />
-          <CommandList>
-            <CommandEmpty>Type a name to create a tag.</CommandEmpty>
-            {input.trim() && (
-              <>
+          >
+            <input aria-activedescendant={activeOptionId} />
+          </CommandInput>
+          <CommandList asChild>
+            <TagListbox aria-activedescendant={activeOptionId}>
+              <CommandEmpty>
+                {isPending
+                  ? "Loading tags…"
+                  : allTags
+                    ? "Type a name to create a tag."
+                    : "Could not load tags."}
+              </CommandEmpty>
+              <CommandGroup>
+                {matchingTags.map(({ tag }) => (
+                  <CommandItem
+                    asChild
+                    key={tag.id}
+                    value={tag.id}
+                    onSelect={toggleTag}
+                    disabled={currentlyUpdating.has(tag.id)}
+                  >
+                    <div id={`${optionIdPrefix}-${tag.id}`}>
+                      <Check
+                        className={cn(
+                          "mr-2 size-4",
+                          existingTagIds.has(tag.id)
+                            ? "opacity-100"
+                            : "opacity-0",
+                        )}
+                      />
+                      {tag.name}
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              {canCreate && (
                 <CommandGroup>
                   <CommandItem
+                    asChild
+                    value={CREATE_TAG_VALUE}
                     onSelect={() =>
                       mutate({
                         bookmarkId,
-                        attach: [{ tagName: input.trim() }],
+                        attach: [{ tagName: query }],
                         detach: [],
                       })
                     }
                   >
-                    <Plus className="mr-2 size-4" />
-                    Create &quot;{input.trim()}&quot;
+                    <div id={`${optionIdPrefix}-${CREATE_TAG_VALUE}`}>
+                      <Plus className="mr-2 size-4" />
+                      Create &quot;{query}&quot;
+                    </div>
                   </CommandItem>
                 </CommandGroup>
-                <CommandSeparator />
-              </>
-            )}
-            <CommandGroup>
-              {allTags?.tags
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((tag) => (
-                  <CommandItem
-                    key={tag.id}
-                    value={tag.id}
-                    keywords={[tag.name]}
-                    onSelect={toggleTag}
-                    disabled={currentlyUpdating.has(tag.id)}
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 size-4",
-                        existingTagIds.has(tag.id)
-                          ? "opacity-100"
-                          : "opacity-0",
-                      )}
-                    />
-                    {tag.name}
-                  </CommandItem>
-                ))}
-            </CommandGroup>
+              )}
+            </TagListbox>
           </CommandList>
         </Command>
       </DynamicPopoverContent>
