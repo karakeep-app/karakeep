@@ -12,6 +12,7 @@ import {
 import {
   NEW_BOOKMARK_REQUEST_KEY_NAME,
   PendingBookmarkRequest,
+  SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE,
   zPendingBookmarkRequest,
 } from "./background/protocol";
 import { ErrorCallout } from "./components/ErrorCallout";
@@ -227,7 +228,8 @@ export default function SavePage() {
           {error}
           {imageHostPermission && (
             <p className="mt-1">
-              If the popup closes, choose Save image with page details again.
+              If the popup closes, choose {SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE}{" "}
+              again.
             </p>
           )}
         </ErrorCallout>

@@ -13,11 +13,16 @@ import {
 import { getApiClient, initializeClients } from "../utils/trpc";
 import { MessageType } from "../utils/type";
 import { isHttpUrl } from "../utils/url";
-import { ImageCaptureRequest, NEW_BOOKMARK_REQUEST_KEY_NAME } from "./protocol";
+import {
+  ImageCaptureRequest,
+  NEW_BOOKMARK_REQUEST_KEY_NAME,
+  SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE,
+} from "./protocol";
 
 const OPEN_KARAKEEP_ID = "open-karakeep";
 const ADD_LINK_TO_KARAKEEP_ID = "add-link";
 const SAVE_IMAGE_WITH_PAGE_DETAILS_ID = "save-image-with-page-details";
+const SAVE_IMAGE_LINK_ID = "save-image-link";
 const CLEAR_CURRENT_CACHE_ID = "clear-current-cache";
 const CLEAR_ALL_CACHE_ID = "clear-all-cache";
 const SEPARATOR_ID = "separator-1";
@@ -64,16 +69,23 @@ function registerContextMenus(settings: Settings) {
   });
 
   chrome.contextMenus.create({
-    id: ADD_LINK_TO_KARAKEEP_ID,
-    title: "Add to Karakeep",
-    contexts: ["link", "page", "selection", "image"],
+    id: SAVE_IMAGE_WITH_PAGE_DETAILS_ID,
+    title: SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE,
+    contexts: ["image"],
+    documentUrlPatterns: ["http://*/*", "https://*/*"],
   });
 
   chrome.contextMenus.create({
-    id: SAVE_IMAGE_WITH_PAGE_DETAILS_ID,
-    title: "Save image with page details",
+    id: SAVE_IMAGE_LINK_ID,
+    title: "Save image link",
     contexts: ["image"],
-    documentUrlPatterns: ["http://*/*", "https://*/*"],
+    targetUrlPatterns: ["http://*/*", "https://*/*"],
+  });
+
+  chrome.contextMenus.create({
+    id: ADD_LINK_TO_KARAKEEP_ID,
+    title: "Add to Karakeep",
+    contexts: ["link", "page", "selection"],
   });
 
   if (settings?.showCountBadge) {
@@ -123,17 +135,24 @@ async function handleContextMenuClick(
     await clearCurrentPageCache();
   } else if (menuItemId === CLEAR_ALL_CACHE_ID) {
     await clearAllCache();
-  } else if (menuItemId === ADD_LINK_TO_KARAKEEP_ID) {
+  } else if (
+    menuItemId === ADD_LINK_TO_KARAKEEP_ID ||
+    menuItemId === SAVE_IMAGE_LINK_ID
+  ) {
+    const saveImageLink = menuItemId === SAVE_IMAGE_LINK_ID;
+    const targetUrl = saveImageLink ? srcUrl : linkUrl;
+    if (saveImageLink && (!targetUrl || !isHttpUrl(targetUrl))) {
+      return;
+    }
+
     // Only pass the current page title when the URL being saved is the
     // page itself. When saving a link or image, the title would
     // incorrectly be the current page's title instead of the target's.
-    const isCurrentPage = !srcUrl && !linkUrl;
     addLinkToKarakeep({
-      selectionText,
-      srcUrl,
-      linkUrl,
+      selectionText: saveImageLink ? undefined : selectionText,
+      linkUrl: targetUrl,
       pageUrl,
-      title: isCurrentPage ? tab?.title : undefined,
+      title: targetUrl ? undefined : tab?.title,
     });
 
     // NOTE: Firefox only allows opening context menus if it's triggered by a user action.
@@ -176,13 +195,11 @@ async function handleContextMenuClick(
  */
 function addLinkToKarakeep({
   selectionText,
-  srcUrl,
   linkUrl,
   pageUrl,
   title,
 }: {
   selectionText?: string;
-  srcUrl?: string;
   linkUrl?: string;
   pageUrl?: string;
   title?: string;
@@ -196,7 +213,7 @@ function addLinkToKarakeep({
       source: "extension",
     };
   } else {
-    const finalUrl = srcUrl ?? linkUrl ?? pageUrl;
+    const finalUrl = linkUrl ?? pageUrl;
 
     if (finalUrl && isHttpUrl(finalUrl)) {
       newBookmark = {
@@ -303,7 +320,6 @@ function handleCommand(command: string, tab: chrome.tabs.Tab) {
   if (command === ADD_LINK_TO_KARAKEEP_ID) {
     addLinkToKarakeep({
       selectionText: undefined,
-      srcUrl: undefined,
       linkUrl: undefined,
       pageUrl: tab?.url,
     });
