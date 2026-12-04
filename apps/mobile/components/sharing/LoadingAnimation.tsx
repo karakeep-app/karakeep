@@ -11,9 +11,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/ui/Text";
+import { useTranslation } from "@/lib/i18n/hooks";
 import { Archive } from "lucide-react-native";
 
 export default function LoadingAnimation() {
+  const { t } = useTranslation();
   const scale = useSharedValue(1);
   const rotation = useSharedValue(0);
   const opacity = useSharedValue(0.6);
@@ -101,7 +103,7 @@ export default function LoadingAnimation() {
       </Animated.View>
       <View className="flex-row items-baseline">
         <Text variant="title1" className="font-semibold text-foreground">
-          Hoarding
+          {t("sharing.loading")}
         </Text>
         <View className="w-8 flex-row">
           <Animated.Text style={dot1Style} className="text-xl text-foreground">
