@@ -1,5 +1,6 @@
 import {
   BookmarkTypes,
+  MAX_BOOKMARK_TITLE_LENGTH,
   ZNewBookmarkRequest,
 } from "@karakeep/shared/types/bookmarks";
 
@@ -12,10 +13,11 @@ import {
 import { getApiClient, initializeClients } from "../utils/trpc";
 import { MessageType } from "../utils/type";
 import { isHttpUrl } from "../utils/url";
-import { NEW_BOOKMARK_REQUEST_KEY_NAME } from "./protocol";
+import { ImageCaptureRequest, NEW_BOOKMARK_REQUEST_KEY_NAME } from "./protocol";
 
 const OPEN_KARAKEEP_ID = "open-karakeep";
 const ADD_LINK_TO_KARAKEEP_ID = "add-link";
+const SAVE_IMAGE_WITH_PAGE_DETAILS_ID = "save-image-with-page-details";
 const CLEAR_CURRENT_CACHE_ID = "clear-current-cache";
 const CLEAR_ALL_CACHE_ID = "clear-all-cache";
 const SEPARATOR_ID = "separator-1";
@@ -65,6 +67,13 @@ function registerContextMenus(settings: Settings) {
     id: ADD_LINK_TO_KARAKEEP_ID,
     title: "Add to Karakeep",
     contexts: ["link", "page", "selection", "image"],
+  });
+
+  chrome.contextMenus.create({
+    id: SAVE_IMAGE_WITH_PAGE_DETAILS_ID,
+    title: "Save image with page details",
+    contexts: ["image"],
+    documentUrlPatterns: ["http://*/*", "https://*/*"],
   });
 
   if (settings?.showCountBadge) {
@@ -130,6 +139,30 @@ async function handleContextMenuClick(
     // NOTE: Firefox only allows opening context menus if it's triggered by a user action.
     // awaiting on any promise before calling this function will lose the "user action" context.
     await chrome.action.openPopup();
+  } else if (menuItemId === SAVE_IMAGE_WITH_PAGE_DETAILS_ID) {
+    const sourceUrl = tab?.url ?? pageUrl;
+    if (
+      !srcUrl ||
+      !sourceUrl ||
+      !isHttpUrl(sourceUrl) ||
+      tab?.id === undefined
+    ) {
+      return;
+    }
+
+    const request: ImageCaptureRequest = {
+      type: "imageCapture",
+      imageUrl: srcUrl,
+      sourceUrl,
+      tabId: tab.id,
+      frameId: info.frameId ?? 0,
+      title: tab.title?.slice(0, MAX_BOOKMARK_TITLE_LENGTH),
+    };
+    // Open the popup in the click's user gesture, as for the original action.
+    await Promise.all([
+      chrome.storage.session.set({ [NEW_BOOKMARK_REQUEST_KEY_NAME]: request }),
+      chrome.action.openPopup(),
+    ]);
   } else if (menuItemId === VIEW_PAGE_IN_KARAKEEP) {
     if (tab) {
       await searchCurrentUrl(tab.url);

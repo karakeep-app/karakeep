@@ -5,16 +5,21 @@ import { Navigate } from "react-router-dom";
 
 import {
   BookmarkTypes,
+  MAX_BOOKMARK_TITLE_LENGTH,
   ZNewBookmarkRequest,
-  zNewBookmarkRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
 
-import { NEW_BOOKMARK_REQUEST_KEY_NAME } from "./background/protocol";
+import {
+  NEW_BOOKMARK_REQUEST_KEY_NAME,
+  PendingBookmarkRequest,
+  zPendingBookmarkRequest,
+} from "./background/protocol";
 import { ErrorCallout } from "./components/ErrorCallout";
 import { StatusMessage } from "./components/StatusMessage";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Textarea } from "./components/ui/textarea";
+import { captureImage, ImageHostPermissionError } from "./utils/captureImage";
 import { hasHostPermission } from "./utils/permissions";
 import usePluginSettings from "./utils/settings";
 import {
@@ -29,9 +34,11 @@ export default function SavePage() {
   const api = useTRPC();
   const { settings, isLoaded: isSettingsLoaded } = usePluginSettings();
   const [error, setError] = useState<string | undefined>(undefined);
+  const [imageHostPermission, setImageHostPermission] =
+    useState<chrome.permissions.Permissions>();
   const [isCapturing, setIsCapturing] = useState(false);
   const [pendingBookmark, setPendingBookmark] =
-    useState<ZNewBookmarkRequest | null>(null);
+    useState<PendingBookmarkRequest | null>(null);
   const [hasCheckedRequest, setHasCheckedRequest] = useState(false);
   const [currentTabId, setCurrentTabId] = useState<number | undefined>(
     undefined,
@@ -69,7 +76,7 @@ export default function SavePage() {
   );
 
   useEffect(() => {
-    async function getNewBookmarkRequestFromBackgroundScriptIfAny(): Promise<ZNewBookmarkRequest | null> {
+    async function getNewBookmarkRequestFromBackgroundScriptIfAny(): Promise<PendingBookmarkRequest | null> {
       const { [NEW_BOOKMARK_REQUEST_KEY_NAME]: req } =
         await chrome.storage.session.get(NEW_BOOKMARK_REQUEST_KEY_NAME);
       if (!req) {
@@ -77,7 +84,7 @@ export default function SavePage() {
       }
       // Delete the request immediately to avoid issues with lingering values
       await chrome.storage.session.remove(NEW_BOOKMARK_REQUEST_KEY_NAME);
-      return zNewBookmarkRequestSchema.parse(req);
+      return zPendingBookmarkRequest.parse(req);
     }
 
     async function loadBookmarkRequest() {
@@ -119,8 +126,25 @@ export default function SavePage() {
     loadBookmarkRequest();
   }, [isSettingsLoaded]);
 
-  const saveBookmark = async (bookmark: ZNewBookmarkRequest) => {
-    let finalBookmark = bookmark;
+  const saveBookmark = async (bookmark: PendingBookmarkRequest) => {
+    if (bookmark.type === "imageCapture") {
+      setIsCapturing(true);
+      try {
+        createBookmark(await captureImage(bookmark));
+      } catch (e) {
+        if (e instanceof ImageHostPermissionError) {
+          setImageHostPermission(e.permission);
+        }
+        setError(
+          e instanceof Error ? e.message : "Couldn't capture this image.",
+        );
+      } finally {
+        setIsCapturing(false);
+      }
+      return;
+    }
+
+    let finalBookmark: ZNewBookmarkRequest = bookmark;
     // Only crawl when the bookmark target matches the active tab — context-menu
     // saves (link/src URL) may create a bookmark for a different URL, in which
     // case capturing the current page would attach the wrong archive.
@@ -187,8 +211,48 @@ export default function SavePage() {
     }
   };
 
+  const isImageCapture = pendingBookmark?.type === "imageCapture";
+  const errorTitle = isImageCapture
+    ? "Couldn't save this image"
+    : "Couldn't save this page";
+
   if (error) {
-    return <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>;
+    return (
+      <>
+        <ErrorCallout
+          title={
+            imageHostPermission ? "Image host access required" : errorTitle
+          }
+        >
+          {error}
+          {imageHostPermission && (
+            <p className="mt-1">
+              If the popup closes, choose Save image with page details again.
+            </p>
+          )}
+        </ErrorCallout>
+        {imageHostPermission && pendingBookmark && (
+          <Button
+            type="button"
+            className="mt-2 w-full"
+            onClick={async () => {
+              try {
+                if (!(await chrome.permissions.request(imageHostPermission))) {
+                  return;
+                }
+                setImageHostPermission(undefined);
+                setError(undefined);
+                await saveBookmark(pendingBookmark);
+              } catch {
+                setError("Couldn't request permission for this image host.");
+              }
+            }}
+          >
+            Allow access
+          </Button>
+        )}
+      </>
+    );
   }
 
   const pendingLabel =
@@ -196,17 +260,28 @@ export default function SavePage() {
       ? pendingBookmark.url
       : pendingBookmark?.type === BookmarkTypes.TEXT
         ? pendingBookmark.text
-        : pendingBookmark?.fileName;
+        : isImageCapture
+          ? pendingBookmark.sourceUrl
+          : pendingBookmark?.fileName;
+  const pendingSourceUrl =
+    pendingBookmark?.type === BookmarkTypes.LINK
+      ? pendingBookmark.url
+      : pendingBookmark?.type === BookmarkTypes.TEXT
+        ? undefined
+        : pendingBookmark?.sourceUrl;
 
   if (isCapturing) {
-    return <StatusMessage label="Capturing page…" detail={pendingLabel} />;
+    return (
+      <StatusMessage
+        label={isImageCapture ? "Capturing image…" : "Capturing page…"}
+        detail={pendingLabel}
+      />
+    );
   }
 
   switch (status) {
     case "error": {
-      return (
-        <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>
-      );
+      return <ErrorCallout title={errorTitle}>{error}</ErrorCallout>;
     }
     case "success": {
       return <Navigate to={`/bookmark/${data.id}`} />;
@@ -228,36 +303,14 @@ export default function SavePage() {
             }}
           >
             <h2 className="text-base font-semibold">Save to Karakeep</h2>
-            {pendingBookmark.type === BookmarkTypes.LINK && (
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="bookmark-title" className="text-sm font-medium">
-                  Title
-                </label>
-                <Input
-                  id="bookmark-title"
-                  value={pendingBookmark.title ?? ""}
-                  onChange={(e) =>
-                    setPendingBookmark((prev) =>
-                      prev ? { ...prev, title: e.target.value } : prev,
-                    )
-                  }
-                  placeholder="Untitled"
-                />
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Link2 className="size-3.5 shrink-0" />
-                  <span className="truncate">{pendingBookmark.url}</span>
-                </p>
-              </div>
-            )}
-            {pendingBookmark.type === BookmarkTypes.TEXT && (
+            {pendingBookmark.type === BookmarkTypes.TEXT ? (
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">Text</span>
                 <p className="line-clamp-4 whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                   {pendingBookmark.text}
                 </p>
               </div>
-            )}
-            {pendingBookmark.type === BookmarkTypes.ASSET && (
+            ) : (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="bookmark-title" className="text-sm font-medium">
                   Title
@@ -265,13 +318,26 @@ export default function SavePage() {
                 <Input
                   id="bookmark-title"
                   value={pendingBookmark.title ?? ""}
+                  maxLength={MAX_BOOKMARK_TITLE_LENGTH}
                   onChange={(e) =>
                     setPendingBookmark((prev) =>
                       prev ? { ...prev, title: e.target.value } : prev,
                     )
                   }
-                  placeholder={pendingBookmark.fileName ?? "Asset"}
+                  placeholder={
+                    pendingBookmark.type === BookmarkTypes.ASSET
+                      ? (pendingBookmark.fileName ?? "Asset")
+                      : isImageCapture
+                        ? "Untitled image"
+                        : "Untitled"
+                  }
                 />
+                {pendingSourceUrl && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Link2 className="size-3.5 shrink-0" />
+                    <span className="truncate">{pendingSourceUrl}</span>
+                  </p>
+                )}
               </div>
             )}
             <div className="flex flex-col gap-1.5">
