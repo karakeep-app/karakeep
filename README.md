@@ -111,6 +111,10 @@ Want to self-host without setting up a server by hand? Hostinger has a one-click
 
 [![Deploy on Hostinger](https://assets.hostinger.com/vps/deploy.svg)](https://www.hostg.xyz/aff_c?offer_id=815&aff_id=243872&url_id=6969)
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/karakeep)
+
 ## Support
 
 If you're enjoying using Karakeep, drop a ⭐️ on the repo!
