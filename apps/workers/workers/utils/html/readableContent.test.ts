@@ -9,6 +9,22 @@ const paragraph =
   "A long enough article paragraph with complete sentences so extraction keeps it cleanly and assesses readability properly.";
 
 describe("extractReadableContent", () => {
+  test("keeps an archived image without changing live lazy loading", () => {
+    // Lossless 64 x 64 WebP, smaller than the usual lazy-placeholder cutoff.
+    const embedded =
+      "data:image/webp;base64,UklGRiAAAABXRUJQVlA4TBQAAAAvP8APAAcQEf0PAAnh/3stov+pHw==";
+    const remote = "https://images.example.org/photo.webp";
+    const html = `<article><h1>Test image</h1><p>${paragraph}</p>
+      <img src="${embedded}" data-src="${remote}"><p>${paragraph}</p></article>`;
+    const url = "https://example.org/article";
+    expect(
+      extractReadableContent(html, url, { fromArchive: true }).readableContent
+        ?.content,
+    ).toContain(`src="${embedded}"`);
+    expect(
+      extractReadableContent(html, url).readableContent?.content,
+    ).toContain(`src="${remote}"`);
+  });
   test("renders MathJax math/tex scripts into MathML via defuddle/node", () => {
     const html = `
       <html>
