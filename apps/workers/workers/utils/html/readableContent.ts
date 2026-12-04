@@ -4,6 +4,7 @@
 import { Readability } from "@mozilla/readability";
 import { DefuddleClass } from "defuddle/node";
 import DOMPurify from "dompurify";
+import { imageSize } from "image-size";
 import { JSDOM } from "jsdom";
 import { parseHTML } from "linkedom";
 
@@ -154,13 +155,51 @@ function isPlaceholderDataImage(src: string): boolean {
   );
 }
 
-function normalizeLazyLoadImages(document: Document): void {
+// Defuddle promotes these even when the saved src already contains the image.
+const lazyCandidates = [
+  "data-src",
+  "data-original",
+  "data-lazy-src",
+  "data-srcset",
+  "data-lazy-srcset",
+  "data-image-loader",
+];
+
+function isNonPlaceholderWebp(src: string): boolean {
+  // Decode only the 30-byte WebP dimension header, not the full data URI.
+  const header = /^data:image\/webp;base64,([a-z0-9+/]{40})/i.exec(src);
+  if (!header) return false;
+  try {
+    const { type, width, height } = imageSize(Buffer.from(header[1], "base64"));
+    return type === "webp" && (width > 1 || height > 1);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeLazyLoadImages(
+  document: Document,
+  fromArchive: boolean,
+): void {
   const images = document.querySelectorAll("img");
   for (const img of images) {
     // Only fill in src if it is absent or a known tiny placeholder. Real
     // inlined GIF/PNG data URIs must be preserved so archived content keeps
     // the saved image rather than falling back to a remote lazy-load URL.
     const currentSrc = img.getAttribute("src") ?? "";
+    if (
+      fromArchive &&
+      lazyCandidates.some((attr) => img.hasAttribute(attr)) &&
+      isNonPlaceholderWebp(currentSrc)
+    ) {
+      for (const attr of lazyCandidates) img.removeAttribute(attr);
+      // Defuddle drops short base64 images without an alternative, even when
+      // the dimensions prove this is not a single-pixel placeholder.
+      if (currentSrc.length - "data:image/webp;base64,".length < 133) {
+        img.setAttribute("data-src", currentSrc);
+      }
+      continue;
+    }
     const needsSrc =
       !currentSrc || currentSrc === "#" || isPlaceholderDataImage(currentSrc);
 
@@ -222,7 +261,7 @@ function hasVisibleContent(root: HTMLElement): boolean {
 export function extractReadableContent(
   htmlContent: string,
   url: string,
-  opts?: { alreadyPreprocessed?: boolean },
+  opts?: { alreadyPreprocessed?: boolean; fromArchive?: boolean },
 ): {
   readableContent: { content: string } | null;
   readerViewAssessment: ReaderViewAssessment;
@@ -235,7 +274,7 @@ export function extractReadableContent(
   // HTML5 parser (only the smaller extracted article HTML passes through it).
   const purifyWindow = new JSDOM("").window;
   try {
-    normalizeLazyLoadImages(sourceDocument);
+    normalizeLazyLoadImages(sourceDocument, opts?.fromArchive === true);
     for (const adapter of getSiteAdapters(url)) {
       adapter.prepareDocument?.(sourceDocument);
     }

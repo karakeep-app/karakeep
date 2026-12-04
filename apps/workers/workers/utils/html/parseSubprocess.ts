@@ -32,7 +32,7 @@ export async function runParseSubprocess(
   jobId: string,
   abortSignal: AbortSignal,
   runProxy: RunProxyConfig,
-  opts?: { metadataOnly?: boolean },
+  opts?: { metadataOnly?: boolean; fromArchive?: boolean },
 ): Promise<{
   metadata: ParseSubprocessOutput["metadata"];
   readableContent: { content: string } | null;
@@ -75,6 +75,7 @@ export async function runParseSubprocess(
               url,
               jobId,
               metadataOnly: opts?.metadataOnly,
+              fromArchive: opts?.fromArchive,
             }),
             cancelSignal: abortSignal,
             timeout: timeoutMs,
