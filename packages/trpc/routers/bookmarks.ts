@@ -630,7 +630,7 @@ export const bookmarksAppRouter = router({
           somethingChanged = true;
         }
 
-        if (input.text) {
+        if (input.text !== undefined) {
           const result = tx
             .update(bookmarkTexts)
             .set({
@@ -643,7 +643,7 @@ export const bookmarksAppRouter = router({
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
-                "Attempting to set link attributes for non-text type bookmark",
+                "Attempting to set text attributes for non-text type bookmark",
             });
           }
           somethingChanged = true;
