@@ -25,6 +25,38 @@ describe("extractReadableContent", () => {
       extractReadableContent(html, url).readableContent?.content,
     ).toContain(`src="${remote}"`);
   });
+
+  test("keeps a larger embedded archive image instead of its lazy URL", () => {
+    // 120 x 80 WebP with a 472-character base64 payload.
+    const embedded =
+      "data:image/webp;base64,UklGRlgBAABXRUJQVlA4IEwBAADwDQCdASp4AFAAPmEqj0WkIyGbnyy4QAYEsgBiER6/L/xy8Jg5Pxc/HLfO4YFiA/gH5Adf/nxn9myQD9VfQA/QDt/8oABxkpJAEDGkVEUKNUwAQ8Gxrubu6lz1Tkrc3d3d3d0Ct9v/1FTPVdXVcdH+ezvU/cTEi8AA/vp5UQ/bJNpnrWKYZkx9Ht4SsBeXJaachnLzvh75C/O+H1J1Ac8XcmcCHK89Iezf/onXrBC//onXr3O3JqcXv6crAL4ZgaESYGeiwwzf9wq9zf5NKxC0AMbFLi2L6nGKZV9JD7Rr0VOEl41XqtsvppH3/r/KFQUdzpbtnIW7W9uf9Olf//rLhzwnMXrqZ8wYFJnYBTi421oNOGcsjAmSn9KlhPtARGLmbh+30OUO0BQD8ORKMq39VTAQFuFd6811GWJVXxAufWTxWOEZKRS6ISAAAA==";
+    const remote = "https://images.example.org/photo.webp";
+    const html = `<article><h1>Test image</h1><p>${paragraph}</p>
+      <img src="${embedded}" data-src="${remote}"><p>${paragraph}</p></article>`;
+    const { readableContent } = extractReadableContent(
+      html,
+      "https://example.org/article",
+      { fromArchive: true },
+    );
+    expect(readableContent?.content).toContain(` src="${embedded}"`);
+    expect(readableContent?.content).not.toContain(` src="${remote}"`);
+  });
+
+  test("uses the lazy URL for a one-pixel archive placeholder", () => {
+    const placeholder =
+      "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA4AAAAvAAAAAAcQEf0PRET/Aw==";
+    const remote = "https://images.example.org/photo.webp";
+    const html = `<article><h1>Test image</h1><p>${paragraph}</p>
+      <img src="${placeholder}" data-src="${remote}"><p>${paragraph}</p></article>`;
+    const { readableContent } = extractReadableContent(
+      html,
+      "https://example.org/article",
+      { fromArchive: true },
+    );
+    expect(readableContent?.content).toContain(` src="${remote}"`);
+    expect(readableContent?.content).not.toContain(` src="${placeholder}"`);
+  });
+
   test("renders MathJax math/tex scripts into MathML via defuddle/node", () => {
     const html = `
       <html>
