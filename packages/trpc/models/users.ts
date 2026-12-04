@@ -3,7 +3,7 @@ import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
-import { SqliteError } from "@karakeep/db";
+import { isUniqueConstraintError, sqlInstr } from "@karakeep/db";
 import {
   accounts,
   assets,
@@ -127,13 +127,11 @@ export class User {
 
           return result;
         } catch (e) {
-          if (e instanceof SqliteError) {
-            if (e.code === "SQLITE_CONSTRAINT_UNIQUE") {
-              throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Email is already taken",
-              });
-            }
+          if (isUniqueConstraintError(e)) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Email is already taken",
+            });
           }
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
@@ -180,9 +178,12 @@ export class User {
   private static async deleteInternal(db: Context["db"], userId: string) {
     await User.assertNoActiveStripeSubscriptionForUser(db, userId);
 
-    const res = await db.delete(users).where(eq(users.id, userId));
+    const res = await db
+      .delete(users)
+      .where(eq(users.id, userId))
+      .returning({ id: users.id });
 
-    if (res.changes === 0) {
+    if (res.length === 0) {
       throw new TRPCError({ code: "NOT_FOUND" });
     }
 
@@ -437,14 +438,49 @@ export class User {
     }).catch(() => ({}));
   }
 
+  private static buildUrlHostExpr() {
+    const slash = sql`'/'`;
+    const afterHttps = sql`SUBSTR(${bookmarkLinks.url}, 9)`;
+    const afterHttp = sql`SUBSTR(${bookmarkLinks.url}, 8)`;
+    return sql<string>`CASE
+      WHEN lower(${bookmarkLinks.url}) LIKE 'https://%' THEN
+        CASE
+          WHEN ${sqlInstr(afterHttps, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 9, ${sqlInstr(afterHttps, slash)} - 1)
+          ELSE
+            ${afterHttps}
+        END
+      WHEN lower(${bookmarkLinks.url}) LIKE 'http://%' THEN
+        CASE
+          WHEN ${sqlInstr(afterHttp, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 8, ${sqlInstr(afterHttp, slash)} - 1)
+          ELSE
+            ${afterHttp}
+        END
+      ELSE
+        CASE
+          WHEN ${sqlInstr(bookmarkLinks.url, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 1, ${sqlInstr(bookmarkLinks.url, slash)} - 1)
+          ELSE
+            ${bookmarkLinks.url}
+        END
+    END`;
+  }
+
   async getBookmarkCounts(): Promise<
     z.infer<typeof zUserBookmarkCountsResponseSchema>
   > {
     const [res] = await this.ctx.db
       .select({
         numBookmarks: count(),
-        numFavorites: sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.favourited} THEN 1 ELSE 0 END), 0)`,
-        numArchived: sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.archived} THEN 1 ELSE 0 END), 0)`,
+        numFavorites:
+          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.favourited} THEN 1 ELSE 0 END), 0)`.mapWith(
+            Number,
+          ),
+        numArchived:
+          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.archived} THEN 1 ELSE 0 END), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(bookmarks)
       .where(eq(bookmarks.userId, this.user.id));
@@ -464,31 +500,9 @@ export class User {
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
 
-    const hostExpr = sql<string>`CASE
-            WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 9)
-              END
-            WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 8)
-              END
-            ELSE
-              CASE
-                WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-                ELSE
-                  ${bookmarkLinks.url}
-              END
-          END`;
+    const hostExpr = User.buildUrlHostExpr();
     const topDomainExpr = sql<string>`CASE
-      WHEN ${hostExpr} LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
+      WHEN lower(${hostExpr}) LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
       ELSE ${hostExpr}
     END`;
 
@@ -569,7 +583,9 @@ export class User {
       // Total asset size
       this.ctx.db
         .select({
-          totalAssetSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`,
+          totalAssetSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`.mapWith(
+            Number,
+          ),
         })
         .from(assets)
         .where(eq(assets.userId, this.user.id)),
@@ -579,7 +595,9 @@ export class User {
         .select({
           type: assets.assetType,
           count: count(),
-          totalSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`,
+          totalSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`.mapWith(
+            Number,
+          ),
         })
         .from(assets)
         .where(eq(assets.userId, this.user.id))
@@ -841,63 +859,20 @@ export class User {
         .groupBy(bookmarks.type),
 
       // Top 5 domains
-      this.ctx.db
-        .select({
-          domain: sql<string>`CASE
-            WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 9)
-              END
-            WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 8)
-              END
-            ELSE
-              CASE
-                WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-                ELSE
-                  ${bookmarkLinks.url}
-              END
-          END`,
-          count: count(),
-        })
-        .from(bookmarkLinks)
-        .innerJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
-        .where(yearFilter)
-        .groupBy(
-          sql`CASE
-          WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-            CASE
-              WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-              ELSE
-                SUBSTR(${bookmarkLinks.url}, 9)
-            END
-          WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-            CASE
-              WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-              ELSE
-                SUBSTR(${bookmarkLinks.url}, 8)
-            END
-          ELSE
-            CASE
-              WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-              ELSE
-                ${bookmarkLinks.url}
-            END
-        END`,
-        )
-        .orderBy(desc(count()))
-        .limit(5),
+      (() => {
+        const domainExpr = User.buildUrlHostExpr();
+        return this.ctx.db
+          .select({
+            domain: domainExpr,
+            count: count(),
+          })
+          .from(bookmarkLinks)
+          .innerJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
+          .where(yearFilter)
+          .groupBy(domainExpr)
+          .orderBy(desc(count()))
+          .limit(5);
+      })(),
 
       // Top 5 tags (used in bookmarks created this year)
       this.ctx.db

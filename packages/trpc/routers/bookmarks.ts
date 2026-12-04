@@ -1,7 +1,8 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, inArray, like, lt, or } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
+import { ciLike } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
@@ -619,8 +620,9 @@ export const bookmarksAppRouter = router({
             .update(bookmarkLinks)
             .set(linkUpdateData)
             .where(eq(bookmarkLinks.id, input.bookmarkId))
-            .run();
-          if (result.changes == 0) {
+            .returning({ id: bookmarkLinks.id })
+            .all();
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -637,9 +639,10 @@ export const bookmarksAppRouter = router({
               text: input.text,
             })
             .where(eq(bookmarkTexts.id, input.bookmarkId))
-            .run();
+            .returning({ id: bookmarkTexts.id })
+            .all();
 
-          if (result.changes == 0) {
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -656,9 +659,10 @@ export const bookmarksAppRouter = router({
               content: input.assetContent,
             })
             .where(and(eq(bookmarkAssets.id, input.bookmarkId)))
-            .run();
+            .returning({ id: bookmarkAssets.id })
+            .all();
 
-          if (result.changes == 0) {
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -855,7 +859,7 @@ export const bookmarksAppRouter = router({
         priority: QueuePriority.Low,
         idempotencyKey: buildCrawlIdempotencyKey(payload),
       });
-      ctx.db.transaction((tx) => {
+      await ctx.db.transaction((tx) => {
         tx.update(bookmarkLinks)
           .set({ crawlStatus: "pending" })
           .where(eq(bookmarkLinks.id, input.bookmarkId))
@@ -1314,7 +1318,7 @@ export const bookmarksAppRouter = router({
         .where(
           and(
             eq(bookmarks.userId, ctx.user.id),
-            like(bookmarkLinks.url, `${normalizedInput}%`),
+            ciLike(bookmarkLinks.url, `${normalizedInput}%`),
           ),
         );
 
@@ -1468,8 +1472,9 @@ export const bookmarksAppRouter = router({
                 inArray(tagsOnBookmarks.tagId, idsToRemove),
               ),
             )
-            .run();
-          numChanges += res.changes;
+            .returning({ tagId: tagsOnBookmarks.tagId })
+            .all();
+          numChanges += res.length;
         }
 
         // Attach tags
@@ -1484,8 +1489,9 @@ export const bookmarksAppRouter = router({
               })),
             )
             .onConflictDoNothing()
-            .run();
-          numChanges += res.changes;
+            .returning({ tagId: tagsOnBookmarks.tagId })
+            .all();
+          numChanges += res.length;
         }
 
         // Update bookmark modified timestamp

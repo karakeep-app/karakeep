@@ -318,7 +318,7 @@ async function fetchAndStoreRevenueCatState(
       endDate: state.endDate,
     };
 
-    const tier = db.transaction((trx) => {
+    const tier = await db.transaction((trx) => {
       trx
         .insert(inAppSubscriptions)
         .values({ userId, ...row })
