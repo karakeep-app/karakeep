@@ -370,10 +370,15 @@ describe("Bookmark Routes", () => {
       title: "Original title",
       type: BookmarkTypes.LINK,
     });
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      description: "Original description",
+    });
 
     await expect(() =>
       api.updateBookmark({
         bookmarkId: bookmark.id,
+        description: "Rolled back description",
         title: "Rolled back title",
         text: "",
       }),
@@ -384,6 +389,7 @@ describe("Bookmark Routes", () => {
     await expect(() =>
       api.updateBookmark({
         bookmarkId: bookmark.id,
+        description: "Rolled back description",
         title: "Rolled back title",
         text: null,
       }),
@@ -393,6 +399,8 @@ describe("Bookmark Routes", () => {
 
     const res = await api.getBookmark({ bookmarkId: bookmark.id });
     expect(res.title).toEqual("Original title");
+    assert(res.content.type === BookmarkTypes.LINK);
+    expect(res.content.description).toEqual("Original description");
   });
 
   test<CustomTestContext>("list bookmarks", async ({ apiCallers, db }) => {
