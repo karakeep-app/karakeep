@@ -57,6 +57,52 @@ describe("extractReadableContent", () => {
     expect(readableContent?.content).not.toContain(` src="${placeholder}"`);
   });
 
+  test.each([
+    [
+      "png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAAAAABX3VL4AAAADklEQVR4nGP4/5/h/38AC/oD/eAlihAAAAAASUVORK5CYII=",
+    ],
+    [
+      "jpeg",
+      "/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAyAP/bAEMACAQEBAQEBQUFBQUFBgYGBgYGBgYGBgYGBgcHBwgICAcHBwYGBwcICAgICQkJCAgICAkJCgoKDAwLCw4ODhERFP/EAEwAAQEAAAAAAAAAAAAAAAAAAAAGAQEBAAAAAAAAAAAAAAAAAAAGBxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AIsATX9//9k=",
+    ],
+    ["gif", "R0lGODlhAgACAIAAAExpcf8AACH5BAUAAAAALAAAAAACAAIAAAICjFMAOw=="],
+    [
+      "avif",
+      "AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAACQAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAsbWRhdBIACgc4ADaQENBpMhcZQmMEwAA0AACQQMkcYUuNGtYQVLH7IA==",
+    ],
+  ])("keeps an embedded %s in an archive only", (type, fixture) => {
+    let payload = fixture;
+    if (type === "jpeg") {
+      // A 4 KiB JPEG comment puts dimensions beyond the short prefix.
+      const bytes = Buffer.from(payload, "base64");
+      payload = Buffer.concat([
+        bytes.subarray(0, 2),
+        Buffer.from([0xff, 0xfe, 0x10, 0x02]),
+        Buffer.alloc(4096),
+        bytes.subarray(2),
+      ]).toString("base64");
+    }
+    const embedded = `data:image/${type};base64,${payload}`;
+    const remote = "https://images.example.org/photo.webp";
+    const html = `<article><h1>Test image</h1><p>${paragraph}</p>
+      <img src="${embedded}" data-src="${remote}"><p>${paragraph}</p></article>`;
+    const url = "https://example.org/article";
+    const archived = extractReadableContent(html, url, { fromArchive: true });
+    expect(archived.readableContent?.content).toContain(` src="${embedded}"`);
+    expect(archived.readableContent?.content).not.toContain(` src="${remote}"`);
+    expect(
+      extractReadableContent(html, url).readableContent?.content,
+    ).toContain(` src="${remote}"`);
+    const wrongType = type === "png" ? "gif" : "png";
+    const mismatched = extractReadableContent(
+      html.replace(embedded, `data:image/${wrongType};base64,${payload}`),
+      url,
+      { fromArchive: true },
+    );
+    expect(mismatched.readableContent?.content).toContain(` src="${remote}"`);
+  });
+
   test("renders MathJax math/tex scripts into MathML via defuddle/node", () => {
     const html = `
       <html>

@@ -165,16 +165,63 @@ const lazyCandidates = [
   "data-image-loader",
 ];
 
-function isNonPlaceholderWebp(src: string): boolean {
-  // Decode only the 30-byte WebP dimension header, not the full data URI.
-  const header = /^data:image\/webp;base64,([a-z0-9+/]{40})/i.exec(src);
-  if (!header) return false;
-  try {
-    const { type, width, height } = imageSize(Buffer.from(header[1], "base64"));
-    return type === "webp" && (width > 1 || height > 1);
-  } catch {
-    return false;
+function normalizeImageFormat(format: string): string {
+  const subtype = format.replace(/^x-/, "");
+  switch (subtype) {
+    case "jpeg":
+    case "pjpeg":
+      return "jpg";
+    case "apng":
+      return "png";
+    case "icon":
+    case "vnd.microsoft.icon":
+      return "ico";
+    case "ms-bmp":
+      return "bmp";
+    case "jxl-stream":
+      return "jxl";
+    case "heif-sequence":
+    case "mif1":
+    case "msf1":
+      return "heif";
+    case "heic-sequence":
+    case "heix":
+    case "hevc":
+    case "hevx":
+      return "heic";
+    default:
+      return subtype;
   }
+}
+
+function isNonPlaceholderEmbeddedImage(src: string): boolean {
+  const header = /^data:image\/([a-z0-9.+-]{1,127});base64,/i.exec(src);
+  if (!header) return false;
+  const expected = normalizeImageFormat(header[1].toLowerCase());
+  // Keep SVGs on the existing extraction and sanitization path.
+  if (expected === "svg" || expected === "svg+xml") return false;
+
+  // Most raster formats expose dimensions near the beginning. JPEG and some
+  // container formats put them after metadata, so retry with a bounded prefix.
+  const maxHeaderBytes = 256 * 1024;
+  const maxHeaderChars = Math.floor(maxHeaderBytes / 3) * 4;
+  for (const chars of [60, maxHeaderChars]) {
+    const payload = src.slice(header[0].length, header[0].length + chars);
+    if (!/^[a-z0-9+/]+={0,2}$/i.test(payload)) return false;
+    try {
+      const { type, width, height } = imageSize(Buffer.from(payload, "base64"));
+      return (
+        type !== undefined &&
+        normalizeImageFormat(type) === expected &&
+        width > 0 &&
+        height > 0 &&
+        (width > 1 || height > 1)
+      );
+    } catch {
+      if (payload.length < chars) return false;
+    }
+  }
+  return false;
 }
 
 function normalizeLazyLoadImages(
@@ -190,12 +237,12 @@ function normalizeLazyLoadImages(
     if (
       fromArchive &&
       lazyCandidates.some((attr) => img.hasAttribute(attr)) &&
-      isNonPlaceholderWebp(currentSrc)
+      isNonPlaceholderEmbeddedImage(currentSrc)
     ) {
       for (const attr of lazyCandidates) img.removeAttribute(attr);
       // Defuddle drops short base64 images without an alternative, even when
       // the dimensions prove this is not a single-pixel placeholder.
-      if (currentSrc.length - "data:image/webp;base64,".length < 133) {
+      if (currentSrc.length - (currentSrc.indexOf(",") + 1) < 133) {
         img.setAttribute("data-src", currentSrc);
       }
       continue;
