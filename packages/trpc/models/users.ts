@@ -473,6 +473,15 @@ export class User {
     END`;
   }
 
+  // The link's host without a leading "www.", for counting top sites.
+  private static buildDomainExpr() {
+    const hostExpr = User.buildUrlHostExpr();
+    return sql<string>`CASE
+      WHEN lower(${hostExpr}) LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
+      ELSE ${hostExpr}
+    END`;
+  }
+
   async getBookmarkCounts(): Promise<
     z.infer<typeof zUserBookmarkCountsResponseSchema>
   > {
@@ -506,11 +515,7 @@ export class User {
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
 
-    const hostExpr = User.buildUrlHostExpr();
-    const topDomainExpr = sql<string>`CASE
-      WHEN lower(${hostExpr}) LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
-      ELSE ${hostExpr}
-    END`;
+    const topDomainExpr = User.buildDomainExpr();
 
     const [
       [{ numBookmarks }],
@@ -874,7 +879,7 @@ export class User {
 
       // Top 5 domains
       (() => {
-        const domainExpr = User.buildUrlHostExpr();
+        const domainExpr = User.buildDomainExpr();
         return this.ctx.db
           .select({
             domain: domainExpr,
