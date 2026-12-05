@@ -101,7 +101,7 @@ async function main() {
       ({ readableContent, readerViewAssessment } = extractReadableContent(
         htmlContent,
         url,
-        { alreadyPreprocessed: true },
+        { alreadyPreprocessed: true, fromArchive: input.fromArchive },
       ));
       logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
     }

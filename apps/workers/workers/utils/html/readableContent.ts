@@ -4,6 +4,7 @@
 import { Readability } from "@mozilla/readability";
 import { DefuddleClass } from "defuddle/node";
 import DOMPurify from "dompurify";
+import { imageSize } from "image-size";
 import { JSDOM } from "jsdom";
 import { parseHTML } from "linkedom";
 
@@ -154,13 +155,98 @@ function isPlaceholderDataImage(src: string): boolean {
   );
 }
 
-function normalizeLazyLoadImages(document: Document): void {
+// Defuddle promotes these even when the saved src already contains the image.
+const lazyCandidates = [
+  "data-src",
+  "data-original",
+  "data-lazy-src",
+  "data-srcset",
+  "data-lazy-srcset",
+  "data-image-loader",
+];
+
+function normalizeImageFormat(format: string): string {
+  const subtype = format.replace(/^x-/, "");
+  switch (subtype) {
+    case "jpeg":
+    case "pjpeg":
+      return "jpg";
+    case "apng":
+      return "png";
+    case "icon":
+    case "vnd.microsoft.icon":
+      return "ico";
+    case "ms-bmp":
+      return "bmp";
+    case "jxl-stream":
+      return "jxl";
+    case "heif-sequence":
+    case "mif1":
+    case "msf1":
+      return "heif";
+    case "heic-sequence":
+    case "heix":
+    case "hevc":
+    case "hevx":
+      return "heic";
+    default:
+      return subtype;
+  }
+}
+
+function isNonPlaceholderEmbeddedImage(src: string): boolean {
+  const header = /^data:image\/([a-z0-9.+-]{1,127});base64,/i.exec(src);
+  if (!header) return false;
+  const expected = normalizeImageFormat(header[1].toLowerCase());
+  // Keep SVGs on the existing extraction and sanitization path.
+  if (expected === "svg" || expected === "svg+xml") return false;
+
+  // Most raster formats expose dimensions near the beginning. JPEG and some
+  // container formats put them after metadata, so retry with a bounded prefix.
+  const maxHeaderBytes = 256 * 1024;
+  const maxHeaderChars = Math.floor(maxHeaderBytes / 3) * 4;
+  for (const chars of [60, maxHeaderChars]) {
+    const payload = src.slice(header[0].length, header[0].length + chars);
+    if (!/^[a-z0-9+/]+={0,2}$/i.test(payload)) return false;
+    try {
+      const { type, width, height } = imageSize(Buffer.from(payload, "base64"));
+      return (
+        type !== undefined &&
+        normalizeImageFormat(type) === expected &&
+        width > 0 &&
+        height > 0 &&
+        (width > 1 || height > 1)
+      );
+    } catch {
+      if (payload.length < chars) return false;
+    }
+  }
+  return false;
+}
+
+function normalizeLazyLoadImages(
+  document: Document,
+  fromArchive: boolean,
+): void {
   const images = document.querySelectorAll("img");
   for (const img of images) {
     // Only fill in src if it is absent or a known tiny placeholder. Real
     // inlined GIF/PNG data URIs must be preserved so archived content keeps
     // the saved image rather than falling back to a remote lazy-load URL.
     const currentSrc = img.getAttribute("src") ?? "";
+    if (
+      fromArchive &&
+      lazyCandidates.some((attr) => img.hasAttribute(attr)) &&
+      isNonPlaceholderEmbeddedImage(currentSrc)
+    ) {
+      for (const attr of lazyCandidates) img.removeAttribute(attr);
+      // Defuddle drops short base64 images without an alternative, even when
+      // the dimensions prove this is not a single-pixel placeholder.
+      if (currentSrc.length - (currentSrc.indexOf(",") + 1) < 133) {
+        img.setAttribute("data-src", currentSrc);
+      }
+      continue;
+    }
     const needsSrc =
       !currentSrc || currentSrc === "#" || isPlaceholderDataImage(currentSrc);
 
@@ -222,7 +308,7 @@ function hasVisibleContent(root: HTMLElement): boolean {
 export function extractReadableContent(
   htmlContent: string,
   url: string,
-  opts?: { alreadyPreprocessed?: boolean },
+  opts?: { alreadyPreprocessed?: boolean; fromArchive?: boolean },
 ): {
   readableContent: { content: string } | null;
   readerViewAssessment: ReaderViewAssessment;
@@ -235,7 +321,7 @@ export function extractReadableContent(
   // HTML5 parser (only the smaller extracted article HTML passes through it).
   const purifyWindow = new JSDOM("").window;
   try {
-    normalizeLazyLoadImages(sourceDocument);
+    normalizeLazyLoadImages(sourceDocument, opts?.fromArchive === true);
     for (const adapter of getSiteAdapters(url)) {
       adapter.prepareDocument?.(sourceDocument);
     }

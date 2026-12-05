@@ -141,6 +141,7 @@ export async function parsePage(
     jobId,
     abortSignal,
     runProxy,
+    { fromArchive: opts.precrawledHtml !== undefined },
   );
   abortSignal.throwIfAborted();
   return parsed;

@@ -14,6 +14,7 @@ export const parseSubprocessInputSchema = z.object({
   // When true, only run metadata extraction and skip the (expensive)
   // readable-content extraction. `readableContent` will be null.
   metadataOnly: z.boolean().optional(),
+  fromArchive: z.boolean().optional(),
 });
 
 export const parseSubprocessMetadataSchema = z.looseObject({

@@ -34,6 +34,7 @@
     "html-entities": "^2.6.0",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",
+    "image-size": "2.0.4",
     "ipaddr.js": "^2.2.0",
     "jsdom": "^31.0.1",
     "linkedom": "^0.18.15",
