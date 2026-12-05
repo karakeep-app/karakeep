@@ -1671,7 +1671,7 @@
     "view_on_github": "View on GitHub"
   },
   "wrapped": {
-    "button": "{{year}} Wrapped",
+    "sidebar_link": "{{year}} Wrapped",
     "title": "Your {{year}} Wrapped",
     "view": "See your {{year}} Wrapped",
     "loading": "Gathering your year…",

@@ -5,6 +5,7 @@ import { normalizeI18nLanguage } from "@/lib/date-format";
 import { useTranslation } from "@/lib/i18n/client";
 import { useUserSettings } from "@/lib/userSettings";
 import { cn } from "@/lib/utils";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 import type { WrappedStats } from "./slides";
@@ -50,24 +51,42 @@ function Grain() {
 const iconButton =
   "inline-flex size-11 items-center justify-center rounded-full text-[var(--kk-paper)] transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kk-pink)] disabled:opacity-30 disabled:hover:bg-transparent";
 
+// A full-screen dialog: it keeps focus inside, locks the page's scroll and
+// closes on Escape.
 export function WrappedFrame({
+  title,
+  onClose,
   children,
-  className,
 }: {
+  title: string;
+  onClose: () => void;
   children: React.ReactNode;
-  className?: string;
 }) {
+  const contentRef = useRef<HTMLDivElement | null>(null);
   return (
-    <div
-      style={wrappedCssVars}
-      className={cn(
-        wrappedFont.className,
-        "fixed inset-0 z-50 flex items-center justify-center bg-[var(--kk-overprint)] text-[var(--kk-paper)]",
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          ref={contentRef}
+          aria-describedby={undefined}
+          // Focus the dialog itself rather than ringing its first button.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            contentRef.current?.focus();
+          }}
+          style={wrappedCssVars}
+          className={cn(
+            wrappedFont.className,
+            "fixed inset-0 z-50 flex items-center justify-center bg-[var(--kk-overprint)] text-[var(--kk-paper)] outline-none",
+          )}
+        >
+          <DialogPrimitive.Title className="sr-only">
+            {title}
+          </DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 
@@ -87,51 +106,35 @@ export function WrappedStory({
     () => makeFormatters(normalizeI18nLanguage(i18n.language), timezone),
     [i18n.language, timezone],
   );
-  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState(0);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
 
   const last = slides.length - 1;
+  // A refetch can drop a card, leaving the selection past the end.
+  const index = Math.min(selected, last);
   const go = useCallback(
-    (to: number) => setIndex(Math.max(0, Math.min(last, to))),
+    (to: number) => setSelected(Math.max(0, Math.min(last, to))),
     [last],
   );
-
-  useEffect(() => {
-    rootRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight") go(index + 1);
       else if (e.key === "ArrowLeft") go(index - 1);
-      else if (e.key === "Escape") onClose();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index, onClose]);
+  }, [go, index]);
 
   const slide = slides[index];
 
   return (
-    <WrappedFrame>
+    <>
       <style>{STYLES}</style>
-      <div
-        ref={rootRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("wrapped.title", { year: stats.year })}
-        className="flex items-center gap-4 outline-none"
-      >
+      <div className="flex items-center gap-4">
         <button
           type="button"
           onClick={() => go(index - 1)}
@@ -234,6 +237,6 @@ export function WrappedStory({
           <ChevronRight className="size-6" />
         </button>
       </div>
-    </WrappedFrame>
+    </>
   );
 }

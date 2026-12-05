@@ -93,7 +93,7 @@ export default async function Dashboard({
       hasWrapped.data
         ? [
             {
-              name: t("wrapped.button", { year: WRAPPED_YEAR }),
+              name: t("wrapped.sidebar_link", { year: WRAPPED_YEAR }),
               icon: <Sparkles size={18} />,
               path: "/dashboard/wrapped",
             },
