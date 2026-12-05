@@ -101,10 +101,20 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
  * Vendor bootstrap assignments that live inside inline executable `<script>`
  * blocks on challenge pages. Matching the bootstrap assignment rather than a
  * bare identifier avoids false positives when an article or hydration payload
- * merely mentions `cf_chl_opt` or `captcha-delivery.com`.
+ * merely mentions `cf_chl_opt` or `captcha-delivery.com`, and checking the
+ * DataDome host separately keeps matching strictly linear.
  */
-const SCRIPT_CHALLENGE_PATTERN =
-  /(?:^|[\s;({])window\._cf_chl_opt\s*=|\bvar\s+dd\s*=\s*\{[^}]*captcha-delivery\.com/i;
+const CF_SCRIPT_BOOTSTRAP_PATTERN = /(?:^|[\s;({])window\._cf_chl_opt\s*=/i;
+const DATADOME_SCRIPT_BOOTSTRAP_PATTERN = /\bvar\s+dd\s*=\s*\{/i;
+const DATADOME_HOST_PATTERN = /captcha-delivery\.com/i;
+
+function hasVendorBootstrapScript(scriptBody: string): boolean {
+  return (
+    CF_SCRIPT_BOOTSTRAP_PATTERN.test(scriptBody) ||
+    (DATADOME_HOST_PATTERN.test(scriptBody) &&
+      DATADOME_SCRIPT_BOOTSTRAP_PATTERN.test(scriptBody))
+  );
+}
 
 const JSON_SCRIPT_TYPE_PATTERN =
   /(?:^|\s)type\s*=\s*(?:"\s*application\/(?:ld\+)?json(?:\s*;[^"]*)?\s*"|'\s*application\/(?:ld\+)?json(?:\s*;[^']*)?\s*'|application\/(?:ld\+)?json(?:;\S*)?(?=\s|$))/i;
@@ -296,7 +306,7 @@ function scanChallengeDocument(html: string): ChallengeDocumentView | null {
     if (STREAMING_HYDRATION_SCRIPT_PATTERN.test(scriptBody)) {
       continue;
     }
-    if (SCRIPT_CHALLENGE_PATTERN.test(scriptBody)) {
+    if (hasVendorBootstrapScript(scriptBody)) {
       hasScriptChallengeMarker = true;
       break;
     }
