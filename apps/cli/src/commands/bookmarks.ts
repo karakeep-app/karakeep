@@ -547,6 +547,10 @@ bookmarkCmd
     "--description <description>",
     "if set, the bookmark's description will be updated",
   )
+  .option(
+    "--text <text>",
+    "if set, the text body of a text bookmark will be updated",
+  )
   .argument("<id>", "the id of the bookmark to update")
   .action(async (id, opts) => {
     const api = getAPIClient();
@@ -558,6 +562,7 @@ bookmarkCmd
         title: opts.title,
         note: opts.note,
         description: opts.description,
+        text: opts.text,
       })
       .then(printObject)
       .catch(printError(`Failed to update bookmark with id "${id}"`));

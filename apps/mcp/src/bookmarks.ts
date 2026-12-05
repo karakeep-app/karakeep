@@ -2,7 +2,12 @@ import { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { karakeepClient, registerTool, turndownService } from "./shared";
-import { compactBookmark, compactList, toMcpToolError } from "./utils";
+import {
+  compactBookmark,
+  compactList,
+  pickDefined,
+  toMcpToolError,
+} from "./utils";
 
 // Tools
 export const searchBookmarksInputSchema = {
@@ -217,88 +222,106 @@ registerTool(
   },
 );
 
+export const updateBookmarkInputSchema = {
+  bookmarkId: z.string().describe(`The bookmarkId to update.`),
+  title: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(`The bookmark's user-set title. Pass null to clear it.`),
+  note: z.string().optional().describe(`A free-form note on the bookmark.`),
+  summary: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(`The bookmark's summary. Pass null to clear it.`),
+  archived: z
+    .boolean()
+    .optional()
+    .describe(`Whether the bookmark is archived.`),
+  favourited: z
+    .boolean()
+    .optional()
+    .describe(`Whether the bookmark is favourited.`),
+  url: z.string().url().optional().describe(`New URL for a link bookmark.`),
+  description: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(`Link description. Pass null to clear it.`),
+  author: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(`Link author. Pass null to clear it.`),
+  publisher: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(`Link publisher. Pass null to clear it.`),
+  text: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      `The bookmark's body text for a text bookmark. Pass null or an empty string to clear it.`,
+    ),
+  createdAt: z
+    .string()
+    .datetime()
+    .optional()
+    .describe(`Override the bookmark's createdAt timestamp (ISO 8601).`),
+};
+
+export type UpdateBookmarkInput = z.infer<
+  z.ZodObject<typeof updateBookmarkInputSchema>
+>;
+
+export async function updateBookmarkHandler({
+  bookmarkId,
+  ...fields
+}: UpdateBookmarkInput): Promise<CallToolResult> {
+  const patchRes = await karakeepClient.PATCH(`/bookmarks/{bookmarkId}`, {
+    params: {
+      path: {
+        bookmarkId,
+      },
+    },
+    body: pickDefined(fields),
+  });
+  if (!patchRes.data) {
+    return toMcpToolError(patchRes.error);
+  }
+  const getRes = await karakeepClient.GET(`/bookmarks/{bookmarkId}`, {
+    params: {
+      path: {
+        bookmarkId,
+      },
+      query: {
+        includeContent: false,
+      },
+    },
+  });
+  if (!getRes.data) {
+    return toMcpToolError(getRes.error);
+  }
+  return {
+    content: [
+      {
+        type: "text",
+        text: compactBookmark(getRes.data),
+      },
+    ],
+  };
+}
+
 registerTool(
   "update-bookmark",
   {
     description: `Update fields on an existing bookmark. Only the fields you pass are modified; omitted fields stay unchanged. Returns the updated bookmark.`,
-    inputSchema: z.object({
-      bookmarkId: z.string().describe(`The bookmarkId to update.`),
-      title: z
-        .string()
-        .nullable()
-        .optional()
-        .describe(`The bookmark's user-set title. Pass null to clear it.`),
-      note: z.string().optional().describe(`A free-form note on the bookmark.`),
-      summary: z
-        .string()
-        .nullable()
-        .optional()
-        .describe(`The bookmark's summary. Pass null to clear it.`),
-      archived: z
-        .boolean()
-        .optional()
-        .describe(`Whether the bookmark is archived.`),
-      favourited: z
-        .boolean()
-        .optional()
-        .describe(`Whether the bookmark is favourited.`),
-      url: z.string().url().optional().describe(`New URL for a link bookmark.`),
-      description: z
-        .string()
-        .nullable()
-        .optional()
-        .describe(`Link description. Pass null to clear it.`),
-      author: z
-        .string()
-        .nullable()
-        .optional()
-        .describe(`Link author. Pass null to clear it.`),
-      publisher: z
-        .string()
-        .nullable()
-        .optional()
-        .describe(`Link publisher. Pass null to clear it.`),
-      createdAt: z
-        .string()
-        .datetime()
-        .optional()
-        .describe(`Override the bookmark's createdAt timestamp (ISO 8601).`),
-    }),
+    inputSchema: z.object(updateBookmarkInputSchema),
   },
-  async ({ bookmarkId, ...fields }): Promise<CallToolResult> => {
-    const patchRes = await karakeepClient.PATCH(`/bookmarks/{bookmarkId}`, {
-      params: {
-        path: {
-          bookmarkId,
-        },
-      },
-      body: fields,
-    });
-    if (!patchRes.data) {
-      return toMcpToolError(patchRes.error);
-    }
-    const getRes = await karakeepClient.GET(`/bookmarks/{bookmarkId}`, {
-      params: {
-        path: {
-          bookmarkId,
-        },
-        query: {
-          includeContent: false,
-        },
-      },
-    });
-    if (!getRes.data) {
-      return toMcpToolError(getRes.error);
-    }
-    return {
-      content: [
-        {
-          type: "text",
-          text: compactBookmark(getRes.data),
-        },
-      ],
-    };
-  },
+  updateBookmarkHandler,
 );
 
 export const getBookmarkContentInputSchema = {
