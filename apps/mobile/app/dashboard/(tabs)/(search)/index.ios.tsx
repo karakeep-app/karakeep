@@ -43,7 +43,10 @@ export default function SearchTab() {
             ref: searchBarRef,
             placeholder: t(SEARCH_MODE_PLACEHOLDER_KEYS[state.searchMode]),
             onChangeText: (event) => setSearch(event.nativeEvent.text),
-            onFocus: () => setIsSearchFocused(true),
+            onFocus: () => {
+              setIsSearchFocused(true);
+              state.warmSearch();
+            },
             onBlur: () => {
               setIsSearchFocused(false);
               state.commitTerm(search);
