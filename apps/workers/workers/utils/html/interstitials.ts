@@ -136,7 +136,7 @@ const SCRIPT_CHALLENGE_PATTERN = buildMarkerPattern(SCRIPT_CHALLENGE_MARKERS);
  * bundles on challenge pages don't defeat detection.
  */
 const CHALLENGE_PAGE_MAX_HTML_LENGTH = 100_000;
-const SKIPPED_NON_CONTENT_TAGS = ["style", "script", "svg", "noscript"];
+const SKIPPED_NON_CONTENT_TAGS = ["style", "script", "svg"];
 
 function isAsciiWhitespace(code: number): boolean {
   return (
@@ -166,7 +166,7 @@ function matchesTagNameAt(html: string, start: number, tag: string): boolean {
 }
 
 interface ChallengeDocumentView {
-  /** Non-skipped markup (`<= CHALLENGE_PAGE_MAX_HTML_LENGTH`), excluding `<style>`, `<script>`, `<svg>`, and `<noscript>` bodies. */
+  /** Non-skipped markup (`<= CHALLENGE_PAGE_MAX_HTML_LENGTH`), excluding `<style>`, `<script>`, and `<svg>` bodies. */
   contentMarkup: string;
   /** Whether any small executable (non-JSON) `<script>` block contains a vendor bootstrap marker. */
   hasScriptChallengeMarker: boolean;
@@ -174,8 +174,8 @@ interface ChallengeDocumentView {
 
 /**
  * Single-pass scanner that measures content markup excluding `<style>`,
- * `<script>`, `<svg>`, and `<noscript>` bodies. Exits early with `null` (and
- * zero string allocations) as soon as content markup exceeds
+ * `<script>`, and `<svg>` bodies. Exits early with `null` (and zero string
+ * allocations) as soon as content markup exceeds
  * `CHALLENGE_PAGE_MAX_HTML_LENGTH`. When the document is challenge-sized,
  * returns the non-skipped markup view (for prose/DOM markers) plus whether any
  * small executable `<script>` block carries a vendor bootstrap marker — so a

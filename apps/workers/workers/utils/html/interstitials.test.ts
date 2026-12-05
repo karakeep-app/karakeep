@@ -65,6 +65,11 @@ describe("isLikelyChallengePage", () => {
     ).toBe(true);
     expect(
       isLikelyChallengePage({
+        htmlContent: `<html><body><noscript><p>Enable JavaScript and cookies to continue</p></noscript></body></html>`,
+      }),
+    ).toBe(true);
+    expect(
+      isLikelyChallengePage({
         title: "Reddit",
         htmlContent: `<html><body><form><input type="hidden" name="js_challenge" value="1"/><input type="hidden" name="jsc_token" value="abc"/></form></body></html>`,
       }),
