@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Input } from "@/components/ui/Input";
 import { SheetHeader, useDiscardGuard } from "@/components/ui/SheetHeader";
@@ -116,44 +118,55 @@ const NoteEditorPage = () => {
   };
 
   const HintIcon = isLink ? LinkIcon : NotepadText;
+  const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerClassName="gap-2 px-4 pt-2"
+    // Shrink above the keyboard so the field and the hint below it stay
+    // visible. `automaticOffset` accounts for the header and the sheet.
+    <KeyboardAvoidingView
+      behavior="padding"
+      automaticOffset
+      style={{ flex: 1 }}
     >
-      <SheetHeader
-        onCancel={dismiss}
-        onSave={onSubmit}
-        saveDisabled={!trimmed}
-        isSaving={isPending}
-      />
-      <Input
-        onChangeText={(value) => {
-          setText(value);
-          setError(undefined);
-        }}
-        multiline
-        placeholder={t("bookmarks.new_placeholder")}
-        autoFocus
-        autoCapitalize="sentences"
-        textAlignVertical="top"
-      />
-      {error ? (
-        <Text variant="footnote" className="px-4 text-destructive">
-          {error}
-        </Text>
-      ) : trimmed ? (
-        <View className="flex-row items-center gap-1.5 px-4">
-          <HintIcon size={13} color={colors.grey} />
-          <Text variant="footnote" color="tertiary">
-            {isLink
-              ? t("bookmarks.saves_as_link")
-              : t("bookmarks.saves_as_note")}
+      <View
+        className="flex-1 gap-2 px-4 pt-2"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
+        <SheetHeader
+          onCancel={dismiss}
+          onSave={onSubmit}
+          saveDisabled={!trimmed}
+          isSaving={isPending}
+        />
+        <Input
+          onChangeText={(value) => {
+            setText(value);
+            setError(undefined);
+          }}
+          className="flex-1"
+          inputClasses="flex-1"
+          multiline
+          placeholder={t("bookmarks.new_placeholder")}
+          autoFocus
+          autoCapitalize="sentences"
+          textAlignVertical="top"
+        />
+        {error ? (
+          <Text variant="footnote" className="px-4 text-destructive">
+            {error}
           </Text>
-        </View>
-      ) : null}
-    </ScrollView>
+        ) : trimmed ? (
+          <View className="flex-row items-center gap-1.5 px-4">
+            <HintIcon size={13} color={colors.grey} />
+            <Text variant="footnote" color="tertiary">
+              {isLink
+                ? t("bookmarks.saves_as_link")
+                : t("bookmarks.saves_as_note")}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
   );
 };
 
