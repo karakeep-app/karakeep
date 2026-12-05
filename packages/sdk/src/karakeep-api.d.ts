@@ -3843,7 +3843,7 @@ export interface operations {
       cookie?: never;
     };
     /** @description The problem report to submit. */
-    requestBody?: {
+    requestBody: {
       content: {
         "application/json": {
           /** @enum {string} */

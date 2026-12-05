@@ -5558,6 +5558,7 @@
         ],
         "requestBody": {
           "description": "The problem report to submit.",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {

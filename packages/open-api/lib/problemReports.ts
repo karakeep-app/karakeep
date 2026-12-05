@@ -22,6 +22,7 @@ registry.registerPath({
   request: {
     body: {
       description: "The problem report to submit.",
+      required: true,
       content: {
         "application/json": {
           schema: zSubmitProblemReportSchema,
