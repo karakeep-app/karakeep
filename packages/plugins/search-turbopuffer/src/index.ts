@@ -27,7 +27,6 @@ import type { QueryConsistency } from "../../lib/turbopuffer";
 import {
   fullTextNamespace,
   isFullTextNamespace,
-  vectorNamespace,
 } from "../../lib/turbopufferNamespaces";
 import {
   buildScoreExpression,
@@ -99,13 +98,7 @@ export class TurbopufferSearchIndexClient implements SearchIndexClient {
   }
 
   async deleteUserDocuments(userId: string): Promise<void> {
-    await Promise.all([
-      deleteNamespace(this.client, this.namespaceFor(userId)),
-      deleteNamespace(
-        this.client,
-        vectorNamespace(this.config.namespacePrefix, userId),
-      ),
-    ]);
+    await deleteNamespace(this.client, this.namespaceFor(userId));
   }
 
   async search(options: SearchOptions): Promise<SearchResponse> {

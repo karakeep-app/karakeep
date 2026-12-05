@@ -264,6 +264,42 @@ describe("bookmark search modes", () => {
     );
   });
 
+  test<CustomTestContext>("fuses full-text candidates in score order", async ({
+    apiCallers,
+  }) => {
+    const [newer, better] = await Promise.all(
+      ["newer match", "better match"].map((text) =>
+        apiCallers[0].bookmarks.createBookmark({
+          type: BookmarkTypes.TEXT,
+          text,
+        }),
+      ),
+    );
+    // Returned in date order, as the turbopuffer plugin does.
+    searchMocks.search.mockResolvedValue({
+      hits: [
+        { id: newer.id, score: 0.5 },
+        { id: better.id, score: 2 },
+      ],
+      processingTimeMs: 1,
+    });
+    searchMocks.vectorSearch.mockResolvedValue({
+      hits: [],
+      processingTimeMs: 1,
+    });
+    mockEmbeddingInfra();
+
+    const result = await apiCallers[0].bookmarks.searchBookmarks({
+      text: "match",
+      searchMode: "hybrid",
+    });
+
+    expect(result.bookmarks.map((item) => item.id)).toEqual([
+      better.id,
+      newer.id,
+    ]);
+  });
+
   test<CustomTestContext>("falls back to full-text search when hybrid infrastructure is unavailable", async ({
     apiCallers,
   }) => {

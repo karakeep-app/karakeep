@@ -1221,7 +1221,11 @@ export const bookmarksAppRouter = router({
               ));
             } else {
               const fusedHits = reciprocalRankFusion([
-                ftsResult.value.hits,
+                // Fuse the full-text candidates in relevance order: indexes
+                // may return them in date order.
+                [...ftsResult.value.hits].sort(
+                  (a, b) => (b.score ?? 0) - (a.score ?? 0),
+                ),
                 semanticResult.value.hits,
               ]);
               hits = fusedHits.slice(offset, offset + limit);

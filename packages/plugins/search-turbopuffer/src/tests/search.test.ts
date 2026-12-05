@@ -257,14 +257,11 @@ describe("writes", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("deletes both namespaces of a user", async () => {
-    const { client, requests } = setup((req) =>
-      req.path.includes("-vec-") ? notFound : undefined,
-    );
+  it("deletes a user's full-text namespace", async () => {
+    const { client, requests } = setup();
     await client.deleteUserDocuments(USER);
-    expect(requests.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
-      `DELETE /v2/namespaces/${PREFIX}-${USER}`,
-      `DELETE /v2/namespaces/${PREFIX}-vec-${USER}`,
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+      `DELETE ${NS_PATH}`,
     ]);
   });
 
