@@ -668,6 +668,11 @@ jobsCmd
     "filter by embedding status (failure, pending, all)",
   )
   .option(
+    "--vectors <vectors>",
+    "which vectors to regenerate: both, search (semantic search and tagging profile) or similar (similar articles)",
+    "both",
+  )
+  .option(
     "--modified-within <duration>",
     modifiedWithinOptionDescription,
     parseDuration,
@@ -675,14 +680,26 @@ jobsCmd
   .action(async (opts) => {
     const api = getAPIClient();
     const status = opts.status as "failure" | "pending" | "all";
+    const vectors = opts.vectors as string;
+    if (!["both", "search", "similar"].includes(vectors)) {
+      printErrorMessageWithReason("Invalid --vectors value", {
+        message: `Expected one of both, search or similar, got "${vectors}"`,
+      });
+      return;
+    }
+    const slots: ("search" | "similar")[] =
+      vectors === "both"
+        ? ["search", "similar"]
+        : [vectors as "search" | "similar"];
     try {
       await api.admin.regenerateAllBookmarkEmbeddings.mutate({
         status,
+        slots,
         modifiedWithinSeconds: opts.modifiedWithin,
       });
       printStatusMessage(
         true,
-        `Embedding regeneration queued for bookmarks with embedding status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
+        `${vectors === "both" ? "Embedding" : vectors === "search" ? "Search-profile embedding" : "Similar-articles embedding"} regeneration queued for bookmarks with embedding status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
       printErrorMessageWithReason(

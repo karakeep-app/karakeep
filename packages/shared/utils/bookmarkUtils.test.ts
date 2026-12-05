@@ -136,6 +136,7 @@ describe("getBookmarkRefreshInterval", () => {
     createdAt: Date;
     modifiedAt: Date | null;
     crawlStatus: "pending" | "success";
+    embeddingStatus?: "pending" | "success" | "failure";
   }) =>
     ({
       id: "bookmark",
@@ -143,6 +144,7 @@ describe("getBookmarkRefreshInterval", () => {
       modifiedAt: opts.modifiedAt,
       taggingStatus: "success",
       summarizationStatus: "success",
+      embeddingStatus: opts.embeddingStatus ?? "success",
       content: {
         type: BookmarkTypes.LINK,
         url: "https://example.com",
@@ -187,5 +189,97 @@ describe("getBookmarkRefreshInterval", () => {
         link({ createdAt: now, modifiedAt: now, crawlStatus: "success" }),
       ),
     ).toBe(false);
+  });
+
+  it("doesn't poll for a pending embedding by default", () => {
+    const now = new Date();
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: now,
+          modifiedAt: now,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("polls a pending embedding only when explicitly asked to", () => {
+    const now = new Date();
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: now,
+          modifiedAt: now,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(1000);
+  });
+
+  it("back off while only the embedding is still pending", () => {
+    const createdAt = new Date(Date.now() - 45 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(10_000);
+  });
+
+  it("keeps polling a pending embedding past the one-minute mark", () => {
+    // Indexing can lag behind the rest of the pipeline (slow crawl, queue
+    // backlog, Meilisearch catch-up). Stopping early would leave the preview
+    // and reader without related articles until a manual reload.
+    const createdAt = new Date(Date.now() - 2 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(10_000);
+  });
+
+  it("stops polling a pending embedding after the normal six-hour window", () => {
+    const createdAt = new Date(Date.now() - 7 * 60 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt,
+          modifiedAt: createdAt,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps polling while other statuses are pending too", () => {
+    const createdAt = new Date(Date.now() - 2 * 60 * 1000);
+    const bookmark = link({
+      createdAt,
+      modifiedAt: createdAt,
+      crawlStatus: "success",
+      embeddingStatus: "pending",
+    });
+    // Polling continues normally while the bookmark is still being tagged.
+    (bookmark as { taggingStatus: string }).taggingStatus = "pending";
+    expect(
+      getBookmarkRefreshInterval(bookmark, { includeEmbedding: true }),
+    ).toBe(10_000);
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import ActionConfirmingDialog from "@/components/ui/action-confirming-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -159,12 +160,14 @@ function JobCard({
   stats,
   description,
   actions = [],
+  actionsHeader,
 }: {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   stats: JobStats;
   description: string;
   actions?: JobAction[];
+  actionsHeader?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const total = stats.queued + (stats.pending || 0) + (stats.failed || 0);
@@ -225,6 +228,7 @@ function JobCard({
             <h4 className="text-sm font-medium text-muted-foreground">
               {t("admin.background_jobs.available_actions")}
             </h4>
+            {actionsHeader}
             <div className="grid gap-2">
               {actions.map((action, index) => (
                 <ActionConfirmingDialog
@@ -265,9 +269,18 @@ function JobCard({
   );
 }
 
-function useJobActions() {
+function useJobActions(similarArticlesEnabled: boolean) {
   const api = useTRPC();
   const { t } = useTranslation();
+  const [embeddingSlots, setEmbeddingSlots] = useState<
+    "both" | "search" | "similar"
+  >("both");
+  const embeddingSlotsToRegenerate: ("search" | "similar")[] =
+    !similarArticlesEnabled
+      ? ["search"]
+      : embeddingSlots === "both"
+        ? ["search", "similar"]
+        : [embeddingSlots];
 
   const { mutateAsync: recrawlLinks, isPending: isRecrawlPending } =
     useMutation(
@@ -475,30 +488,81 @@ function useJobActions() {
       },
     ],
     embeddingsActions: [
-      {
-        label: t(
-          "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
-        ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "pending" }),
-        variant: "secondary" as const,
-        loading: isRegenerateEmbeddingsPending,
-      },
-      {
-        label: t(
-          "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
-        ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "failure" }),
-        variant: "secondary" as const,
-        loading: isRegenerateEmbeddingsPending,
-      },
+      // A similar-only rebuild can't repair a missing search vector, so it is
+      // only offered for the whole collection. Pending/failed bookmarks are
+      // exactly the ones without a search vector.
+      ...(embeddingSlots === "similar"
+        ? []
+        : [
+            {
+              label: t(
+                "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
+              ),
+              onClick: () =>
+                regenerateBookmarkEmbeddings({
+                  status: "pending",
+                  slots: embeddingSlotsToRegenerate,
+                }),
+              variant: "secondary" as const,
+              loading: isRegenerateEmbeddingsPending,
+            },
+            {
+              label: t(
+                "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
+              ),
+              onClick: () =>
+                regenerateBookmarkEmbeddings({
+                  status: "failure",
+                  slots: embeddingSlotsToRegenerate,
+                }),
+              variant: "secondary" as const,
+              loading: isRegenerateEmbeddingsPending,
+            },
+          ]),
       {
         label: t(
           "admin.background_jobs.actions.regenerate_embeddings_for_all_bookmarks",
         ),
-        onClick: () => regenerateBookmarkEmbeddings({ status: "all" }),
+        onClick: () =>
+          regenerateBookmarkEmbeddings({
+            status: "all",
+            slots: embeddingSlotsToRegenerate,
+          }),
         loading: isRegenerateEmbeddingsPending,
       },
     ],
+    embeddingsActionsHeader: similarArticlesEnabled ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">
+          {t("admin.background_jobs.embeddings_scope.label")}
+        </span>
+        <div
+          role="group"
+          aria-label={t("admin.background_jobs.embeddings_scope.label")}
+          className="flex w-full items-center gap-1 rounded-md border bg-muted/40 p-1"
+        >
+          {(
+            [
+              ["both", "admin.background_jobs.embeddings_scope.both"],
+              ["search", "admin.background_jobs.embeddings_scope.search"],
+              ["similar", "admin.background_jobs.embeddings_scope.similar"],
+            ] as const
+          ).map(([scope, label]) => (
+            <Button
+              key={scope}
+              type="button"
+              size="sm"
+              variant={embeddingSlots === scope ? "secondary" : "ghost"}
+              className="h-8 flex-1 px-3 text-sm"
+              aria-pressed={embeddingSlots === scope}
+              onClick={() => setEmbeddingSlots(scope)}
+            >
+              {t(label)}
+            </Button>
+          ))}
+        </div>
+      </div>
+    ) : undefined,
     assetPreprocessingActions: [
       {
         label: t("admin.background_jobs.actions.reprocess_assets_fix_mode"),
@@ -542,7 +606,7 @@ export default function BackgroundJobs() {
     }),
   );
 
-  const actions = useJobActions();
+  const actions = useJobActions(serverStats?.similarArticlesEnabled ?? false);
 
   if (!serverStats) {
     return (
@@ -589,6 +653,7 @@ export default function BackgroundJobs() {
       stats: serverStats.embeddingsStats,
       description: t("admin.background_jobs.jobs.embeddings.description"),
       actions: actions.embeddingsActions,
+      actionsHeader: actions.embeddingsActionsHeader,
     },
     {
       title: t("admin.background_jobs.jobs.asset_preprocessing.title"),
@@ -655,6 +720,7 @@ export default function BackgroundJobs() {
             stats={job.stats}
             description={job.description}
             actions={job.actions}
+            actionsHeader={job.actionsHeader}
           />
         ))}
       </div>

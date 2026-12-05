@@ -89,9 +89,14 @@ import { getGlobalBrowser } from "./utils/browser";
 import {
   normalizeContentType,
   redactUrlCredentials,
+  shouldEmbedAfterCrawl,
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "./utils/crawlerUtils";
+import {
+  clearPendingEmbeddingStatus,
+  clearPendingSummarizationStatus,
+} from "./utils/embeddingStatus";
 import {
   extractHtmlTitle,
   isHumanOnlyInterstitial,
@@ -405,7 +410,10 @@ async function runCrawler(
       probeMetadataPromise,
     });
 
-    await enqueuePostCrawlJobs(ctx, job);
+    await enqueuePostCrawlJobs(ctx, job, {
+      statusCode: page.statusCode,
+      renderIsChallengePage: page.renderIsChallengePage,
+    });
 
     // Do the archival as a separate last step as it has the potential for failure
     if (
@@ -678,7 +686,12 @@ const crawlAndParseUrl = traced(
   async (
     ctx: CrawlContext,
     args: CrawlAndParseUrlArgs,
-  ): Promise<{ htmlContent: string; url: string }> => {
+  ): Promise<{
+    htmlContent: string;
+    url: string;
+    statusCode: number | null;
+    renderIsChallengePage: boolean;
+  }> => {
     const { userId, jobId, bookmarkId, abortSignal, runProxy, log } = ctx;
     const {
       oldAssets,
@@ -974,7 +987,12 @@ const crawlAndParseUrl = traced(
       assetIdsToDelete.map((assetId) => silentDeleteAsset(userId, assetId)),
     );
 
-    return { htmlContent, url: browserUrl };
+    return {
+      htmlContent,
+      url: browserUrl,
+      statusCode,
+      renderIsChallengePage,
+    };
   },
 );
 
@@ -1149,6 +1167,10 @@ const storeOfflineCopies = traced(
 async function enqueuePostCrawlJobs(
   ctx: CrawlContext,
   job: DequeuedJob<ZCrawlLinkRequest>,
+  crawlResult: {
+    statusCode: number | null;
+    renderIsChallengePage: boolean;
+  },
 ): Promise<void> {
   const { bookmarkId, userId, url } = ctx;
   // Propagate priority to child jobs
@@ -1157,9 +1179,36 @@ async function enqueuePostCrawlJobs(
     groupId: userId,
   };
 
+  // Error pages (e.g. a plain 404 body) and bot-challenge pages don't carry
+  // real content: skip embedding and summarization for them, but keep tagging
+  // so the bookmark isn't left untagged.
+  const hasEmbeddableContent = shouldEmbedAfterCrawl(
+    crawlResult.statusCode,
+    crawlResult.renderIsChallengePage,
+  );
+
   // Enqueue openai job (if not set, assume it's true for backward compatibility)
+  const willEmbed =
+    job.data.runInference !== false &&
+    serverConfig.embedding.enableAutoIndexing &&
+    hasEmbeddableContent;
+  const willSummarize = job.data.runInference !== false && hasEmbeddableContent;
+
+  if (!willEmbed) {
+    // No embedding job will be enqueued for this bookmark (inference skipped,
+    // auto-indexing disabled, or nothing worth embedding), so it must not stay
+    // marked as pending.
+    await clearPendingEmbeddingStatus(bookmarkId);
+  }
+  if (!willSummarize) {
+    // No summarization job will be enqueued for this bookmark (inference
+    // skipped or nothing worth summarizing), so it must not stay marked as
+    // pending either.
+    await clearPendingSummarizationStatus(bookmarkId);
+  }
+
   if (job.data.runInference !== false) {
-    if (serverConfig.embedding.enableAutoIndexing) {
+    if (willEmbed) {
       await EmbeddingsQueue.enqueue(
         {
           bookmarkId,
@@ -1177,13 +1226,15 @@ async function enqueuePostCrawlJobs(
         enqueueOpts,
       );
     }
-    await OpenAIQueue.enqueue(
-      {
-        bookmarkId,
-        type: "summarize",
-      },
-      enqueueOpts,
-    );
+    if (willSummarize) {
+      await OpenAIQueue.enqueue(
+        {
+          bookmarkId,
+          type: "summarize",
+        },
+        enqueueOpts,
+      );
+    }
   }
 
   // Update the search index

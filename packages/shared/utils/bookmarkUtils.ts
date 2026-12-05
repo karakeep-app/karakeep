@@ -45,6 +45,10 @@ export function isBookmarkStillSummarizing(bookmark: ZBookmark) {
   return bookmark.summarizationStatus == "pending";
 }
 
+export function isBookmarkStillEmbedding(bookmark: ZBookmark) {
+  return bookmark.embeddingStatus == "pending";
+}
+
 export function isBookmarkStillLoading(bookmark: ZBookmark) {
   return (
     isBookmarkStillTagging(bookmark) ||
@@ -55,8 +59,15 @@ export function isBookmarkStillLoading(bookmark: ZBookmark) {
 
 export function getBookmarkRefreshInterval(
   bookmark: ZBookmark,
+  opts?: { includeEmbedding?: boolean },
 ): number | false {
-  if (!isBookmarkStillLoading(bookmark)) {
+  const stillLoadingCore = isBookmarkStillLoading(bookmark);
+  // Embedding status is only polled by the surfaces that render similar
+  // articles (the preview and the reader). Everywhere else it would make the
+  // whole dashboard poll for hours on installs without embeddings.
+  const stillEmbedding =
+    Boolean(opts?.includeEmbedding) && isBookmarkStillEmbedding(bookmark);
+  if (!stillLoadingCore && !stillEmbedding) {
     return false;
   }
 

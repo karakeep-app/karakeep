@@ -149,7 +149,7 @@ INFERENCE_OUTPUT_SCHEMA=json
 
 ## Embedding Models
 
-Karakeep uses embedding models for stuff like semantic search and refining tag suggestions. Typically, when you configure an embedding model, you'll want to configure its default num dimensions and context length. Those are done via:
+Karakeep uses embedding models for stuff like semantic search, similar-article suggestions, and refining tag suggestions. Typically, when you configure an embedding model, you'll want to configure its default num dimensions and context length. Those are done via:
 
 ```
 EMBEDDING_TEXT_MODEL=
@@ -157,6 +157,16 @@ EMBEDDING_DIMENSIONS=
 EMBEDDING_CONTEXT_LENGTH=
 ```
 
+Each bookmark carries two embeddings, both generated with the same configured model:
+
+- a lean **similar-articles vector**, computed from the bookmark title plus its AI summary once one is available (bookmarks without a summary use the title plus a readable content excerpt instead). Only used to find similar articles.
+- a rich **search profile vector**, which also includes the bookmark's type, tags, note, domain, URL, description, author, publisher, published date, and asset metadata. Used by semantic search and to refine tag suggestions, where those fields are the strongest matching signals.
+
+The two vectors are stored separately and refreshed independently: editing a note, adding tags, or changing link metadata only recomputes the search profile, while a new or edited summary refreshes both. If summaries are generated or edited later, the affected vectors are refreshed automatically.
+
+Set `SIMILAR_ARTICLES_ENABLED=false` to disable related articles entirely: the section is hidden from the preview and reader, and Karakeep stops generating the lean similar-articles vector, so new and refreshed bookmarks only store the search-profile vector. This roughly halves vector index growth. Vectors generated while the feature was enabled are left untouched, and bookmarks embedded while it was disabled have no similar-articles vector, so re-enabling the feature may require regenerating embeddings for them.
+
+Upon upgrading from a version that stored a single embedding per bookmark, Karakeep automatically recreates the missing similar-articles vectors in the background with low priority. Similar articles for those bookmarks stay empty until the background refresh reaches them, and new or updated bookmarks are processed first.
 
 Embeddings can use a different OpenAI-compatible provider. Set either override independently; any unset value falls back to its corresponding `OPENAI_*` setting.
 
@@ -178,4 +188,10 @@ Once you've configured an embedding model, you'll also want to enable auto-embed
 EMBEDDING_ENABLE_AUTO_INDEXING=true
 ```
 
-Note: Embeddings from different models are not compatible with each other. If you're to ever change the embedding model or the number of dimensions, you'll need to regenerate embeddings for *all* of your bookmarks.
+Note: Embeddings from different models are not compatible with each other. If you're to ever change the embedding model or the number of dimensions, you'll need to regenerate embeddings for *all* of your bookmarks. This also rebuilds both vector indexes with the current format:
+
+```
+karakeep admin jobs regenerate-embeddings --status all
+```
+
+The CLI can also regenerate embeddings selectively (`--status failure` / `--status pending`, optionally limited to bookmarks modified within a duration, e.g. `--modified-within 24h`). `--status pending` covers both bookmarks whose embedding is still being generated and those that were never queued for one (for example because auto-indexing was disabled when they were saved), so it is the way to backfill a collection after enabling embeddings. Use `--vectors search` or `--vectors similar` to rebuild only the search-profile or only the similar-articles index; the default is `both`. A similar-only run keeps the search profile intact, and regenerating pending or failed bookmarks always rebuilds the missing search profile. The admin background-jobs page exposes the same choices through its "embeddings" scope selector.

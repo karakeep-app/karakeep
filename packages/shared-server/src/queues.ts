@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import serverConfig from "@karakeep/shared/config";
 import {
   EnqueueOptions,
   getQueueClient,
@@ -146,23 +147,106 @@ export const OpenAIQueue = createDeferredQueue<ZOpenAIRequest>("openai_queue", {
 // - "embed": entry point. Generates the bookmark embedding, then dispatches the
 //   tagging job (carrying the vector) and an "index" job. Does NOT persist the
 //   vector itself, so it never retries on indexing failures.
-// - "index": persists a precomputed vector in the vector store. Its retries (the
+// - "index": persists the precomputed vectors (the search profile and the
+//   optional lean similar-articles vector) in the vector store. Its retries (the
 //   slow Meilisearch index build) are isolated and never re-trigger tagging.
 // - "delete": removes the vector from the store.
 // - "delete_user": removes every vector of the user from the store (e.g. on
 //   account deletion, where the bookmarks are cascade deleted from the DB).
+//
+// Both "embed" and "index" carry the vector slots they are concerned with, so a
+// refresh that only affects one profile (e.g. the note, which is part of the
+// search profile only) can leave the other vector alone.
+const zEmbeddingSlotsSchema = z.array(z.enum(["search", "similar"])).min(1);
+export type EmbeddingSlot = z.infer<typeof zEmbeddingSlotsSchema>[number];
+
+/**
+ * Which bookmark fields changed, grouped by the embedding inputs they feed.
+ *
+ * Keep this in sync with `buildSearchEmbeddingText` and
+ * `buildSimilarEmbeddingText` in `apps/workers/workers/embeddingsWorker.ts`:
+ * the lean similar-articles text embeds the title and the summary (or content
+ * excerpt), while the rich search profile also embeds the note, the tags and
+ * the link metadata.
+ */
+export interface BookmarkEmbeddingChangeSet {
+  title?: boolean;
+  summary?: boolean;
+  /** The bookmark's text/asset content (used as the similar-text fallback). */
+  content?: boolean;
+  note?: boolean;
+  tags?: boolean;
+  /** URL, description, author, publisher, publication dates, ... */
+  linkMetadata?: boolean;
+}
+
+/**
+ * Returns the embedding slots that need to be regenerated after the passed
+ * bookmark fields changed. Callers should not hand-roll this: forgetting a
+ * field silently leaves a stale vector behind.
+ */
+export function getAffectedEmbeddingSlots(
+  changes: BookmarkEmbeddingChangeSet,
+): EmbeddingSlot[] {
+  const affectsContent = Boolean(
+    changes.title || changes.summary || changes.content,
+  );
+  // Without the related-articles feature there is no similar vector to keep
+  // up to date.
+  const affectsSimilar =
+    serverConfig.embedding.enableSimilarArticles && affectsContent;
+  const affectsSearch = Boolean(
+    affectsContent || changes.note || changes.tags || changes.linkMetadata,
+  );
+  return [
+    ...(affectsSearch ? (["search"] as const) : []),
+    ...(affectsSimilar ? (["similar"] as const) : []),
+  ];
+}
+
 export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("embed"),
     bookmarkId: z.string(),
     force: z.boolean().optional(),
     runTaggingOnComplete: z.boolean().optional().default(true),
+    // Which vectors to (re)compute. Defaults to both. "search" can be
+    // requested on its own because the search profile includes inputs (the
+    // note, tags, link metadata, ...) that the lean similar-articles text does
+    // not embed.
+    slots: zEmbeddingSlotsSchema.optional(),
   }),
   z.object({
     type: z.literal("index"),
     bookmarkId: z.string(),
     userId: z.string(),
-    embedding: z.array(z.number()),
+    // Whether the vectors come from a forced rebuild (admin regeneration).
+    // Carried along so a stale run can re-enqueue another forced embed even
+    // when automatic indexing is disabled.
+    force: z.boolean().optional(),
+    // Which vectors this job computed. Absent means both (jobs enqueued by
+    // older versions only carried the search vector plus an optional similar
+    // one).
+    slots: zEmbeddingSlotsSchema.optional(),
+    // Rich search-profile vector. Absent when the job only refreshes the
+    // similar vector.
+    embedding: z.array(z.number()).optional(),
+    // Lean similar-articles vector. Absent when the job only refreshes the
+    // search vector; `null` means the similar vector was recomputed from a
+    // bookmark with no content to embed for it, so the stored one must be
+    // cleared.
+    similarEmbedding: z.array(z.number()).nullish(),
+    // Fingerprints of the embedding texts the vectors were computed from.
+    // The index job re-derives the texts and skips itself when they changed
+    // in the meantime (a fresh embed job is enqueued instead), so a stale
+    // generation can never overwrite a newer one. Optional for backward
+    // compatibility with jobs enqueued by older versions.
+    fingerprints: z
+      .object({
+        search: z.string().optional(),
+        similar: z.string().optional(),
+      })
+      .optional(),
   }),
   z.object({
     type: z.literal("delete"),
@@ -184,6 +268,58 @@ export const EmbeddingsQueue = createDeferredQueue<ZEmbeddingsRequest>(
     keepFailedJobs: false,
   },
 );
+
+/**
+ * Re-generates a bookmark's embedding after the text it's derived from changed
+ * (e.g. a new or edited summary). Tagging is intentionally not re-run: the
+ * embedding is only refreshed so similarity results stay up to date.
+ *
+ * `slots` narrows the refresh to the vectors whose inputs actually changed
+ * (e.g. a note edit only needs the search profile). Omitting it refreshes both.
+ *
+ * The idempotency key is derived from the bookmark (and the refreshed slots),
+ * so refreshes enqueued while an identical one is still pending coalesce
+ * instead of piling up, without a narrow refresh swallowing a full one. The
+ * pending job re-reads the bookmark state at run time, so the last enqueued
+ * refresh always works on the newest text.
+ */
+export async function triggerEmbeddingRefresh(
+  bookmarkId: string,
+  opts?: Omit<EnqueueOptions, "idempotencyKey"> & {
+    slots?: EmbeddingSlot[];
+    force?: boolean;
+  },
+) {
+  const { slots: requestedSlots, force, ...enqueueOptions } = opts ?? {};
+  // When related articles are disabled there is no similar vector to generate,
+  // so an unscoped refresh only needs the search profile. A similar-only
+  // refresh has nothing left to do.
+  const slots = (
+    requestedSlots ??
+    (serverConfig.embedding.enableSimilarArticles ? undefined : ["search"])
+  )?.filter(
+    (slot) =>
+      slot !== "similar" || serverConfig.embedding.enableSimilarArticles,
+  );
+  if (slots?.length === 0) {
+    return;
+  }
+  await EmbeddingsQueue.enqueue(
+    {
+      bookmarkId,
+      type: "embed",
+      runTaggingOnComplete: false,
+      ...(slots ? { slots } : {}),
+      ...(force ? { force } : {}),
+    },
+    {
+      ...enqueueOptions,
+      idempotencyKey: slots
+        ? `embed-refresh:${bookmarkId}:${[...slots].sort().join("+")}`
+        : `embed-refresh:${bookmarkId}`,
+    },
+  );
+}
 
 // Search Indexing Worker
 export const zSearchIndexingRequestSchema = z.union([

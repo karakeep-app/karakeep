@@ -84,6 +84,7 @@ const allEnv = z.object({
   CHAT_ENABLED: stringBool("false"),
   CHAT_MODEL: z.string().optional(),
   SEMANTIC_SEARCH_ENABLED: stringBool("true"),
+  SIMILAR_ARTICLES_ENABLED: stringBool("true"),
   INFERENCE_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
   INFERENCE_FETCH_TIMEOUT_SEC: z.coerce.number().default(300),
   INFERENCE_TEXT_MODEL: z.string().default("gpt-6-luna"),
@@ -475,6 +476,9 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
           ? // Enabled by default if using the default inference configuration (based on OpenAI models)
             !val.OLLAMA_BASE_URL && !val.OPENAI_BASE_URL && !!val.OPENAI_API_KEY
           : val.EMBEDDING_ENABLE_AUTO_INDEXING,
+      // Gates the related-articles feature: the UI section and the second,
+      // similar-articles embedding vector it needs.
+      enableSimilarArticles: val.SIMILAR_ARTICLES_ENABLED,
       openAIApiKey: val.EMBEDDING_OPENAI_API_KEY,
       openAIBaseUrl: val.EMBEDDING_OPENAI_BASE_URL,
       textModel: val.EMBEDDING_TEXT_MODEL,
@@ -755,6 +759,10 @@ export const clientConfig = {
       serverConfig.experimentalFeatures.semanticSearch &&
       serverConfig.embedding.enableAutoIndexing &&
       serverConfig.embedding.isConfigured,
+    // Related articles only read already-stored vectors, so they stay usable
+    // when automatic indexing is temporarily off. Without any vectors the
+    // section still renders nothing.
+    similarArticlesEnabled: serverConfig.embedding.enableSimilarArticles,
   },
   stripe: {
     isConfigured: serverConfig.stripe.isConfigured,

@@ -3,6 +3,7 @@ import { Meilisearch } from "meilisearch";
 
 import type {
   BookmarkVectorDocument,
+  BookmarkVectorSlot,
   VectorFilterQuery,
   VectorSearchOptions,
   VectorSearchResponse,
@@ -15,7 +16,12 @@ import { PluginProvider } from "@karakeep/shared/plugins";
 import { envConfig } from "./env";
 import { BatchingDocumentQueue } from "../../lib/batchingDocumentQueue";
 
-// Meilisearch document type that includes the vector field
+// Meilisearch document type that includes the vector field. Karakeep computes
+// vectors itself, so the embedder is userProvided. Every vector index stores a
+// single vector per document: the rich search profile for semantic search and
+// tag suggestions, or the lean similar-articles vector. Keeping the two
+// representations in separate indexes means one can be refreshed without
+// reading (and risking clobbering) the other.
 interface MeiliVectorDocument {
   id: string;
   userId: string;
@@ -39,54 +45,158 @@ function filterToMeiliSearchFilter(filter: VectorFilterQuery): string {
   }
 }
 
+/**
+ * Configures a vector index (filterable attributes + the userProvided
+ * `default` embedder). Each index stores exactly one vector per document, so
+ * the embedder can be configured when the index is created and never has to be
+ * added to an index that already contains documents (which Meilisearch
+ * rejects).
+ */
+async function configureVectorIndex(
+  meiliClient: Meilisearch,
+  index: Index<MeiliVectorDocument>,
+  indexName: string,
+): Promise<void> {
+  const desiredFilterableAttributes = ["id", "userId"].sort();
+
+  const settings = await index.getSettings();
+
+  // Configure filterable attributes
+  if (
+    JSON.stringify(settings.filterableAttributes?.sort()) !==
+    JSON.stringify(desiredFilterableAttributes)
+  ) {
+    console.log(
+      `[meilisearch-vector][${indexName}] Updating filterable attributes to ${desiredFilterableAttributes} from ${settings.filterableAttributes}`,
+    );
+    const taskId = await index.updateFilterableAttributes(
+      desiredFilterableAttributes,
+    );
+    await meiliClient.tasks.waitForTask(taskId.taskUid);
+  }
+
+  // Configure the embedder for vector search. It is userProvided since we
+  // generate embeddings ourselves.
+  const current = settings.embedders?.default;
+  const desiredDimensions = serverConfig.embedding.dimensions;
+  if (
+    current?.source === "userProvided" &&
+    current.dimensions === desiredDimensions
+  ) {
+    return;
+  }
+
+  console.log(
+    `[meilisearch-vector][${indexName}] Configuring user-provided embedder (dimensions=${desiredDimensions})`,
+  );
+  try {
+    // waitForTask resolves even for failed tasks; check the outcome
+    // explicitly.
+    const taskId = await index.updateEmbedders({
+      default: {
+        source: "userProvided",
+        dimensions: desiredDimensions,
+      },
+    });
+    const task = await meiliClient.tasks.waitForTask(taskId.taskUid);
+    if (task.error) {
+      console.warn(
+        `[meilisearch-vector][${indexName}] Failed to configure the embedder: ${task.error.message}. ` +
+          `Vector search results may be incomplete; run \`karakeep admin jobs regenerate-embeddings --status all\` ` +
+          `to rebuild the index with the current embedding model.`,
+      );
+    }
+  } catch (error) {
+    console.warn(
+      `[meilisearch-vector][${indexName}] Failed to enqueue the embedder update. Vector search may not work: ${error}`,
+    );
+  }
+}
+
 class MeiliSearchVectorClient implements VectorStoreClient {
-  private batchQueue: BatchingDocumentQueue<MeiliVectorDocument>;
+  private searchBatchQueue: BatchingDocumentQueue<MeiliVectorDocument>;
+  private similarBatchQueue: BatchingDocumentQueue<MeiliVectorDocument>;
 
   constructor(
-    private index: Index<MeiliVectorDocument>,
+    private searchIndex: Index<MeiliVectorDocument>,
+    private similarIndex: Index<MeiliVectorDocument>,
     private client: Meilisearch,
     jobTimeoutSec: number,
     batchSize: number,
     batchTimeoutMs: number,
   ) {
-    this.batchQueue = new BatchingDocumentQueue(
-      index,
+    this.searchBatchQueue = new BatchingDocumentQueue(
+      searchIndex,
       jobTimeoutSec,
       batchSize,
       batchTimeoutMs,
-      "meilisearch-vector",
+      "meilisearch-vector-search",
+    );
+    this.similarBatchQueue = new BatchingDocumentQueue(
+      similarIndex,
+      jobTimeoutSec,
+      batchSize,
+      batchTimeoutMs,
+      "meilisearch-vector-similar",
     );
   }
 
   async addVectors(documents: BookmarkVectorDocument[]): Promise<void> {
-    const meiliDocs: MeiliVectorDocument[] = documents.map((doc) => ({
+    const writes: Promise<void>[] = [];
+    for (const doc of documents) {
+      // Each slot lives in its own index, so updating one never touches the
+      // other. `undefined` leaves the stored vector alone, `null` removes it.
+      if (doc.vectors.search !== undefined) {
+        writes.push(
+          this.writeVector(this.searchBatchQueue, doc, doc.vectors.search),
+        );
+      }
+      if (doc.vectors.similar !== undefined) {
+        writes.push(
+          this.writeVector(this.similarBatchQueue, doc, doc.vectors.similar),
+        );
+      }
+    }
+    await Promise.all(writes);
+  }
+
+  private writeVector(
+    queue: BatchingDocumentQueue<MeiliVectorDocument>,
+    doc: BookmarkVectorDocument,
+    vector: number[] | null | undefined,
+  ): Promise<void> {
+    if (!vector) {
+      return queue.deleteDocument(doc.id);
+    }
+    return queue.addDocument({
       id: doc.id,
       userId: doc.userId,
-      _vectors: {
-        default: doc.vector,
-      },
-    }));
-
-    await Promise.all(
-      meiliDocs.map((document) => this.batchQueue.addDocument(document)),
-    );
+      _vectors: { default: vector },
+    });
   }
 
   async deleteVectors(ids: string[]): Promise<void> {
-    await Promise.all(ids.map((id) => this.batchQueue.deleteDocument(id)));
+    await Promise.all([
+      ...ids.map((id) => this.searchBatchQueue.deleteDocument(id)),
+      ...ids.map((id) => this.similarBatchQueue.deleteDocument(id)),
+    ]);
   }
 
   async deleteUserVectors(userId: string): Promise<void> {
     // Filter-based deletion can't go through the id-based batch queue, so it
-    // is sent directly.
-    const task = await this.index.deleteDocuments({
-      filter: `userId = ${JSON.stringify(userId)}`,
-    });
-    await this.ensureTaskSuccess(task.taskUid);
+    // is sent directly. Both indexes hold vectors for this user.
+    await Promise.all(
+      [this.searchIndex, this.similarIndex].map(async (index) => {
+        const task = await index.deleteDocuments({
+          filter: `userId = ${JSON.stringify(userId)}`,
+        });
+        await this.ensureTaskSuccess(task.taskUid);
+      }),
+    );
   }
 
   async search(options: VectorSearchOptions): Promise<VectorSearchResponse> {
-    const result = await this.index.search("", {
+    const result = await this.searchIndex.search("", {
       vector: options.vector,
       hybrid: {
         semanticRatio: 1.0, // Pure vector search
@@ -111,14 +221,20 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   async findSimilar(
     options: VectorSimilarSearchOptions,
   ): Promise<VectorSearchResponse> {
-    const results = await this.index.searchSimilarDocuments({
+    // "similar" (the default) ranks against the lean similar-articles index.
+    // "search" ranks against the rich search-profile index, matching what
+    // search({vector}) uses (e.g. for tag suggestions).
+    const index =
+      options.embedder === "search" ? this.searchIndex : this.similarIndex;
+    const results = await index.searchSimilarDocuments({
       id: options.id,
       filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
       limit: options.limit ?? 10,
+      offset: options.offset,
       attributesToRetrieve: ["id"],
       showRankingScore: true,
       embedder: "default",
-      rankingScoreThreshold: 0.75,
+      rankingScoreThreshold: options.rankingScoreThreshold,
     });
 
     return {
@@ -130,9 +246,26 @@ class MeiliSearchVectorClient implements VectorStoreClient {
     };
   }
 
-  async clearIndex(): Promise<void> {
-    const task = await this.index.deleteAllDocuments();
+  async clearIndex(
+    slots: BookmarkVectorSlot[] = ["search", "similar"],
+  ): Promise<void> {
+    const clears: Promise<void>[] = [];
+    if (slots.includes("search")) {
+      clears.push(this.clearVectorIndex(this.searchIndex, "search"));
+    }
+    if (slots.includes("similar")) {
+      clears.push(this.clearVectorIndex(this.similarIndex, "similar"));
+    }
+    await Promise.all(clears);
+  }
+
+  private async clearVectorIndex(
+    index: Index<MeiliVectorDocument>,
+    indexName: string,
+  ): Promise<void> {
+    const task = await index.deleteAllDocuments();
     await this.ensureTaskSuccess(task.taskUid);
+    await configureVectorIndex(this.client, index, indexName);
   }
 
   private async ensureTaskSuccess(taskUid: number): Promise<void> {
@@ -159,7 +292,12 @@ export class MeiliSearchVectorProvider implements PluginProvider<VectorStoreClie
   private version: string | undefined;
   private vectorClient: VectorStoreClient | undefined;
   private initPromise: Promise<VectorStoreClient | null> | undefined;
-  private readonly indexName = "bookmarks_vectors";
+  // The search-profile vectors. This index also exists on installations that
+  // predate the split into two indexes, so upgrading keeps every existing
+  // embedding.
+  private readonly searchIndexName = "bookmarks_vectors";
+  // The lean similar-articles vectors, introduced together with the split.
+  private readonly similarIndexName = "bookmarks_similar_vectors";
 
   constructor() {
     if (MeiliSearchVectorProvider.isConfigured()) {
@@ -195,6 +333,20 @@ export class MeiliSearchVectorProvider implements PluginProvider<VectorStoreClie
     }
   }
 
+  private async getOrCreateVectorIndex(
+    indexName: string,
+  ): Promise<Index<MeiliVectorDocument>> {
+    const indices = await this.client!.getIndexes({ limit: 100 });
+    const indexFound = indices.results.find((i) => i.uid === indexName);
+    if (!indexFound) {
+      const idx = await this.client!.createIndex(indexName, {
+        primaryKey: "id",
+      });
+      await this.client!.tasks.waitForTask(idx.taskUid);
+    }
+    return await this.client!.getIndex<MeiliVectorDocument>(indexName);
+  }
+
   private async initClient(): Promise<VectorStoreClient | null> {
     if (!this.client) {
       return null;
@@ -222,76 +374,23 @@ export class MeiliSearchVectorProvider implements PluginProvider<VectorStoreClie
       );
     }
 
-    const indices = await this.client.getIndexes();
-    let indexFound = indices.results.find((i) => i.uid === this.indexName);
+    const searchIndex = await this.getOrCreateVectorIndex(this.searchIndexName);
+    const similarIndex = await this.getOrCreateVectorIndex(
+      this.similarIndexName,
+    );
+    await Promise.all([
+      configureVectorIndex(this.client, searchIndex, this.searchIndexName),
+      configureVectorIndex(this.client, similarIndex, this.similarIndexName),
+    ]);
 
-    if (!indexFound) {
-      const idx = await this.client.createIndex(this.indexName, {
-        primaryKey: "id",
-      });
-      await this.client.tasks.waitForTask(idx.taskUid);
-      indexFound = await this.client.getIndex<MeiliVectorDocument>(
-        this.indexName,
-      );
-    }
-
-    await this.configureIndex(indexFound);
     this.vectorClient = new MeiliSearchVectorClient(
-      indexFound,
+      searchIndex,
+      similarIndex,
       this.client,
       serverConfig.embedding.jobTimeoutSec,
       envConfig.MEILI_BATCH_SIZE,
       envConfig.MEILI_BATCH_TIMEOUT_MS,
     );
     return this.vectorClient;
-  }
-
-  private async configureIndex(
-    index: Index<MeiliVectorDocument>,
-  ): Promise<void> {
-    const desiredFilterableAttributes = ["id", "userId"].sort();
-
-    const settings = await index.getSettings();
-
-    // Configure filterable attributes
-    if (
-      JSON.stringify(settings.filterableAttributes?.sort()) !==
-      JSON.stringify(desiredFilterableAttributes)
-    ) {
-      console.log(
-        `[meilisearch-vector] Updating filterable attributes to ${desiredFilterableAttributes} from ${settings.filterableAttributes}`,
-      );
-      const taskId = await index.updateFilterableAttributes(
-        desiredFilterableAttributes,
-      );
-      await this.client!.tasks.waitForTask(taskId.taskUid);
-    }
-
-    // Configure embedders for vector search
-    const currentEmbedders = settings.embedders;
-    const desiredDimensions = serverConfig.embedding.dimensions;
-    const currentEmbedder = currentEmbedders?.default;
-    if (
-      !currentEmbedder ||
-      currentEmbedder.source != "userProvided" ||
-      currentEmbedder.dimensions !== desiredDimensions
-    ) {
-      console.log(`[meilisearch-vector] Configuring user-provided embedder`);
-      try {
-        // Use userProvided embedder since we generate embeddings ourselves
-        await index
-          .updateEmbedders({
-            default: {
-              source: "userProvided",
-              dimensions: desiredDimensions,
-            },
-          })
-          .waitTask();
-      } catch (error) {
-        console.warn(
-          `[meilisearch-vector] Failed to configure embedder. Vector search may not work: ${error}`,
-        );
-      }
-    }
   }
 }

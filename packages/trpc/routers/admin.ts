@@ -1,6 +1,17 @@
 import * as dns from "dns";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  or,
+  sum,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -120,6 +131,10 @@ export const adminAppRouter = router({
         feedStats: z.object({
           queued: z.number(),
         }),
+        // Whether the related-articles feature is enabled for this server, so
+        // the admin UI only offers the vector scopes that are actually
+        // generated.
+        similarArticlesEnabled: z.boolean(),
       }),
     )
     .query(async ({ ctx }) => {
@@ -178,7 +193,16 @@ export const adminAppRouter = router({
         ctx.db
           .select({ value: count() })
           .from(bookmarks)
-          .where(eq(bookmarks.embeddingStatus, "pending")),
+          // A null status means "not embedded, nothing queued" (auto-indexing
+          // disabled, no vector store, skipped content, ...). It is what the
+          // "regenerate pending embeddings" action reprocesses, so it counts
+          // as unprocessed here.
+          .where(
+            or(
+              eq(bookmarks.embeddingStatus, "pending"),
+              isNull(bookmarks.embeddingStatus),
+            ),
+          ),
         ctx.db
           .select({ value: count() })
           .from(bookmarks)
@@ -263,6 +287,7 @@ export const adminAppRouter = router({
         feedStats: {
           queued: queuedFeed.pending + queuedFeed.pending_retry,
         },
+        similarArticlesEnabled: serverConfig.embedding.enableSimilarArticles,
       };
     }),
   recrawlLinks: adminBookmarksProcedure
@@ -332,6 +357,12 @@ export const adminAppRouter = router({
       z
         .object({
           status: z.enum(["failure", "pending", "all"]).default("all"),
+          // Which vectors to regenerate. Defaults to both; admins can rebuild
+          // just the search profile or just the similar-articles vectors.
+          slots: z
+            .array(z.enum(["search", "similar"]))
+            .min(1)
+            .default(["search", "similar"]),
           modifiedWithinSeconds:
             zAdminJobModifiedWithinSecondsSchema.optional(),
         })
@@ -339,17 +370,42 @@ export const adminAppRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const status = input?.status ?? "all";
+      const requestedSlots = input?.slots ?? ["search", "similar"];
+      let slots: ("search" | "similar")[];
+      if (!serverConfig.embedding.enableSimilarArticles) {
+        // Related articles are disabled, so only the search profile can be
+        // rebuilt. A similar-only request has nothing left to do.
+        slots = requestedSlots.includes("search") ? ["search"] : [];
+      } else if (status !== "all" && !requestedSlots.includes("search")) {
+        // A similar-only rebuild can only refresh bookmarks that already have a
+        // search vector. When pending/failed bookmarks are targeted, the search
+        // vector is exactly what's missing, so include it: otherwise those
+        // bookmarks would still have none, never reach "success", and stay
+        // unusable for search and related articles.
+        slots = ["search", "similar"];
+      } else {
+        slots = requestedSlots;
+      }
+      if (slots.length === 0) {
+        return;
+      }
       const modifiedAtFilter = modifiedWithin(input?.modifiedWithinSeconds);
 
       if (status === "all" && input?.modifiedWithinSeconds === undefined) {
         const vectorStore = await getVectorStoreClient();
-        await vectorStore?.clearIndex();
+        await vectorStore?.clearIndex(slots);
       }
 
       // Stream through the matching bookmarks in keyset-paginated batches so we
-      // never load every id into memory at once. For "all"/"failure" we flip the
-      // page to "pending" before enqueueing (avoids overwriting a worker-set
-      // status), which also consumes the "failure" filter as we advance.
+      // never load every id into memory at once. The cursor advances past each
+      // batch regardless of whether the rows are updated.
+      //
+      // `embeddingStatus` tracks whether the bookmark has a usable search-profile
+      // vector, so only a run that rebuilds the "search" slot resets it. A
+      // similar-only rebuild must leave it untouched: the index job it produces
+      // does not write "success" back (it never touched the search slot), so
+      // flipping to "pending" would strand every bookmark there forever and hide
+      // related articles everywhere.
       const PAGE_SIZE = 1000;
       let cursor: string | undefined = undefined;
       for (;;) {
@@ -360,7 +416,15 @@ export const adminAppRouter = router({
             and(
               status === "all"
                 ? undefined
-                : eq(bookmarks.embeddingStatus, status),
+                : status === "pending"
+                  ? // "Not embedded" is either an in-flight job or a bookmark
+                    // that was never queued (auto-indexing disabled, skipped
+                    // content, ...). Both should be regenerated.
+                    or(
+                      eq(bookmarks.embeddingStatus, "pending"),
+                      isNull(bookmarks.embeddingStatus),
+                    )
+                  : eq(bookmarks.embeddingStatus, status),
               modifiedAtFilter,
               cursor ? gt(bookmarks.id, cursor) : undefined,
             ),
@@ -372,7 +436,7 @@ export const adminAppRouter = router({
         }
 
         const ids = page.map((b) => b.id);
-        if (status !== "pending") {
+        if (status !== "pending" && slots.includes("search")) {
           await ctx.db
             .update(bookmarks)
             .set({ embeddingStatus: "pending" })
@@ -387,6 +451,7 @@ export const adminAppRouter = router({
                 type: "embed",
                 force: true,
                 runTaggingOnComplete: false,
+                slots,
               },
               {
                 priority: QueuePriority.Low,

@@ -22,6 +22,7 @@ import ReaderBarActions, {
 import ReaderView from "@/components/dashboard/preview/ReaderView";
 import { hostname } from "@/components/dashboard/preview/SavedPageOverview";
 import { readerColumnWidth } from "@/components/dashboard/preview/readerColumn";
+import SimilarBookmarksBox from "@/components/dashboard/preview/SimilarBookmarksBox";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -50,6 +51,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkRefreshInterval,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -76,7 +78,18 @@ export default function ReaderViewPage() {
       {
         bookmarkId,
       },
-      { retry: retryBookmarkQuery },
+      {
+        retry: retryBookmarkQuery,
+        // Keep the page fresh while the bookmark is still being processed, so
+        // the related-articles grid appears once its embedding is indexed.
+        refetchInterval: (query) => {
+          const data = query.state.data;
+          if (!data) {
+            return false;
+          }
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
+        },
+      },
     ),
   );
 
@@ -98,11 +111,11 @@ export default function ReaderViewPage() {
   }, [isNotLink, bookmarkId, router]);
 
   const onClose = () => {
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/dashboard");
-    }
+    // Closing the reader returns to the bookmark's regular view — even when
+    // the user browsed through several articles via the related-articles
+    // grid first. `replace` keeps the closed reader out of the history so
+    // the browser's back button skips it.
+    router.replace(`/dashboard/preview/${bookmarkId}`);
   };
 
   const handlePrint = () => {
@@ -288,6 +301,15 @@ export default function ReaderViewPage() {
               <FullPageSpinner />
             )}
           </article>
+
+          {bookmark && isOwner && (
+            <SimilarBookmarksBox
+              bookmarkId={bookmarkId}
+              isOwner={isOwner}
+              embeddingStatus={bookmark.embeddingStatus}
+              variant="grid"
+            />
+          )}
         </main>
 
         {/* Highlights Sidebar */}
