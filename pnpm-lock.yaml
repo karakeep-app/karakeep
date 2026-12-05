@@ -1381,6 +1381,9 @@ importers:
       '@restatedev/restate-sdk-clients':
         specifier: ^1.18.4
         version: 1.18.4
+      '@turbopuffer/turbopuffer':
+        specifier: ^2.14.0
+        version: 2.14.0
       async-mutex:
         specifier: ^0.4.1
         version: 0.4.1
@@ -7379,6 +7382,9 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@turbopuffer/turbopuffer@2.14.0':
+    resolution: {integrity: sha512-cCX3WT8++T01pXvEydRZst8hQ/YlNkhWDQUhbe4kZrvC2ojyJ/dqDH2QzZT+9hOWKNK3Td+55GM7dTixNFQleA==}
+
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
@@ -12541,6 +12547,9 @@ packages:
 
   package-manager-detector@1.8.0:
     resolution: {integrity: sha512-yQA4H19AmPEoMUeavPMDIe1higySl/gH/yaQrkT/s07Qp+7pp2hYz30N3z2l5BkjVkF9Ow6o0wjJamm2y7Sn0A==}
+
+  pako@2.2.0:
+    resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
 
   pako@3.0.1:
     resolution: {integrity: sha512-GupotUUI0mlhugKjUs4bjOwLt3nrehy9Ys2dxC0GtgVef5cnKggkDMmf2bq2poCCuVXopWPmqsc9VDT2iJUy+w==}
@@ -22496,6 +22505,11 @@ snapshots:
   '@turbo/windows-arm64@2.10.13':
     optional: true
 
+  '@turbopuffer/turbopuffer@2.14.0':
+    dependencies:
+      pako: 2.2.0
+      undici: 7.30.2
+
   '@tybys/wasm-util@0.10.4':
     dependencies:
       tslib: 2.8.1
@@ -28498,6 +28512,8 @@ snapshots:
       semver: 7.8.5
 
   package-manager-detector@1.8.0: {}
+
+  pako@2.2.0: {}
 
   pako@3.0.1: {}
 

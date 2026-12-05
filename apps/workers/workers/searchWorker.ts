@@ -136,16 +136,20 @@ async function runIndex(
     logger.info(
       `[search] Bookmark ${bookmarkId} was deleted while indexing, removing it from the index ...`,
     );
-    await searchClient.deleteDocuments([bookmarkId], { batch });
+    await searchClient.deleteDocuments([bookmarkId], {
+      batch,
+      userId: bookmark.userId,
+    });
   }
 }
 
 async function runDelete(
   searchClient: SearchIndexClient,
   bookmarkId: string,
+  userId: string | undefined,
   batch: boolean,
 ) {
-  await searchClient.deleteDocuments([bookmarkId], { batch });
+  await searchClient.deleteDocuments([bookmarkId], { batch, userId });
 }
 
 async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
@@ -197,7 +201,7 @@ async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
       break;
     }
     case "delete": {
-      await runDelete(searchClient, bookmarkId, batch);
+      await runDelete(searchClient, bookmarkId, request.data.userId, batch);
       break;
     }
   }
