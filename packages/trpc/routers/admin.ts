@@ -595,9 +595,10 @@ export const adminAppRouter = router({
       const result = await ctx.db
         .update(users)
         .set(updateData)
-        .where(eq(users.id, input.userId));
+        .where(eq(users.id, input.userId))
+        .returning({ id: users.id });
 
-      if (!result.changes) {
+      if (result.length === 0) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "User not found",

@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/sqlite-core";
 
 import type { DB } from "@karakeep/db";
+import { aliasTable } from "@karakeep/db";
 import { importSessions, importStagingBookmarks } from "@karakeep/db/schema";
 
 /**
@@ -28,7 +28,7 @@ export async function selectNextImportBatch(
 ): Promise<string[]> {
   // The oldest `limit` pending items of a session, correlated on the outer
   // session row. Aliased so it doesn't bind to the outer staging table.
-  const oldest = alias(importStagingBookmarks, "oldest");
+  const oldest = aliasTable(importStagingBookmarks, "oldest");
   const oldestPendingOfSession = db
     .select({ id: oldest.id })
     .from(oldest)
@@ -45,20 +45,22 @@ export async function selectNextImportBatch(
   // be taken from the candidate rows below: a session drops out of those as
   // soon as it has no pending items left, and the user would then look like
   // they were never served.
-  const userSession = alias(importSessions, "userSession");
+  const userSession = aliasTable(importSessions, "userSession");
   const userLastServedAt = db
     .select({ at: max(userSession.lastProcessedAt) })
     .from(userSession)
     .where(eq(userSession.userId, importSessions.userId));
 
   // drizzle has no window function API, so the rank is an sql fragment.
+  // Explicit NULLS FIRST ensures never-served users (NULL lastProcessedAt) go
+  // first on both SQLite (default NULLS FIRST) and Postgres (default NULLS LAST).
   const ranked = db
     .select({
       id: importStagingBookmarks.id,
       createdAt: importStagingBookmarks.createdAt,
       userRank: sql<number>`ROW_NUMBER() OVER (
         PARTITION BY ${importSessions.userId}
-        ORDER BY ${importSessions.lastProcessedAt}, ${importStagingBookmarks.createdAt}
+        ORDER BY ${importSessions.lastProcessedAt} ASC NULLS FIRST, ${importStagingBookmarks.createdAt}
       )`.as("userRank"),
       userLastServedAt: sql<number | null>`(${userLastServedAt})`.as(
         "userLastServedAt",
@@ -77,7 +79,7 @@ export async function selectNextImportBatch(
     .from(ranked)
     .orderBy(
       asc(ranked.userRank),
-      asc(ranked.userLastServedAt),
+      sql`${ranked.userLastServedAt} ASC NULLS FIRST`,
       asc(ranked.createdAt),
     )
     .limit(limit);
