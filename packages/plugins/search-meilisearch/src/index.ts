@@ -93,7 +93,10 @@ class MeiliSearchIndexClient implements SearchIndexClient {
 
   async search(options: SearchOptions): Promise<SearchResponse> {
     const result = await this.index.search(options.query, {
-      filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
+      filter: [
+        `userId = ${JSON.stringify(options.userId)}`,
+        ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
+      ],
       limit: options.limit,
       offset: options.offset,
       sort: options.sort?.map((s) => `${s.field}:${s.order}`),

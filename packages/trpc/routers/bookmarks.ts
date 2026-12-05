@@ -65,7 +65,6 @@ import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
-import type { VectorFilterQuery } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
 import type { AuthedContext } from "../index";
@@ -1073,19 +1072,15 @@ export const bookmarksAppRouter = router({
         });
       }
 
-      let filter: FilterQuery[];
-      if (parsedQuery.matcher) {
-        const bookmarkIds = await getBookmarkIdsFromMatcher(
-          ctx,
-          parsedQuery.matcher,
-        );
-        filter = [
-          { type: "in", field: "id", values: bookmarkIds },
-          { type: "eq", field: "userId", value: ctx.user.id },
-        ];
-      } else {
-        filter = [{ type: "eq", field: "userId", value: ctx.user.id }];
-      }
+      const filter: FilterQuery[] = parsedQuery.matcher
+        ? [
+            {
+              type: "in",
+              field: "id",
+              values: await getBookmarkIdsFromMatcher(ctx, parsedQuery.matcher),
+            },
+          ]
+        : [];
 
       /**
        * preserve legacy behaviour
@@ -1106,6 +1101,7 @@ export const bookmarksAppRouter = router({
           });
         }
         return client.search({
+          userId: ctx.user.id,
           query: parsedQuery.text,
           filter,
           sort: [{ field: "createdAt", order: createdAtSortOrder }],
@@ -1114,16 +1110,19 @@ export const bookmarksAppRouter = router({
         });
       };
 
-      const fullTextPage = (
-        resp: Awaited<ReturnType<typeof fullTextSearch>>,
-      ) => ({
-        hits: resp.hits.map((hit) => ({
-          id: hit.id,
-          score: hit.score ?? 0,
-        })),
-        hasMore: offset + resp.hits.length < resp.totalHits,
-        resultCount: resp.totalHits,
-      });
+      // Fetches one hit more than the page size to tell whether there's
+      // another page.
+      const fullTextPage = async () => {
+        const resp = await fullTextSearch(limit + 1, offset);
+        return {
+          hits: resp.hits.slice(0, limit).map((hit) => ({
+            id: hit.id,
+            score: hit.score ?? 0,
+          })),
+          hasMore: resp.hits.length > limit,
+          resultCount: resp.totalHits ?? resp.hits.length,
+        };
+      };
 
       const degradeToFullTextSearch = async (error?: unknown) => {
         addLogFields<"search.query">({ "search.degraded": true });
@@ -1133,13 +1132,11 @@ export const bookmarksAppRouter = router({
             `Hybrid semantic search failed; falling back to full-text search: ${message}`,
           );
         }
-        return fullTextPage(await fullTextSearch(limit, offset));
+        return fullTextPage();
       };
 
       if (input.searchMode === "fts") {
-        ({ hits, hasMore, resultCount } = fullTextPage(
-          await fullTextSearch(limit, offset),
-        ));
+        ({ hits, hasMore, resultCount } = await fullTextPage());
       } else {
         // A query made up entirely of qualifiers (e.g. `is:fav`) has nothing to
         // embed, so it can only be served by full-text search.
@@ -1181,12 +1178,6 @@ export const bookmarksAppRouter = router({
             });
           }
 
-          const vectorFilter: VectorFilterQuery[] = filter.map((item) =>
-            item.type === "eq"
-              ? { type: "eq", field: item.field, value: item.value }
-              : { type: "in", field: item.field, values: item.values },
-          );
-
           const semanticSearch = async (limit: number) => {
             const embeddingResponse =
               await embeddingClient.generateEmbeddingFromText([
@@ -1200,8 +1191,9 @@ export const bookmarksAppRouter = router({
               });
             }
             return vectorStoreClient.search({
+              userId: ctx.user.id,
               vector,
-              filter: vectorFilter,
+              filter,
               limit,
               rankingScoreThreshold: SEMANTIC_SCORE_THRESHOLD,
             });

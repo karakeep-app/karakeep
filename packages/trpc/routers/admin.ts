@@ -723,7 +723,7 @@ export const adminAppRouter = router({
         }),
       }),
     )
-    .query(async () => {
+    .query(async ({ ctx }) => {
       const searchEngineStatus: {
         configured: boolean;
         connected: boolean;
@@ -762,7 +762,11 @@ export const adminAppRouter = router({
         const searchClient = await getSearchClient();
         searchEngineStatus.configured = searchClient !== null;
         if (searchClient) {
-          await searchClient.search({ query: "", limit: 1 });
+          await searchClient.search({
+            userId: ctx.user.id,
+            query: "",
+            limit: 1,
+          });
           searchEngineStatus.connected = true;
         }
       } catch (error) {

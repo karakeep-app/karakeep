@@ -167,6 +167,9 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("delete"),
     bookmarkId: z.string(),
+    // The bookmark's owner, used to route the delete in per-user vector
+    // stores. Optional, since older jobs don't carry it.
+    userId: z.string().optional(),
   }),
   z.object({
     type: z.literal("delete_user"),
@@ -190,6 +193,10 @@ export const zSearchIndexingRequestSchema = z.union([
   z.object({
     bookmarkId: z.string(),
     type: z.enum(["index", "delete"]),
+    // The bookmark's owner. Set on deletes so that per-user indexes can route
+    // them (the bookmark row is already gone by then). Optional, since older
+    // jobs don't carry it.
+    userId: z.string().optional(),
   }),
   z.object({
     // Removes every document of the user from the index (e.g. on account

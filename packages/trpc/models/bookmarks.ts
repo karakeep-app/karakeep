@@ -1065,6 +1065,7 @@ export class Bookmark extends BareBookmark {
       {
         bookmarkId: this.bookmark.id,
         type: "delete",
+        userId: this.bookmark.userId,
       },
       {
         groupId: this.ctx.user.id,
@@ -1074,6 +1075,7 @@ export class Bookmark extends BareBookmark {
       {
         bookmarkId: this.bookmark.id,
         type: "delete",
+        userId: this.bookmark.userId,
       },
       {
         groupId: this.ctx.user.id,

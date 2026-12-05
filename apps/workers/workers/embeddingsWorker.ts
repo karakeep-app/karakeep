@@ -378,7 +378,9 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
     }
     case "delete": {
       const bookmarkId = data.bookmarkId;
-      await vectorStoreClient.deleteVectors([bookmarkId]);
+      await vectorStoreClient.deleteVectors([bookmarkId], {
+        userId: data.userId,
+      });
       logger.info(`[embeddings][${jobId}] Deleted embedding for ${bookmarkId}`);
       return;
     }
@@ -402,7 +404,9 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
         logger.info(
           `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
         );
-        await vectorStoreClient.deleteVectors([bookmarkId]);
+        await vectorStoreClient.deleteVectors([bookmarkId], {
+          userId: data.userId,
+        });
         return;
       }
 
