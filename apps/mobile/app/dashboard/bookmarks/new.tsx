@@ -10,8 +10,9 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import {
   isKnownUnreachable,
   isUnreachableError,
-  queuePendingLink,
-} from "@/lib/pendingLinks";
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
+import type { PendingBookmarkInput } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { toast as sonnerToast } from "sonner-native";
@@ -45,9 +46,9 @@ const NoteEditorPage = () => {
   const { settings } = useAppSettings();
   const connectionStatus = useConnectionStatus();
 
-  const queueLink = (url: string) => {
-    queuePendingLink(settings, url);
-    sonnerToast(t("pending_links.queued_toast"));
+  const queue = (input: PendingBookmarkInput) => {
+    queuePendingBookmark(settings, input);
+    sonnerToast(t("pending_bookmarks.queued_toast"));
     allowLeave();
     dismiss();
   };
@@ -64,9 +65,15 @@ const NoteEditorPage = () => {
       dismiss();
     },
     onError: (e, variables) => {
-      if (variables.type === BookmarkTypes.LINK && isUnreachableError(e)) {
-        queueLink(variables.url);
-        return;
+      if (isUnreachableError(e)) {
+        if (variables.type === BookmarkTypes.LINK) {
+          queue({ type: "link", url: variables.url });
+          return;
+        }
+        if (variables.type === BookmarkTypes.TEXT) {
+          queue({ type: "text", text: variables.text });
+          return;
+        }
       }
       setError(
         e.data?.zodError
@@ -87,8 +94,12 @@ const NoteEditorPage = () => {
     if (!trimmed) {
       return;
     }
-    if (parsedUrl && isKnownUnreachable(connectionStatus)) {
-      queueLink(parsedUrl.toString());
+    if (isKnownUnreachable(connectionStatus)) {
+      queue(
+        parsedUrl
+          ? { type: "link", url: parsedUrl.toString() }
+          : { type: "text", text: trimmed },
+      );
     } else if (parsedUrl) {
       createBookmark({
         type: BookmarkTypes.LINK,

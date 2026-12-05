@@ -8,7 +8,15 @@ const state = vi.hoisted(() => ({
 
 vi.mock("react-native-mmkv", async () => {
   const { createFakeMMKV } = await import("./testing/fakeMmkv");
-  return { createMMKV: createFakeMMKV };
+  // Shared by id, so a test can write what an older app version stored.
+  const stores = new Map<string, ReturnType<typeof createFakeMMKV>>();
+  return {
+    createMMKV: ({ id }: { id: string }) => {
+      const store = stores.get(id) ?? createFakeMMKV();
+      stores.set(id, store);
+      return store;
+    },
+  };
 });
 
 vi.mock("./offlineLibrary", () => ({
@@ -28,9 +36,10 @@ vi.mock("@karakeep/shared-react/providers/trpc-provider", () => ({
   getTRPCClient: () => ({
     bookmarks: {
       createBookmark: {
-        mutate: (input: { url: string }) => {
-          state.sent.push(input.url);
-          return state.respond(input.url);
+        mutate: (input: { url?: string; text?: string }) => {
+          const sent = input.url ?? `note:${input.text}`;
+          state.sent.push(sent);
+          return state.respond(sent);
         },
       },
     },
@@ -38,17 +47,19 @@ vi.mock("@karakeep/shared-react/providers/trpc-provider", () => ({
 }));
 
 const {
-  clearPendingLinks,
-  flushPendingLinks,
-  getPendingLinks,
-  queuePendingLink,
-} = await import("./pendingLinks");
+  clearPendingBookmarks,
+  flushPendingBookmarks,
+  getPendingBookmarks,
+  queuePendingBookmark,
+  removePendingBookmark,
+} = await import("./pendingBookmarks");
+const { createMMKV } = await import("react-native-mmkv");
 
 const settings = {
   address: "https://keep.example.com",
   apiKey: "key",
   apiKeyId: "key-id",
-} as Parameters<typeof flushPendingLinks>[0];
+} as Parameters<typeof flushPendingBookmarks>[0];
 const scope = "https://keep.example.com|key-id";
 
 function trpcError(code?: string) {
@@ -57,16 +68,22 @@ function trpcError(code?: string) {
   });
 }
 
-const queued = () => getPendingLinks(scope).map((link) => link.url);
+const queuePendingLink = (s: typeof settings, url: string) =>
+  queuePendingBookmark(s, { type: "link", url });
+
+const queued = () =>
+  getPendingBookmarks(scope).map((item) =>
+    item.type === "link" ? item.url : `note:${item.text}`,
+  );
 
 beforeEach(() => {
-  clearPendingLinks();
+  clearPendingBookmarks();
   state.sent = [];
   state.respond = () => Promise.resolve({});
   state.signedInKey = "key";
 });
 
-describe("pending links", () => {
+describe("pending bookmarks", () => {
   it("stops sending when the session signs out mid-flush", async () => {
     queuePendingLink(settings, "https://a.example");
     queuePendingLink(settings, "https://b.example");
@@ -75,7 +92,7 @@ describe("pending links", () => {
       return Promise.resolve({});
     };
 
-    await expect(flushPendingLinks(settings)).resolves.toBe(1);
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(1);
     expect(state.sent).toEqual(["https://a.example"]);
   });
 
@@ -90,7 +107,7 @@ describe("pending links", () => {
     queuePendingLink(settings, "https://b.example");
     queuePendingLink(settings, "https://a.example");
 
-    await expect(flushPendingLinks(settings)).resolves.toBe(2);
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(2);
     expect(state.sent).toEqual(["https://a.example", "https://b.example"]);
     expect(queued()).toEqual([]);
   });
@@ -104,7 +121,7 @@ describe("pending links", () => {
         ? Promise.reject(trpcError())
         : Promise.resolve({});
 
-    await expect(flushPendingLinks(settings)).resolves.toBe(1);
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(1);
     expect(queued()).toEqual(["https://b.example", "https://c.example"]);
   });
 
@@ -116,7 +133,7 @@ describe("pending links", () => {
         ? Promise.reject(trpcError("BAD_REQUEST"))
         : Promise.resolve({});
 
-    await expect(flushPendingLinks(settings)).resolves.toBe(1);
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(1);
     expect(queued()).toEqual([]);
   });
 
@@ -124,9 +141,52 @@ describe("pending links", () => {
     queuePendingLink(settings, "https://a.example");
 
     await Promise.all([
-      flushPendingLinks(settings),
-      flushPendingLinks(settings),
+      flushPendingBookmarks(settings),
+      flushPendingBookmarks(settings),
     ]);
+    expect(state.sent).toEqual(["https://a.example"]);
+  });
+
+  it("sends queued notes in order with links", async () => {
+    queuePendingLink(settings, "https://a.example");
+    queuePendingBookmark(settings, { type: "text", text: "remember this" });
+    queuePendingBookmark(settings, { type: "text", text: "remember this" });
+
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(2);
+    expect(state.sent).toEqual(["https://a.example", "note:remember this"]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("reads links queued before notes were supported", () => {
+    createMMKV({ id: "karakeep-pending-links" }).set(
+      `queue:${encodeURIComponent(scope)}`,
+      JSON.stringify([{ url: "https://old.example", savedAt: 1 }]),
+    );
+    expect(getPendingBookmarks(scope)).toEqual([
+      { type: "link", url: "https://old.example", savedAt: 1 },
+    ]);
+  });
+
+  it("won't remove an item once it's being sent", async () => {
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
+    let removed: boolean[] = [];
+    state.respond = () => {
+      removed = [
+        removePendingBookmark(scope, {
+          type: "link",
+          url: "https://a.example",
+        }),
+        removePendingBookmark(scope, {
+          type: "link",
+          url: "https://b.example",
+        }),
+      ];
+      return Promise.resolve({});
+    };
+
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(1);
+    expect(removed).toEqual([false, true]);
     expect(state.sent).toEqual(["https://a.example"]);
   });
 });

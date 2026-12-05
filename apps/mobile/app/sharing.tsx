@@ -12,8 +12,9 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import {
   isKnownUnreachable,
   isUnreachableError,
-  queuePendingLink,
-} from "@/lib/pendingLinks";
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
+import type { PendingBookmarkInput } from "@/lib/pendingBookmarks";
 import useAppSettings, { useSettings } from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
@@ -61,21 +62,24 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     useShareIntentContext();
   const { settings, isLoading } = useAppSettings();
   const connectionStatus = useConnectionStatus();
-  const queueLink = (url: string) => {
-    queuePendingLink(settings, url);
+  const queue = (input: PendingBookmarkInput) => {
+    queuePendingBookmark(settings, input);
     markShareSheetTipSeen();
     setMode({ type: "queued" });
   };
   // The server only takes web links, so anything else would be dropped when
   // the queue is sent, and signed out there's no account to send it to. Let
   // those fail as before instead.
-  const canQueue = (url: string) =>
-    !!settings.apiKey && /^https?:\/\//i.test(url);
-  const saveLink = (url: string) => {
-    if (isKnownUnreachable(connectionStatus) && canQueue(url)) {
-      queueLink(url);
+  const canQueue = (input: PendingBookmarkInput) =>
+    !!settings.apiKey &&
+    (input.type === "text" || /^https?:\/\//i.test(input.url));
+  const save = (input: PendingBookmarkInput) => {
+    if (isKnownUnreachable(connectionStatus) && canQueue(input)) {
+      queue(input);
+    } else if (input.type === "link") {
+      mutate({ type: BookmarkTypes.LINK, url: input.url, source: "mobile" });
     } else {
-      mutate({ type: BookmarkTypes.LINK, url, source: "mobile" });
+      mutate({ type: BookmarkTypes.TEXT, text: input.text, source: "mobile" });
     }
   };
   const { uploadAsset } = useUploadAsset(settings, {
@@ -90,19 +94,15 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
       return;
     }
     if (!isPending && shareIntent.webUrl) {
-      saveLink(shareIntent.webUrl);
+      save({ type: "link", url: shareIntent.webUrl });
     } else if (!isPending && shareIntent?.text) {
       const val = z.string().url();
-      if (val.safeParse(shareIntent.text).success) {
-        // This is a URL, else treated as text
-        saveLink(shareIntent.text);
-      } else {
-        mutate({
-          type: BookmarkTypes.TEXT,
-          text: shareIntent.text,
-          source: "mobile",
-        });
-      }
+      // This is a URL, else treated as text
+      save(
+        val.safeParse(shareIntent.text).success
+          ? { type: "link", url: shareIntent.text }
+          : { type: "text", text: shareIntent.text },
+      );
     } else if (!isPending && shareIntent?.files) {
       uploadAsset({
         type: shareIntent.files[0].mimeType,
@@ -119,12 +119,14 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     api.bookmarks.createBookmark.mutationOptions({
       onSuccess: onSaved,
       onError: (error, variables) => {
-        if (
-          variables.type === BookmarkTypes.LINK &&
-          isUnreachableError(error) &&
-          canQueue(variables.url)
-        ) {
-          queueLink(variables.url);
+        const input: PendingBookmarkInput | undefined =
+          variables.type === BookmarkTypes.LINK
+            ? { type: "link", url: variables.url }
+            : variables.type === BookmarkTypes.TEXT
+              ? { type: "text", text: variables.text }
+              : undefined;
+        if (input && isUnreachableError(error) && canQueue(input)) {
+          queue(input);
         } else {
           setMode({ type: "error", message: error.message });
         }

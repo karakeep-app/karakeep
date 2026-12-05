@@ -257,6 +257,10 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="pending"
+            options={{ headerTitle: t("pending_bookmarks.list_title") }}
+          />
+          <Stack.Screen
             name="archive"
             options={{
               headerTitle: t("lists_tab.archive"),
