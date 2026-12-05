@@ -59,11 +59,6 @@ export const API_KEY_SCOPES = [
   ...API_KEY_ADMIN_SCOPES,
 ] as const;
 
-export const API_KEY_SCOPES_WITHOUT_FULL_ACCESS = [
-  ...API_KEY_RESOURCE_SCOPES,
-  ...API_KEY_ADMIN_SCOPES,
-] as const;
-
 export const zApiKeyScopeSchema = z.enum(API_KEY_SCOPES);
 export type ZApiKeyScope = z.infer<typeof zApiKeyScopeSchema>;
 

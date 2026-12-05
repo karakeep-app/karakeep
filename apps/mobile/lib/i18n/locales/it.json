@@ -636,15 +636,6 @@
     "choose_emoji_for": "Icona della lista: {{icon}}. Scegli un'emoji",
     "results_many": "{{count}} risultati"
   },
-  "headers_modal": {
-    "title": "Intestazioni personalizzate",
-    "description": "Aggiungi intestazioni HTTP personalizzate da inviare con ogni richiesta API.",
-    "empty": "Nessuna intestazione personalizzata configurata",
-    "add_new": "Aggiungi nuova intestazione",
-    "name_placeholder": "Nome intestazione (es. X-Custom-Header)",
-    "value_placeholder": "Valore intestazione",
-    "add": "Aggiungi intestazione"
-  },
   "profile": {
     "open_settings": "Apri le impostazioni del profilo",
     "your_account": "Il tuo account"

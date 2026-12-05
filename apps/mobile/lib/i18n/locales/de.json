@@ -629,15 +629,6 @@
     "results_other": "{{count}} Ergebnisse",
     "choose_emoji_for": "Listensymbol: {{icon}}. Emoji auswählen"
   },
-  "headers_modal": {
-    "title": "Benutzerdefinierte Header",
-    "description": "Füge benutzerdefinierte HTTP-Header hinzu, die bei jeder API-Anfrage gesendet werden.",
-    "empty": "Keine benutzerdefinierten Header konfiguriert",
-    "add_new": "Neuen Header hinzufügen",
-    "name_placeholder": "Header-Name (z. B. X-Custom-Header)",
-    "value_placeholder": "Header-Wert",
-    "add": "Header hinzufügen"
-  },
   "profile": {
     "open_settings": "Profileinstellungen öffnen",
     "your_account": "Dein Konto"

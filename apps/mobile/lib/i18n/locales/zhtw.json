@@ -622,15 +622,6 @@
     "results_other": "{{count}} 個結果",
     "choose_emoji_for": "清單圖示：{{icon}}。選擇表情符號"
   },
-  "headers_modal": {
-    "title": "自訂標頭",
-    "description": "新增自訂 HTTP 標頭，每個 API 請求都會傳送這些標頭。",
-    "empty": "尚未設定自訂標頭",
-    "add_new": "新增標頭",
-    "name_placeholder": "標頭名稱（例如 X-Custom-Header）",
-    "value_placeholder": "標頭值",
-    "add": "新增標頭"
-  },
   "profile": {
     "open_settings": "開啟個人資料設定",
     "your_account": "你的帳號"

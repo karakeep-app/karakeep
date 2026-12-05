@@ -629,15 +629,6 @@
     "results_other": "{{count}} tulosta",
     "choose_emoji_for": "Listan kuvake: {{icon}}. Valitse emoji"
   },
-  "headers_modal": {
-    "title": "Mukautetut otsakkeet",
-    "description": "Lisää mukautettuja HTTP-otsakkeita, jotka lähetetään jokaisen API-pyynnön mukana.",
-    "empty": "Mukautettuja otsakkeita ei ole määritetty",
-    "add_new": "Lisää uusi otsake",
-    "name_placeholder": "Otsakkeen nimi (esim. X-Custom-Header)",
-    "value_placeholder": "Otsakkeen arvo",
-    "add": "Lisää otsake"
-  },
   "profile": {
     "open_settings": "Avaa profiiliasetukset",
     "your_account": "Tilisi"

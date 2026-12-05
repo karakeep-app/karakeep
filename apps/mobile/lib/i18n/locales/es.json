@@ -636,15 +636,6 @@
     "choose_emoji_for": "Icono de la lista: {{icon}}. Elige un emoji",
     "results_many": "{{count}} resultados"
   },
-  "headers_modal": {
-    "title": "Cabeceras personalizadas",
-    "description": "Añade cabeceras HTTP personalizadas que se enviarán con cada solicitud a la API.",
-    "empty": "No hay cabeceras personalizadas configuradas",
-    "add_new": "Añadir nueva cabecera",
-    "name_placeholder": "Nombre de la cabecera (p. ej., X-Custom-Header)",
-    "value_placeholder": "Valor de la cabecera",
-    "add": "Añadir cabecera"
-  },
   "profile": {
     "open_settings": "Abrir ajustes del perfil",
     "your_account": "Tu cuenta"

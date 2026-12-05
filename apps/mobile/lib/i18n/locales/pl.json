@@ -643,15 +643,6 @@
     "results_other": "{{count}} wyniki",
     "choose_emoji_for": "Ikona listy: {{icon}}. Wybierz emoji"
   },
-  "headers_modal": {
-    "title": "Własne nagłówki",
-    "description": "Dodaj własne nagłówki HTTP, które będą wysyłane z każdym żądaniem API.",
-    "empty": "Nie skonfigurowano własnych nagłówków",
-    "add_new": "Dodaj nowy nagłówek",
-    "name_placeholder": "Nazwa nagłówka (np. X-Custom-Header)",
-    "value_placeholder": "Wartość nagłówka",
-    "add": "Dodaj nagłówek"
-  },
   "profile": {
     "open_settings": "Otwórz ustawienia profilu",
     "your_account": "Twoje konto"

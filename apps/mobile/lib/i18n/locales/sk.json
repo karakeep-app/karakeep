@@ -643,15 +643,6 @@
     "results_few": "{{count}} výsledky",
     "results_many": "{{count}} výsledku"
   },
-  "headers_modal": {
-    "title": "Vlastné hlavičky",
-    "description": "Pridaj vlastné HTTP hlavičky, ktoré sa odošlú s každou požiadavkou API.",
-    "empty": "Nie sú nastavené žiadne vlastné hlavičky",
-    "add_new": "Pridať novú hlavičku",
-    "name_placeholder": "Názov hlavičky (napr. X-Custom-Header)",
-    "value_placeholder": "Hodnota hlavičky",
-    "add": "Pridať hlavičku"
-  },
   "profile": {
     "open_settings": "Otvoriť nastavenia profilu",
     "your_account": "Tvoj účet"

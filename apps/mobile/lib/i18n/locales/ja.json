@@ -622,15 +622,6 @@
     "results_other": "{{count}} 件の結果",
     "choose_emoji_for": "リストのアイコン: {{icon}}。絵文字を選択"
   },
-  "headers_modal": {
-    "title": "カスタムヘッダー",
-    "description": "すべてのAPIリクエストで送信するカスタムHTTPヘッダーを追加します。",
-    "empty": "カスタムヘッダーは設定されていません",
-    "add_new": "新しいヘッダーを追加",
-    "name_placeholder": "ヘッダー名（例：X-Custom-Header）",
-    "value_placeholder": "ヘッダーの値",
-    "add": "ヘッダーを追加"
-  },
   "profile": {
     "open_settings": "プロフィール設定を開く",
     "your_account": "あなたのアカウント"

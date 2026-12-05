@@ -636,15 +636,6 @@
     "choose_emoji_for": "Ikona popisa: {{icon}}. Odaberi emoji",
     "results_few": "{{count}} rezultata"
   },
-  "headers_modal": {
-    "title": "Prilagođena zaglavlja",
-    "description": "Dodaj prilagođena HTTP zaglavlja koja će se slati sa svakim API zahtjevom.",
-    "empty": "Nema postavljenih prilagođenih zaglavlja",
-    "add_new": "Dodaj novo zaglavlje",
-    "name_placeholder": "Naziv zaglavlja (npr. X-Custom-Header)",
-    "value_placeholder": "Vrijednost zaglavlja",
-    "add": "Dodaj zaglavlje"
-  },
   "profile": {
     "open_settings": "Otvori postavke profila",
     "your_account": "Tvoj račun"

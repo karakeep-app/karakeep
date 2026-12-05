@@ -643,15 +643,6 @@
     "results_two": "{{count}} rezultata",
     "results_few": "{{count}} rezultati"
   },
-  "headers_modal": {
-    "title": "Glave po meri",
-    "description": "Dodaj glave HTTP po meri, ki bodo poslane z vsako zahtevo API.",
-    "empty": "Ni nastavljenih glav po meri",
-    "add_new": "Dodaj novo glavo",
-    "name_placeholder": "Ime glave (npr. X-Custom-Header)",
-    "value_placeholder": "Vrednost glave",
-    "add": "Dodaj glavo"
-  },
   "profile": {
     "open_settings": "Odpri nastavitve profila",
     "your_account": "Tvoj račun"

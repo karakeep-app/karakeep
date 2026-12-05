@@ -636,15 +636,6 @@
     "choose_emoji_for": "Icône de la liste : {{icon}}. Choisir un emoji",
     "results_many": "{{count}} résultats"
   },
-  "headers_modal": {
-    "title": "En-têtes personnalisés",
-    "description": "Ajoutez des en-têtes HTTP personnalisés qui seront envoyés avec chaque requête API.",
-    "empty": "Aucun en-tête personnalisé configuré",
-    "add_new": "Ajouter un en-tête",
-    "name_placeholder": "Nom de l’en-tête (ex. X-Custom-Header)",
-    "value_placeholder": "Valeur de l’en-tête",
-    "add": "Ajouter l’en-tête"
-  },
   "profile": {
     "open_settings": "Ouvrir les paramètres du profil",
     "your_account": "Votre compte"
