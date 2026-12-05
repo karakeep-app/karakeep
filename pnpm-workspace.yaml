@@ -60,6 +60,8 @@ patchedDependencies:
   expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
   # Detach service worker targets that Chrome reports without a browserContextId
   # instead of failing an assertion that crashes connectOverCDP().
+  # Close shared workers started in our contexts: request routing doesn't cover
+  # them, so they could reach internal addresses.
   # Keep non-UTF-8 pages' bytes intact when injecting init scripts into the
   # document (autoconsent garbled ISO-8859-1/Shift_JIS pages, #3250).
   patchright-core@1.59.4: patches/patchright-core@1.59.4.patch
