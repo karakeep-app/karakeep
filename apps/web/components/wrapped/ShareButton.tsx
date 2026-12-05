@@ -1,58 +1,67 @@
 "use client";
 
 import { RefObject, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/client";
+import { cn } from "@/lib/utils";
 import { Download, Loader2, Share2 } from "lucide-react";
 import { domToPng } from "modern-screenshot";
 
-interface ShareButtonProps {
-  contentRef: RefObject<HTMLDivElement | null>;
-  fileName?: string;
+// Cards are exported at the size stories and phone wallpapers use.
+const EXPORT_WIDTH = 1080;
+
+function canShareFiles() {
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.share !== "undefined" &&
+    typeof navigator.canShare !== "undefined"
+  );
 }
 
 export function ShareButton({
   contentRef,
-  fileName = "karakeep-wrapped-2025.png",
-}: ShareButtonProps) {
+  year,
+  fileName,
+  className,
+}: {
+  contentRef: RefObject<HTMLDivElement | null>;
+  year: number;
+  fileName: string;
+  className?: string;
+}) {
+  const { t } = useTranslation();
   const [isGenerating, setIsGenerating] = useState(false);
+  const nativeShare = canShareFiles();
+  const label = nativeShare ? t("wrapped.share") : t("wrapped.download");
 
   const handleShare = async () => {
-    if (!contentRef.current) return;
-
+    const node = contentRef.current;
+    if (!node) return;
     setIsGenerating(true);
-
     try {
-      // Capture the content as PNG data URL
-      const dataUrl = await domToPng(contentRef.current, {
-        scale: 2, // Higher resolution
-        quality: 1,
-        debug: false,
-        width: contentRef.current.scrollWidth, // Capture full width
-        height: contentRef.current.scrollHeight, // Capture full height including scrolled content
-        drawImageInterval: 100, // Add delay for rendering
+      const dataUrl = await domToPng(node, {
+        // A hair over, so rounding down still lands on the full width.
+        scale: (EXPORT_WIDTH + 0.5) / node.getBoundingClientRect().width,
       });
 
-      // Convert data URL to blob
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
-
-      // Try native share API first (works well on mobile)
-      if (
-        typeof navigator.share !== "undefined" &&
-        typeof navigator.canShare !== "undefined"
-      ) {
+      if (nativeShare) {
+        const blob = await (await fetch(dataUrl)).blob();
         const file = new File([blob], fileName, { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: "My 2025 Karakeep Wrapped",
-            text: "Check out my 2025 Karakeep Wrapped!",
-          });
+          try {
+            await navigator.share({
+              files: [file],
+              title: t("wrapped.share_text", { year }),
+            });
+          } catch (e) {
+            // Dismissing the share sheet isn't an error worth reporting.
+            if (!(e instanceof DOMException && e.name === "AbortError")) {
+              throw e;
+            }
+          }
           return;
         }
       }
 
-      // Fallback: download the image
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = fileName;
@@ -60,33 +69,31 @@ export function ShareButton({
       a.click();
       document.body.removeChild(a);
     } catch (error) {
-      console.error("Failed to capture or share image:", error);
+      console.error("Failed to capture or share the card:", error);
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const isNativeShareAvailable =
-    typeof navigator.share !== "undefined" &&
-    typeof navigator.canShare !== "undefined";
-
   return (
-    <Button
+    <button
+      type="button"
       onClick={handleShare}
       disabled={isGenerating}
-      size="icon"
-      variant="ghost"
-      className="h-10 w-10 rounded-full bg-white/10 text-slate-100 hover:bg-white/20 dark:hover:bg-white/20"
-      aria-label={isNativeShareAvailable ? "Share" : "Download"}
-      title={isNativeShareAvailable ? "Share" : "Download"}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex size-11 items-center justify-center rounded-full text-[var(--kk-paper)] transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kk-pink)] disabled:opacity-60",
+        className,
+      )}
     >
       {isGenerating ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : isNativeShareAvailable ? (
-        <Share2 className="h-4 w-4" />
+        <Loader2 className="size-5 animate-spin" />
+      ) : nativeShare ? (
+        <Share2 className="size-5" />
       ) : (
-        <Download className="h-4 w-4" />
+        <Download className="size-5" />
       )}
-    </Button>
+    </button>
   );
 }
