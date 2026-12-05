@@ -688,15 +688,27 @@ export class User {
     const hourCounts = Array.from({ length: 24 }, () => 0);
     const dayCounts = Array.from({ length: 7 }, () => 0);
 
+    // Build the formatter once: creating one per bookmark blocks the event
+    // loop for over a second on large accounts.
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: userTimezone,
+      hour: "numeric",
+      weekday: "short",
+      hourCycle: "h23",
+    });
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
     bookmarkTimestamps.forEach(({ createdAt }) => {
       if (createdAt) {
-        const date = new Date(createdAt);
-        const userDate = new Date(
-          date.toLocaleString("en-US", { timeZone: userTimezone }),
-        );
-
-        const hour = userDate.getHours();
-        const day = userDate.getDay();
+        let hour = 0;
+        let day = 0;
+        for (const part of formatter.formatToParts(createdAt)) {
+          if (part.type === "hour") {
+            hour = Number(part.value) % 24;
+          } else if (part.type === "weekday") {
+            day = weekdays.indexOf(part.value);
+          }
+        }
 
         hourCounts[hour]++;
         dayCounts[day]++;
