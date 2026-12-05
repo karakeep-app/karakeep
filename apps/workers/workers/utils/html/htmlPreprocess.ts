@@ -189,7 +189,7 @@ export function findCloseTag(
  * preserved script doesn't prematurely end the element). Uses the fast
  * `findCloseTag` path whenever no `<!--` precedes the first `</script>`.
  */
-export function findScriptCloseTag(
+function findScriptCloseTag(
   html: string,
   contentStart: number,
 ): { start: number; end: number } | null {

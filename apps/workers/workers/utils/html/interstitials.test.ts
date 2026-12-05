@@ -94,14 +94,13 @@ describe("isLikelyChallengePage", () => {
     ).toBe(true);
   });
 
-  it("still detects challenge markers when injected styles, SVGs or scripts inflate raw HTML past 100KB", () => {
+  it("still detects challenge markers when injected styles or SVGs inflate raw HTML past the cap", () => {
     const ghosteryStyle = `<style>${".ad{display:none}".repeat(8_000)}</style>`;
     const bigSvg = `<svg>${"<path d='M0 0'/>".repeat(8_000)}</svg>`;
-    const bigScript = `<script>${"var x=1;".repeat(20_000)}</script>`;
     const cfBloated = `<html><head>${ghosteryStyle}</head><body><script>window._cf_chl_opt={};</script><p>Enable JavaScript and cookies to continue</p></body></html>`;
-    const oldRedditBloated = `<html><head>${ghosteryStyle}${bigScript}</head><body>${bigSvg}<h1>Log in to use old Reddit</h1></body></html>`;
-    expect(cfBloated.length).toBeGreaterThan(100_000);
-    expect(oldRedditBloated.length).toBeGreaterThan(100_000);
+    const oldRedditBloated = `<html><head>${ghosteryStyle}</head><body>${bigSvg}<h1>Log in to use old Reddit</h1></body></html>`;
+    expect(cfBloated.length).toBeGreaterThan(115_000);
+    expect(oldRedditBloated.length).toBeGreaterThan(115_000);
     expect(isLikelyChallengePage({ htmlContent: cfBloated })).toBe(true);
     expect(
       isLikelyChallengePage({

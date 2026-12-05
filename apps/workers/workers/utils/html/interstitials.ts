@@ -3,11 +3,7 @@
 // listed here; site-specific walls live in each site's adapter (`./sites`).
 import { decode as decodeHtmlEntities } from "html-entities";
 
-import {
-  findCloseTag,
-  findScriptCloseTag,
-  findStartTagEnd,
-} from "./htmlPreprocess";
+import { findCloseTag, findStartTagEnd } from "./htmlPreprocess";
 import { SITE_HUMAN_ONLY_BODY_MARKERS, SITE_HUMAN_ONLY_TITLES } from "./sites";
 
 /**
@@ -97,30 +93,6 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
   ...NON_WAITABLE_BODY_MARKERS,
 ];
 
-/**
- * Vendor bootstrap assignments that live inside inline executable `<script>`
- * blocks on challenge pages. Matching the bootstrap assignment rather than a
- * bare identifier avoids false positives when an article or hydration payload
- * merely mentions `cf_chl_opt` or `captcha-delivery.com`, and checking the
- * DataDome host separately keeps matching strictly linear.
- */
-const CF_SCRIPT_BOOTSTRAP_PATTERN = /(?:^|[\s;({])window\._cf_chl_opt\s*=/i;
-const DATADOME_SCRIPT_BOOTSTRAP_PATTERN = /\bvar\s+dd\s*=\s*\{/i;
-const DATADOME_HOST_PATTERN = /captcha-delivery\.com/i;
-
-function hasVendorBootstrapScript(scriptBody: string): boolean {
-  return (
-    CF_SCRIPT_BOOTSTRAP_PATTERN.test(scriptBody) ||
-    (DATADOME_HOST_PATTERN.test(scriptBody) &&
-      DATADOME_SCRIPT_BOOTSTRAP_PATTERN.test(scriptBody))
-  );
-}
-
-const JSON_SCRIPT_TYPE_PATTERN =
-  /(?:^|\s)type\s*=\s*(?:"\s*application\/(?:ld\+)?json(?:\s*;[^"]*)?\s*"|'\s*application\/(?:ld\+)?json(?:\s*;[^']*)?\s*'|application\/(?:ld\+)?json(?:;\S*)?(?=\s|$))/i;
-
-const STREAMING_HYDRATION_SCRIPT_PATTERN = /^\s*\(?\s*self\.__next_f\b/;
-
 function buildMarkerPattern(markers: readonly string[]): RegExp | null {
   if (markers.length === 0) {
     return null;
@@ -137,14 +109,15 @@ const CHALLENGE_PAGE_BODY_PATTERN = buildMarkerPattern(
 const NON_WAITABLE_BODY_PATTERN = buildMarkerPattern(NON_WAITABLE_BODY_MARKERS);
 
 /**
- * Challenge and block pages have very little visible markup; real articles do
- * not. Body markers are only searched when the non-style/script/SVG markup is
- * small, so an article merely *quoting* interstitial copy isn't misclassified,
- * while Ghostery's injected `<style>` (~37KB), inline SVGs, and SPA `<script>`
- * bundles on challenge pages don't defeat detection.
+ * Challenge and block pages have very little markup; real articles and large
+ * JS-hydrated SPAs do not. Body markers are only searched when the HTML
+ * excluding visual bloat (`<style>` — including Ghostery's ~37KB injected
+ * stylesheet — and inline `<svg>` illustrations) fits within this cap.
+ * `<script>` blocks remain counted so large hydration payloads (`__NEXT_DATA__`,
+ * `self.__next_f`, etc.) naturally exceed the gate without special-casing.
  */
-const CHALLENGE_PAGE_MAX_HTML_LENGTH = 100_000;
-const SKIPPED_NON_CONTENT_TAGS = ["style", "script", "svg"];
+const CHALLENGE_PAGE_MAX_HTML_LENGTH = 115_000;
+const SKIPPED_VISUAL_TAGS = ["style", "svg"];
 
 function isAsciiWhitespace(code: number): boolean {
   return (
@@ -173,49 +146,36 @@ function matchesTagNameAt(html: string, start: number, tag: string): boolean {
   return true;
 }
 
-interface ChallengeDocumentView {
-  /** Non-skipped markup (`<= CHALLENGE_PAGE_MAX_HTML_LENGTH`), excluding `<style>`, `<script>`, and `<svg>` bodies. */
-  contentMarkup: string;
-  /** Whether any small executable (non-JSON) `<script>` block contains a vendor bootstrap marker. */
-  hasScriptChallengeMarker: boolean;
-}
-
 /**
- * Single-pass scanner that measures content markup excluding `<style>`,
- * `<script>`, and `<svg>` bodies. Exits early with `null` (and zero string
- * allocations) as soon as content markup exceeds
- * `CHALLENGE_PAGE_MAX_HTML_LENGTH`. When the document is challenge-sized,
- * returns the non-skipped markup view (for prose/DOM markers) plus whether any
- * small executable `<script>` block carries a vendor bootstrap marker — so a
- * large JSON hydration script (`__NEXT_DATA__`) quoting a prose phrase can
- * never trigger false positives.
+ * Single-pass scanner that strips `<style>` and `<svg>` blocks and checks
+ * whether the remaining HTML fits within `CHALLENGE_PAGE_MAX_HTML_LENGTH`.
+ * Exits early with `null` (and zero string allocations) as soon as the limit
+ * is exceeded.
  */
-function scanChallengeDocument(html: string): ChallengeDocumentView | null {
+function stripVisualBloatIfSmall(html: string): string | null {
   const len = html.length;
-  let contentLen = 0;
+  let keptLen = 0;
   let copyFrom = 0;
   let pos = 0;
-  // Pairs of [start, end] indices for non-skipped content slices and executable scripts.
-  const contentRanges: number[] = [];
-  const scriptRanges: number[] = [];
+  const keptRanges: number[] = [];
 
   while (pos < len) {
     const lt = html.indexOf("<", pos);
     if (lt === -1) {
-      contentLen += len - pos;
-      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      keptLen += len - pos;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
         return null;
       }
       break;
     }
-    contentLen += lt - pos;
-    if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+    keptLen += lt - pos;
+    if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
       return null;
     }
 
     let matchedTag: string | null = null;
     const nameStart = lt + 1;
-    for (const tag of SKIPPED_NON_CONTENT_TAGS) {
+    for (const tag of SKIPPED_VISUAL_TAGS) {
       const afterName = nameStart + tag.length;
       if (
         afterName < len &&
@@ -228,7 +188,7 @@ function scanChallengeDocument(html: string): ChallengeDocumentView | null {
     }
 
     if (!matchedTag) {
-      contentLen += 1;
+      keptLen += 1;
       pos = nameStart;
       continue;
     }
@@ -236,8 +196,8 @@ function scanChallengeDocument(html: string): ChallengeDocumentView | null {
     const nameEnd = nameStart + matchedTag.length;
     const openEnd = findStartTagEnd(html, nameEnd);
     if (openEnd === -1) {
-      contentLen += len - lt;
-      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      keptLen += len - lt;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
         return null;
       }
       break;
@@ -245,74 +205,48 @@ function scanChallengeDocument(html: string): ChallengeDocumentView | null {
     // Self-closing tag (e.g. `<svg .../>`).
     if (html.charCodeAt(openEnd - 1) === 47 /* / */) {
       if (lt > copyFrom) {
-        contentRanges.push(copyFrom, lt);
+        keptRanges.push(copyFrom, lt);
       }
       copyFrom = openEnd + 1;
       pos = openEnd + 1;
       continue;
     }
 
-    const contentStart = openEnd + 1;
-    const closeTag =
-      matchedTag === "script"
-        ? findScriptCloseTag(html, contentStart)
-        : findCloseTag(html, matchedTag, contentStart);
+    const closeTag = findCloseTag(html, matchedTag, openEnd + 1);
     if (!closeTag) {
-      // Unclosed tag: stop skipping and count the remainder as content so an
-      // unclosed tag cannot shrink a large trailing document.
-      contentLen += len - lt;
-      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      // Unclosed tag: stop skipping and count the remainder so an unclosed tag
+      // cannot shrink a large trailing document.
+      keptLen += len - lt;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
         return null;
       }
       break;
     }
 
     if (lt > copyFrom) {
-      contentRanges.push(copyFrom, lt);
-    }
-    if (matchedTag === "script") {
-      scriptRanges.push(nameEnd, openEnd, contentStart, closeTag.start);
+      keptRanges.push(copyFrom, lt);
     }
     copyFrom = closeTag.end;
     pos = closeTag.end;
   }
 
+  if (copyFrom === 0) {
+    return html;
+  }
   if (copyFrom < len) {
-    contentRanges.push(copyFrom, len);
+    keptRanges.push(copyFrom, len);
   }
-
+  if (keptRanges.length === 0) {
+    return "";
+  }
+  if (keptRanges.length === 2) {
+    return html.slice(keptRanges[0], keptRanges[1]);
+  }
   const parts: string[] = [];
-  for (let i = 0; i < contentRanges.length; i += 2) {
-    parts.push(html.slice(contentRanges[i], contentRanges[i + 1]));
+  for (let i = 0; i < keptRanges.length; i += 2) {
+    parts.push(html.slice(keptRanges[i], keptRanges[i + 1]));
   }
-  const contentMarkup = parts.length === 1 ? parts[0] : parts.join("");
-
-  let hasScriptChallengeMarker = false;
-  for (let i = 0; i < scriptRanges.length; i += 4) {
-    const attrsStart = scriptRanges[i];
-    const attrsEnd = scriptRanges[i + 1];
-    const bodyStart = scriptRanges[i + 2];
-    const bodyEnd = scriptRanges[i + 3];
-    if (bodyEnd - bodyStart > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
-      continue;
-    }
-    if (
-      attrsEnd > attrsStart &&
-      JSON_SCRIPT_TYPE_PATTERN.test(html.slice(attrsStart, attrsEnd))
-    ) {
-      continue;
-    }
-    const scriptBody = html.slice(bodyStart, bodyEnd);
-    if (STREAMING_HYDRATION_SCRIPT_PATTERN.test(scriptBody)) {
-      continue;
-    }
-    if (hasVendorBootstrapScript(scriptBody)) {
-      hasScriptChallengeMarker = true;
-      break;
-    }
-  }
-
-  return { contentMarkup, hasScriptChallengeMarker };
+  return parts.join("");
 }
 
 /**
@@ -347,14 +281,11 @@ export function isLikelyChallengePage({
   if (!htmlContent || !CHALLENGE_PAGE_BODY_PATTERN) {
     return false;
   }
-  const view = scanChallengeDocument(htmlContent);
-  if (!view) {
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (!searchable) {
     return false;
   }
-  return (
-    view.hasScriptChallengeMarker ||
-    CHALLENGE_PAGE_BODY_PATTERN.test(view.contentMarkup)
-  );
+  return CHALLENGE_PAGE_BODY_PATTERN.test(searchable);
 }
 
 // DataDome's captcha page (as opposed to its self-clearing device check) needs
@@ -376,11 +307,11 @@ export function isHumanOnlyInterstitial(
   if (!htmlContent || !NON_WAITABLE_BODY_PATTERN) {
     return false;
   }
-  const view = scanChallengeDocument(htmlContent);
-  if (!view) {
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (!searchable) {
     return false;
   }
-  return NON_WAITABLE_BODY_PATTERN.test(view.contentMarkup);
+  return NON_WAITABLE_BODY_PATTERN.test(searchable);
 }
 
 /**
@@ -400,14 +331,12 @@ export function isWaitableChallenge(
   if (!htmlContent) {
     return titleMatched;
   }
-  const view = scanChallengeDocument(htmlContent);
-  if (view && NON_WAITABLE_BODY_PATTERN?.test(view.contentMarkup)) {
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (searchable && NON_WAITABLE_BODY_PATTERN?.test(searchable)) {
     return false;
   }
   const isChallenge =
     titleMatched ||
-    (!!view &&
-      (view.hasScriptChallengeMarker ||
-        !!CHALLENGE_PAGE_BODY_PATTERN?.test(view.contentMarkup)));
+    (!!searchable && !!CHALLENGE_PAGE_BODY_PATTERN?.test(searchable));
   return isChallenge && !DATADOME_HARD_CAPTCHA.test(htmlContent);
 }
