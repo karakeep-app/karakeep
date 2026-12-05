@@ -25,6 +25,14 @@ export const turbopufferEnv = z
     TURBOPUFFER_QUERY_CONSISTENCY: z
       .enum(["eventual", "strong"])
       .default("eventual"),
+    // Search index writes are grouped per user into one request, sent when
+    // it has this many documents or this long after its first one.
+    TURBOPUFFER_BATCH_SIZE: z.coerce.number().int().positive().default(50),
+    TURBOPUFFER_BATCH_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(500),
   })
   .parse(process.env);
 
@@ -66,6 +74,9 @@ export function createTurbopufferClient(
     // exponential backoff (honouring retry-after headers).
     maxRetries: 4,
     timeout: 30_000,
+    // Gzip request bodies (over 1KB) and responses. Bookmark content is
+    // mostly text, which compresses well.
+    compression: true,
     telemetry: false,
     ...overrides,
   });
