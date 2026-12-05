@@ -23,6 +23,6 @@ The whole point of Karakeep is making it easy to hoard the content. That's why t
 - **Firefox addon**: [here](https://addons.mozilla.org/en-US/firefox/addon/karakeep/).
 - **Safari extension**: [App Store Link](https://apps.apple.com/gb/app/karakeep-app/id6479258022?platform=mac).
 
-In Chrome or Firefox, right-click a web image and choose **Save image + page info** to upload the image and keep the original page URL and title. Your browser may ask for access to the site hosting the image. If the popup closes after you grant access, choose the action again.
+In Chrome or Firefox, right-click a web image and choose **Save image + page info** to upload the image and keep the original page URL and title. Karakeep opens a save window with the result. If your browser asks for access to the image host, grant it to continue.
 
 Choose **Save image link** to bookmark the image's own URL.

@@ -14,6 +14,7 @@ import { getApiClient, initializeClients } from "../utils/trpc";
 import { MessageType } from "../utils/type";
 import { isHttpUrl } from "../utils/url";
 import {
+  IMAGE_CAPTURE_REQUEST_KEY_PREFIX,
   ImageCaptureRequest,
   NEW_BOOKMARK_REQUEST_KEY_NAME,
   SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE,
@@ -159,32 +160,59 @@ async function handleContextMenuClick(
     // awaiting on any promise before calling this function will lose the "user action" context.
     await chrome.action.openPopup();
   } else if (menuItemId === SAVE_IMAGE_WITH_PAGE_DETAILS_ID) {
-    const sourceUrl = tab?.url ?? pageUrl;
-    if (
-      !srcUrl ||
-      !sourceUrl ||
-      !isHttpUrl(sourceUrl) ||
-      tab?.id === undefined
-    ) {
-      return;
+    await openImageCapture(info, tab);
+  } else if (menuItemId === VIEW_PAGE_IN_KARAKEEP) {
+    if (tab) {
+      await searchCurrentUrl(tab.url);
     }
+  }
+}
 
+async function openImageCapture(
+  info: chrome.contextMenus.OnClickData,
+  tab?: chrome.tabs.Tab,
+) {
+  const captureId = crypto.randomUUID();
+  const key = IMAGE_CAPTURE_REQUEST_KEY_PREFIX + captureId;
+  const sourceUrl = tab?.url ?? info.pageUrl;
+  if (
+    info.srcUrl &&
+    sourceUrl &&
+    isHttpUrl(sourceUrl) &&
+    tab?.id !== undefined
+  ) {
     const request: ImageCaptureRequest = {
       type: "imageCapture",
-      imageUrl: srcUrl,
+      imageUrl: info.srcUrl,
       sourceUrl,
       tabId: tab.id,
       frameId: info.frameId ?? 0,
       title: tab.title?.slice(0, MAX_BOOKMARK_TITLE_LENGTH),
     };
-    // Open the popup in the click's user gesture, as for the original action.
-    await Promise.all([
-      chrome.storage.session.set({ [NEW_BOOKMARK_REQUEST_KEY_NAME]: request }),
-      chrome.action.openPopup(),
-    ]);
-  } else if (menuItemId === VIEW_PAGE_IN_KARAKEEP) {
-    if (tab) {
-      await searchCurrentUrl(tab.url);
+    try {
+      await chrome.storage.session.set({ [key]: request });
+    } catch (error) {
+      console.warn("Could not queue the selected image:", error);
+    }
+  }
+
+  // A separate window stays open during capture and browser permission prompts.
+  const url = `${chrome.runtime.getURL("index.html")}#/?imageCapture=${captureId}`;
+  try {
+    await chrome.windows.create({
+      url,
+      type: "popup",
+      width: 420,
+      height: 600,
+      focused: true,
+      incognito: tab?.incognito,
+    });
+  } catch {
+    try {
+      await chrome.tabs.create({ url, windowId: tab?.windowId });
+    } catch (error) {
+      await chrome.storage.session.remove(key);
+      throw error;
     }
   }
 }

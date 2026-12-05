@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { BookmarkPlus, Link2 } from "lucide-react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import {
   BookmarkTypes,
   MAX_BOOKMARK_TITLE_LENGTH,
   ZNewBookmarkRequest,
+  zNewBookmarkRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
 
 import {
+  IMAGE_CAPTURE_REQUEST_KEY_PREFIX,
   NEW_BOOKMARK_REQUEST_KEY_NAME,
   PendingBookmarkRequest,
   SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE,
-  zPendingBookmarkRequest,
+  zImageCaptureRequest,
 } from "./background/protocol";
 import { ErrorCallout } from "./components/ErrorCallout";
 import { StatusMessage } from "./components/StatusMessage";
@@ -33,6 +35,8 @@ import { isHttpUrl } from "./utils/url";
 
 export default function SavePage() {
   const api = useTRPC();
+  const [searchParams] = useSearchParams();
+  const imageCaptureId = searchParams.get("imageCapture");
   const { settings, isLoaded: isSettingsLoaded } = usePluginSettings();
   const [error, setError] = useState<string | undefined>(undefined);
   const [imageHostPermission, setImageHostPermission] =
@@ -78,14 +82,19 @@ export default function SavePage() {
 
   useEffect(() => {
     async function getNewBookmarkRequestFromBackgroundScriptIfAny(): Promise<PendingBookmarkRequest | null> {
-      const { [NEW_BOOKMARK_REQUEST_KEY_NAME]: req } =
-        await chrome.storage.session.get(NEW_BOOKMARK_REQUEST_KEY_NAME);
+      const key =
+        imageCaptureId === null
+          ? NEW_BOOKMARK_REQUEST_KEY_NAME
+          : IMAGE_CAPTURE_REQUEST_KEY_PREFIX + imageCaptureId;
+      const { [key]: req } = await chrome.storage.session.get(key);
       if (!req) {
         return null;
       }
       // Delete the request immediately to avoid issues with lingering values
-      await chrome.storage.session.remove(NEW_BOOKMARK_REQUEST_KEY_NAME);
-      return zPendingBookmarkRequest.parse(req);
+      await chrome.storage.session.remove(key);
+      return imageCaptureId === null
+        ? zNewBookmarkRequestSchema.parse(req)
+        : zImageCaptureRequest.parse(req);
     }
 
     async function loadBookmarkRequest() {
@@ -99,6 +108,11 @@ export default function SavePage() {
       let newBookmarkRequest =
         await getNewBookmarkRequestFromBackgroundScriptIfAny();
       if (!newBookmarkRequest) {
+        if (imageCaptureId !== null) {
+          setError("The selected image or its source page is unavailable.");
+          setHasCheckedRequest(true);
+          return;
+        }
         if (!currentTab?.url) {
           setError("This tab doesn't have a link to save.");
           setHasCheckedRequest(true);
@@ -124,8 +138,15 @@ export default function SavePage() {
     }
 
     if (!isSettingsLoaded) return;
-    loadBookmarkRequest();
-  }, [isSettingsLoaded]);
+    loadBookmarkRequest().catch((error: unknown) => {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't load the save request.",
+      );
+      setHasCheckedRequest(true);
+    });
+  }, [isSettingsLoaded, imageCaptureId]);
 
   const saveBookmark = async (bookmark: PendingBookmarkRequest) => {
     if (bookmark.type === "imageCapture") {
@@ -213,9 +234,10 @@ export default function SavePage() {
   };
 
   const isImageCapture = pendingBookmark?.type === "imageCapture";
-  const errorTitle = isImageCapture
-    ? "Couldn't save this image"
-    : "Couldn't save this page";
+  const errorTitle =
+    imageCaptureId !== null
+      ? "Couldn't save this image"
+      : "Couldn't save this page";
 
   if (error) {
     return (
@@ -228,8 +250,8 @@ export default function SavePage() {
           {error}
           {imageHostPermission && (
             <p className="mt-1">
-              If the popup closes, choose {SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE}{" "}
-              again.
+              If the save window closes, choose{" "}
+              {SAVE_IMAGE_WITH_PAGE_DETAILS_TITLE} again.
             </p>
           )}
         </ErrorCallout>
