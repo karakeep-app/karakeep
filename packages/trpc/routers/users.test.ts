@@ -673,6 +673,47 @@ describe("User Routes", () => {
     ).toBe(true);
   });
 
+  test<CustomTestContext>("user stats - activity in the user's timezone", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "statstz@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
+
+    await db.insert(bookmarks).values(
+      [
+        // Sunday Mar 1 at 23:00 in Tokyo.
+        "2026-03-01T14:00:00Z",
+        // Monday Mar 2 at 00:30 in Tokyo.
+        "2026-03-01T15:30:00Z",
+        // Saturday Mar 7 at 12:00 in Tokyo.
+        "2026-03-07T03:00:00Z",
+      ].map((ts) => ({
+        userId: user.id,
+        type: BookmarkTypes.TEXT as const,
+        createdAt: new Date(ts),
+      })),
+    );
+
+    const { byHour, byDayOfWeek } = (await caller.users.stats())
+      .bookmarkingActivity;
+
+    expect(byHour.filter((h) => h.count > 0)).toEqual([
+      { hour: 0, count: 1 },
+      { hour: 12, count: 1 },
+      { hour: 23, count: 1 },
+    ]);
+    expect(byDayOfWeek.filter((d) => d.count > 0)).toEqual([
+      { day: 0, count: 1 },
+      { day: 1, count: 1 },
+      { day: 6, count: 1 },
+    ]);
+  });
+
   test<CustomTestContext>("bookmark counts", async ({ db }) => {
     const user1 = await createTestUser(db, {
       name: "User 1",
