@@ -2,10 +2,10 @@ import { useEffect } from "react";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
 import {
-  flushPendingLinks,
-  getPendingLinks,
-  usePendingLinkCount,
-} from "@/lib/pendingLinks";
+  flushPendingBookmarks,
+  getPendingBookmarks,
+  usePendingBookmarkCount,
+} from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,12 +16,12 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 // Long enough to clear the server's per-minute rate limit on new bookmarks.
 const RETRY_DELAY = 60_000;
 
-/** Sends links saved while offline as soon as the server answers again. */
-export function PendingLinksSync() {
+/** Sends links and notes saved while offline as soon as the server answers. */
+export function PendingBookmarksSync() {
   const status = useConnectionStatus();
   const { settings } = useAppSettings();
   const scope = getOfflineLibraryScope(settings);
-  const hasPending = usePendingLinkCount(scope) > 0;
+  const hasPending = usePendingBookmarkCount(scope) > 0;
   const api = useTRPC();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
@@ -33,7 +33,7 @@ export function PendingLinksSync() {
     let active = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const flush = () => {
-      void flushPendingLinks(settings).then((saved) => {
+      void flushPendingBookmarks(settings).then((saved) => {
         if (!active) {
           return;
         }
@@ -45,12 +45,12 @@ export function PendingLinksSync() {
             api.bookmarks.searchBookmarks.pathFilter(),
           );
           queryClient.invalidateQueries(api.lists.stats.pathFilter());
-          sonnerToast.success(t("pending_links.flushed", { count: saved }));
+          sonnerToast.success(t("pending_bookmarks.flushed", { count: saved }));
         }
         // Whatever stopped this pass (a timeout, rate limiting, a server
         // error, or a request still in flight from before a reconnect) can
         // leave the status online, so nothing else would try again.
-        if (getPendingLinks(scope).length > 0) {
+        if (getPendingBookmarks(scope).length > 0) {
           retry = setTimeout(flush, RETRY_DELAY);
         }
       });
