@@ -200,12 +200,11 @@ export function WrappedStory({
               className="relative isolate aspect-[9/16] w-full overflow-hidden text-[var(--kk-blue)] [container-type:inline-size]"
             >
               <Grain />
-              <div
-                key={slide.key}
-                aria-live="polite"
-                className="relative h-full"
-              >
-                {slide.render({ stats, t, userName, fmt })}
+              <div aria-live="polite" className="relative h-full">
+                {/* Remounts each card so its animation replays. */}
+                <div key={slide.key} className="h-full">
+                  {slide.render({ stats, t, userName, fmt })}
+                </div>
               </div>
             </div>
             {/* Tap zones, outside the captured card. */}
