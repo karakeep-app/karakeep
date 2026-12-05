@@ -643,15 +643,6 @@
     "results_few": "{{count}} результати",
     "results_many": "{{count}} результатів"
   },
-  "headers_modal": {
-    "title": "Власні заголовки",
-    "description": "Додайте власні HTTP-заголовки, які надсилатимуться з кожним запитом до API.",
-    "empty": "Власні заголовки не налаштовано",
-    "add_new": "Новий заголовок",
-    "name_placeholder": "Назва заголовка (наприклад, X-Custom-Header)",
-    "value_placeholder": "Значення заголовка",
-    "add": "Додати заголовок"
-  },
   "profile": {
     "open_settings": "Відкрити налаштування профілю",
     "your_account": "Ваш обліковий запис"

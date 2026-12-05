@@ -629,15 +629,6 @@
     "results_other": "{{count}} resultater",
     "choose_emoji_for": "Listeikon: {{icon}}. Velg en emoji"
   },
-  "headers_modal": {
-    "title": "Egendefinerte headere",
-    "description": "Legg til egendefinerte HTTP-headere som sendes med hver API-forespørsel.",
-    "empty": "Ingen egendefinerte headere konfigurert",
-    "add_new": "Legg til ny header",
-    "name_placeholder": "Headernavn (f.eks. X-Custom-Header)",
-    "value_placeholder": "Headerverdi",
-    "add": "Legg til header"
-  },
   "profile": {
     "open_settings": "Åpne profilinnstillinger",
     "your_account": "Kontoen din"

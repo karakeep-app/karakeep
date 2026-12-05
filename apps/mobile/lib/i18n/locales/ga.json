@@ -650,15 +650,6 @@
     "results_few": "{{count}} thoradh",
     "results_many": "{{count}} dtoradh"
   },
-  "headers_modal": {
-    "title": "Ceanntásca Saincheaptha",
-    "description": "Cuir ceanntásca HTTP saincheaptha leis a sheolfar le gach iarratas API.",
-    "empty": "Níl aon cheanntásca saincheaptha cumraithe",
-    "add_new": "Cuir Ceanntásc Nua Leis",
-    "name_placeholder": "Ainm an Cheanntáisc (m.sh., X-Custom-Header)",
-    "value_placeholder": "Luach an Cheanntáisc",
-    "add": "Cuir Ceanntásc Leis"
-  },
   "profile": {
     "open_settings": "Oscail socruithe próifíle",
     "your_account": "Do Chuntas"

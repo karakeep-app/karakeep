@@ -629,15 +629,6 @@
     "results_other": "{{count}} resultaten",
     "choose_emoji_for": "Lijstpictogram: {{icon}}. Kies een emoji"
   },
-  "headers_modal": {
-    "title": "Aangepaste headers",
-    "description": "Voeg aangepaste HTTP-headers toe die met elk API-verzoek worden meegestuurd.",
-    "empty": "Geen aangepaste headers ingesteld",
-    "add_new": "Nieuwe header toevoegen",
-    "name_placeholder": "Headernaam (bijv. X-Custom-Header)",
-    "value_placeholder": "Headerwaarde",
-    "add": "Header toevoegen"
-  },
   "profile": {
     "open_settings": "Profielinstellingen openen",
     "your_account": "Je account"

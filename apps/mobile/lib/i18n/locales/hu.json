@@ -629,15 +629,6 @@
     "results_other": "{{count}} találat",
     "choose_emoji_for": "Lista ikonja: {{icon}}. Emoji választása"
   },
-  "headers_modal": {
-    "title": "Egyéni fejlécek",
-    "description": "Egyéni HTTP-fejlécek hozzáadása, amelyek minden API-kéréssel elküldésre kerülnek.",
-    "empty": "Nincsenek egyéni fejlécek beállítva",
-    "add_new": "Új fejléc hozzáadása",
-    "name_placeholder": "Fejléc neve (pl. X-Custom-Header)",
-    "value_placeholder": "Fejléc értéke",
-    "add": "Fejléc hozzáadása"
-  },
   "profile": {
     "open_settings": "Profilbeállítások megnyitása",
     "your_account": "Fiókod"

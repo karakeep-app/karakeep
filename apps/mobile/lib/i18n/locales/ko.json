@@ -622,15 +622,6 @@
     "results_other": "결과 {{count}}개",
     "choose_emoji_for": "목록 아이콘: {{icon}}. 이모지 선택"
   },
-  "headers_modal": {
-    "title": "사용자 지정 헤더",
-    "description": "모든 API 요청과 함께 전송될 사용자 지정 HTTP 헤더를 추가합니다.",
-    "empty": "설정된 사용자 지정 헤더가 없습니다",
-    "add_new": "새 헤더 추가",
-    "name_placeholder": "헤더 이름 (예: X-Custom-Header)",
-    "value_placeholder": "헤더 값",
-    "add": "헤더 추가"
-  },
   "profile": {
     "open_settings": "프로필 설정 열기",
     "your_account": "내 계정"

@@ -636,15 +636,6 @@
     "choose_emoji_for": "Ícone da lista: {{icon}}. Escolher um emoji",
     "results_many": "{{count}} resultados"
   },
-  "headers_modal": {
-    "title": "Cabeçalhos personalizados",
-    "description": "Adicione cabeçalhos HTTP personalizados que serão enviados em todas as requisições da API.",
-    "empty": "Nenhum cabeçalho personalizado configurado",
-    "add_new": "Adicionar novo cabeçalho",
-    "name_placeholder": "Nome do cabeçalho (ex.: X-Custom-Header)",
-    "value_placeholder": "Valor do cabeçalho",
-    "add": "Adicionar cabeçalho"
-  },
   "profile": {
     "open_settings": "Abrir configurações do perfil",
     "your_account": "Sua conta"

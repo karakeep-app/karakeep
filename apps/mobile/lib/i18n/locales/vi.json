@@ -622,15 +622,6 @@
     "results_other": "{{count}} kết quả",
     "choose_emoji_for": "Biểu tượng danh sách: {{icon}}. Chọn một emoji"
   },
-  "headers_modal": {
-    "title": "Header tùy chỉnh",
-    "description": "Thêm HTTP header tùy chỉnh sẽ được gửi kèm mọi yêu cầu API.",
-    "empty": "Chưa có header tùy chỉnh nào",
-    "add_new": "Thêm header mới",
-    "name_placeholder": "Tên header (ví dụ: X-Custom-Header)",
-    "value_placeholder": "Giá trị header",
-    "add": "Thêm header"
-  },
   "profile": {
     "open_settings": "Mở cài đặt hồ sơ",
     "your_account": "Tài khoản của bạn"

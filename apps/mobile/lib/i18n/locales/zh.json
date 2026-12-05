@@ -622,15 +622,6 @@
     "results_other": "{{count}} 个结果",
     "choose_emoji_for": "列表图标：{{icon}}。选择表情符号"
   },
-  "headers_modal": {
-    "title": "自定义请求头",
-    "description": "添加随每个 API 请求一起发送的自定义 HTTP 请求头。",
-    "empty": "未配置自定义请求头",
-    "add_new": "添加新请求头",
-    "name_placeholder": "请求头名称（例如 X-Custom-Header）",
-    "value_placeholder": "请求头的值",
-    "add": "添加请求头"
-  },
   "profile": {
     "open_settings": "打开个人资料设置",
     "your_account": "你的账号"

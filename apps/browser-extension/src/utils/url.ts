@@ -24,11 +24,3 @@ export function normalizeUrl(url: string, base?: string): string {
   u.pathname = pathname;
   return u.toString();
 }
-
-/**
- * Compare two URLs ignoring hash and trailing slash.
- * @param url1 First URL.
- * @param url2 Second URL.
- * @param base Optional base URL for relative URLs.
- * @returns True if URLs match after normalization.
- */

@@ -657,15 +657,6 @@
     "results_few": "{{count}} نتائج",
     "results_many": "{{count}} نتيجة"
   },
-  "headers_modal": {
-    "title": "ترويسات مخصصة",
-    "description": "أضف ترويسات HTTP مخصصة سيتم إرسالها مع كل طلب API.",
-    "empty": "لا توجد ترويسات مخصصة",
-    "add_new": "إضافة ترويسة جديدة",
-    "name_placeholder": "اسم الترويسة (مثلاً X-Custom-Header)",
-    "value_placeholder": "قيمة الترويسة",
-    "add": "إضافة ترويسة"
-  },
   "profile": {
     "open_settings": "فتح إعدادات الملف الشخصي",
     "your_account": "حسابك"

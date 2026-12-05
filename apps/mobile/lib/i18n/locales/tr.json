@@ -629,15 +629,6 @@
     "results_other": "{{count}} sonuç",
     "choose_emoji_for": "Liste simgesi: {{icon}}. Emoji seç"
   },
-  "headers_modal": {
-    "title": "Özel Başlıklar",
-    "description": "Her API isteğiyle gönderilecek özel HTTP başlıkları ekle.",
-    "empty": "Yapılandırılmış özel başlık yok",
-    "add_new": "Yeni Başlık Ekle",
-    "name_placeholder": "Başlık Adı (ör. X-Custom-Header)",
-    "value_placeholder": "Başlık Değeri",
-    "add": "Başlık Ekle"
-  },
   "profile": {
     "open_settings": "Profil ayarlarını aç",
     "your_account": "Hesabın"

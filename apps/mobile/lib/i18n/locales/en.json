@@ -698,15 +698,6 @@
     "results_other": "{{count}} results",
     "choose_emoji_for": "List icon: {{icon}}. Choose an emoji"
   },
-  "headers_modal": {
-    "title": "Custom Headers",
-    "description": "Add custom HTTP headers that will be sent with every API request.",
-    "empty": "No custom headers configured",
-    "add_new": "Add New Header",
-    "name_placeholder": "Header Name (e.g., X-Custom-Header)",
-    "value_placeholder": "Header Value",
-    "add": "Add Header"
-  },
   "profile": {
     "open_settings": "Open profile settings",
     "your_account": "Your Account"

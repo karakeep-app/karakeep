@@ -629,15 +629,6 @@
     "results_other": "{{count}} resultat",
     "choose_emoji_for": "Listikon: {{icon}}. Välj en emoji"
   },
-  "headers_modal": {
-    "title": "Anpassade headers",
-    "description": "Lägg till anpassade HTTP-headers som skickas med varje API-förfrågan.",
-    "empty": "Inga anpassade headers konfigurerade",
-    "add_new": "Lägg till ny header",
-    "name_placeholder": "Headernamn (t.ex. X-Custom-Header)",
-    "value_placeholder": "Headervärde",
-    "add": "Lägg till header"
-  },
   "profile": {
     "open_settings": "Öppna profilinställningar",
     "your_account": "Ditt konto"

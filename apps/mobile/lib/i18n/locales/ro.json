@@ -636,15 +636,6 @@
     "choose_emoji_for": "Pictograma listei: {{icon}}. Alege un emoji",
     "results_few": "{{count}} rezultate"
   },
-  "headers_modal": {
-    "title": "Antete personalizate",
-    "description": "Adaugă antete HTTP personalizate care vor fi trimise cu fiecare cerere API.",
-    "empty": "Niciun antet personalizat configurat",
-    "add_new": "Adaugă antet nou",
-    "name_placeholder": "Nume antet (ex.: X-Custom-Header)",
-    "value_placeholder": "Valoare antet",
-    "add": "Adaugă antet"
-  },
   "profile": {
     "open_settings": "Deschide setările profilului",
     "your_account": "Contul tău"
