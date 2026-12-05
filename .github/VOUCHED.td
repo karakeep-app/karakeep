@@ -4,6 +4,7 @@
 # Prefix a handle with - to denounce it, optionally followed by a reason.
 # Format: https://github.com/mitchellh/vouch#vouched-file-format
 ahmadmuj
+deepcfr
 devome
 ekambains
 ElectricTea
@@ -20,6 +21,7 @@ mdsaban
 Mxrk
 qixing-jk
 sweepies
+SnigdhaDatta
 thiswillbeyourgithub
 vhsdream
 wuast94
