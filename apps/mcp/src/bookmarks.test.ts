@@ -1,5 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 const { mockClient, mockTool, mockTurndown } = vi.hoisted(() => ({
   mockClient: {
@@ -24,6 +25,8 @@ import {
   getBookmarkContentHandler,
   getBookmarkListsHandler,
   searchBookmarksHandler,
+  updateBookmarkHandler,
+  updateBookmarkInputSchema,
 } from "./bookmarks";
 
 const textOf = (result: CallToolResult): string => {
@@ -307,6 +310,133 @@ describe("get-bookmark-content", () => {
 
     const result = await getBookmarkContentHandler({ bookmarkId: "missing" });
 
+    expect(result.isError).toBe(true);
+  });
+});
+
+describe("update-bookmark", () => {
+  const sampleTextBookmark = {
+    ...sampleBookmark,
+    content: {
+      type: "text" as const,
+      text: "updated body",
+      sourceUrl: null,
+    },
+  };
+
+  it("parses text values including empty string, null, and omission", () => {
+    const schema = z.object(updateBookmarkInputSchema);
+
+    expect(
+      schema.parse({ bookmarkId: "bookmark_1", text: "updated body" }),
+    ).toEqual({
+      bookmarkId: "bookmark_1",
+      text: "updated body",
+    });
+    expect(schema.parse({ bookmarkId: "bookmark_1", text: "" })).toEqual({
+      bookmarkId: "bookmark_1",
+      text: "",
+    });
+    expect(schema.parse({ bookmarkId: "bookmark_1", text: null })).toEqual({
+      bookmarkId: "bookmark_1",
+      text: null,
+    });
+    expect(schema.parse({ bookmarkId: "bookmark_1" })).toEqual({
+      bookmarkId: "bookmark_1",
+    });
+  });
+
+  it("forwards updated text and returns the refreshed compact bookmark", async () => {
+    mockClient.PATCH.mockResolvedValueOnce({
+      data: sampleTextBookmark,
+      error: undefined,
+    });
+    mockClient.GET.mockResolvedValueOnce({
+      data: sampleTextBookmark,
+      error: undefined,
+    });
+
+    const result = await updateBookmarkHandler({
+      bookmarkId: "bookmark_1",
+      text: "updated body",
+      title: undefined,
+    });
+
+    expect(mockClient.PATCH).toHaveBeenCalledWith("/bookmarks/{bookmarkId}", {
+      params: { path: { bookmarkId: "bookmark_1" } },
+      body: { text: "updated body" },
+    });
+    expect(mockClient.GET).toHaveBeenCalledWith("/bookmarks/{bookmarkId}", {
+      params: {
+        path: { bookmarkId: "bookmark_1" },
+        query: { includeContent: false },
+      },
+    });
+    expect(textOf(result)).toContain("Text: updated body");
+  });
+
+  it("preserves empty string and null text updates via pickDefined", async () => {
+    mockClient.PATCH.mockResolvedValueOnce({
+      data: {
+        ...sampleTextBookmark,
+        content: { type: "text" as const, text: "", sourceUrl: null },
+      },
+      error: undefined,
+    });
+    mockClient.GET.mockResolvedValueOnce({
+      data: {
+        ...sampleTextBookmark,
+        content: { type: "text" as const, text: "", sourceUrl: null },
+      },
+      error: undefined,
+    });
+
+    await updateBookmarkHandler({ bookmarkId: "bookmark_1", text: "" });
+    expect(mockClient.PATCH).toHaveBeenLastCalledWith(
+      "/bookmarks/{bookmarkId}",
+      {
+        params: { path: { bookmarkId: "bookmark_1" } },
+        body: { text: "" },
+      },
+    );
+
+    mockClient.PATCH.mockResolvedValueOnce({
+      data: {
+        ...sampleTextBookmark,
+        content: { type: "text" as const, text: "", sourceUrl: null },
+      },
+      error: undefined,
+    });
+    mockClient.GET.mockResolvedValueOnce({
+      data: {
+        ...sampleTextBookmark,
+        content: { type: "text" as const, text: "", sourceUrl: null },
+      },
+      error: undefined,
+    });
+
+    await updateBookmarkHandler({ bookmarkId: "bookmark_1", text: null });
+    expect(mockClient.PATCH).toHaveBeenLastCalledWith(
+      "/bookmarks/{bookmarkId}",
+      {
+        params: { path: { bookmarkId: "bookmark_1" } },
+        body: { text: null },
+      },
+    );
+  });
+
+  it("surfaces PATCH errors without calling GET", async () => {
+    mockClient.PATCH.mockResolvedValueOnce({
+      data: undefined,
+      error: { code: "BAD_REQUEST", message: "Invalid bookmark type" },
+    });
+
+    const result = await updateBookmarkHandler({
+      bookmarkId: "bookmark_1",
+      text: "updated body",
+    });
+
+    expect(mockClient.GET).not.toHaveBeenCalled();
     expect(result.isError).toBe(true);
   });
 });

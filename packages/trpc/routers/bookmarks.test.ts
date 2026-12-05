@@ -305,6 +305,104 @@ describe("Bookmark Routes", () => {
     );
   });
 
+  test<CustomTestContext>("update bookmark - text content (value, empty string, null, omitted)", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const triggerSearchReindexMock = getTestQueueMocks().triggerSearchReindex;
+
+    const bookmark = await api.createBookmark({
+      text: "Initial text",
+      type: BookmarkTypes.TEXT,
+    });
+
+    triggerSearchReindexMock.mockClear();
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      text: "Updated text",
+    });
+
+    let res = await api.getBookmark({ bookmarkId: bookmark.id });
+    assert(res.content.type === BookmarkTypes.TEXT);
+    expect(res.content.text).toEqual("Updated text");
+    expect(triggerSearchReindexMock).toHaveBeenCalledTimes(1);
+
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      title: "Updated title",
+    });
+    res = await api.getBookmark({ bookmarkId: bookmark.id });
+    assert(res.content.type === BookmarkTypes.TEXT);
+    expect(res.title).toEqual("Updated title");
+    expect(res.content.text).toEqual("Updated text");
+
+    triggerSearchReindexMock.mockClear();
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      text: "",
+    });
+    res = await api.getBookmark({ bookmarkId: bookmark.id });
+    assert(res.content.type === BookmarkTypes.TEXT);
+    expect(res.content.text).toEqual("");
+    expect(triggerSearchReindexMock).toHaveBeenCalledTimes(1);
+
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      text: "Restored text",
+    });
+    triggerSearchReindexMock.mockClear();
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      text: null,
+    });
+    res = await api.getBookmark({ bookmarkId: bookmark.id });
+    assert(res.content.type === BookmarkTypes.TEXT);
+    expect(res.content.text).toEqual("");
+    expect(triggerSearchReindexMock).toHaveBeenCalledTimes(1);
+  });
+
+  test<CustomTestContext>("update bookmark - non-text type error rolls back", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const bookmark = await api.createBookmark({
+      url: "https://example.com",
+      title: "Original title",
+      type: BookmarkTypes.LINK,
+    });
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      description: "Original description",
+    });
+
+    await expect(() =>
+      api.updateBookmark({
+        bookmarkId: bookmark.id,
+        description: "Rolled back description",
+        title: "Rolled back title",
+        text: "",
+      }),
+    ).rejects.toThrow(
+      /Attempting to set text attributes for non-text type bookmark/,
+    );
+
+    await expect(() =>
+      api.updateBookmark({
+        bookmarkId: bookmark.id,
+        description: "Rolled back description",
+        title: "Rolled back title",
+        text: null,
+      }),
+    ).rejects.toThrow(
+      /Attempting to set text attributes for non-text type bookmark/,
+    );
+
+    const res = await api.getBookmark({ bookmarkId: bookmark.id });
+    expect(res.title).toEqual("Original title");
+    assert(res.content.type === BookmarkTypes.LINK);
+    expect(res.content.description).toEqual("Original description");
+  });
+
   test<CustomTestContext>("list bookmarks", async ({ apiCallers, db }) => {
     const api = apiCallers[0].bookmarks;
     const emptyBookmarks = await api.getBookmarks({});
