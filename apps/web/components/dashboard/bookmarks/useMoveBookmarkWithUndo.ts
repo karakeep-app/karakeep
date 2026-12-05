@@ -48,12 +48,11 @@ export function useMoveBookmarkWithUndo() {
   });
 
   const { mutate: move } = useMutation({
-    mutationFn: async ({ bookmarkId, from, to, wasInTarget }: Move) => {
+    mutationFn: async ({ bookmarkId, from, to }: Move) => {
       // Adding first means a failure halfway leaves the bookmark in both lists
-      // rather than in neither.
-      if (!wasInTarget) {
-        await add({ bookmarkId, listId: to.id });
-      }
+      // rather than in neither. It adds even when wasInTarget, which may be
+      // stale, as adding it to a list it's already in does nothing.
+      await add({ bookmarkId, listId: to.id });
       await remove({ bookmarkId, listId: from.id });
     },
     onSuccess: (_res, req) => {
