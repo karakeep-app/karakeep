@@ -76,7 +76,7 @@
     "react-native-css-interop": "0.2.6",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-image-viewing": "^0.2.2",
-    "react-native-keyboard-controller": "1.22.7",
+    "react-native-keyboard-controller": "1.25.0",
     "react-native-markdown-display": "^7.0.2",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.37.1",
@@ -112,6 +112,7 @@
     "install": {
       "exclude": [
         "@sentry/react-native",
+        "react-native-keyboard-controller",
         "typescript"
       ]
     }
