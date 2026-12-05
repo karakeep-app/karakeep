@@ -22,6 +22,10 @@
     "highlights": "Highlights",
     "search": "Search"
   },
+  "sidebar": {
+    "show": "Show Sidebar",
+    "hide": "Hide Sidebar"
+  },
   "headers": {
     "home": "Home",
     "settings": "Settings",

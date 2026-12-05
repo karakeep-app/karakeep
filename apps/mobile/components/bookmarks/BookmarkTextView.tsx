@@ -10,11 +10,12 @@ import {
 } from "react-native";
 import { Stack } from "expo-router";
 import BookmarkTextMarkdown from "@/components/bookmarks/BookmarkTextMarkdown";
+import { SidebarToggleButton } from "@/components/navigation/SidebarToggleButton";
 import { HeaderTextButton, useDiscardGuard } from "@/components/ui/SheetHeader";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useCommonActions, useTranslation } from "@/lib/i18n/hooks";
-import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { READABLE_CONTENT_MAX_WIDTH, useSidebarHidden } from "@/lib/responsive";
 import { useColorScheme } from "@/lib/useColorScheme";
 
 import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
@@ -34,6 +35,7 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
   }
   const { toast } = useToast();
   const { t } = useTranslation();
+  const sidebarHidden = useSidebarHidden();
   const actions = useCommonActions();
   const { colors } = useColorScheme();
 
@@ -147,7 +149,9 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
       <Stack.Screen
         options={{
           headerBackVisible: true,
-          headerLeft: undefined,
+          // Drops the Cancel button from editing, but keeps the button that
+          // brings the sidebar back.
+          headerLeft: sidebarHidden ? () => <SidebarToggleButton /> : undefined,
           headerRight: () => (
             <HeaderTextButton
               label={actions.edit}
