@@ -1151,7 +1151,8 @@
                         "type": "boolean"
                       },
                       "note": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50000
                       },
                       "summary": {
                         "type": "string"
@@ -1219,7 +1220,8 @@
                             ]
                           },
                           "text": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 100000
                           },
                           "sourceUrl": {
                             "type": "string"
@@ -1628,7 +1630,8 @@
                     "nullable": true
                   },
                   "note": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 50000
                   },
                   "title": {
                     "type": "string",
@@ -1667,7 +1670,8 @@
                   },
                   "text": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 100000
                   },
                   "assetContent": {
                     "type": "string",
