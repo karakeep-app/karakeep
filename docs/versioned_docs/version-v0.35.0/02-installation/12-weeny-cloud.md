@@ -15,7 +15,9 @@ If you deploy from the Compose example in the [Karakeep deployment guide](https:
 
 ## Mobile app and browser extension
 
-The default URL requires a Weeny Cloud sign-in before requests reach Karakeep. For the standard mobile app or browser extension setup, [make the HTTPS route public](https://weeny.cloud/recipes/default#manage-route-access) so Karakeep can handle authentication. Enter the HTTPS URL in the client and sign in with your Karakeep credentials or API key.
+The default URL requires a Weeny Cloud sign-in before requests reach Karakeep. To use the mobile app or browser extension, first create your Karakeep account. Set [`DISABLE_SIGNUPS=true`](../03-configuration/01-environment-variables.md) in the Karakeep container's environment and redeploy to close registration.
+
+Then [make the HTTPS route public](https://weeny.cloud/recipes/default#manage-route-access) so Karakeep can handle authentication. Enter the HTTPS URL in the client and sign in with your Karakeep credentials or API key.
 
 ## Updating
 
