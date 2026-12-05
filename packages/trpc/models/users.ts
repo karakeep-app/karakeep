@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt, sql } from "drizzle-orm";
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
@@ -33,6 +33,7 @@ import {
   zWhoAmIResponseSchema,
   zWrappedStatsResponseSchema,
 } from "@karakeep/shared/types/users";
+import { WRAPPED_MIN_BOOKMARKS, WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
 import { AuthedContext, Context } from "..";
 import {
@@ -41,6 +42,11 @@ import {
   hashPassword,
   verifyUserPassword,
 } from "../auth";
+import {
+  longestStreak,
+  makeZonedPartsGetter,
+  startOfYearInTimeZone,
+} from "../lib/wrapped";
 
 export class User {
   constructor(
@@ -725,10 +731,27 @@ export class User {
     };
   }
 
+  private async getTimezone(): Promise<string> {
+    const userObj = await this.ctx.db.query.users.findFirst({
+      where: eq(users.id, this.user.id),
+      columns: {
+        timezone: true,
+      },
+    });
+    return userObj?.timezone || "UTC";
+  }
+
+  // The bounds of `year` in the user's timezone, as [start, end).
+  private yearBounds(year: number, timezone: string) {
+    return {
+      yearStart: startOfYearInTimeZone(year, timezone),
+      yearEnd: startOfYearInTimeZone(year + 1, timezone),
+    };
+  }
+
   async hasWrapped(): Promise<boolean> {
-    // Check for bookmarks created in 2025
-    const yearStart = new Date("2025-01-01T00:00:00Z");
-    const yearEnd = new Date("2025-12-31T23:59:59Z");
+    const timezone = await this.getTimezone();
+    const { yearStart, yearEnd } = this.yearBounds(WRAPPED_YEAR, timezone);
 
     const [{ numBookmarks }] = await this.ctx.db
       .select({
@@ -739,32 +762,23 @@ export class User {
         and(
           eq(bookmarks.userId, this.user.id),
           gte(bookmarks.createdAt, yearStart),
-          lte(bookmarks.createdAt, yearEnd),
+          lt(bookmarks.createdAt, yearEnd),
         ),
       );
 
-    return numBookmarks >= 20;
+    return numBookmarks >= WRAPPED_MIN_BOOKMARKS;
   }
 
   async getWrappedStats(
     year: number,
   ): Promise<z.infer<typeof zWrappedStatsResponseSchema>> {
-    const userObj = await this.ctx.db.query.users.findFirst({
-      where: eq(users.id, this.user.id),
-      columns: {
-        timezone: true,
-      },
-    });
-    const userTimezone = userObj?.timezone || "UTC";
-
-    // Define year range for 2025
-    const yearStart = new Date(`${year}-01-01T00:00:00Z`);
-    const yearEnd = new Date(`${year}-12-31T23:59:59Z`);
+    const userTimezone = await this.getTimezone();
+    const { yearStart, yearEnd } = this.yearBounds(year, userTimezone);
 
     const yearFilter = and(
       eq(bookmarks.userId, this.user.id),
       gte(bookmarks.createdAt, yearStart),
-      lte(bookmarks.createdAt, yearEnd),
+      lt(bookmarks.createdAt, yearEnd),
     );
 
     const [
@@ -807,7 +821,7 @@ export class User {
           and(
             eq(bookmarkTags.userId, this.user.id),
             gte(bookmarkTags.createdAt, yearStart),
-            lte(bookmarkTags.createdAt, yearEnd),
+            lt(bookmarkTags.createdAt, yearEnd),
           ),
         ),
 
@@ -819,7 +833,7 @@ export class User {
           and(
             eq(bookmarkLists.userId, this.user.id),
             gte(bookmarkLists.createdAt, yearStart),
-            lte(bookmarkLists.createdAt, yearEnd),
+            lt(bookmarkLists.createdAt, yearEnd),
           ),
         ),
 
@@ -831,7 +845,7 @@ export class User {
           and(
             eq(highlights.userId, this.user.id),
             gte(highlights.createdAt, yearStart),
-            lte(highlights.createdAt, yearEnd),
+            lt(highlights.createdAt, yearEnd),
           ),
         ),
 
@@ -916,54 +930,42 @@ export class User {
       }
     });
 
-    // Process timestamps with user timezone for hourly/daily activity
+    // Bucket the timestamps by the user's wall clock
+    const getParts = makeZonedPartsGetter(userTimezone);
     const hourCounts = Array.from({ length: 24 }, () => 0);
     const dayCounts = Array.from({ length: 7 }, () => 0);
     const monthCounts = Array.from({ length: 12 }, () => 0);
-    const dayCounts_full: Record<string, number> = {};
+    const dateCounts = new Map<string, number>();
 
     bookmarkTimestamps.forEach(({ createdAt }) => {
-      if (createdAt) {
-        const date = new Date(createdAt);
-        const userDate = new Date(
-          date.toLocaleString("en-US", { timeZone: userTimezone }),
-        );
-
-        const hour = userDate.getHours();
-        const day = userDate.getDay();
-        const month = userDate.getMonth();
-        const dateKey = userDate.toISOString().split("T")[0];
-
-        hourCounts[hour]++;
-        dayCounts[day]++;
-        monthCounts[month]++;
-        dayCounts_full[dateKey] = (dayCounts_full[dateKey] || 0) + 1;
-      }
+      if (!createdAt) return;
+      const parts = getParts(new Date(createdAt));
+      hourCounts[parts.hour]++;
+      dayCounts[parts.weekday]++;
+      monthCounts[parts.month - 1]++;
+      dateCounts.set(parts.dateKey, (dateCounts.get(parts.dateKey) ?? 0) + 1);
     });
 
-    // Find peak hour and day
     const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
     const peakDayOfWeek = dayCounts.indexOf(Math.max(...dayCounts));
 
-    // Find most active day
+    const dailyActivity = [...dateCounts.entries()]
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    // The busiest day; the earliest one wins a tie.
     let mostActiveDay: { date: string; count: number } | null = null;
-    if (Object.keys(dayCounts_full).length > 0) {
-      const sortedDays = Object.entries(dayCounts_full).sort(
-        ([, a], [, b]) => b - a,
-      );
-      mostActiveDay = {
-        date: sortedDays[0][0],
-        count: sortedDays[0][1],
-      };
+    for (const day of dailyActivity) {
+      if (!mostActiveDay || day.count > mostActiveDay.count) {
+        mostActiveDay = day;
+      }
     }
 
-    // Monthly activity
     const monthlyActivity = Array.from({ length: 12 }, (_, i) => ({
       month: i + 1,
       count: monthCounts[i],
     }));
 
-    // First bookmark
     const firstBookmark =
       firstBookmarkResult.length > 0
         ? {
@@ -991,6 +993,10 @@ export class User {
       monthlyActivity,
       peakHour,
       peakDayOfWeek,
+      hourlyActivity: hourCounts,
+      dailyActivity,
+      activeDays: dailyActivity.length,
+      longestStreak: longestStreak(dailyActivity.map((d) => d.date)),
     };
   }
 

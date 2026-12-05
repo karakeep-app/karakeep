@@ -23,6 +23,7 @@ import serverConfig from "@karakeep/shared/config";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
+import { WRAPPED_MIN_BOOKMARKS, WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 import {
   CREDENTIAL_PROVIDER_ID,
   setUserPassword,
@@ -1061,5 +1062,102 @@ describe("User Routes", () => {
 
       expect((await caller.users.whoami()).localUser).toBe(false);
     });
+  });
+});
+
+describe("Wrapped", () => {
+  async function insertBookmarksAt(
+    db: CustomTestContext["db"],
+    userId: string,
+    timestamps: string[],
+  ) {
+    await db.insert(bookmarks).values(
+      timestamps.map((ts) => ({
+        userId,
+        type: BookmarkTypes.TEXT as const,
+        createdAt: new Date(ts),
+        archived: false,
+        favourited: false,
+      })),
+    );
+  }
+
+  test<CustomTestContext>("is only offered above the threshold", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-window@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+
+    await insertBookmarksAt(
+      db,
+      user.id,
+      Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS - 1 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-03-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
+
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    await insertBookmarksAt(db, user.id, [`${WRAPPED_YEAR}-04-01T12:00:00Z`]);
+    expect(await caller.users.hasWrapped()).toBe(true);
+  });
+
+  test<CustomTestContext>("buckets saves by the user's timezone", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-tz@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
+
+    const Y = WRAPPED_YEAR;
+    await insertBookmarksAt(db, user.id, [
+      // Dec 31 at 20:00 in Tokyo of the previous year: not in the recap.
+      `${Y - 1}-12-31T11:00:00Z`,
+      // Jan 1 at 01:00 in Tokyo: the first save of the year.
+      `${Y - 1}-12-31T16:00:00Z`,
+      // A three day streak: Mar 1-3 in Tokyo, two saves on Mar 2.
+      `${Y}-02-28T23:30:00Z`,
+      `${Y}-03-01T22:00:00Z`,
+      `${Y}-03-02T01:00:00Z`,
+      `${Y}-03-02T16:00:00Z`,
+      // Jan 1 at 08:00 in Tokyo of the next year: not in the recap.
+      `${Y}-12-31T23:00:00Z`,
+    ]);
+
+    const stats = await caller.users.wrapped();
+
+    expect(stats.year).toBe(Y);
+    expect(stats.totalBookmarks).toBe(5);
+    expect(stats.firstBookmark?.createdAt).toEqual(
+      new Date(`${Y - 1}-12-31T16:00:00Z`),
+    );
+    expect(stats.dailyActivity).toEqual([
+      { date: `${Y}-01-01`, count: 1 },
+      { date: `${Y}-03-01`, count: 1 },
+      { date: `${Y}-03-02`, count: 2 },
+      { date: `${Y}-03-03`, count: 1 },
+    ]);
+    expect(stats.mostActiveDay).toEqual({ date: `${Y}-03-02`, count: 2 });
+    expect(stats.activeDays).toBe(4);
+    expect(stats.longestStreak).toBe(3);
+    expect(stats.monthlyActivity[0].count).toBe(1);
+    expect(stats.monthlyActivity[2].count).toBe(4);
+    expect(stats.hourlyActivity).toHaveLength(24);
+    // Tokyo wall clock: 01:00, 08:30, 07:00, 10:00, 01:00.
+    expect(stats.hourlyActivity[1]).toBe(2);
+    expect(stats.hourlyActivity[7]).toBe(1);
+    expect(stats.hourlyActivity[8]).toBe(1);
+    expect(stats.hourlyActivity[10]).toBe(1);
+    expect(stats.peakHour).toBe(1);
   });
 });
