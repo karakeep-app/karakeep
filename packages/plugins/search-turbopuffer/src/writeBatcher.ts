@@ -17,9 +17,9 @@ interface PendingBatch {
 
 /**
  * Groups writes per namespace into a single request, sent when the batch is
- * full or `batchTimeoutMs` after its first operation. A namespace's batches are
- * written one after the other, so a later delete can't land before an earlier
- * upsert of the same document.
+ * full or `batchTimeoutMs` after its first operation. A namespace's writes
+ * (batched or not) are sent one after the other, so a later delete can't land
+ * before an earlier upsert of the same document.
  */
 export class NamespaceWriteBatcher {
   private pending = new Map<string, PendingBatch>();
@@ -63,6 +63,15 @@ export class NamespaceWriteBatcher {
     return done;
   }
 
+  /**
+   * Runs `fn` right away as its own request, after the namespace's queued and
+   * in-flight writes, so it isn't overwritten by an older batch.
+   */
+  now(namespace: string, fn: () => Promise<void>): Promise<void> {
+    this.flush(namespace);
+    return this.chain(namespace, fn);
+  }
+
   private flush(namespace: string) {
     const batch = this.pending.get(namespace);
     if (!batch) {
@@ -71,19 +80,27 @@ export class NamespaceWriteBatcher {
     this.pending.delete(namespace);
     clearTimeout(batch.timer);
 
-    const write = (this.lastWrite.get(namespace) ?? Promise.resolve())
-      .then(() =>
-        this.write(namespace, [...batch.upserts.values()], [...batch.deletes]),
-      )
-      .then(
-        () => batch.waiters.forEach((w) => w.resolve()),
-        (error: unknown) => batch.waiters.forEach((w) => w.reject(error)),
-      )
+    this.chain(namespace, () =>
+      this.write(namespace, [...batch.upserts.values()], [...batch.deletes]),
+    ).then(
+      () => batch.waiters.forEach((w) => w.resolve()),
+      (error: unknown) => batch.waiters.forEach((w) => w.reject(error)),
+    );
+  }
+
+  /** Runs `fn` once the namespace's previous write has settled. */
+  private chain(namespace: string, fn: () => Promise<void>): Promise<void> {
+    const result = (this.lastWrite.get(namespace) ?? Promise.resolve()).then(
+      fn,
+    );
+    const settled = result
+      .catch(() => undefined)
       .finally(() => {
-        if (this.lastWrite.get(namespace) === write) {
+        if (this.lastWrite.get(namespace) === settled) {
           this.lastWrite.delete(namespace);
         }
       });
-    this.lastWrite.set(namespace, write);
+    this.lastWrite.set(namespace, settled);
+    return result;
   }
 }

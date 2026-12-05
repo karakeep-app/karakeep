@@ -329,6 +329,36 @@ describe("writes", () => {
     ]);
   });
 
+  it("sends unbatched writes after the namespace's queued ones", async () => {
+    let releaseFirst!: () => void;
+    const firstWrite = new Promise<void>((r) => (releaseFirst = r));
+    const { client, requests } = setup(async () => {
+      if (requests.length === 1) {
+        await firstWrite;
+      }
+      return undefined;
+    });
+    const doc = (id: string, note: string) => ({
+      id,
+      userId: USER,
+      note,
+      tags: [],
+    });
+    const queued = client.addDocuments([doc("b1", "old")]);
+    // A retry with fresher content, then the user's deletion.
+    const retry = client.addDocuments([doc("b1", "new")], { batch: false });
+    const deleteUser = client.deleteUserDocuments(USER);
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    // They wait for the queued write to land.
+    expect(requests).toHaveLength(1);
+    releaseFirst();
+    await Promise.all([queued, retry, deleteUser]);
+    expect(requests.map((r) => r.method)).toEqual(["POST", "POST", "DELETE"]);
+    expect(requests[0].body).toMatchObject({ upsert_rows: [{ _meta: "old" }] });
+    expect(requests[1].body).toMatchObject({ upsert_rows: [{ _meta: "new" }] });
+  });
+
   it("fails every write of a batch whose request fails", async () => {
     const { client } = setup(() => ({
       status: 400,

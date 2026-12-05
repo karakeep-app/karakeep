@@ -99,7 +99,9 @@ export class TurbopufferSearchIndexClient implements SearchIndexClient {
         const namespace = this.namespaceFor(userId);
         const rows = docs.map(toFullTextRow);
         return options?.batch === false
-          ? this.writeRows(namespace, rows, [])
+          ? this.batcher.now(namespace, () =>
+              this.writeRows(namespace, rows, []),
+            )
           : this.batcher.enqueue(namespace, { upserts: rows });
       }),
     );
@@ -123,14 +125,20 @@ export class TurbopufferSearchIndexClient implements SearchIndexClient {
     }
     const namespace = this.namespaceFor(userId);
     if (options.batch === false) {
-      await this.writeRows(namespace, [], ids);
+      await this.batcher.now(namespace, () =>
+        this.writeRows(namespace, [], ids),
+      );
     } else {
       await this.batcher.enqueue(namespace, { deletes: ids });
     }
   }
 
   async deleteUserDocuments(userId: string): Promise<void> {
-    await deleteNamespace(this.client, this.namespaceFor(userId));
+    const namespace = this.namespaceFor(userId);
+    // After the queued writes, which would otherwise recreate the namespace.
+    await this.batcher.now(namespace, () =>
+      deleteNamespace(this.client, namespace),
+    );
   }
 
   async search(options: SearchOptions): Promise<SearchResponse> {
