@@ -1,9 +1,10 @@
-import type { Turbopuffer } from "@turbopuffer/turbopuffer";
+import type { Row, Turbopuffer } from "@turbopuffer/turbopuffer";
 
 import type { PluginProvider } from "@karakeep/shared/plugins";
 import type {
   BookmarkSearchDocument,
   DeleteDocumentsOptions,
+  IndexingOptions,
   SearchIndexClient,
   SearchOptions,
   SearchResponse,
@@ -36,6 +37,7 @@ import {
   parseQueryText,
   toFullTextRow,
 } from "./query";
+import { NamespaceWriteBatcher } from "./writeBatcher";
 
 const PLUGIN_NAME = "turbopuffer";
 const DEFAULT_LIMIT = 20;
@@ -43,28 +45,65 @@ const DEFAULT_LIMIT = 20;
 export interface TurbopufferSearchConfig {
   namespacePrefix: string;
   consistency: QueryConsistency;
+  batchSize: number;
+  batchTimeoutMs: number;
 }
 
 export class TurbopufferSearchIndexClient implements SearchIndexClient {
+  private batcher: NamespaceWriteBatcher;
+
   constructor(
     private client: Turbopuffer,
     private config: TurbopufferSearchConfig,
-  ) {}
+  ) {
+    this.batcher = new NamespaceWriteBatcher(
+      (namespace, upserts, deletes) =>
+        this.writeRows(namespace, upserts, deletes),
+      config.batchSize,
+      config.batchTimeoutMs,
+    );
+  }
 
   private namespaceFor(userId: string): string {
     return fullTextNamespace(this.config.namespacePrefix, userId);
   }
 
-  // `options.batch` is ignored: writes are durable and visible to the next
-  // (strongly consistent) query as soon as the request returns.
-  async addDocuments(documents: BookmarkSearchDocument[]): Promise<void> {
+  private async writeRows(
+    namespace: string,
+    upserts: Row[],
+    deletes: string[],
+  ): Promise<void> {
+    try {
+      await this.client.namespace(namespace).write({
+        ...(upserts.length > 0
+          ? { upsert_rows: upserts, schema: FULL_TEXT_SCHEMA }
+          : {}),
+        ...(deletes.length > 0 ? { deletes } : {}),
+      });
+    } catch (error) {
+      // Only deletes, and the user never had anything indexed: nothing to
+      // delete.
+      if (upserts.length === 0 && isNotFound(error)) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async addDocuments(
+    documents: BookmarkSearchDocument[],
+    options?: IndexingOptions,
+  ): Promise<void> {
     await Promise.all(
-      [...groupByUserId(documents)].map(([userId, docs]) =>
-        this.client.namespace(this.namespaceFor(userId)).write({
-          upsert_rows: docs.map(toFullTextRow),
-          schema: FULL_TEXT_SCHEMA,
-        }),
-      ),
+      [...groupByUserId(documents)].map(([userId, docs]) => {
+        const namespace = this.namespaceFor(userId);
+        const rows = docs.map(toFullTextRow);
+        return options?.batch === false
+          ? this.batcher.now(namespace, () =>
+              this.writeRows(namespace, rows, []),
+            )
+          : this.batcher.enqueue(namespace, { upserts: rows });
+      }),
     );
   }
 
@@ -84,21 +123,22 @@ export class TurbopufferSearchIndexClient implements SearchIndexClient {
       );
       return;
     }
-    try {
-      await this.client
-        .namespace(this.namespaceFor(userId))
-        .write({ deletes: ids });
-    } catch (error) {
-      // The user never had anything indexed: nothing to delete.
-      if (isNotFound(error)) {
-        return;
-      }
-      throw error;
+    const namespace = this.namespaceFor(userId);
+    if (options.batch === false) {
+      await this.batcher.now(namespace, () =>
+        this.writeRows(namespace, [], ids),
+      );
+    } else {
+      await this.batcher.enqueue(namespace, { deletes: ids });
     }
   }
 
   async deleteUserDocuments(userId: string): Promise<void> {
-    await deleteNamespace(this.client, this.namespaceFor(userId));
+    const namespace = this.namespaceFor(userId);
+    // After the queued writes, which would otherwise recreate the namespace.
+    await this.batcher.now(namespace, () =>
+      deleteNamespace(this.client, namespace),
+    );
   }
 
   async search(options: SearchOptions): Promise<SearchResponse> {
@@ -182,6 +222,8 @@ export class TurbopufferSearchProvider implements PluginProvider<SearchIndexClie
       {
         namespacePrefix: turbopufferEnv.TURBOPUFFER_NAMESPACE_PREFIX,
         consistency: turbopufferEnv.TURBOPUFFER_QUERY_CONSISTENCY,
+        batchSize: turbopufferEnv.TURBOPUFFER_BATCH_SIZE,
+        batchTimeoutMs: turbopufferEnv.TURBOPUFFER_BATCH_TIMEOUT_MS,
       },
     );
     return this.indexClient;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { FilterQuery, SearchOptions } from "@karakeep/shared/search";
 
@@ -17,11 +17,14 @@ const NS_PATH = `/v2/namespaces/${PREFIX}-${USER}`;
 function setup(
   handler?: Handler,
   consistency: "eventual" | "strong" = "strong",
+  batchSize = 50,
 ) {
   const fake = createFakeTurbopuffer(handler);
   const client = new TurbopufferSearchIndexClient(fake.client, {
     namespacePrefix: PREFIX,
     consistency,
+    batchSize,
+    batchTimeoutMs: 10,
   });
   return { ...fake, client };
 }
@@ -255,6 +258,117 @@ describe("writes", () => {
     await expect(
       missing.client.deleteDocuments(["b1"], { userId: USER }),
     ).resolves.toBeUndefined();
+  });
+
+  it("batches concurrent writes into one request per namespace", async () => {
+    const { client, requests } = setup();
+    const doc = (id: string, userId = USER) => ({ id, userId, tags: [] });
+    await Promise.all([
+      client.addDocuments([doc("b1")]),
+      client.addDocuments([doc("b2")]),
+      client.deleteDocuments(["b3"], { userId: USER }),
+      client.addDocuments([doc("b4", "other")]),
+      // The last operation on a document wins.
+      client.deleteDocuments(["b2"], { userId: USER }),
+      client.addDocuments([doc("b3")]),
+    ]);
+    expect(requests).toHaveLength(2);
+    const userWrite = requests.find((r) => r.path === NS_PATH)?.body;
+    expect(userWrite).toMatchObject({
+      upsert_rows: [{ id: "b1" }, { id: "b3" }],
+      deletes: ["b2"],
+    });
+    expect(
+      requests.find((r) => r.path === `/v2/namespaces/${PREFIX}-other`)?.body,
+    ).toMatchObject({ upsert_rows: [{ id: "b4" }] });
+  });
+
+  it("sends a full batch right away and keeps a namespace's writes in order", async () => {
+    let releaseFirst!: () => void;
+    const firstWrite = new Promise<void>((r) => (releaseFirst = r));
+    const { client, requests } = setup(
+      async () => {
+        if (requests.length === 1) {
+          await firstWrite;
+        }
+        return undefined;
+      },
+      "strong",
+      2,
+    );
+    const doc = (id: string) => ({ id, userId: USER, tags: [] });
+    const first = client.addDocuments([doc("b1"), doc("b2")]);
+    // Wait for the full batch to be sent, well before the batch timeout.
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    const second = client.deleteDocuments(["b1"], { userId: USER });
+    await new Promise((r) => setTimeout(r, 50));
+    // The delete waits for the upsert of the same namespace to land.
+    expect(requests).toHaveLength(1);
+    releaseFirst();
+    await Promise.all([first, second]);
+    expect(requests[0].body).toMatchObject({
+      upsert_rows: [{ id: "b1" }, { id: "b2" }],
+    });
+    expect(requests[1].body).toEqual({ deletes: ["b1"] });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("writes right away when batching is off", async () => {
+    const { client, requests } = setup();
+    const add = client.addDocuments([{ id: "b1", userId: USER, tags: [] }], {
+      batch: false,
+    });
+    const del = client.deleteDocuments(["b2"], { userId: USER, batch: false });
+    await Promise.all([add, del]);
+    // Batched, they'd share one request.
+    expect(requests.map((r) => r.body)).toEqual([
+      expect.objectContaining({
+        upsert_rows: [expect.objectContaining({ id: "b1" })],
+      }),
+      { deletes: ["b2"] },
+    ]);
+  });
+
+  it("sends unbatched writes after the namespace's queued ones", async () => {
+    let releaseFirst!: () => void;
+    const firstWrite = new Promise<void>((r) => (releaseFirst = r));
+    const { client, requests } = setup(async () => {
+      if (requests.length === 1) {
+        await firstWrite;
+      }
+      return undefined;
+    });
+    const doc = (id: string, note: string) => ({
+      id,
+      userId: USER,
+      note,
+      tags: [],
+    });
+    const queued = client.addDocuments([doc("b1", "old")]);
+    // A retry with fresher content, then the user's deletion.
+    const retry = client.addDocuments([doc("b1", "new")], { batch: false });
+    const deleteUser = client.deleteUserDocuments(USER);
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    // They wait for the queued write to land.
+    expect(requests).toHaveLength(1);
+    releaseFirst();
+    await Promise.all([queued, retry, deleteUser]);
+    expect(requests.map((r) => r.method)).toEqual(["POST", "POST", "DELETE"]);
+    expect(requests[0].body).toMatchObject({ upsert_rows: [{ _meta: "old" }] });
+    expect(requests[1].body).toMatchObject({ upsert_rows: [{ _meta: "new" }] });
+  });
+
+  it("fails every write of a batch whose request fails", async () => {
+    const { client } = setup(() => ({
+      status: 400,
+      body: { status: "error", error: "bad request" },
+    }));
+    const results = await Promise.allSettled([
+      client.addDocuments([{ id: "b1", userId: USER, tags: [] }]),
+      client.deleteDocuments(["b2"], { userId: USER }),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
   });
 
   it("deletes a user's full-text namespace", async () => {
