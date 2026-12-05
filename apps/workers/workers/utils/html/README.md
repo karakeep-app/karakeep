@@ -10,6 +10,10 @@ The parse runs in a subprocess with a bounded heap
 1. **Preprocess** (`htmlPreprocess.ts`): drop embedded audio/video data URIs,
    `<style>` and non-data `<script>` elements, keeping the inline data that
    Defuddle's site extractors read.
+   Then set large inline base64 images aside (`inlineImages.ts`): each one is
+   swapped for a short placeholder URL while parsing and put back into the
+   output, so image-heavy SingleFile archives don't run the parser out of
+   memory.
 2. **Metadata** (`metascraperParser.ts`, `htmlMetadata.ts`): metascraper with
    the generic rules plus the matching site adapters' rules, then generic
    validation and cleanup.

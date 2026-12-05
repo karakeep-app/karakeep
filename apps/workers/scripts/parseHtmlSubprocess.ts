@@ -16,6 +16,7 @@ import {
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
 import { getSiteAdapters } from "../workers/utils/html/sites";
+import { stashInlineImages } from "../workers/utils/html/inlineImages";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
@@ -32,18 +33,25 @@ async function main() {
   );
   const { htmlPath, url, jobId, metadataOnly } = input;
   const siteAdapters = getSiteAdapters(url);
-  const [{ htmlContent, replacementCount, replacedBytes }, metascraperParser] =
-    await Promise.all([
-      readFile(htmlPath, "utf8").then((rawHtml) =>
-        preprocessHtmlForMetadata(rawHtml),
-      ),
-      buildMetascraperParser(siteAdapters),
-    ]);
+  const [preprocessed, metascraperParser] = await Promise.all([
+    readFile(htmlPath, "utf8").then((rawHtml) =>
+      preprocessHtmlForMetadata(rawHtml),
+    ),
+    buildMetascraperParser(siteAdapters),
+  ]);
+  const { replacementCount, replacedBytes } = preprocessed;
   if (replacementCount > 0) {
     logger.info(
       `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
     );
   }
+  const inlineImages = stashInlineImages(preprocessed.htmlContent);
+  if (inlineImages.count > 0) {
+    logger.info(
+      `[Crawler][${jobId}] Set aside ${inlineImages.count} inline images (${inlineImages.bytes} bytes) while parsing.`,
+    );
+  }
+  const { htmlContent } = inlineImages;
 
   logger.info(
     `[Crawler][${jobId}] Will attempt to extract metadata from page ...`,
@@ -113,8 +121,9 @@ async function main() {
     readerViewAssessment,
   });
 
-  // Write the result as JSON to stdout
-  process.stdout.write(JSON.stringify(output));
+  // Write the result as JSON to stdout, with the inline images put back into
+  // the readable content (and wherever else a placeholder ended up).
+  process.stdout.write(inlineImages.restore(JSON.stringify(output)));
 }
 
 main().catch(async (err: unknown) => {
