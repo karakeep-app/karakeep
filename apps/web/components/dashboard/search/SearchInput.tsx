@@ -190,8 +190,8 @@ const SearchInput = React.forwardRef<
       // user types. The result isn't used, so drop it once it arrives.
       void queryClient.prefetchQuery(
         api.bookmarks.searchBookmarks.queryOptions(
-          { text: "", searchMode: "fts" },
-          { gcTime: 0 },
+          { text: "", searchMode: "fts", limit: 1 },
+          { gcTime: 0, retry: false },
         ),
       );
     }
