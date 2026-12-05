@@ -3,6 +3,11 @@
 // listed here; site-specific walls live in each site's adapter (`./sites`).
 import { decode as decodeHtmlEntities } from "html-entities";
 
+import {
+  findCloseTag,
+  findScriptCloseTag,
+  findStartTagEnd,
+} from "./htmlPreprocess";
 import { SITE_HUMAN_ONLY_BODY_MARKERS, SITE_HUMAN_ONLY_TITLES } from "./sites";
 
 /**
@@ -92,6 +97,21 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
   ...NON_WAITABLE_BODY_MARKERS,
 ];
 
+/**
+ * Vendor bootstrap globals/hosts that live inside inline executable `<script>`
+ * blocks on challenge pages (never inside JSON data scripts like
+ * `__NEXT_DATA__`).
+ */
+const SCRIPT_CHALLENGE_MARKERS = [
+  // Cloudflare challenge bootstrap global
+  "cf_chl_opt",
+  // DataDome captcha/device-check host
+  "captcha-delivery.com",
+];
+
+const JSON_SCRIPT_TYPE_PATTERN =
+  /(?:^|\s)type\s*=\s*(?:"\s*application\/(?:ld\+)?json(?:\s*;[^"]*)?\s*"|'\s*application\/(?:ld\+)?json(?:\s*;[^']*)?\s*'|application\/(?:ld\+)?json(?:;\S*)?(?=\s|$))/i;
+
 function buildMarkerPattern(markers: readonly string[]): RegExp | null {
   if (markers.length === 0) {
     return null;
@@ -106,6 +126,7 @@ const CHALLENGE_PAGE_BODY_PATTERN = buildMarkerPattern(
   CHALLENGE_PAGE_BODY_MARKERS,
 );
 const NON_WAITABLE_BODY_PATTERN = buildMarkerPattern(NON_WAITABLE_BODY_MARKERS);
+const SCRIPT_CHALLENGE_PATTERN = buildMarkerPattern(SCRIPT_CHALLENGE_MARKERS);
 
 /**
  * Challenge and block pages have very little visible markup; real articles do
@@ -131,10 +152,6 @@ function isOpenTagBoundary(code: number): boolean {
   return code === 62 /* > */ || code === 47 /* / */ || isAsciiWhitespace(code);
 }
 
-function isCloseTagBoundary(code: number): boolean {
-  return code === 62 /* > */ || isAsciiWhitespace(code);
-}
-
 function matchesTagNameAt(html: string, start: number, tag: string): boolean {
   for (let i = 0; i < tag.length; i++) {
     let code = html.charCodeAt(start + i);
@@ -148,30 +165,44 @@ function matchesTagNameAt(html: string, start: number, tag: string): boolean {
   return true;
 }
 
-/**
- * Single-pass, zero-allocation check for whether a document's content markup
- * (excluding `<style>`, `<script>`, `<svg>`, and `<noscript>` blocks) fits
- * within `CHALLENGE_PAGE_MAX_HTML_LENGTH`. Exits early as soon as the limit
- * is exceeded and avoids regex backtracking on unclosed tags.
- */
-function isChallengeSizedDocument(html: string): boolean {
-  const len = html.length;
-  if (len <= CHALLENGE_PAGE_MAX_HTML_LENGTH) {
-    return true;
-  }
+interface ChallengeDocumentView {
+  /** Non-skipped markup (`<= CHALLENGE_PAGE_MAX_HTML_LENGTH`), excluding `<style>`, `<script>`, `<svg>`, and `<noscript>` bodies. */
+  contentMarkup: string;
+  /** Whether any small executable (non-JSON) `<script>` block contains a vendor bootstrap marker. */
+  hasScriptChallengeMarker: boolean;
+}
 
+/**
+ * Single-pass scanner that measures content markup excluding `<style>`,
+ * `<script>`, `<svg>`, and `<noscript>` bodies. Exits early with `null` (and
+ * zero string allocations) as soon as content markup exceeds
+ * `CHALLENGE_PAGE_MAX_HTML_LENGTH`. When the document is challenge-sized,
+ * returns the non-skipped markup view (for prose/DOM markers) plus whether any
+ * small executable `<script>` block carries a vendor bootstrap marker — so a
+ * large JSON hydration script (`__NEXT_DATA__`) quoting a prose phrase can
+ * never trigger false positives.
+ */
+function scanChallengeDocument(html: string): ChallengeDocumentView | null {
+  const len = html.length;
   let contentLen = 0;
+  let copyFrom = 0;
   let pos = 0;
+  // Pairs of [start, end] indices for non-skipped content slices and executable scripts.
+  const contentRanges: number[] = [];
+  const scriptRanges: number[] = [];
 
   while (pos < len) {
     const lt = html.indexOf("<", pos);
     if (lt === -1) {
       contentLen += len - pos;
-      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
+      }
+      break;
     }
     contentLen += lt - pos;
     if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
-      return false;
+      return null;
     }
 
     let matchedTag: string | null = null;
@@ -194,48 +225,84 @@ function isChallengeSizedDocument(html: string): boolean {
       continue;
     }
 
-    const openEnd = html.indexOf(">", nameStart + matchedTag.length);
+    const nameEnd = nameStart + matchedTag.length;
+    const openEnd = findStartTagEnd(html, nameEnd);
     if (openEnd === -1) {
       contentLen += len - lt;
-      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
+      }
+      break;
     }
     // Self-closing tag (e.g. `<svg .../>`).
     if (html.charCodeAt(openEnd - 1) === 47 /* / */) {
+      if (lt > copyFrom) {
+        contentRanges.push(copyFrom, lt);
+      }
+      copyFrom = openEnd + 1;
       pos = openEnd + 1;
       continue;
     }
 
-    let searchFrom = openEnd + 1;
-    let closeEnd = -1;
-    while (searchFrom < len) {
-      const closeStart = html.indexOf("</", searchFrom);
-      if (closeStart === -1) {
-        break;
+    const contentStart = openEnd + 1;
+    const closeTag =
+      matchedTag === "script"
+        ? findScriptCloseTag(html, contentStart)
+        : findCloseTag(html, matchedTag, contentStart);
+    if (!closeTag) {
+      // Unclosed tag: stop skipping and count the remainder as content so an
+      // unclosed tag cannot shrink a large trailing document.
+      contentLen += len - lt;
+      if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
       }
-      const closeNameStart = closeStart + 2;
-      const afterCloseName = closeNameStart + matchedTag.length;
-      if (
-        afterCloseName < len &&
-        isCloseTagBoundary(html.charCodeAt(afterCloseName)) &&
-        matchesTagNameAt(html, closeNameStart, matchedTag)
-      ) {
-        const closeGt = html.indexOf(">", afterCloseName);
-        if (closeGt !== -1) {
-          closeEnd = closeGt + 1;
-          break;
-        }
-      }
-      searchFrom = closeNameStart;
+      break;
     }
 
-    if (closeEnd === -1) {
-      // Unclosed tag: treat the remainder as part of the skipped block.
-      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+    if (lt > copyFrom) {
+      contentRanges.push(copyFrom, lt);
     }
-    pos = closeEnd;
+    if (matchedTag === "script") {
+      scriptRanges.push(nameEnd, openEnd, contentStart, closeTag.start);
+    }
+    copyFrom = closeTag.end;
+    pos = closeTag.end;
   }
 
-  return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+  if (copyFrom < len) {
+    contentRanges.push(copyFrom, len);
+  }
+
+  const parts: string[] = [];
+  for (let i = 0; i < contentRanges.length; i += 2) {
+    parts.push(html.slice(contentRanges[i], contentRanges[i + 1]));
+  }
+  const contentMarkup = parts.length === 1 ? parts[0] : parts.join("");
+
+  let hasScriptChallengeMarker = false;
+  if (SCRIPT_CHALLENGE_PATTERN) {
+    for (let i = 0; i < scriptRanges.length; i += 4) {
+      const attrsStart = scriptRanges[i];
+      const attrsEnd = scriptRanges[i + 1];
+      const bodyStart = scriptRanges[i + 2];
+      const bodyEnd = scriptRanges[i + 3];
+      if (bodyEnd - bodyStart > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        continue;
+      }
+      if (
+        attrsEnd > attrsStart &&
+        JSON_SCRIPT_TYPE_PATTERN.test(html.slice(attrsStart, attrsEnd))
+      ) {
+        continue;
+      }
+      if (SCRIPT_CHALLENGE_PATTERN.test(html.slice(bodyStart, bodyEnd))) {
+        hasScriptChallengeMarker = true;
+        break;
+      }
+    }
+  }
+
+  return { contentMarkup, hasScriptChallengeMarker };
 }
 
 /**
@@ -270,10 +337,14 @@ export function isLikelyChallengePage({
   if (!htmlContent || !CHALLENGE_PAGE_BODY_PATTERN) {
     return false;
   }
-  if (!isChallengeSizedDocument(htmlContent)) {
+  const view = scanChallengeDocument(htmlContent);
+  if (!view) {
     return false;
   }
-  return CHALLENGE_PAGE_BODY_PATTERN.test(htmlContent);
+  return (
+    view.hasScriptChallengeMarker ||
+    CHALLENGE_PAGE_BODY_PATTERN.test(view.contentMarkup)
+  );
 }
 
 // DataDome's captcha page (as opposed to its self-clearing device check) needs
@@ -295,10 +366,11 @@ export function isHumanOnlyInterstitial(
   if (!htmlContent || !NON_WAITABLE_BODY_PATTERN) {
     return false;
   }
-  if (!isChallengeSizedDocument(htmlContent)) {
+  const view = scanChallengeDocument(htmlContent);
+  if (!view) {
     return false;
   }
-  return NON_WAITABLE_BODY_PATTERN.test(htmlContent);
+  return NON_WAITABLE_BODY_PATTERN.test(view.contentMarkup);
 }
 
 /**
@@ -318,12 +390,14 @@ export function isWaitableChallenge(
   if (!htmlContent) {
     return titleMatched;
   }
-  const isSmall = isChallengeSizedDocument(htmlContent);
-  if (isSmall && NON_WAITABLE_BODY_PATTERN?.test(htmlContent)) {
+  const view = scanChallengeDocument(htmlContent);
+  if (view && NON_WAITABLE_BODY_PATTERN?.test(view.contentMarkup)) {
     return false;
   }
   const isChallenge =
     titleMatched ||
-    (isSmall && !!CHALLENGE_PAGE_BODY_PATTERN?.test(htmlContent));
+    (!!view &&
+      (view.hasScriptChallengeMarker ||
+        !!CHALLENGE_PAGE_BODY_PATTERN?.test(view.contentMarkup)));
   return isChallenge && !DATADOME_HARD_CAPTCHA.test(htmlContent);
 }

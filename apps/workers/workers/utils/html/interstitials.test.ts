@@ -126,9 +126,47 @@ describe("isLikelyChallengePage", () => {
       false,
     );
 
-    // Unclosed <style> terminates linearly without backtracking.
-    const unclosedStyle = `<html><head><style>${".a{color:red}".repeat(10_000)}`;
+    // Unclosed <style> terminates linearly without backtracking and counts
+    // trailing markup so a large article quoting a marker isn't flagged.
+    const unclosedStyle =
+      `<html><head><style>${".a{color:red}".repeat(10_000)}` +
+      `<p>Checking your browser before accessing</p>`;
     expect(isLikelyChallengePage({ htmlContent: unclosedStyle })).toBe(false);
+
+    // Quoted `/>` inside an attribute must not be mistaken for a self-closing
+    // tag, so the `<svg>` body is still skipped.
+    const quotedAttrSvg =
+      `<html><body><svg data-html="<br/>">${"<path d='M0 0'/>".repeat(8_000)}</svg>` +
+      `<h1>Log in to use old Reddit</h1></body></html>`;
+    expect(quotedAttrSvg.length).toBeGreaterThan(100_000);
+    expect(isLikelyChallengePage({ htmlContent: quotedAttrSvg })).toBe(true);
+  });
+
+  it("ignores markers embedded inside JSON hydration scripts (e.g. __NEXT_DATA__)", () => {
+    const nextData = JSON.stringify({
+      props: {
+        article:
+          'Cloudflare shows "checking your browser before accessing", sets cf_chl_opt, and old Reddit says "Log in to use old Reddit". ' +
+          "lorem ipsum ".repeat(15_000),
+      },
+    });
+    const ssrPage =
+      `<html><head><title>How Bot Protection Works</title></head>` +
+      `<body><main><p>An article rendered by Next.js.</p></main>` +
+      `<script id="__NEXT_DATA__" type="application/json">${nextData}</script></body></html>`;
+    expect(ssrPage.length).toBeGreaterThan(100_000);
+    expect(
+      isLikelyChallengePage({
+        title: "How Bot Protection Works",
+        htmlContent: ssrPage,
+      }),
+    ).toBe(false);
+    expect(isHumanOnlyInterstitial("How Bot Protection Works", ssrPage)).toBe(
+      false,
+    );
+    expect(isWaitableChallenge("How Bot Protection Works", ssrPage)).toBe(
+      false,
+    );
   });
 
   it("ignores body markers in large documents (e.g. articles quoting them)", () => {

@@ -33,11 +33,7 @@ export async function runParseSubprocess(
   abortSignal: AbortSignal,
   runProxy: RunProxyConfig,
   opts?: { metadataOnly?: boolean },
-): Promise<{
-  metadata: ParseSubprocessOutput["metadata"];
-  readableContent: { content: string } | null;
-  readerViewAssessment: ParseSubprocessOutput["readerViewAssessment"];
-}> {
+): Promise<ParseSubprocessOutput> {
   return await withSpan(
     tracer,
     "crawlerWorker.runParseSubprocess",
@@ -147,6 +143,7 @@ export async function runParseSubprocess(
       return {
         metadata: output.metadata,
         readableContent: output.readableContent,
+        contentProvidedByAdapter: output.contentProvidedByAdapter,
         readerViewAssessment: output.readerViewAssessment,
       };
     },
