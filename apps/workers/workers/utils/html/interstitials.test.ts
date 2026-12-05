@@ -27,6 +27,10 @@ describe("isLikelyChallengePage", () => {
       isLikelyChallengePage({ title: "Before you continue to Google" }),
     ).toBe(true);
     expect(isLikelyChallengePage({ title: "安全验证 - 知乎" })).toBe(true);
+    expect(
+      isLikelyChallengePage({ title: "Bloomberg - Are you a robot?" }),
+    ).toBe(true);
+    expect(isLikelyChallengePage({ title: "Error Page | eBay" })).toBe(true);
   });
 
   it("does not match challenge titles as substrings of real titles", () => {
@@ -59,6 +63,72 @@ describe("isLikelyChallengePage", () => {
         htmlContent: `<html><body><p>Checking your browser before accessing example.com</p></body></html>`,
       }),
     ).toBe(true);
+    expect(
+      isLikelyChallengePage({
+        title: "Reddit",
+        htmlContent: `<html><body><form><input type="hidden" name="js_challenge" value="1"/><input type="hidden" name="jsc_token" value="abc"/></form></body></html>`,
+      }),
+    ).toBe(true);
+    expect(
+      isLikelyChallengePage({
+        title: "Amazon.com",
+        htmlContent: `<html><body><h4>Click the button below to continue shopping</h4><form action="/errors_page/validateCaptcha"></form></body></html>`,
+      }),
+    ).toBe(true);
+    expect(
+      isLikelyChallengePage({
+        title: "Welcome to Reddit",
+        htmlContent: `<html><body><h1>Log in to use old Reddit</h1></body></html>`,
+      }),
+    ).toBe(true);
+    expect(
+      isLikelyChallengePage({
+        title: "Sorry...",
+        htmlContent: `<html><body><p>Our systems have detected unusual traffic from your computer network.</p></body></html>`,
+      }),
+    ).toBe(true);
+  });
+
+  it("still detects challenge markers when injected styles, SVGs or scripts inflate raw HTML past 100KB", () => {
+    const ghosteryStyle = `<style>${".ad{display:none}".repeat(8_000)}</style>`;
+    const bigSvg = `<svg>${"<path d='M0 0'/>".repeat(8_000)}</svg>`;
+    const bigScript = `<script>${"var x=1;".repeat(20_000)}</script>`;
+    const cfBloated = `<html><head>${ghosteryStyle}</head><body><script>window._cf_chl_opt={};</script><p>Enable JavaScript and cookies to continue</p></body></html>`;
+    const oldRedditBloated = `<html><head>${ghosteryStyle}${bigScript}</head><body>${bigSvg}<h1>Log in to use old Reddit</h1></body></html>`;
+    expect(cfBloated.length).toBeGreaterThan(100_000);
+    expect(oldRedditBloated.length).toBeGreaterThan(100_000);
+    expect(isLikelyChallengePage({ htmlContent: cfBloated })).toBe(true);
+    expect(
+      isLikelyChallengePage({
+        title: "Welcome to Reddit",
+        htmlContent: oldRedditBloated,
+      }),
+    ).toBe(true);
+    expect(isHumanOnlyInterstitial("Welcome to Reddit", oldRedditBloated)).toBe(
+      true,
+    );
+  });
+
+  it("handles uppercase, self-closing, custom, and unclosed skipped tags safely", () => {
+    const uppercaseAndSelfClosing =
+      `<html><head><STYLE type="text/css">${".a{color:red}".repeat(8_000)}</STYLE ></head>` +
+      `<body><svg viewBox="0 0 1 1"/><h1>Log in to use old Reddit</h1></body></html>`;
+    expect(uppercaseAndSelfClosing.length).toBeGreaterThan(100_000);
+    expect(
+      isLikelyChallengePage({ htmlContent: uppercaseAndSelfClosing }),
+    ).toBe(true);
+
+    // Custom tags like <svg-icon> are real content, not skipped <svg> blocks.
+    const largeCustomTagArticle =
+      `<html><body><svg-icon>${"lorem ipsum ".repeat(10_000)}</svg-icon>` +
+      `<p>Checking your browser before accessing</p></body></html>`;
+    expect(isLikelyChallengePage({ htmlContent: largeCustomTagArticle })).toBe(
+      false,
+    );
+
+    // Unclosed <style> terminates linearly without backtracking.
+    const unclosedStyle = `<html><head><style>${".a{color:red}".repeat(10_000)}`;
+    expect(isLikelyChallengePage({ htmlContent: unclosedStyle })).toBe(false);
   });
 
   it("ignores body markers in large documents (e.g. articles quoting them)", () => {
@@ -146,6 +216,8 @@ describe("isWaitableChallenge", () => {
       "Log in or sign up to view",
       "Before you continue to YouTube",
       "安全验证 - 知乎",
+      "Bloomberg - Are you a robot?",
+      "Error Page | eBay",
     ]) {
       expect(isHumanOnlyInterstitial(title)).toBe(true);
       expect(
@@ -156,7 +228,25 @@ describe("isWaitableChallenge", () => {
       "<html><title>微信公众平台</title><body>当前环境异常，完成验证后即可继续访问。</body></html>";
     expect(isHumanOnlyInterstitial("微信公众平台", wechatCaptcha)).toBe(true);
     expect(isWaitableChallenge("微信公众平台", wechatCaptcha)).toBe(false);
+
+    const pxCaptcha =
+      '<html><title>Example</title><body><div id="px-captcha"></div></body></html>';
+    expect(isHumanOnlyInterstitial("Example", pxCaptcha)).toBe(true);
+    expect(isWaitableChallenge("Example", pxCaptcha)).toBe(false);
+
+    const amazonSoftBlock =
+      "<html><title>Amazon.com</title><body><h4>Click the button below to continue shopping</h4></body></html>";
+    expect(isHumanOnlyInterstitial("Amazon.com", amazonSoftBlock)).toBe(true);
+    expect(isWaitableChallenge("Amazon.com", amazonSoftBlock)).toBe(false);
+
     expect(isHumanOnlyInterstitial("Just a moment...")).toBe(false);
+  });
+
+  it("treats Reddit's auto-submitting JS challenge as waitable", () => {
+    const redditJsChallenge =
+      '<html><title>Reddit</title><body><form><input type="hidden" name="js_challenge" value="1"/></form></body></html>';
+    expect(isHumanOnlyInterstitial("Reddit", redditJsChallenge)).toBe(false);
+    expect(isWaitableChallenge("Reddit", redditJsChallenge)).toBe(true);
   });
 
   it("doesn't wait on regular pages", () => {

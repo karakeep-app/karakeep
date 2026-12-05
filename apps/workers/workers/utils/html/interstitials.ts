@@ -6,16 +6,27 @@ import { decode as decodeHtmlEntities } from "html-entities";
 import { SITE_HUMAN_ONLY_BODY_MARKERS, SITE_HUMAN_ONLY_TITLES } from "./sites";
 
 /**
- * Challenge or consent interstitial titles that require human interaction and
- * never clear on their own by waiting in the browser or retrying.
+ * Challenge, error or consent interstitial titles that require human
+ * interaction (or are static block pages) and never clear on their own by
+ * waiting in the browser.
  */
-const NON_WAITABLE_CHALLENGE_TITLES = new Set(SITE_HUMAN_ONLY_TITLES);
+const NON_WAITABLE_CHALLENGE_TITLES = new Set([
+  // Bloomberg / PerimeterX interactive captcha
+  "bloomberg - are you a robot?",
+  // eBay / Akamai static block page
+  "error page | ebay",
+  ...SITE_HUMAN_ONLY_TITLES,
+]);
 
 /**
  * Body markers for human-solved verification interstitials that will not
- * clear by waiting or retrying.
+ * clear by waiting in the browser.
  */
-const NON_WAITABLE_BODY_MARKERS = SITE_HUMAN_ONLY_BODY_MARKERS;
+const NON_WAITABLE_BODY_MARKERS = [
+  // PerimeterX interactive "Press & Hold" captcha block page
+  "px-captcha",
+  ...SITE_HUMAN_ONLY_BODY_MARKERS,
+];
 
 /**
  * Exact (lowercased, trimmed) page titles used by common bot-protection
@@ -71,21 +82,161 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
   "checking your browser before accessing",
   "enable javascript and cookies to continue",
   "verifying you are human",
-  // PerimeterX captcha block page
-  "px-captcha",
   // DataDome captcha host (only referenced from its block page)
   "captcha-delivery.com",
   // Akamai / Apache-style forbidden pages
   "you don't have permission to access",
+  // Reddit auto-submitting JS challenge form (served on plain-HTTP probes)
+  'name="js_challenge"',
+  'name="jsc_token"',
   ...NON_WAITABLE_BODY_MARKERS,
 ];
 
+function buildMarkerPattern(markers: readonly string[]): RegExp | null {
+  if (markers.length === 0) {
+    return null;
+  }
+  const escaped = markers.map((marker) =>
+    marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return new RegExp(escaped.join("|"), "i");
+}
+
+const CHALLENGE_PAGE_BODY_PATTERN = buildMarkerPattern(
+  CHALLENGE_PAGE_BODY_MARKERS,
+);
+const NON_WAITABLE_BODY_PATTERN = buildMarkerPattern(NON_WAITABLE_BODY_MARKERS);
+
 /**
- * Challenge and block pages are tiny; real articles are not. Body markers are
- * only searched in small documents so an article merely *quoting* interstitial
- * copy (e.g. a post about bot protection) isn't misclassified.
+ * Challenge and block pages have very little visible markup; real articles do
+ * not. Body markers are only searched when the non-style/script/SVG markup is
+ * small, so an article merely *quoting* interstitial copy isn't misclassified,
+ * while Ghostery's injected `<style>` (~37KB), inline SVGs, and SPA `<script>`
+ * bundles on challenge pages don't defeat detection.
  */
 const CHALLENGE_PAGE_MAX_HTML_LENGTH = 100_000;
+const SKIPPED_NON_CONTENT_TAGS = ["style", "script", "svg", "noscript"];
+
+function isAsciiWhitespace(code: number): boolean {
+  return (
+    code === 32 /* space */ ||
+    code === 9 /* \t */ ||
+    code === 10 /* \n */ ||
+    code === 13 /* \r */ ||
+    code === 12 /* \f */
+  );
+}
+
+function isOpenTagBoundary(code: number): boolean {
+  return code === 62 /* > */ || code === 47 /* / */ || isAsciiWhitespace(code);
+}
+
+function isCloseTagBoundary(code: number): boolean {
+  return code === 62 /* > */ || isAsciiWhitespace(code);
+}
+
+function matchesTagNameAt(html: string, start: number, tag: string): boolean {
+  for (let i = 0; i < tag.length; i++) {
+    let code = html.charCodeAt(start + i);
+    if (code >= 65 && code <= 90) {
+      code += 32;
+    }
+    if (code !== tag.charCodeAt(i)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Single-pass, zero-allocation check for whether a document's content markup
+ * (excluding `<style>`, `<script>`, `<svg>`, and `<noscript>` blocks) fits
+ * within `CHALLENGE_PAGE_MAX_HTML_LENGTH`. Exits early as soon as the limit
+ * is exceeded and avoids regex backtracking on unclosed tags.
+ */
+function isChallengeSizedDocument(html: string): boolean {
+  const len = html.length;
+  if (len <= CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+    return true;
+  }
+
+  let contentLen = 0;
+  let pos = 0;
+
+  while (pos < len) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) {
+      contentLen += len - pos;
+      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+    }
+    contentLen += lt - pos;
+    if (contentLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      return false;
+    }
+
+    let matchedTag: string | null = null;
+    const nameStart = lt + 1;
+    for (const tag of SKIPPED_NON_CONTENT_TAGS) {
+      const afterName = nameStart + tag.length;
+      if (
+        afterName < len &&
+        isOpenTagBoundary(html.charCodeAt(afterName)) &&
+        matchesTagNameAt(html, nameStart, tag)
+      ) {
+        matchedTag = tag;
+        break;
+      }
+    }
+
+    if (!matchedTag) {
+      contentLen += 1;
+      pos = nameStart;
+      continue;
+    }
+
+    const openEnd = html.indexOf(">", nameStart + matchedTag.length);
+    if (openEnd === -1) {
+      contentLen += len - lt;
+      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+    }
+    // Self-closing tag (e.g. `<svg .../>`).
+    if (html.charCodeAt(openEnd - 1) === 47 /* / */) {
+      pos = openEnd + 1;
+      continue;
+    }
+
+    let searchFrom = openEnd + 1;
+    let closeEnd = -1;
+    while (searchFrom < len) {
+      const closeStart = html.indexOf("</", searchFrom);
+      if (closeStart === -1) {
+        break;
+      }
+      const closeNameStart = closeStart + 2;
+      const afterCloseName = closeNameStart + matchedTag.length;
+      if (
+        afterCloseName < len &&
+        isCloseTagBoundary(html.charCodeAt(afterCloseName)) &&
+        matchesTagNameAt(html, closeNameStart, matchedTag)
+      ) {
+        const closeGt = html.indexOf(">", afterCloseName);
+        if (closeGt !== -1) {
+          closeEnd = closeGt + 1;
+          break;
+        }
+      }
+      searchFrom = closeNameStart;
+    }
+
+    if (closeEnd === -1) {
+      // Unclosed tag: treat the remainder as part of the skipped block.
+      return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+    }
+    pos = closeEnd;
+  }
+
+  return contentLen <= CHALLENGE_PAGE_MAX_HTML_LENGTH;
+}
 
 /**
  * The text of the document's <title>, for when the page isn't parsed. A regex
@@ -116,11 +267,13 @@ export function isLikelyChallengePage({
   if (title && CHALLENGE_PAGE_TITLES.has(title.trim().toLowerCase())) {
     return true;
   }
-  if (!htmlContent || htmlContent.length > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+  if (!htmlContent || !CHALLENGE_PAGE_BODY_PATTERN) {
     return false;
   }
-  const lowered = htmlContent.toLowerCase();
-  return CHALLENGE_PAGE_BODY_MARKERS.some((marker) => lowered.includes(marker));
+  if (!isChallengeSizedDocument(htmlContent)) {
+    return false;
+  }
+  return CHALLENGE_PAGE_BODY_PATTERN.test(htmlContent);
 }
 
 // DataDome's captcha page (as opposed to its self-clearing device check) needs
@@ -139,11 +292,13 @@ export function isHumanOnlyInterstitial(
   if (title && NON_WAITABLE_CHALLENGE_TITLES.has(title.trim().toLowerCase())) {
     return true;
   }
-  if (!htmlContent || htmlContent.length > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+  if (!htmlContent || !NON_WAITABLE_BODY_PATTERN) {
     return false;
   }
-  const lowered = htmlContent.toLowerCase();
-  return NON_WAITABLE_BODY_MARKERS.some((marker) => lowered.includes(marker));
+  if (!isChallengeSizedDocument(htmlContent)) {
+    return false;
+  }
+  return NON_WAITABLE_BODY_PATTERN.test(htmlContent);
 }
 
 /**
@@ -154,11 +309,21 @@ export function isWaitableChallenge(
   title: string,
   htmlContent: string,
 ): boolean {
-  if (isHumanOnlyInterstitial(title, htmlContent)) {
+  const normalizedTitle = title.trim().toLowerCase();
+  if (normalizedTitle && NON_WAITABLE_CHALLENGE_TITLES.has(normalizedTitle)) {
     return false;
   }
-  return (
-    isLikelyChallengePage({ title, htmlContent }) &&
-    !DATADOME_HARD_CAPTCHA.test(htmlContent)
-  );
+  const titleMatched =
+    !!normalizedTitle && CHALLENGE_PAGE_TITLES.has(normalizedTitle);
+  if (!htmlContent) {
+    return titleMatched;
+  }
+  const isSmall = isChallengeSizedDocument(htmlContent);
+  if (isSmall && NON_WAITABLE_BODY_PATTERN?.test(htmlContent)) {
+    return false;
+  }
+  const isChallenge =
+    titleMatched ||
+    (isSmall && !!CHALLENGE_PAGE_BODY_PATTERN?.test(htmlContent));
+  return isChallenge && !DATADOME_HARD_CAPTCHA.test(htmlContent);
 }

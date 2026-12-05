@@ -21,5 +21,6 @@ export const reddit: SiteAdapter = {
 
   humanOnlyInterstitials: {
     titles: ["reddit - prove your humanity"],
+    bodyMarkers: ["log in to use old reddit"],
   },
 };
