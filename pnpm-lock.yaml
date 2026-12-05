@@ -886,8 +886,8 @@ importers:
   apps/workers:
     dependencies:
       '@duckduckgo/autoconsent':
-        specifier: ^16.6.0
-        version: 16.6.0
+        specifier: ^18.18.0
+        version: 18.18.0
       '@ghostery/adblocker-playwright':
         specifier: ^2.5.1
         version: 2.7.0(playwright@1.59.1)
@@ -3832,8 +3832,8 @@ packages:
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
 
-  '@duckduckgo/autoconsent@16.6.0':
-    resolution: {integrity: sha512-l+OiSHuyWWYCmwoNtAuyAwyPSjfOja0bu0HNY1wYXgO1vq8LJXp1Y5H6Zj4F47i187KchJlpS3q5GnvRnbsANA==}
+  '@duckduckgo/autoconsent@18.18.0':
+    resolution: {integrity: sha512-QTuDmppqIb6H+oC9qheB8rD0/46NKlsP4h3rMlBA/GrhuG8sbZfiqQ4zry1jA0ldr0WuA6hm1i7pgqIAQDpYAQ==}
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -14788,14 +14788,8 @@ packages:
   tldts-core@7.4.13:
     resolution: {integrity: sha512-mbYsrih5FRtGxs3Usvl/PqwJsNpp+jsmrdFviiK02teHDG0/HebBG/pqCylje3kzgXYzuLoHJF/0mz9W53t8Xg==}
 
-  tldts-core@7.4.6:
-    resolution: {integrity: sha512-TkQNGJIhlEphpHCjKodMTSe23egUZr/g+flI2qkLgiJ/maAzSgXypSLRTNH3nCmqgayEmtcJBiLcfODSAr1xoA==}
-
   tldts-experimental@7.0.8:
     resolution: {integrity: sha512-47LInzMIelfHqD1Gx5+PRYQBl6vU3Xt5KYY6AhqITIKldzu/ctwzdUpbm7AdmsRyzxnly9YH4GLHTtXPwhQhTw==}
-
-  tldts-experimental@7.4.6:
-    resolution: {integrity: sha512-229vm2Ce4YwD/Tys0Y9WEfKG8gSAfuH9n22rntRvFqfzydJSLk/ihl1aD2kp0Q7d0dktwf1YzYhZ5FmVQwGCCQ==}
 
   tldts@7.4.13:
     resolution: {integrity: sha512-iHtaIWWIbMDkCeJdTBzZFGgbluE5J+oHlb2g7+oAz1S1gpuVpabRZdQyd471Vl8UUkcz2vXSL8xZH2kyCe8tfA==}
@@ -19052,9 +19046,7 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@duckduckgo/autoconsent@16.6.0':
-    dependencies:
-      tldts-experimental: 7.4.6
+  '@duckduckgo/autoconsent@18.18.0': {}
 
   '@emnapi/core@1.11.1':
     dependencies:
@@ -31071,15 +31063,9 @@ snapshots:
 
   tldts-core@7.4.13: {}
 
-  tldts-core@7.4.6: {}
-
   tldts-experimental@7.0.8:
     dependencies:
       tldts-core: 7.0.8
-
-  tldts-experimental@7.4.6:
-    dependencies:
-      tldts-core: 7.4.6
 
   tldts@7.4.13:
     dependencies:
