@@ -79,6 +79,14 @@ export interface AssetStore {
     metadata: AssetMetadata;
   }): Promise<void>;
 
+  saveAssetStream(params: {
+    userId: string;
+    assetId: string;
+    stream: NodeJS.ReadableStream;
+    size: number;
+    metadata: AssetMetadata;
+  }): Promise<void>;
+
   readAsset(params: {
     userId: string;
     assetId: string;
