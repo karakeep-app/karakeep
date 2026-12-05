@@ -197,10 +197,11 @@ export function findScriptCloseTag(
   if (!firstClose) {
     return null;
   }
-  const firstComment = html.indexOf("<!--", contentStart);
-  if (firstComment === -1 || firstComment > firstClose.start) {
+  const relComment = html.slice(contentStart, firstClose.start).indexOf("<!--");
+  if (relComment === -1) {
     return firstClose;
   }
+  const firstComment = contentStart + relComment;
 
   const len = html.length;
   let escaped = false;

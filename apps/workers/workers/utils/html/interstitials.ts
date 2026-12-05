@@ -98,19 +98,18 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
 ];
 
 /**
- * Vendor bootstrap globals/hosts that live inside inline executable `<script>`
- * blocks on challenge pages (never inside JSON data scripts like
- * `__NEXT_DATA__`).
+ * Vendor bootstrap assignments that live inside inline executable `<script>`
+ * blocks on challenge pages. Matching the bootstrap assignment rather than a
+ * bare identifier avoids false positives when an article or hydration payload
+ * merely mentions `cf_chl_opt` or `captcha-delivery.com`.
  */
-const SCRIPT_CHALLENGE_MARKERS = [
-  // Cloudflare challenge bootstrap global
-  "cf_chl_opt",
-  // DataDome captcha/device-check host
-  "captcha-delivery.com",
-];
+const SCRIPT_CHALLENGE_PATTERN =
+  /(?:^|[\s;({])window\._cf_chl_opt\s*=|\bvar\s+dd\s*=\s*\{[^}]*captcha-delivery\.com/i;
 
 const JSON_SCRIPT_TYPE_PATTERN =
   /(?:^|\s)type\s*=\s*(?:"\s*application\/(?:ld\+)?json(?:\s*;[^"]*)?\s*"|'\s*application\/(?:ld\+)?json(?:\s*;[^']*)?\s*'|application\/(?:ld\+)?json(?:;\S*)?(?=\s|$))/i;
+
+const STREAMING_HYDRATION_SCRIPT_PATTERN = /^\s*\(?\s*self\.__next_f\b/;
 
 function buildMarkerPattern(markers: readonly string[]): RegExp | null {
   if (markers.length === 0) {
@@ -126,7 +125,6 @@ const CHALLENGE_PAGE_BODY_PATTERN = buildMarkerPattern(
   CHALLENGE_PAGE_BODY_MARKERS,
 );
 const NON_WAITABLE_BODY_PATTERN = buildMarkerPattern(NON_WAITABLE_BODY_MARKERS);
-const SCRIPT_CHALLENGE_PATTERN = buildMarkerPattern(SCRIPT_CHALLENGE_MARKERS);
 
 /**
  * Challenge and block pages have very little visible markup; real articles do
@@ -280,25 +278,27 @@ function scanChallengeDocument(html: string): ChallengeDocumentView | null {
   const contentMarkup = parts.length === 1 ? parts[0] : parts.join("");
 
   let hasScriptChallengeMarker = false;
-  if (SCRIPT_CHALLENGE_PATTERN) {
-    for (let i = 0; i < scriptRanges.length; i += 4) {
-      const attrsStart = scriptRanges[i];
-      const attrsEnd = scriptRanges[i + 1];
-      const bodyStart = scriptRanges[i + 2];
-      const bodyEnd = scriptRanges[i + 3];
-      if (bodyEnd - bodyStart > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
-        continue;
-      }
-      if (
-        attrsEnd > attrsStart &&
-        JSON_SCRIPT_TYPE_PATTERN.test(html.slice(attrsStart, attrsEnd))
-      ) {
-        continue;
-      }
-      if (SCRIPT_CHALLENGE_PATTERN.test(html.slice(bodyStart, bodyEnd))) {
-        hasScriptChallengeMarker = true;
-        break;
-      }
+  for (let i = 0; i < scriptRanges.length; i += 4) {
+    const attrsStart = scriptRanges[i];
+    const attrsEnd = scriptRanges[i + 1];
+    const bodyStart = scriptRanges[i + 2];
+    const bodyEnd = scriptRanges[i + 3];
+    if (bodyEnd - bodyStart > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      continue;
+    }
+    if (
+      attrsEnd > attrsStart &&
+      JSON_SCRIPT_TYPE_PATTERN.test(html.slice(attrsStart, attrsEnd))
+    ) {
+      continue;
+    }
+    const scriptBody = html.slice(bodyStart, bodyEnd);
+    if (STREAMING_HYDRATION_SCRIPT_PATTERN.test(scriptBody)) {
+      continue;
+    }
+    if (SCRIPT_CHALLENGE_PATTERN.test(scriptBody)) {
+      hasScriptChallengeMarker = true;
+      break;
     }
   }
 

@@ -172,6 +172,21 @@ describe("isLikelyChallengePage", () => {
     expect(isWaitableChallenge("How Bot Protection Works", ssrPage)).toBe(
       false,
     );
+
+    // Next.js App Router streaming hydration chunks (`self.__next_f.push`)
+    // quoting vendor globals or assignments must not trigger detection either.
+    const streamingPage =
+      `<html><head><title>How Cloudflare Works</title></head>` +
+      `<body><main><p>Article shell.</p></main>` +
+      `<script>self.__next_f.push([1,"Related: window._cf_chl_opt = {} and cf_chl_opt"])</script>` +
+      `<script>self.__next_f.push([1,"${"lorem ipsum ".repeat(10_000)}"])</script></body></html>`;
+    expect(streamingPage.length).toBeGreaterThan(100_000);
+    expect(
+      isLikelyChallengePage({
+        title: "How Cloudflare Works",
+        htmlContent: streamingPage,
+      }),
+    ).toBe(false);
   });
 
   it("ignores body markers in large documents (e.g. articles quoting them)", () => {
