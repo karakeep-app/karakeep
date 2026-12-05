@@ -92,7 +92,6 @@
     "react-tweet": "^3.2.2",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.0",
-    "sharp": "^0.35.5",
     "sonner": "^2.0.7",
     "superjson": "^2.2.1",
     "tailwind-merge": "^2.2.1",
