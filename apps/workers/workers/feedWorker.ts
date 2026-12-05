@@ -7,6 +7,7 @@ import type { ZFeedRequestSchema } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
 import { rssFeedImportsTable, rssFeedsTable, users } from "@karakeep/db/schema";
 import { addLogFields, FeedQueue, QuotaService } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -221,6 +222,7 @@ async function run(
   try {
     response = await fetchWithProxy(feed.url, {
       signal: AbortSignal.timeout(5000),
+      size: serverConfig.maxAssetSizeMb * 1024 * 1024,
       headers: {
         "User-Agent": "Karakeep-RSS/1.0 (+https://karakeep.com)",
         Accept: "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8",

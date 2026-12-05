@@ -865,6 +865,7 @@ const browserlessCrawlPage = traced(
       url,
       {
         signal: AbortSignal.any([AbortSignal.timeout(5000), abortSignal]),
+        size: serverConfig.maxAssetSizeMb * 1024 * 1024,
       },
       runProxy,
     );
