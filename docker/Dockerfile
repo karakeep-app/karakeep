@@ -1,3 +1,7 @@
+# syntax=docker/dockerfile:1.19
+# 1.19 for COPY --exclude, so builds don't depend on the frontend bundled with
+# the local Docker Engine.
+
 # Tracks the latest Node.js 24 release so security fixes land on the next
 # build. Pass --build-arg NODE_VERSION=<x.y.z> to pin an exact release.
 ARG NODE_VERSION=24
