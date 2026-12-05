@@ -1,3 +1,7 @@
+# syntax=docker/dockerfile:1.19
+# 1.19 for COPY --exclude, so builds don't depend on the frontend bundled with
+# the local Docker Engine.
+
 # Tracks the latest Node.js 24 release so security fixes land on the next
 # build. Pass --build-arg NODE_VERSION=<x.y.z> to pin an exact release.
 ARG NODE_VERSION=24
@@ -62,18 +66,45 @@ RUN pnpm install --frozen-lockfile
 
 # `pnpm exec`/`pnpm run` first check node_modules against the workspace and
 # install if they differ, which fails mid-way here (EXDEV across image layers).
-# Fail instead: every workspace package that COPY . . brings in must have its
-# package.json copied above, or be listed in .dockerignore.
+# Fail instead: every workspace package that the stages below copy in must have
+# its package.json copied above.
 ENV pnpm_config_verify_deps_before_run=error
-
-COPY . .
 
 # Each app is built in its own stage so that images only build the apps they
 # ship (e.g. the cli image doesn't compile the web app) and BuildKit can build
 # them in parallel.
+#
+# The stages copy in only the workspace packages their app imports, not the
+# whole repo, so that a change to one app doesn't rebuild the others (and a
+# change to docs, CI or this Dockerfile doesn't rebuild any). When an app
+# starts importing another workspace package, add it to its stage.
+
+################# Workers prod dependencies ##############
+# The workers bundle the workspace packages into dist/ (see tsdown.config.ts),
+# so their production node_modules only depend on the manifests and the
+# lockfile. Deploying them from here, before any source is copied in, keeps
+# this (large) layer cached across code changes.
+FROM base AS workers_deps
+
+RUN CI=true pnpm deploy --node-linker=isolated --legacy --filter @karakeep/workers --prod /prod/workers
+
+################# Server packages ##############
+# The workspace packages shared by the web app, the workers and the cli.
+FROM base AS server_packages
+
+COPY tooling/typescript ./tooling/typescript
+COPY packages/shared ./packages/shared
+COPY packages/db ./packages/db
+COPY packages/plugins ./packages/plugins
+COPY packages/shared-server ./packages/shared-server
+COPY packages/trpc ./packages/trpc
 
 ################# DB Migrations Builder ##############
 FROM base AS db_migrations_builder
+
+COPY tooling/typescript ./tooling/typescript
+COPY packages/shared ./packages/shared
+COPY packages/db ./packages/db
 
 # Bundle migrate.ts and its dependencies into one file, since /db_migrations
 # has no node_modules. rolldown transforms TypeScript without the TypeScript
@@ -90,27 +121,44 @@ RUN cd packages/db && \
       /db_migrations/node_modules/better-sqlite3/
 
 ################# Web Builder ##############
-FROM base AS web_builder
+FROM server_packages AS web_builder
+
+COPY tooling/tailwind ./tooling/tailwind
+COPY packages/api ./packages/api
+COPY packages/shared-react ./packages/shared-react
+COPY apps/web ./apps/web
 
 RUN (cd apps/web && pnpm exec next build --experimental-build-mode compile)
 
 ################# Workers Builder ##############
-FROM base AS workers_builder
+FROM server_packages AS workers_builder
+
+COPY apps/workers ./apps/workers
 
 RUN (cd apps/workers && pnpm build)
-RUN CI=true pnpm deploy --node-linker=isolated --legacy --filter @karakeep/workers --prod /prod/workers
 
 ################# CLI Builder ##############
-FROM base AS cli_builder
+FROM server_packages AS cli_builder
+
+# The cli embeds the agent skill (see vite.config.mts).
+COPY skills ./skills
+COPY apps/cli ./apps/cli
 
 RUN (cd apps/cli && pnpm build)
 
 ################# MCP Builder ##############
 FROM base AS mcp_builder
 
+COPY tooling/typescript ./tooling/typescript
+COPY packages/shared ./packages/shared
+COPY packages/sdk ./packages/sdk
+COPY apps/mcp ./apps/mcp
+
 RUN (cd apps/mcp && pnpm build)
 
 ################# The All-in-one builder ##############
+# Layers are ordered from least to most often changing: system packages and
+# pinned binaries first, then the s6 config, then the app outputs.
 FROM node:${NODE_VERSION}-slim AS aio_builder
 LABEL org.opencontainers.image.source="https://github.com/karakeep-app/karakeep"
 WORKDIR /app
@@ -121,12 +169,24 @@ WORKDIR /app
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
-ARG SERVER_VERSION=nightly
-ENV SERVER_VERSION=${SERVER_VERSION}
-
 ENV PORT 3000
 ENV HOSTNAME "0.0.0.0"
 EXPOSE 3000
+
+######################
+# Install runtime deps
+######################
+# ca-certificates, wget and xz-utils are for s6-overlay; curl for yt-dlp.
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y \
+        ca-certificates \
+        curl \
+        ffmpeg \
+        ghostscript \
+        graphicsmagick \
+        wget \
+        xz-utils \
+    && rm -rf /var/lib/apt/lists/*
 
 ######################
 # Prepare s6-overlay
@@ -140,14 +200,6 @@ ARG S6_OVERLAY_NOARCH_SHA256=42e038a9a00fc0fef70bf0bc42f625a9c14f8ecdfe77d4ad932
 ARG S6_OVERLAY_X86_64_SHA256=8bcbc2cada58426f976b159dcc4e06cbb1454d5f39252b3bb0c778ccf71c9435
 ARG S6_OVERLAY_AARCH64_SHA256=c8fd6b1f0380d399422fc986a1e6799f6a287e2cfa24813ad0b6a4fb4fa755cc
 ARG TARGETARCH
-
-# Install wget and xz-utils needed for s6-overlay
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y \
-        ca-certificates \
-        wget \
-        xz-utils \
-    && rm -rf /var/lib/apt/lists/*
 
 RUN case ${TARGETARCH} in \
             "amd64")  S6_ARCH=x86_64;  S6_ARCH_SHA256=${S6_OVERLAY_X86_64_SHA256}  ;; \
@@ -163,19 +215,21 @@ RUN case ${TARGETARCH} in \
     && tar -C / -Jxpf /tmp/s6-overlay-${S6_ARCH}.tar.xz \
     && rm -f /tmp/s6-overlay-noarch.tar.xz /tmp/s6-overlay-${S6_ARCH}.tar.xz
 
-# Copy the s6-overlay config
-COPY --chmod=755 ./docker/root/etc/s6-overlay /etc/s6-overlay
+# s6-overlay requires /run to be owned by the container user. Its init fixes
+# this at runtime via the setuid suexec helper, which Kubernetes runAsNonRoot
+# (no_new_privs), rootless docker and no-new-privileges setups deny — so bake
+# it for the node user.
+RUN chown node:node /run
 
 ######################
-# Install runtime deps
+# yt-dlp and monolith
 ######################
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y \
-        curl \
-        graphicsmagick \
-        ghostscript \
-        ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+# yt-dlp >=2025.x requires a JavaScript runtime to extract YouTube formats.
+# Deno is yt-dlp's default but is not present in this image. Node is the
+# base image and is fully supported by yt-dlp (min v20). Point yt-dlp at it
+# via its system config file so every invocation picks it up without
+# changes to the worker. Fixes karakeep-app/karakeep#2758.
+RUN echo "--js-runtimes node" > /etc/yt-dlp.conf
 
 # Pinned and checksum-verified rather than taken from `releases/latest`, so the
 # image doesn't run whatever was uploaded last. yt-dlp has to keep up with site
@@ -184,7 +238,6 @@ RUN apt-get update \
 ARG YTDLP_VERSION=2026.10.26
 ARG YTDLP_LINUX_SHA256=767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795
 ARG YTDLP_LINUX_AARCH64_SHA256=e87e9533e89fe5889abaa21f5114dfe7756d6aa6219b83551add04d48b18e483
-ARG TARGETARCH
 RUN case ${TARGETARCH} in \
         "amd64")  YTDLP_FILE=yt-dlp_linux;         YTDLP_SHA256=${YTDLP_LINUX_SHA256} ;; \
         "arm64")  YTDLP_FILE=yt-dlp_linux_aarch64; YTDLP_SHA256=${YTDLP_LINUX_AARCH64_SHA256} ;; \
@@ -194,45 +247,49 @@ RUN case ${TARGETARCH} in \
     && echo "${YTDLP_SHA256}  /usr/local/bin/yt-dlp" | sha256sum -c - \
     && chmod +x /usr/local/bin/yt-dlp
 
-# yt-dlp >=2025.x requires a JavaScript runtime to extract YouTube formats.
-# Deno is yt-dlp's default but is not present in this image. Node is the
-# base image and is fully supported by yt-dlp (min v20). Point yt-dlp at it
-# via its system config file so every invocation picks it up without
-# changes to the worker. Fixes karakeep-app/karakeep#2758.
-RUN echo "--js-runtimes node" > /etc/yt-dlp.conf
+# The COPY --link layers below don't depend on the layers before them, so
+# BuildKit reuses each one (and registries dedupe its blob) as long as its own
+# content is unchanged: a web-only change doesn't recreate the workers layers,
+# and a yt-dlp bump doesn't recreate any of them.
+COPY --link --from=monolith_builder /usr/local/cargo/bin/monolith /usr/local/bin/monolith
 
-# Copy monolith binary from builder
-COPY --from=monolith_builder /usr/local/cargo/bin/monolith /usr/local/bin/monolith
-
-######################
-# Prepare the web app
-######################
+# Copy the s6-overlay config
+COPY --link --chmod=755 ./docker/root/etc/s6-overlay /etc/s6-overlay
 
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXTAUTH_URL_INTERNAL=http://localhost:${PORT}
 
-COPY --from=web_builder --chown=node:node /app/apps/web/.next/standalone ./
-COPY --from=web_builder /app/apps/web/public ./apps/web/public
-COPY --from=db_migrations_builder /db_migrations /db_migrations
-
-# Set the correct permission for prerender cache
-RUN mkdir -p ./apps/web/.next && chown node:node ./apps/web/.next
-
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=web_builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --link --from=db_migrations_builder /db_migrations /db_migrations
 
 ######################
 # Prepare the workers app
 ######################
-COPY --from=workers_builder /prod/workers /app/apps/workers
+COPY --link --from=workers_deps /prod/workers /app/apps/workers
+COPY --link --from=workers_builder /app/apps/workers/dist /app/apps/workers/dist
 
-# s6-overlay requires /run to be owned by the container user. Its init fixes
-# this at runtime via the setuid suexec helper, which Kubernetes runAsNonRoot
-# (no_new_privs), rootless docker and no-new-privileges setups deny — so bake
-# it for the node user.
-RUN chown node:node /run
+######################
+# Prepare the web app
+######################
+# The traced node_modules get a layer of their own, which code-only changes
+# leave unchanged. Owned by the node user (uid 1000) like the rest of the
+# standalone output.
+COPY --link --from=web_builder --chown=1000:1000 /app/apps/web/.next/standalone/node_modules ./node_modules
+COPY --link --from=web_builder --chown=1000:1000 --exclude=node_modules /app/apps/web/.next/standalone ./
+COPY --link --from=web_builder /app/apps/web/public ./apps/web/public
+
+# Automatically leverage output traces to reduce image size
+# https://nextjs.org/docs/advanced-features/output-file-tracing
+COPY --link --from=web_builder --chown=1000:1000 /app/apps/web/.next/static ./apps/web/.next/static
+
+# Set the correct permission for prerender cache. The --chown above also hands
+# /app to the node user; give it back to root, as before --link.
+RUN mkdir -p ./apps/web/.next && chown node:node ./apps/web/.next \
+    && chown root:root /app
+
+# Last, since it changes with every release.
+ARG SERVER_VERSION=nightly
+ENV SERVER_VERSION=${SERVER_VERSION}
 
 ENTRYPOINT ["/init"]
 
@@ -275,7 +332,7 @@ WORKDIR /app
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
-COPY --from=cli_builder /app/apps/cli/dist/index.mjs apps/cli/index.mjs
+COPY --link --from=cli_builder /app/apps/cli/dist/index.mjs apps/cli/index.mjs
 
 WORKDIR /app/apps/cli
 
@@ -293,7 +350,7 @@ WORKDIR /app
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
-COPY --from=mcp_builder /app/apps/mcp/dist/index.js apps/mcp/index.js
+COPY --link --from=mcp_builder /app/apps/mcp/dist/index.js apps/mcp/index.js
 
 WORKDIR /app/apps/mcp
 
