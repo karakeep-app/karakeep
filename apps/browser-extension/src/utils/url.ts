@@ -32,10 +32,3 @@ export function normalizeUrl(url: string, base?: string): string {
  * @param base Optional base URL for relative URLs.
  * @returns True if URLs match after normalization.
  */
-export function urlsMatchIgnoringAnchorAndTrailingSlash(
-  url1: string,
-  url2: string,
-  base?: string,
-): boolean {
-  return normalizeUrl(url1, base) === normalizeUrl(url2, base);
-}

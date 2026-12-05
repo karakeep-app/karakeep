@@ -29,24 +29,6 @@ export function formatLineHeight(value: number): string {
   return value.toFixed(1);
 }
 
-export function formatFontFamily(
-  value: ZReaderFontFamily,
-  t?: (key: string) => string,
-): string {
-  if (t) {
-    return t(`settings.info.reader_settings.${value}`);
-  }
-  // Fallback labels when no translation function provided
-  switch (value) {
-    case "serif":
-      return "Serif";
-    case "sans":
-      return "Sans Serif";
-    case "mono":
-      return "Monospace";
-  }
-}
-
 export const zReaderSettings = z.object({
   fontSize: z.number().int().min(12).max(24),
   lineHeight: z.number().min(1.2).max(2.5),
