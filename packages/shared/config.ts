@@ -143,6 +143,7 @@ const allEnv = z.object({
   INFERENCE_NUM_WORKERS: z.coerce.number().default(1),
   SEARCH_NUM_WORKERS: z.coerce.number().default(50),
   SEARCH_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
+  SEARCH_WARM_ON_FOCUS: stringBool("false"),
   WEBHOOK_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
@@ -543,6 +544,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     search: {
       numWorkers: val.SEARCH_NUM_WORKERS,
       jobTimeoutSec: val.SEARCH_JOB_TIMEOUT_SEC,
+      warmOnFocus: val.SEARCH_WARM_ON_FOCUS,
     },
     logLevel: val.LOG_LEVEL,
     logNoColor: val.NO_COLOR,
@@ -755,6 +757,7 @@ export const clientConfig = {
       serverConfig.experimentalFeatures.semanticSearch &&
       serverConfig.embedding.enableAutoIndexing &&
       serverConfig.embedding.isConfigured,
+    warmOnFocus: serverConfig.search.warmOnFocus,
   },
   stripe: {
     isConfigured: serverConfig.stripe.isConfigured,
