@@ -1,4 +1,4 @@
-import { Alert, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, View } from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import EmptyState from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
@@ -10,6 +10,7 @@ import {
   pendingBookmarkKey,
   removePendingBookmark,
   usePendingBookmarks,
+  useSendingBookmarkKey,
 } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
@@ -32,6 +33,7 @@ export default function PendingBookmarks() {
   const status = useConnectionStatus();
   const scope = getOfflineLibraryScope(settings);
   const items = usePendingBookmarks(scope);
+  const sendingKey = useSendingBookmarkKey();
 
   const confirmRemove = (item: PendingBookmark) => {
     Alert.alert(
@@ -42,6 +44,7 @@ export default function PendingBookmarks() {
         {
           text: actions.remove,
           style: "destructive",
+          // If sending started while this was open, the row now says so.
           onPress: () => removePendingBookmark(scope, item),
         },
       ],
@@ -75,8 +78,10 @@ export default function PendingBookmarks() {
           subtitle={t("pending_bookmarks.empty_subtitle")}
         />
       }
+      extraData={sendingKey}
       renderItem={({ item }) => {
         const Icon = item.type === "link" ? Link : NotepadText;
+        const sending = pendingBookmarkKey(item) === sendingKey;
         return (
           <View
             className="flex-row items-center gap-3 rounded-xl bg-card px-4 py-3"
@@ -92,26 +97,32 @@ export default function PendingBookmarks() {
                   item.type === "link"
                     ? t("pending_bookmarks.kind_link")
                     : t("pending_bookmarks.kind_note"),
-                  t("pending_bookmarks.saved_ago", {
-                    time: formatDistanceToNow(item.savedAt, {
-                      addSuffix: true,
-                      locale: getDateFnsLocale(),
-                    }),
-                  }),
+                  sending
+                    ? t("pending_bookmarks.sending")
+                    : t("pending_bookmarks.saved_ago", {
+                        time: formatDistanceToNow(item.savedAt, {
+                          addSuffix: true,
+                          locale: getDateFnsLocale(),
+                        }),
+                      }),
                 ].join(" · ")}
               </Text>
             </View>
-            <Pressable
-              accessibilityLabel={t("pending_bookmarks.remove_label", {
-                title: describe(item),
-              })}
-              accessibilityRole="button"
-              className="p-2"
-              hitSlop={8}
-              onPress={() => confirmRemove(item)}
-            >
-              <Trash2 size={18} color={colors.destructive} />
-            </Pressable>
+            {sending ? (
+              <ActivityIndicator style={{ padding: 8 }} color={colors.grey} />
+            ) : (
+              <Pressable
+                accessibilityLabel={t("pending_bookmarks.remove_label", {
+                  title: describe(item),
+                })}
+                accessibilityRole="button"
+                className="p-2"
+                hitSlop={8}
+                onPress={() => confirmRemove(item)}
+              >
+                <Trash2 size={18} color={colors.destructive} />
+              </Pressable>
+            )}
           </View>
         );
       }}

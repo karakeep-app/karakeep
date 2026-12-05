@@ -98,10 +98,7 @@ export function queuePendingBookmark(
   setPendingBookmarks(scope, [...items, { ...input, savedAt: Date.now() }]);
 }
 
-export function removePendingBookmark(
-  scope: string,
-  item: PendingBookmarkInput,
-) {
+function dropFromQueue(scope: string, item: PendingBookmarkInput) {
   const key = pendingBookmarkKey(item);
   setPendingBookmarks(
     scope,
@@ -109,6 +106,43 @@ export function removePendingBookmark(
       (other) => pendingBookmarkKey(other) !== key,
     ),
   );
+}
+
+// The item a flush is sending right now. Once its request is out, removing it
+// locally can't stop the server from saving it.
+let sendingKey: string | undefined;
+const sendingListeners = new Set<() => void>();
+
+function setSendingKey(key: string | undefined) {
+  sendingKey = key;
+  sendingListeners.forEach((listener) => listener());
+}
+
+function subscribeToSending(onChange: () => void) {
+  sendingListeners.add(onChange);
+  return () => {
+    sendingListeners.delete(onChange);
+  };
+}
+
+/** The key of the queued item being sent right now, if any. */
+export function useSendingBookmarkKey() {
+  return useSyncExternalStore(subscribeToSending, () => sendingKey);
+}
+
+/**
+ * Takes an item off the queue before it's sent. Refuses, returning false, if
+ * it's already being sent.
+ */
+export function removePendingBookmark(
+  scope: string,
+  item: PendingBookmarkInput,
+) {
+  if (pendingBookmarkKey(item) === sendingKey) {
+    return false;
+  }
+  dropFromQueue(scope, item);
+  return true;
 }
 
 export function clearPendingBookmarks() {
@@ -209,6 +243,7 @@ async function flush(settings: Settings) {
     }
     // Sort it where it was saved, not where the connection came back.
     const createdAt = new Date(next.savedAt);
+    setSendingKey(pendingBookmarkKey(next));
     try {
       await client.bookmarks.createBookmark.mutate(
         next.type === "link"
@@ -232,10 +267,12 @@ async function flush(settings: Settings) {
       if (errorCode(error) !== "BAD_REQUEST") {
         return saved;
       }
+    } finally {
+      setSendingKey(undefined);
     }
     if (!isCurrentSession(settings)) {
       return saved;
     }
-    removePendingBookmark(scope, next);
+    dropFromQueue(scope, next);
   }
 }

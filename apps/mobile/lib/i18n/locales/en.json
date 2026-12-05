@@ -672,6 +672,7 @@
     "kind_link": "Link",
     "kind_note": "Note",
     "saved_ago": "Saved {{time}}",
+    "sending": "Sending…",
     "remove_title": "Remove from queue?",
     "remove_message": "It won't be added to your collection.",
     "remove_label": "Remove {{title}} from queue"

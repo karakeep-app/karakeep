@@ -51,6 +51,7 @@ const {
   flushPendingBookmarks,
   getPendingBookmarks,
   queuePendingBookmark,
+  removePendingBookmark,
 } = await import("./pendingBookmarks");
 const { createMMKV } = await import("react-native-mmkv");
 
@@ -164,5 +165,28 @@ describe("pending bookmarks", () => {
     expect(getPendingBookmarks(scope)).toEqual([
       { type: "link", url: "https://old.example", savedAt: 1 },
     ]);
+  });
+
+  it("won't remove an item once it's being sent", async () => {
+    queuePendingLink(settings, "https://a.example");
+    queuePendingLink(settings, "https://b.example");
+    let removed: boolean[] = [];
+    state.respond = () => {
+      removed = [
+        removePendingBookmark(scope, {
+          type: "link",
+          url: "https://a.example",
+        }),
+        removePendingBookmark(scope, {
+          type: "link",
+          url: "https://b.example",
+        }),
+      ];
+      return Promise.resolve({});
+    };
+
+    await expect(flushPendingBookmarks(settings)).resolves.toBe(1);
+    expect(removed).toEqual([false, true]);
+    expect(state.sent).toEqual(["https://a.example"]);
   });
 });
