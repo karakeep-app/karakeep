@@ -146,7 +146,7 @@ describe("isLikelyChallengePage", () => {
     expect(isLikelyChallengePage({ htmlContent: quotedAttrSvg })).toBe(true);
   });
 
-  it("ignores markers embedded inside JSON hydration scripts (e.g. __NEXT_DATA__)", () => {
+  it("ignores markers inside large JSON or streaming hydration scripts that exceed the size cap", () => {
     const nextData = JSON.stringify({
       props: {
         article:
@@ -224,6 +224,17 @@ describe("extractHtmlTitle", () => {
 
   it("returns null without a title", () => {
     expect(extractHtmlTitle("<html><body>Hello</body></html>")).toBeNull();
+  });
+
+  it("handles quoted angle brackets and returns null on unclosed title tags", () => {
+    expect(
+      extractHtmlTitle(
+        '<html><head><title data-x="a>b">Robot Check</title></head></html>',
+      ),
+    ).toBe("Robot Check");
+    expect(
+      extractHtmlTitle(`${"<title>".repeat(2_000)}${"a".repeat(200_000)}`),
+    ).toBeNull();
   });
 
   it("lets title-only challenge pages be detected", () => {

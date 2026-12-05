@@ -250,16 +250,27 @@ function stripVisualBloatIfSmall(html: string): string | null {
 }
 
 /**
- * The text of the document's <title>, for when the page isn't parsed. A regex
- * is enough here: it's only used to match the short, plain titles of
- * challenge pages.
+ * The text of the document's first `<title>` element, for when the page isn't
+ * parsed (or to inspect the raw title separately from metascraper output).
+ * Uses a single linear pass so pages with unclosed `<title>` tokens cannot
+ * backtrack quadratically.
  */
 export function extractHtmlTitle(htmlContent: string): string | null {
-  const match = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(htmlContent);
-  if (!match) {
+  const openMatch = /<title(?=[\s/>])/i.exec(htmlContent);
+  if (!openMatch) {
     return null;
   }
-  return decodeHtmlEntities(match[1]).replace(/\s+/g, " ").trim();
+  const startTagEnd = findStartTagEnd(htmlContent, openMatch.index + 6);
+  if (startTagEnd === -1) {
+    return null;
+  }
+  const closeTag = findCloseTag(htmlContent, "title", startTagEnd + 1);
+  if (!closeTag) {
+    return null;
+  }
+  return decodeHtmlEntities(htmlContent.slice(startTagEnd + 1, closeTag.start))
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
