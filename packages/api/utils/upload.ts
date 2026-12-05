@@ -1,8 +1,4 @@
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 import { Readable } from "stream";
-import { pipeline } from "stream/promises";
 import { fileTypeFromBlob, supportedMimeTypes } from "file-type";
 import { bodyLimit } from "hono/body-limit";
 
@@ -10,7 +6,8 @@ import { assets, AssetTypes } from "@karakeep/db/schema";
 import {
   newAssetId,
   QuotaService,
-  saveAssetFromFile,
+  saveAssetStream,
+  silentDeleteAsset,
   StorageQuotaError,
   SUPPORTED_UPLOAD_ASSET_TYPES,
 } from "@karakeep/shared-server";
@@ -98,53 +95,39 @@ export async function uploadAsset(
     throw error;
   }
 
-  let tempFilePath: string | undefined;
+  const assetId = newAssetId();
+  // Stream the upload straight into the asset store, then record it in the
+  // DB. If the DB insert fails, remove the stored asset so nothing is orphaned.
+  await saveAssetStream({
+    userId: user.id,
+    assetId,
+    stream: webStreamToNode(data.stream()),
+    size: data.size,
+    metadata: { contentType, fileName },
+    quotaApproved,
+  });
 
   try {
-    const assetId = newAssetId();
-    tempFilePath = path.join(os.tmpdir(), `karakeep-upload-${assetId}`);
-    await pipeline(
-      webStreamToNode(data.stream()),
-      fs.createWriteStream(tempFilePath),
-    );
-    const [assetDb] = await db
-      .insert(assets)
-      .values({
-        id: assetId,
-        // Initially, uploads are uploaded for unknown purpose
-        // And without an attached bookmark.
-        assetType: AssetTypes.UNKNOWN,
-        bookmarkId: null,
-        userId: user.id,
-        contentType,
-        size: data.size,
-        fileName,
-      })
-      .returning();
-
-    await saveAssetFromFile({
+    await db.insert(assets).values({
+      id: assetId,
+      // Initially, uploads are uploaded for unknown purpose
+      // And without an attached bookmark.
+      assetType: AssetTypes.UNKNOWN,
+      bookmarkId: null,
       userId: user.id,
-      assetId: assetDb.id,
-      assetPath: tempFilePath,
-      metadata: { contentType, fileName },
-      quotaApproved,
-    });
-
-    return {
-      assetId: assetDb.id,
       contentType,
       size: data.size,
       fileName,
-    };
-  } finally {
-    if (
-      tempFilePath &&
-      (await fs.promises
-        .access(tempFilePath)
-        .then(() => true)
-        .catch(() => false))
-    ) {
-      await fs.promises.unlink(tempFilePath).catch(() => ({}));
-    }
+    });
+  } catch (error) {
+    await silentDeleteAsset(user.id, assetId);
+    throw error;
   }
+
+  return {
+    assetId,
+    contentType,
+    size: data.size,
+    fileName,
+  };
 }

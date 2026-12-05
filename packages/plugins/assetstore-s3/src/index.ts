@@ -102,6 +102,38 @@ export class S3AssetStore implements AssetStore {
     await fs.promises.rm(assetPath);
   }
 
+  async saveAssetStream({
+    userId,
+    assetId,
+    stream,
+    size,
+    metadata,
+  }: {
+    userId: string;
+    assetId: string;
+    stream: NodeJS.ReadableStream;
+    size: number;
+    metadata: AssetMetadata;
+  }) {
+    if (!SUPPORTED_ASSET_TYPES.has(metadata.contentType)) {
+      throw new Error("Unsupported asset type");
+    }
+
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: this.getAssetKey(userId, assetId),
+        // Some S3 implementations misbehave on zero-length streaming bodies.
+        Body: size === 0 ? Buffer.alloc(0) : (stream as Readable),
+        // A streaming body needs an explicit length, otherwise the SDK can't
+        // sign/send the request without buffering it.
+        ContentLength: size,
+        ContentType: metadata.contentType,
+        Metadata: this.metadataToS3Metadata(metadata),
+      }),
+    );
+  }
+
   async readAsset({
     userId,
     assetId,
