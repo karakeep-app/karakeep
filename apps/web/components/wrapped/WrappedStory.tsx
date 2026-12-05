@@ -66,6 +66,8 @@ export function WrappedFrame({
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
+        {/* Radix locks the page's scroll from the overlay. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50" />
         <DialogPrimitive.Content
           ref={contentRef}
           aria-describedby={undefined}
