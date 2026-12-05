@@ -1,5 +1,5 @@
 diff --git a/lib/server/chromium/crBrowser.js b/lib/server/chromium/crBrowser.js
-index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db2357e47e00 100644
+index 104789ba12c6d547e056dfe468fa9f04bbcc638c..e807995ecba419b9cef6c2076165d6073d5395ee 100644
 --- a/lib/server/chromium/crBrowser.js
 +++ b/lib/server/chromium/crBrowser.js
 @@ -90,6 +90,9 @@ class CRBrowser extends import_browser.Browser {
@@ -12,7 +12,7 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
      await Promise.all([
        session.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }).then(async () => {
          await session.send("Target.getTargetInfo");
-@@ -147,9 +150,29 @@ class CRBrowser extends import_browser.Browser {
+@@ -147,15 +150,44 @@ class CRBrowser extends import_browser.Browser {
      if (targetInfo.type === "browser")
        return;
      const session = this._session.createChildSession(sessionId);
@@ -42,6 +42,21 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
        context = this._defaultContext;
      }
      if (targetInfo.type === "other" && targetInfo.url.startsWith("devtools://devtools") && this._devtools) {
+       this._devtools.install(session);
+       return;
+     }
++    if (targetInfo.type === "shared_worker") {
++      // Karakeep patch: shared workers get no request routing, so detaching
++      // would let them fetch internal addresses unguarded. They're still
++      // paused on start here; closing the target terminates them before any
++      // of their code runs.
++      this._session.send("Target.closeTarget", { targetId: targetInfo.targetId }).catch(() => {
++      });
++      return;
++    }
+     const treatOtherAsPage = targetInfo.type === "other" && process.env.PW_CHROMIUM_ATTACH_TO_OTHER;
+     if (!context || targetInfo.type === "other" && !treatOtherAsPage) {
+       session.detach().catch(() => {
 diff --git a/lib/server/chromium/crNetworkManager.js b/lib/server/chromium/crNetworkManager.js
 index 5e5423d1cddcaf162d6793536fc1bcebfbcf7d87..87c8d73f16314e9b9591229114571a49587ddd02 100644
 --- a/lib/server/chromium/crNetworkManager.js
