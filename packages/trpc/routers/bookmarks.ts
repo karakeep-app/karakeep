@@ -20,6 +20,7 @@ import {
   AssetPreprocessingQueue,
   buildCrawlIdempotencyKey,
   EmbeddingsQueue,
+  embeddingInputsChanged,
   LinkCrawlerQueue,
   logEvent,
   LowPriorityCrawlerQueue,
@@ -27,6 +28,7 @@ import {
   QueuePriority,
   QuotaService,
   SUPPORTED_BOOKMARK_ASSET_TYPES,
+  triggerEmbeddingRefresh,
   triggerSearchReindex,
   VideoWorkerQueue,
 } from "@karakeep/shared-server";
@@ -395,6 +397,11 @@ export const bookmarksAppRouter = router({
               // worker already clears this back to null if it gives up before
               // enqueueing one.
               summarizationStatus: "pending",
+              // No embedding job is enqueued when auto-indexing is off, so the
+              // status would otherwise stay pending forever.
+              embeddingStatus: serverConfig.embedding.enableAutoIndexing
+                ? "pending"
+                : null,
             })
             .returning()
             .all()[0];
@@ -771,10 +778,32 @@ export const bookmarksAppRouter = router({
           ctx.db,
         );
       }
+      const changesLinkMetadata =
+        input.url !== undefined ||
+        input.description !== undefined ||
+        input.author !== undefined ||
+        input.publisher !== undefined ||
+        input.datePublished !== undefined ||
+        input.dateModified !== undefined;
+      const embeddingInputsDidChange = embeddingInputsChanged({
+        title: input.title !== undefined,
+        summary: input.summary !== undefined,
+        content: input.text !== undefined || input.assetContent !== undefined,
+        note: input.note !== undefined,
+        linkMetadata: changesLinkMetadata,
+      });
+
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
+        ...(embeddingInputsDidChange
+          ? [
+              triggerEmbeddingRefresh(input.bookmarkId, {
+                groupId: ctx.user.id,
+              }),
+            ]
+          : []),
         new WebhooksService(ctx.db).triggerWebhook(
           input.bookmarkId,
           "edited",
@@ -1641,6 +1670,9 @@ export const bookmarksAppRouter = router({
           triggerSearchReindex(input.bookmarkId, {
             groupId: ctx.user.id,
           }),
+          triggerEmbeddingRefresh(input.bookmarkId, {
+            groupId: ctx.user.id,
+          }),
           new WebhooksService(ctx.db).triggerWebhook(
             input.bookmarkId,
             "edited",
@@ -1854,6 +1886,9 @@ export const bookmarksAppRouter = router({
         .where(eq(bookmarks.id, input.bookmarkId));
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
+          groupId: ctx.user.id,
+        }),
+        triggerEmbeddingRefresh(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
         new WebhooksService(ctx.db).triggerWebhook(

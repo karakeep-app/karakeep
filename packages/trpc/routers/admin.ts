@@ -1,6 +1,17 @@
 import * as dns from "dns";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  or,
+  sum,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -178,7 +189,14 @@ export const adminAppRouter = router({
         ctx.db
           .select({ value: count() })
           .from(bookmarks)
-          .where(eq(bookmarks.embeddingStatus, "pending")),
+          // Bookmarks that were never queued (created while auto-indexing was
+          // off) are not `pending`, but "regenerate pending" does pick them up.
+          .where(
+            or(
+              eq(bookmarks.embeddingStatus, "pending"),
+              isNull(bookmarks.embeddingStatus),
+            ),
+          ),
         ctx.db
           .select({ value: count() })
           .from(bookmarks)
@@ -360,7 +378,14 @@ export const adminAppRouter = router({
             and(
               status === "all"
                 ? undefined
-                : eq(bookmarks.embeddingStatus, status),
+                : status === "pending"
+                  ? // Never-queued bookmarks have a null status and are
+                    // exactly what this action is for.
+                    or(
+                      eq(bookmarks.embeddingStatus, "pending"),
+                      isNull(bookmarks.embeddingStatus),
+                    )
+                  : eq(bookmarks.embeddingStatus, status),
               modifiedAtFilter,
               cursor ? gt(bookmarks.id, cursor) : undefined,
             ),

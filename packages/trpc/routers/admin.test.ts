@@ -379,6 +379,44 @@ describe("Admin Routes", () => {
           .sort(),
       ).toEqual([firstBookmark.id, secondBookmark.id].sort());
     });
+
+    test<CustomTestContext>("pending regeneration includes bookmarks that were never embedded", async ({
+      apiCallers,
+      db,
+    }) => {
+      const adminApi = await getAdminApi(db);
+      const [neverQueued, pending] = await Promise.all([
+        apiCallers[0].bookmarks.createBookmark({
+          text: "never queued",
+          type: BookmarkTypes.TEXT,
+        }),
+        apiCallers[0].bookmarks.createBookmark({
+          text: "pending",
+          type: BookmarkTypes.TEXT,
+        }),
+      ]);
+      // Bookmarks created while auto-indexing is off are stored with a null
+      // status; "regenerate pending" is the action that repairs them.
+      await db
+        .update(bookmarks)
+        .set({ embeddingStatus: null })
+        .where(eq(bookmarks.id, neverQueued.id));
+      await db
+        .update(bookmarks)
+        .set({ embeddingStatus: "pending" })
+        .where(eq(bookmarks.id, pending.id));
+      testQueueMocks.embeddingsEnqueue.mockClear();
+      adminJobMocks.vectorClearIndex.mockClear();
+
+      await adminApi.regenerateAllBookmarkEmbeddings({ status: "pending" });
+
+      expect(adminJobMocks.vectorClearIndex).not.toHaveBeenCalled();
+      expect(
+        testQueueMocks.embeddingsEnqueue.mock.calls
+          .map(([payload]) => payload.bookmarkId)
+          .sort(),
+      ).toEqual([neverQueued.id, pending.id].sort());
+    });
   });
 
   test<CustomTestContext>("admin API key uses granular admin scopes", async ({
