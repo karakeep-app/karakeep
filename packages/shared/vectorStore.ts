@@ -10,7 +10,7 @@ export const zBookmarkVectorDocument = z.object({
 
 export type BookmarkVectorDocument = z.infer<typeof zBookmarkVectorDocument>;
 
-export type VectorFilterableAttributes = "userId" | "id";
+export type VectorFilterableAttributes = "id";
 export type VectorFilterQuery =
   | {
       type: "eq";
@@ -29,6 +29,8 @@ export interface VectorSearchResult {
 }
 
 export interface VectorSearchOptions {
+  // Searches are always scoped to one user's vectors.
+  userId: string;
   vector: number[];
   // Different filters are ANDed together
   filter?: VectorFilterQuery[];
@@ -38,6 +40,7 @@ export interface VectorSearchOptions {
 }
 
 export interface VectorSimilarSearchOptions {
+  userId: string;
   id: string;
   // Different filters are ANDed together
   filter?: VectorFilterQuery[];
@@ -49,6 +52,15 @@ export interface VectorSearchResponse {
   processingTimeMs: number;
 }
 
+export interface DeleteVectorsOptions {
+  /**
+   * The owner of the vectors. Vector stores that partition data per user
+   * need it to route the delete. It's optional because delete jobs enqueued
+   * before it was added don't carry it.
+   */
+  userId?: string;
+}
+
 export interface VectorStoreClient {
   /**
    * Add or update vectors in the vector store
@@ -58,7 +70,12 @@ export interface VectorStoreClient {
   /**
    * Delete vectors by their IDs
    */
-  deleteVectors(ids: string[]): Promise<void>;
+  deleteVectors(ids: string[], options?: DeleteVectorsOptions): Promise<void>;
+
+  /**
+   * Delete every vector belonging to the given user
+   */
+  deleteUserVectors(userId: string): Promise<void>;
 
   /**
    * Search for similar vectors

@@ -17,7 +17,9 @@ const sqlite = openSqliteDatabase(dbConfig.dbCredentials.url, {
   walMode: serverConfig.database.walMode,
 });
 
-instrumentDatabase(sqlite);
+if (serverConfig.tracing.enabled) {
+  instrumentDatabase(sqlite);
+}
 
 export const db = drizzle(sqlite, { schema });
 export type DB = typeof db;

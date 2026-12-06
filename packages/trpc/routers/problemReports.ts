@@ -7,10 +7,12 @@ import logger from "@karakeep/shared/logger";
 import { zSubmitProblemReportSchema } from "@karakeep/shared/types/problemReports";
 
 import { sendProblemReportEmail } from "../email";
-import { createRateLimitMiddleware, router, sessionProcedure } from "../index";
+import { authedProcedure, createRateLimitMiddleware, router } from "../index";
 
 export const problemReportsAppRouter = router({
-  submit: sessionProcedure
+  // Any API key can submit a report, regardless of its scopes, since this
+  // doesn't read or modify any of the user's data.
+  submit: authedProcedure
     .use(
       createRateLimitMiddleware({
         name: "problemReports.submit",

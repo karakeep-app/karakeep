@@ -130,6 +130,71 @@ describe.each([
     ).toBeDefined();
   });
 
+  const nonUtf8Pages = [
+    {
+      page: "charset-iso-8859-1.html",
+      title: "Grüße aus Köln",
+      text: "Schöne Grüße: Ärger, Öfen und Übermut, süß und groß.",
+    },
+    {
+      page: "charset-shift_jis.html",
+      title: "日本語のテストページ",
+      text: "これはシフトJISで書かれた記事です。",
+    },
+  ];
+
+  // Autoconsent (on by default) makes patchright rewrite the page's HTML to
+  // inject its script, which used to decode non-UTF-8 pages as UTF-8 (#3250).
+  it.each(nonUtf8Pages)(
+    "should keep the characters of $page",
+    async ({ page, title, text }) => {
+      const created = await createLinkBookmark(`http://nginx:80/${page}`);
+      const bookmark = await waitForBookmark(
+        created.id,
+        `${page} is crawled`,
+        (b) => b.content.type === "link" && b.content.crawledAt !== null,
+      );
+      assert(bookmark.content.type === "link");
+      expect(bookmark.content.title).toBe(title);
+      expect(bookmark.content.htmlContent).toContain(text);
+      expect(bookmark.content.htmlContent).not.toContain("�");
+    },
+  );
+
+  // The archive is made from the UTF-8 serialized DOM, which still declares
+  // the page's original charset (#3039).
+  it.each(nonUtf8Pages)(
+    "should archive $page in UTF-8",
+    async ({ page, title, text }) => {
+      const created = await createLinkBookmark(`http://nginx:80/${page}`);
+      await waitForBookmark(
+        created.id,
+        `${page} is crawled`,
+        (b) => b.content.type === "link" && b.content.crawledAt !== null,
+      );
+      const trpc = getTrpcClient(apiKey, String(port));
+      await trpc.bookmarks.preserveOfflineCopy.mutate({
+        bookmarkId: created.id,
+        kind: "fullPageArchive",
+      });
+      const archived = await waitForBookmark(
+        created.id,
+        `${page} is archived`,
+        (b) => b.assets.some((a) => a.assetType === "fullPageArchive"),
+      );
+      const archiveId = archived.assets.find(
+        (a) => a.assetType === "fullPageArchive",
+      )?.id;
+      assert(archiveId);
+      const html = (await downloadAsset(archiveId)).toString("utf8");
+      expect(html).toMatch(/<meta[^>]*charset=utf-8/i);
+      expect(html).toContain(`<title>${title}</title>`);
+      expect(html).toContain(text);
+      expect(html).not.toContain("\uFFFD");
+      expect(html).not.toContain("&#65533;");
+    },
+  );
+
   it("should download the banner image", async () => {
     const created = await createLinkBookmark("http://nginx:80/article.html");
     const bookmark = await waitForBookmark(

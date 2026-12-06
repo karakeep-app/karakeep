@@ -12,6 +12,9 @@ const footerLinks = {
     { label: "Cloud Status Page", href: "https://status.karakeep.dev" },
   ],
   Resources: [
+    { label: "Help Center", href: `${DOCS_LINK}/help` },
+    { label: "Blog", href: "/blog/", internal: true },
+    { label: "Release Notes", href: "/blog/releases/", internal: true },
     { label: "Documentation", href: DOCS_LINK },
     { label: "GitHub", href: GITHUB_LINK },
     { label: "Self-hosting Guide", href: `${DOCS_LINK}/installation/docker` },
@@ -21,6 +24,7 @@ const footerLinks = {
     },
     { label: "API Reference", href: `${DOCS_LINK}/api/karakeep-api` },
     { label: "llms.txt", href: `/llms.txt` },
+    { label: "AI Info", href: "/ai-info/", internal: true },
   ],
   Legal: [
     { label: "Terms of Service", href: "/terms/", internal: true },

@@ -81,7 +81,7 @@ Check the [configuration docs](../03-configuration/01-environment-variables.md) 
 
 ### [Optional] 7. Setup quick sharing extensions
 
-Go to the [quick sharing page](../04-using-karakeep/quick-sharing.md) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
+Go to the [quick sharing page](/help/quick-sharing) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
 
 ## Updating
 

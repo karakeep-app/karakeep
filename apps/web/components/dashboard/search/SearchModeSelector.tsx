@@ -28,14 +28,12 @@ const SEARCH_MODES = [
     labelKey: "search.mode_hybrid",
     descriptionKey: "search.mode_hybrid_description",
     Icon: Blend,
-    experimental: true,
   },
   {
     value: "semantic",
     labelKey: "search.mode_semantic",
     descriptionKey: "search.mode_semantic_description",
     Icon: BrainCircuit,
-    experimental: true,
   },
 ] as const;
 
@@ -105,14 +103,7 @@ export function SearchModeSelector({
                 )}
               />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 font-medium">
-                  {t(mode.labelKey)}
-                  {"experimental" in mode && mode.experimental ? (
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {t("common.experimental")}
-                    </span>
-                  ) : null}
-                </span>
+                <span className="block font-medium">{t(mode.labelKey)}</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                   {t(mode.descriptionKey)}
                 </span>

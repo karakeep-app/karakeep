@@ -39,6 +39,7 @@ import {
   FileText,
   FileVideo,
   HardDriveDownload,
+  FolderInput,
   ImagePlus,
   Link,
   List,
@@ -76,7 +77,6 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
-import { BOTTOM_SHEET_CLASS } from "../header/toolbarButton";
 import { BookmarkedTextEditor } from "./BookmarkedTextEditor";
 import DeleteBookmarkConfirmationDialog from "./DeleteBookmarkConfirmationDialog";
 import { EditBookmarkDialog } from "./EditBookmarkDialog";
@@ -107,6 +107,10 @@ interface SubsectionItem {
   visible: boolean;
   items: ActionItem[];
 }
+
+// What a phone gets instead of a long menu: a sheet along the bottom of the screen
+const BOTTOM_SHEET_CLASS =
+  "bottom-0 left-0 top-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-b-none px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-3 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0";
 
 const getBannerSonnerId = (bookmarkId: string) =>
   `replace-banner-${bookmarkId}`;
@@ -270,6 +274,12 @@ export default function BookmarkOptions({
   const { setOpen: setManageListsModalOpen, content: manageListsModal } =
     useManageListsModal(bookmark.id);
 
+  const { listId } = useBookmarkGridContext() ?? {};
+  const withinListContext = useBookmarkListContext();
+
+  const { setOpen: setMoveToListModalOpen, content: moveToListModal } =
+    useManageListsModal(bookmark.id, withinListContext);
+
   const { setOpen: setTagModalOpen, content: tagModal } = useTagModal(bookmark);
 
   const [deleteBookmarkDialogOpen, setDeleteBookmarkDialogOpen] =
@@ -321,9 +331,6 @@ export default function BookmarkOptions({
         toast.error(e.message, { id: getBannerSonnerId(bookmark.id) });
       },
     });
-
-  const { listId } = useBookmarkGridContext() ?? {};
-  const withinListContext = useBookmarkListContext();
 
   const onError = () => {
     toast.error(t("common.something_went_wrong"));
@@ -526,6 +533,22 @@ export default function BookmarkOptions({
         onClick: openAfterMenuCloses(() => setManageListsModalOpen(true)),
       },
       {
+        id: "move-to-list",
+        title: t("actions.move_to_list"),
+        icon: <FolderInput className="size-4" />,
+        // Adding to the new list requires owning the bookmark, and removing
+        // from the current one requires edit access to it.
+        visible: Boolean(
+          isOwner &&
+          !!listId &&
+          withinListContext?.type === "manual" &&
+          (withinListContext.userRole === "editor" ||
+            withinListContext.userRole === "owner"),
+        ),
+        disabled: demoMode,
+        onClick: openAfterMenuCloses(() => setMoveToListModalOpen(true)),
+      },
+      {
         id: "remove-from-list",
         title: t("actions.remove_from_list"),
         icon: <ListX className="size-4" />,
@@ -698,6 +721,7 @@ export default function BookmarkOptions({
     <>
       {manageListsModal}
       {tagModal}
+      {moveToListModal}
       <EditBookmarkDialog
         bookmark={bookmark}
         open={isEditBookmarkDialogOpen}

@@ -16,7 +16,8 @@ function SearchComp() {
   const { setSortOrder } = useSortOrderStore();
 
   useEffect(() => {
-    // also see related cleanup code in SortOrderToggle.tsx
+    // Search results start out ordered by relevance. The sort toggle only
+    // changes this store while on the search page.
     setSortOrder("relevance");
   }, [setSortOrder]);
 

@@ -1,5 +1,5 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, inArray, like, lt, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -65,7 +65,6 @@ import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
-import type { VectorFilterQuery } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
 import type { AuthedContext } from "../index";
@@ -619,8 +618,9 @@ export const bookmarksAppRouter = router({
             .update(bookmarkLinks)
             .set(linkUpdateData)
             .where(eq(bookmarkLinks.id, input.bookmarkId))
-            .run();
-          if (result.changes == 0) {
+            .returning({ id: bookmarkLinks.id })
+            .all();
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -637,9 +637,10 @@ export const bookmarksAppRouter = router({
               text: input.text,
             })
             .where(eq(bookmarkTexts.id, input.bookmarkId))
-            .run();
+            .returning({ id: bookmarkTexts.id })
+            .all();
 
-          if (result.changes == 0) {
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -656,9 +657,10 @@ export const bookmarksAppRouter = router({
               content: input.assetContent,
             })
             .where(and(eq(bookmarkAssets.id, input.bookmarkId)))
-            .run();
+            .returning({ id: bookmarkAssets.id })
+            .all();
 
-          if (result.changes == 0) {
+          if (result.length === 0) {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message:
@@ -769,56 +771,6 @@ export const bookmarksAppRouter = router({
       return updatedBookmark;
     }),
 
-  // DEPRECATED: use updateBookmark instead
-  updateBookmarkText: bookmarksProcedure
-    .input(
-      z.object({
-        bookmarkId: z.string(),
-        text: z.string(),
-      }),
-    )
-    .use(ensureBookmarkOwnership)
-    .mutation(async ({ input, ctx }) => {
-      await ctx.db.transaction((tx) => {
-        const res = tx
-          .update(bookmarkTexts)
-          .set({
-            text: input.text,
-          })
-          .where(and(eq(bookmarkTexts.id, input.bookmarkId)))
-          .returning()
-          .all();
-        if (res.length == 0) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Bookmark not found",
-          });
-        }
-        tx.update(bookmarks)
-          .set({ modifiedAt: new Date() })
-          .where(
-            and(
-              eq(bookmarks.id, input.bookmarkId),
-              eq(bookmarks.userId, ctx.user.id),
-            ),
-          )
-          .run();
-      });
-      await Promise.all([
-        triggerSearchReindex(input.bookmarkId, {
-          groupId: ctx.user.id,
-        }),
-        new WebhooksService(ctx.db).triggerWebhook(
-          input.bookmarkId,
-          "edited",
-          ctx.bookmark.userId,
-          {
-            groupId: ctx.user.id,
-          },
-        ),
-      ]);
-    }),
-
   deleteBookmark: bookmarksProcedure
     .use(createEventLogMiddleware("bookmark.delete"))
     .input(z.object({ bookmarkId: z.string() }))
@@ -855,7 +807,7 @@ export const bookmarksAppRouter = router({
         priority: QueuePriority.Low,
         idempotencyKey: buildCrawlIdempotencyKey(payload),
       });
-      ctx.db.transaction((tx) => {
+      await ctx.db.transaction((tx) => {
         tx.update(bookmarkLinks)
           .set({ crawlStatus: "pending" })
           .where(eq(bookmarkLinks.id, input.bookmarkId))
@@ -965,6 +917,7 @@ export const bookmarksAppRouter = router({
       // Validate this is a LINK bookmark - reading progress only applies to links
       const linkBookmark = await ctx.db.query.bookmarkLinks.findFirst({
         where: eq(bookmarkLinks.id, input.bookmarkId),
+        columns: { id: true },
       });
       if (!linkBookmark) {
         throw new TRPCError({
@@ -1073,19 +1026,15 @@ export const bookmarksAppRouter = router({
         });
       }
 
-      let filter: FilterQuery[];
-      if (parsedQuery.matcher) {
-        const bookmarkIds = await getBookmarkIdsFromMatcher(
-          ctx,
-          parsedQuery.matcher,
-        );
-        filter = [
-          { type: "in", field: "id", values: bookmarkIds },
-          { type: "eq", field: "userId", value: ctx.user.id },
-        ];
-      } else {
-        filter = [{ type: "eq", field: "userId", value: ctx.user.id }];
-      }
+      const filter: FilterQuery[] = parsedQuery.matcher
+        ? [
+            {
+              type: "in",
+              field: "id",
+              values: await getBookmarkIdsFromMatcher(ctx, parsedQuery.matcher),
+            },
+          ]
+        : [];
 
       /**
        * preserve legacy behaviour
@@ -1106,6 +1055,7 @@ export const bookmarksAppRouter = router({
           });
         }
         return client.search({
+          userId: ctx.user.id,
           query: parsedQuery.text,
           filter,
           sort: [{ field: "createdAt", order: createdAtSortOrder }],
@@ -1114,16 +1064,19 @@ export const bookmarksAppRouter = router({
         });
       };
 
-      const fullTextPage = (
-        resp: Awaited<ReturnType<typeof fullTextSearch>>,
-      ) => ({
-        hits: resp.hits.map((hit) => ({
-          id: hit.id,
-          score: hit.score ?? 0,
-        })),
-        hasMore: offset + resp.hits.length < resp.totalHits,
-        resultCount: resp.totalHits,
-      });
+      // Fetches one hit more than the page size to tell whether there's
+      // another page.
+      const fullTextPage = async () => {
+        const resp = await fullTextSearch(limit + 1, offset);
+        return {
+          hits: resp.hits.slice(0, limit).map((hit) => ({
+            id: hit.id,
+            score: hit.score ?? 0,
+          })),
+          hasMore: resp.hits.length > limit,
+          resultCount: resp.totalHits ?? resp.hits.length,
+        };
+      };
 
       const degradeToFullTextSearch = async (error?: unknown) => {
         addLogFields<"search.query">({ "search.degraded": true });
@@ -1133,13 +1086,11 @@ export const bookmarksAppRouter = router({
             `Hybrid semantic search failed; falling back to full-text search: ${message}`,
           );
         }
-        return fullTextPage(await fullTextSearch(limit, offset));
+        return fullTextPage();
       };
 
       if (input.searchMode === "fts") {
-        ({ hits, hasMore, resultCount } = fullTextPage(
-          await fullTextSearch(limit, offset),
-        ));
+        ({ hits, hasMore, resultCount } = await fullTextPage());
       } else {
         // A query made up entirely of qualifiers (e.g. `is:fav`) has nothing to
         // embed, so it can only be served by full-text search.
@@ -1181,12 +1132,6 @@ export const bookmarksAppRouter = router({
             });
           }
 
-          const vectorFilter: VectorFilterQuery[] = filter.map((item) =>
-            item.type === "eq"
-              ? { type: "eq", field: item.field, value: item.value }
-              : { type: "in", field: item.field, values: item.values },
-          );
-
           const semanticSearch = async (limit: number) => {
             const embeddingResponse =
               await embeddingClient.generateEmbeddingFromText([
@@ -1200,8 +1145,9 @@ export const bookmarksAppRouter = router({
               });
             }
             return vectorStoreClient.search({
+              userId: ctx.user.id,
               vector,
-              filter: vectorFilter,
+              filter,
               limit,
               rankingScoreThreshold: SEMANTIC_SCORE_THRESHOLD,
             });
@@ -1229,7 +1175,11 @@ export const bookmarksAppRouter = router({
               ));
             } else {
               const fusedHits = reciprocalRankFusion([
-                ftsResult.value.hits,
+                // Fuse the full-text candidates in relevance order: indexes
+                // may return them in date order.
+                [...ftsResult.value.hits].sort(
+                  (a, b) => (b.score ?? 0) - (a.score ?? 0),
+                ),
                 semanticResult.value.hits,
               ]);
               hits = fusedHits.slice(offset, offset + limit);
@@ -1304,8 +1254,15 @@ export const bookmarksAppRouter = router({
         return u.toString();
       }
 
-      // Strip hash before querying so the LIKE clause can match
+      // Strip hash before querying so the prefix range can match
       const normalizedInput = normalizeUrl(input.url);
+      // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
+      // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
+      const prefixEnd =
+        normalizedInput.slice(0, -1) +
+        String.fromCharCode(
+          normalizedInput.charCodeAt(normalizedInput.length - 1) + 1,
+        );
 
       const results = await ctx.db
         .select({ id: bookmarkLinks.id, url: bookmarkLinks.url })
@@ -1314,7 +1271,8 @@ export const bookmarksAppRouter = router({
         .where(
           and(
             eq(bookmarks.userId, ctx.user.id),
-            like(bookmarkLinks.url, `${normalizedInput}%`),
+            gte(bookmarkLinks.url, normalizedInput),
+            lt(bookmarkLinks.url, prefixEnd),
           ),
         );
 
@@ -1468,8 +1426,9 @@ export const bookmarksAppRouter = router({
                 inArray(tagsOnBookmarks.tagId, idsToRemove),
               ),
             )
-            .run();
-          numChanges += res.changes;
+            .returning({ tagId: tagsOnBookmarks.tagId })
+            .all();
+          numChanges += res.length;
         }
 
         // Attach tags
@@ -1484,8 +1443,9 @@ export const bookmarksAppRouter = router({
               })),
             )
             .onConflictDoNothing()
-            .run();
-          numChanges += res.changes;
+            .returning({ tagId: tagsOnBookmarks.tagId })
+            .all();
+          numChanges += res.length;
         }
 
         // Update bookmark modified timestamp

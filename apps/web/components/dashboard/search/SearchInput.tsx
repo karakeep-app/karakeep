@@ -26,8 +26,10 @@ import { useClientConfig } from "@/lib/clientConfig";
 import { useDoBookmarkSearch } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { useSearchHistory } from "@karakeep/shared-react/hooks/search-history";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 
 import { EditListModal } from "../lists/EditListModal";
@@ -79,7 +81,9 @@ const SearchInput = React.forwardRef<
   React.HTMLAttributes<HTMLInputElement> & { loading?: boolean }
 >(({ className, onKeyDown, ...props }, ref) => {
   const { t } = useTranslation();
-  const { semanticSearchEnabled } = useClientConfig().search;
+  const api = useTRPC();
+  const queryClient = useQueryClient();
+  const { semanticSearchEnabled, warmOnFocus } = useClientConfig().search;
   const {
     debounceSearch,
     searchQuery,
@@ -181,7 +185,17 @@ const SearchInput = React.forwardRef<
 
   const handleFocus = useCallback(() => {
     setIsPopoverOpen(true);
-  }, []);
+    if (warmOnFocus) {
+      // Fire an empty search so the search backend is warm by the time the
+      // user types. The result isn't used, so drop it once it arrives.
+      void queryClient.prefetchQuery(
+        api.bookmarks.searchBookmarks.queryOptions(
+          { text: "", searchMode: "fts", limit: 1 },
+          { gcTime: 0, retry: false },
+        ),
+      );
+    }
+  }, [warmOnFocus, queryClient, api]);
 
   const handleBlur = useCallback(() => {
     // Only add to history if it wasn't a history selection
@@ -226,7 +240,7 @@ const SearchInput = React.forwardRef<
             empty link that only shows up as a dark square on hover */}
         {parsedValue.result !== "invalid" && (
           <Link
-            href="https://docs.karakeep.com/Guides/search-query-language"
+            href="https://docs.karakeep.com/help/search-query-language"
             target="_blank"
             className="flex size-7 shrink-0 items-center justify-center rounded-md stroke-foreground transition-colors hover:bg-background/80"
           >

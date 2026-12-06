@@ -46,7 +46,11 @@
     "server_connection": "サーバー接続",
     "edit_details": "詳細を編集",
     "add_bookmarks": "ブックマークを追加",
-    "reader_settings": "リーダー設定"
+    "reader_settings": "リーダー設定",
+    "ai_settings": "AI設定",
+    "tag_style": "タグのスタイル",
+    "curated_tags": "厳選されたタグ",
+    "tagging_rules": "タグ付けルール"
   },
   "auth": {
     "email": "メールアドレス",
@@ -118,6 +122,7 @@
     "menu_save_from_clipboard": "クリップボードから保存",
     "menu_new_link_or_note": "新しいリンクまたはメモ",
     "menu_add_from_photos": "写真から追加",
+    "menu_save_from_other_apps": "他のアプリから保存",
     "empty_title": "まだ何も保存されていません",
     "empty_subtitle": "リンクを貼り付けたり、メモを書いたり、他のアプリから Karakeep に共有したりできます。",
     "empty_action": "最初のブックマークを追加",
@@ -302,7 +307,18 @@
     "edit_toolbar_menu": "ツールバーを編集…",
     "unarchive_short": "アーカイブ解除",
     "delete_permanent_message": "ハイライトとメモも削除されます。この操作は取り消せません。",
-    "delete_this_title": "このブックマークを削除しますか？"
+    "delete_this_title": "このブックマークを削除しますか？",
+    "recrawl": "再クロール",
+    "recrawl_queued": "再クロールをキューに追加しました",
+    "remove_from_list": "リストから削除",
+    "removed_from_list": "リストから削除しました",
+    "saved_copies": "保存したコピー",
+    "save_copy": "コピーを保存",
+    "save_pdf": "PDF を保存",
+    "save_video": "動画を保存",
+    "saving_copy": "コピーを保存しています",
+    "saving_pdf": "PDF を保存しています",
+    "video_queued": "動画のダウンロードをキューに追加しました"
   },
   "manage_tags": {
     "no_tags_found": "タグが見つかりません",
@@ -449,6 +465,10 @@
     "toolbar_visible_empty": "表示するアクションはありません。オーバーフローメニューのみが表示されます。",
     "toolbar_overflow": "オーバーフローのアクション",
     "toolbar_overflow_empty": "オーバーフローのアクションはありません。すべてのアクションがツールバーに表示されます。",
+    "toolbar_move_up": "上へ移動",
+    "toolbar_move_down": "下へ移動",
+    "toolbar_add": "ツールバーに追加",
+    "toolbar_remove": "ツールバーから削除",
     "toolbar_reset": "デフォルトに戻す",
     "reader_font_family": "フォントファミリー",
     "reader_preview": "プレビュー",
@@ -525,7 +545,23 @@
     "delete_account_confirm_title": "アカウントを削除しますか？",
     "delete_account_confirm_message": "このサーバーからすべてのブックマーク、リスト、タグ、ハイライトが完全に削除されます。この操作は取り消せません。",
     "loading_ellipsis": "読み込み中…",
-    "unknown_version": "不明"
+    "unknown_version": "不明",
+    "ai_language_default": "デフォルト（{{language}}）",
+    "ai_tagging_group": "タグ付け",
+    "ai_curated_tags_any": "指定なし",
+    "ai_curated_tags_count_other": "{{count}} 個のタグ",
+    "ai_curated_tags_add": "タグを追加",
+    "ai_curated_tags_cleared": "厳選されたタグをクリアしました",
+    "ai_rules_footer": "ルールは、AI がブックマークにタグを付けたり要約したりするときに従う指示に追加されます。",
+    "ai_add_rule": "ルールを追加",
+    "ai_new_rule": "新しいルール",
+    "ai_edit_rule": "ルールを編集",
+    "ai_rule_placeholder": "例: レシピにはその料理のジャンルのタグを付ける",
+    "ai_rule_hint": "ルールはふだんの言葉で書いてください。",
+    "ai_rule_not_found": "このルールはもう存在しません。",
+    "ai_delete_rule": "ルールを削除",
+    "ai_delete_rule_title": "このルールを削除しますか？",
+    "ai_delete_rule_message": "新しいブックマークには、AI がこのルールを適用しなくなります。"
   },
   "stats": {
     "no_pattern": "まだ傾向はありません",
@@ -580,6 +616,29 @@
     "asset_uploads": "アップロード",
     "asset_backups": "バックアップ"
   },
+  "share_sheet": {
+    "title": "他のアプリから保存",
+    "guide_title": "どのアプリからでも保存",
+    "guide_subtitle": "共有シートに Karakeep を追加すると、ブラウザや YouTube などのアプリから、リンクをコピーせずに保存できます。",
+    "steps_header": "設定方法",
+    "ios_step_share_title": "「共有」をタップ",
+    "ios_step_share_body": "Safari などのアプリで、共有ボタンをタップします。",
+    "ios_step_more_title": "「その他」をタップ",
+    "ios_step_more_body": "アプリのアイコンの列を最後までスワイプし、「その他」をタップします。",
+    "ios_step_favorite_title": "Karakeep を「よく使う項目」に追加",
+    "ios_step_favorite_body": "「編集」をタップし、Karakeep の横の + をタップします。いちばん上にドラッグすると、常に先頭に表示されます。",
+    "android_step_share_title": "「共有」をタップ",
+    "android_step_share_body": "Chrome などのアプリで「共有」をタップします。",
+    "android_step_find_title": "Karakeep を探す",
+    "android_step_find_body": "Karakeep が表示されるまで、アプリの一覧をスクロールします。",
+    "android_step_pin_title": "固定する",
+    "android_step_pin_body": "Karakeep を長押しし、「固定」をタップすると先頭に表示されます。この機能がない端末もあります。",
+    "supported_types": "以降は、共有シートで Karakeep をタップするだけで保存できます。リンク、テキスト、写真、PDF に対応しています。",
+    "tip_title": "どのアプリからでも保存",
+    "tip_body": "共有シートに Karakeep を追加すると、リンクをコピーせずに保存できます。",
+    "tip_action": "方法を見る",
+    "tip_dismiss": "ヒントを閉じる"
+  },
   "sharing": {
     "still_saving": "保存中…",
     "dismiss": "閉じる",
@@ -587,7 +646,27 @@
     "saved_existing": "もう一度キープしました！",
     "saved_subtitle": "コレクションに保存しました",
     "manage": "管理",
-    "error_title": "おっと！"
+    "error_title": "おっと！",
+    "queued_title": "オフラインで保存しました",
+    "queued_subtitle": "サーバーに接続できるようになると、コレクションに追加されます"
+  },
+  "pending_bookmarks": {
+    "queued_toast": "このデバイスに保存しました。サーバーに接続できるようになると同期されます。",
+    "banner_other": "{{count}} 件のブックマークが保存待ちです。",
+    "banner_hint": "保存待ちの項目を表示します",
+    "flushed_other": "保存待ちのブックマーク {{count}} 件を保存しました",
+    "list_title": "同期待ち",
+    "list_subtitle": "このデバイスに保存されています。サーバーに接続できるようになると、コレクションに追加されます。",
+    "list_subtitle_online": "サーバーに送信しています。",
+    "empty_title": "すべて完了",
+    "empty_subtitle": "サーバーに接続できない間に保存したリンクやメモは、送信されるまでここで待機します。",
+    "kind_link": "リンク",
+    "kind_note": "メモ",
+    "saved_ago": "{{time}}に保存",
+    "sending": "送信中…",
+    "remove_title": "キューから削除しますか？",
+    "remove_message": "コレクションには追加されません。",
+    "remove_label": "{{title}} をキューから削除"
   },
   "offline_state": {
     "device_offline": "オフライン",
@@ -621,15 +700,6 @@
     "category_flags": "旗",
     "results_other": "{{count}} 件の結果",
     "choose_emoji_for": "リストのアイコン: {{icon}}。絵文字を選択"
-  },
-  "headers_modal": {
-    "title": "カスタムヘッダー",
-    "description": "すべてのAPIリクエストで送信するカスタムHTTPヘッダーを追加します。",
-    "empty": "カスタムヘッダーは設定されていません",
-    "add_new": "新しいヘッダーを追加",
-    "name_placeholder": "ヘッダー名（例：X-Custom-Header）",
-    "value_placeholder": "ヘッダーの値",
-    "add": "ヘッダーを追加"
   },
   "profile": {
     "open_settings": "プロフィール設定を開く",

@@ -76,6 +76,14 @@ async function openReaderView(page: Page, bookmarkId: string) {
     .click();
   await page.getByRole("menuitemradio", { name: "Reader view" }).click();
   await expect(page).toHaveURL(/section=cached/);
+  // The closing menu hands the focus back to its button. Moving the focus in
+  // the middle of a drag cancels the text selection, so wait for it first.
+  await expect(
+    page.getByRole("button", {
+      name: "View options: Reader view",
+      exact: true,
+    }),
+  ).toBeFocused();
   const heading = page.getByRole("heading", { name: READER_TEXT });
   await expect(heading).toBeVisible();
   return heading;

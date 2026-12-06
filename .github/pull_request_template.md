@@ -1,33 +1,34 @@
+<!-- Read CONTRIBUTING.md first. PRs that don't follow it get closed without review. -->
+
+<!-- Link the issue this fixes. Required unless this is a typo or docs fix. -->
+Fixes #
+
 ## Description
 
-<!--- Describe your changes in detail -->
-<!--- Why is this change required? What problem does it solve? -->
-<!--- If it fixes an open issue, please link to the issue here. -->
+<!-- What does this fix, and why? -->
 
-Fixes # (issue)
+## How do you use Karakeep, and how did you hit this?
 
-## How Has This Been Tested?
+<!-- E.g. "Self-hosted with Docker, the iOS share sheet drops the URL when..." -->
 
-<!-- Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce. Please also list any relevant details for your test configuration -->
+## How has this been tested?
 
-- [ ] Test A
-- [ ] Test B
+<!-- What you ran and what you saw. -->
 
-<details><summary><h2>Screenshots (if appropriate)</h2></summary>
+## Screenshots or recording
 
-<!-- Images go below this line. -->
+<!-- UI changes (web, extension, mobile): before and after screenshots, or a recording. -->
+<!-- Mobile app changes: screenshots or a recording from both iOS and Android. -->
+<!-- PRs missing these get closed. -->
 
-</details>
+## Checklist
 
-## Checklist:
+- [ ] I have read CONTRIBUTING.md
+- [ ] This PR is small and does one thing, with no unrelated changes
+- [ ] I ran this change myself and verified it works
+- [ ] If this changes UI, I attached before and after screenshots or a recording
+- [ ] If this changes the mobile app, I tested it on both iOS and Android and attached screenshots or a recording from each
 
-- [ ] I have carefully read CONTRIBUTING.md
-- [ ] I have performed a self-review of my own code
-- [ ] I have made corresponding changes to the documentation if applicable
-- [ ] I have no unrelated changes in the PR.
-- [ ] I have confirmed that any new dependencies are strictly necessary.
-- [ ] I have written tests for new code (if applicable)
+## How, if at all, did you use an LLM for this PR?
 
-## Please describe to which degree, if any, an LLM was used in creating this pull request.
-
-...
+<!-- Describe how, or write "None". -->
