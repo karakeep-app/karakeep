@@ -20,6 +20,22 @@ const parseRelativeDate = (date: string): RelativeDate => {
   return { direction, amount, unit };
 };
 
+// setMonth and setFullYear roll excess days into the next month, so
+// subtracting a month from March 31 would land on March 3. Clamp to the last
+// day of the target month instead, otherwise the age filter skips the days in
+// between.
+const subtractCalendarMonths = (date: Date, months: number): void => {
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() - months);
+  const lastDay = new Date(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    0,
+  ).getDate();
+  date.setDate(Math.min(day, lastDay));
+};
+
 const toAbsoluteDate = (relativeDate: RelativeDate): Date => {
   const date = new Date();
   switch (relativeDate.unit) {
@@ -30,10 +46,10 @@ const toAbsoluteDate = (relativeDate: RelativeDate): Date => {
       date.setDate(date.getDate() - relativeDate.amount * 7);
       break;
     case "month":
-      date.setMonth(date.getMonth() - relativeDate.amount);
+      subtractCalendarMonths(date, relativeDate.amount);
       break;
     case "year":
-      date.setFullYear(date.getFullYear() - relativeDate.amount);
+      subtractCalendarMonths(date, relativeDate.amount * 12);
       break;
   }
   return date;
