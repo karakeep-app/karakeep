@@ -15,7 +15,10 @@ import { z } from "zod";
 import type { ZAttachedByEnum } from "@karakeep/shared/types/tags";
 import { ciLike, isUniqueConstraintError } from "@karakeep/db";
 import { bookmarkTags, tagsOnBookmarks } from "@karakeep/db/schema";
-import { triggerSearchReindex } from "@karakeep/shared-server";
+import {
+  triggerEmbeddingRefresh,
+  triggerSearchReindex,
+} from "@karakeep/shared-server";
 import {
   zCreateTagRequestSchema,
   zGetTagResponseSchema,
@@ -289,14 +292,17 @@ export class Tag {
 
     try {
       await Promise.all(
-        affectedBookmarks.map((id) =>
+        affectedBookmarks.flatMap((id) => [
           triggerSearchReindex(id, {
             groupId: ctx.user.id,
           }),
-        ),
+          triggerEmbeddingRefresh(id, {
+            groupId: ctx.user.id,
+          }),
+        ]),
       );
     } catch (e) {
-      console.error("Failed to reindex affected bookmarks", e);
+      console.error("Failed to refresh affected bookmarks", e);
     }
 
     return {
@@ -328,11 +334,14 @@ export class Tag {
     }
 
     await Promise.all(
-      affectedBookmarks.map(({ bookmarkId }) =>
+      affectedBookmarks.flatMap(({ bookmarkId }) => [
         triggerSearchReindex(bookmarkId, {
           groupId: this.ctx.user.id,
         }),
-      ),
+        triggerEmbeddingRefresh(bookmarkId, {
+          groupId: this.ctx.user.id,
+        }),
+      ]),
     );
   }
 
@@ -366,14 +375,15 @@ export class Tag {
             },
           });
         await Promise.all(
-          affectedBookmarks
-            .map((b) => b.bookmarkId)
-            .map((id) =>
-              triggerSearchReindex(id, { groupId: this.ctx.user.id }),
-            ),
+          affectedBookmarks.flatMap((b) => [
+            triggerSearchReindex(b.bookmarkId, { groupId: this.ctx.user.id }),
+            triggerEmbeddingRefresh(b.bookmarkId, {
+              groupId: this.ctx.user.id,
+            }),
+          ]),
         );
       } catch (e) {
-        console.error("Failed to reindex affected bookmarks", e);
+        console.error("Failed to refresh affected bookmarks", e);
       }
     } catch (e) {
       if (isUniqueConstraintError(e)) {
