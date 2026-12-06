@@ -1,8 +1,7 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, inArray, lt, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { ciLike } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
@@ -1305,8 +1304,15 @@ export const bookmarksAppRouter = router({
         return u.toString();
       }
 
-      // Strip hash before querying so the LIKE clause can match
+      // Strip hash before querying so the prefix range can match
       const normalizedInput = normalizeUrl(input.url);
+      // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
+      // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
+      const prefixEnd =
+        normalizedInput.slice(0, -1) +
+        String.fromCharCode(
+          normalizedInput.charCodeAt(normalizedInput.length - 1) + 1,
+        );
 
       const results = await ctx.db
         .select({ id: bookmarkLinks.id, url: bookmarkLinks.url })
@@ -1315,7 +1321,8 @@ export const bookmarksAppRouter = router({
         .where(
           and(
             eq(bookmarks.userId, ctx.user.id),
-            ciLike(bookmarkLinks.url, `${normalizedInput}%`),
+            gte(bookmarkLinks.url, normalizedInput),
+            lt(bookmarkLinks.url, prefixEnd),
           ),
         );
 
