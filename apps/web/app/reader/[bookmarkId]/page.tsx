@@ -51,6 +51,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkRefreshInterval,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -77,7 +78,16 @@ export default function ReaderViewPage() {
       {
         bookmarkId,
       },
-      { retry: retryBookmarkQuery },
+      {
+        retry: retryBookmarkQuery,
+        refetchInterval: (query) => {
+          const data = query.state.data;
+          if (!data) {
+            return false;
+          }
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
+        },
+      },
     ),
   );
 

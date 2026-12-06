@@ -45,6 +45,10 @@ export function isBookmarkStillSummarizing(bookmark: ZBookmark) {
   return bookmark.summarizationStatus == "pending";
 }
 
+export function isBookmarkStillEmbedding(bookmark: ZBookmark) {
+  return bookmark.embeddingStatus == "pending";
+}
+
 export function isBookmarkStillLoading(bookmark: ZBookmark) {
   return (
     isBookmarkStillTagging(bookmark) ||
@@ -53,10 +57,22 @@ export function isBookmarkStillLoading(bookmark: ZBookmark) {
   );
 }
 
+/**
+ * How often a view should refetch the bookmark while background work is
+ * running, or false when it is settled.
+ *
+ * A pending embedding is only polled when the view shows something that
+ * depends on it (the related-articles section), since the embedding usually
+ * finishes after tagging and summarising and most views do not need it.
+ */
 export function getBookmarkRefreshInterval(
   bookmark: ZBookmark,
+  opts?: { includeEmbedding?: boolean },
 ): number | false {
-  if (!isBookmarkStillLoading(bookmark)) {
+  const stillLoading =
+    isBookmarkStillLoading(bookmark) ||
+    (opts?.includeEmbedding === true && isBookmarkStillEmbedding(bookmark));
+  if (!stillLoading) {
     return false;
   }
 
