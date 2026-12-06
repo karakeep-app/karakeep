@@ -38,6 +38,8 @@ const DISTANCE_METRIC = "cosine_distance";
 const DEFAULT_LIMIT = 10;
 // Same threshold the Meilisearch vector store applies in findSimilar.
 const FIND_SIMILAR_SCORE_THRESHOLD = 0.75;
+// turbopuffer refuses `top_k` above this value.
+const MAX_TOP_K = 10_000;
 
 /**
  * Maps turbopuffer's `$dist` to karakeep's 0..1 vector ranking score.
@@ -147,21 +149,42 @@ export class TurbopufferVectorClient implements VectorStoreClient {
     if (clauses === null) {
       return { hits: [], processingTimeMs: Date.now() - start };
     }
+    const limit = options.limit ?? DEFAULT_LIMIT;
+    const offset = options.offset ?? 0;
     const namespace = this.namespaceFor(options.userId);
 
     const vector = await this.getVector(namespace, options.id);
     if (!vector) {
-      return { hits: [], processingTimeMs: Date.now() - start };
+      return {
+        hits: [],
+        hasMore: false,
+        processingTimeMs: Date.now() - start,
+      };
     }
 
+    // The relevance threshold is applied after the store returns rows, so the
+    // window is applied here as well: letting the store skip rows would skip
+    // past hits the threshold is about to drop. One extra row tells callers
+    // whether another page exists.
+    const window = offset + limit;
+    if (window >= MAX_TOP_K) {
+      logger.warn(
+        `[${PLUGIN_NAME}] findSimilar window of ${window} hits exceeds turbopuffer's ${MAX_TOP_K} limit (offset ${offset}, limit ${limit})`,
+      );
+    }
     const rows = await this.annQuery(
       namespace,
       vector,
       [["id", "NotEq", options.id], ...clauses],
-      options.limit ?? DEFAULT_LIMIT,
+      Math.min(window + 1, MAX_TOP_K),
+    );
+    const hits = this.toHits(
+      rows,
+      options.rankingScoreThreshold ?? FIND_SIMILAR_SCORE_THRESHOLD,
     );
     return {
-      hits: this.toHits(rows, FIND_SIMILAR_SCORE_THRESHOLD),
+      hits: hits.slice(offset, offset + limit),
+      hasMore: hits.length > window,
       processingTimeMs: Date.now() - start,
     };
   }

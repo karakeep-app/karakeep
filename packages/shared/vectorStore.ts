@@ -45,11 +45,20 @@ export interface VectorSimilarSearchOptions {
   // Different filters are ANDed together
   filter?: VectorFilterQuery[];
   limit?: number;
+  // Skip this many eligible hits before returning results.
+  offset?: number;
+  // Drop hits whose ranking score is below this threshold (0..1). Omitted
+  // leaves the vector store's own default in place.
+  rankingScoreThreshold?: number;
 }
 
 export interface VectorSearchResponse {
   hits: VectorSearchResult[];
   processingTimeMs: number;
+  // Whether the store has more hits past the returned window. Callers cannot
+  // infer this from a short page when a relevance threshold is applied, since
+  // filtered-out hits still consume the window.
+  hasMore?: boolean;
 }
 
 export interface DeleteVectorsOptions {

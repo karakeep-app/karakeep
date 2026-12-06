@@ -112,7 +112,8 @@ describe("TurbopufferVectorClient", () => {
       },
       {
         rank_by: ["vector", "ANN", [0, 1, 0]],
-        top_k: 7,
+        // limit 7 plus one probe row to know whether another page exists.
+        top_k: 8,
         filters: [
           "And",
           [
@@ -125,6 +126,42 @@ describe("TurbopufferVectorClient", () => {
     ]);
     // b3's score (0.6) is below the 0.75 findSimilar threshold.
     expect(resp.hits).toEqual([{ id: "b2", score: 0.9 }]);
+    expect(resp.hasMore).toBe(false);
+  });
+
+  it("pages with an offset after applying the caller's threshold", async () => {
+    const { client, requests } = setup((req) =>
+      (req.body as { rank_by: unknown[] }).rank_by[1] === "asc"
+        ? queryResponse([{ id: "b1", vector: [0, 1, 0] }])
+        : hits(["b2", 0], ["b3", 0.2], ["b4", 0.6], ["b5", 0.8]),
+    );
+    const resp = await client.findSimilar({
+      userId: USER,
+      id: "b1",
+      limit: 2,
+      offset: 1,
+      // Drops b4 (0.7) and b5 (0.6): only b2 (1) and b3 (0.9) survive.
+      rankingScoreThreshold: 0.8,
+    });
+    expect(requests[1].body).toMatchObject({ top_k: 4 });
+    expect(resp.hits).toEqual([{ id: "b3", score: 0.9 }]);
+    expect(resp.hasMore).toBe(false);
+  });
+
+  it("reports more hits when the window is full", async () => {
+    const { client } = setup((req) =>
+      (req.body as { rank_by: unknown[] }).rank_by[1] === "asc"
+        ? queryResponse([{ id: "b1", vector: [0, 1, 0] }])
+        : hits(["b2", 0], ["b3", 0.1], ["b4", 0.2], ["b5", 0.3]),
+    );
+    const resp = await client.findSimilar({
+      userId: USER,
+      id: "b1",
+      limit: 2,
+      rankingScoreThreshold: 0.8,
+    });
+    expect(resp.hits.map((h) => h.id)).toEqual(["b2", "b3"]);
+    expect(resp.hasMore).toBe(true);
   });
 
   it("returns nothing when the bookmark has no vector", async () => {
