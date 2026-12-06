@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookmarkTagsEditor } from "@/components/dashboard/bookmarks/BookmarkTagsEditor";
@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useSession } from "@/lib/auth/client";
+import { BREAKPOINTS } from "@/lib/breakpoints";
 import { formatLocalDate } from "@/lib/date-format";
 import useRelativeTime from "@/lib/hooks/relative-time";
 import { useTranslation } from "@/lib/i18n/client";
@@ -344,6 +345,26 @@ function CloseButton({
   );
 }
 
+const WIDE_QUERY = `(min-width: ${BREAKPOINTS.lg}px)`;
+
+function subscribeToWide(onChange: () => void) {
+  const media = window.matchMedia(WIDE_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+/**
+ * Which layout is showing, or undefined until hydrated: the server can't tell,
+ * and guessing would load the content into the hidden layout first.
+ */
+function useIsWide() {
+  return useSyncExternalStore<boolean | undefined>(
+    subscribeToWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => undefined,
+  );
+}
+
 export default function BookmarkPreview({
   bookmarkId,
   initialData,
@@ -365,6 +386,7 @@ export default function BookmarkPreview({
   const api = useTRPC();
   const { t } = useTranslation();
   const router = useRouter();
+  const isWide = useIsWide();
   const [ownActiveTab, setOwnActiveTab] = useState<string>("content");
   const [ownSidebarCollapsed, setOwnSidebarCollapsed] = useState(false);
   const activeTab = view?.activeTab ?? ownActiveTab;
@@ -455,8 +477,9 @@ export default function BookmarkPreview({
     bookmark.content.type === BookmarkTypes.LINK &&
     !isBookmarkStillCrawling(bookmark);
 
-  // The wide and narrow layouts are both mounted, and each has a bar of its own
-  // for the view controls.
+  // Both layouts are in the page, and each has a bar of its own for the view
+  // controls, but only the one showing gets the content: it can be an iframe, a
+  // PDF or a video.
   const renderContent = (slots: {
     toolbar: HTMLElement | null;
     title?: HTMLElement | null;
@@ -606,12 +629,13 @@ export default function BookmarkPreview({
               bookmark.content.type !== BookmarkTypes.LINK && "px-4 py-4",
             )}
           >
-            {renderContent({
-              toolbar: wideToolbarSlot,
-              title: wideTitleSlot,
-            })}
+            {isWide &&
+              renderContent({
+                toolbar: wideToolbarSlot,
+                title: wideTitleSlot,
+              })}
           </div>
-          {!sidebarCollapsed && (
+          {isWide && !sidebarCollapsed && (
             // Wide enough for the metadata, while leaving the article its measure.
             // A step up from the reader's surface.
             <div className="w-[clamp(16rem,38%,26rem)] shrink-0 overflow-auto border-l bg-muted/40 p-5 dark:bg-card">
@@ -662,11 +686,12 @@ export default function BookmarkPreview({
             value="content"
             className="mt-0 h-full flex-1 overflow-hidden overflow-y-auto bg-background data-[state=inactive]:hidden"
           >
-            {renderContent({
-              toolbar: narrowToolbarSlot,
-              compactToolbar: true,
-              onShowContent: () => setActiveTab("content"),
-            })}
+            {isWide === false &&
+              renderContent({
+                toolbar: narrowToolbarSlot,
+                compactToolbar: true,
+                onShowContent: () => setActiveTab("content"),
+              })}
           </TabsContent>
           <TabsContent
             value="details"
