@@ -2,6 +2,111 @@ import crypto from "node:crypto";
 import path from "path";
 import { z } from "zod";
 
+const DANGEROUS_EXTRA_BODY_KEYS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+const RESERVED_OPENAI_BODY_KEYS: ReadonlySet<string> = new Set([
+  "messages",
+  "model",
+  "max_tokens",
+  "max_completion_tokens",
+  "response_format",
+  "service_tier",
+  "reasoning_effort",
+  "stream",
+]);
+
+export function isReservedOpenAIBodyKey(key: string): boolean {
+  return RESERVED_OPENAI_BODY_KEYS.has(key);
+}
+
+export function findDangerousExtraBodyKey(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findDangerousExtraBodyKey(item);
+      if (found) {
+        return found;
+      }
+    }
+    return null;
+  }
+  if (typeof value === "object" && value !== null) {
+    for (const key of Object.keys(value)) {
+      if (DANGEROUS_EXTRA_BODY_KEYS.has(key)) {
+        return key;
+      }
+      const found = findDangerousExtraBodyKey(
+        (value as Record<string, unknown>)[key],
+      );
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+export const openAIExtraBodySchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): Record<string, unknown> | undefined => {
+    if (raw === undefined || raw.trim() === "") {
+      return undefined;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "OPENAI_EXTRA_BODY must be valid JSON",
+        fatal: true,
+      });
+      return z.NEVER;
+    }
+
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "OPENAI_EXTRA_BODY must be a JSON object",
+        fatal: true,
+      });
+      return z.NEVER;
+    }
+
+    const dangerousKey = findDangerousExtraBodyKey(parsed);
+    if (dangerousKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `OPENAI_EXTRA_BODY cannot contain key "${dangerousKey}"`,
+        fatal: true,
+      });
+      return z.NEVER;
+    }
+
+    const obj = parsed as Record<string, unknown>;
+    for (const key of Object.keys(obj)) {
+      if (isReservedOpenAIBodyKey(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `OPENAI_EXTRA_BODY cannot set reserved key "${key}"`,
+          fatal: true,
+        });
+        return z.NEVER;
+      }
+    }
+
+    return obj;
+  });
+
 const stringBool = (defaultValue: string) =>
   z
     .string()
@@ -79,6 +184,7 @@ const allEnv = z.object({
   OPENAI_IMAGE_REASONING_EFFORT: z
     .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
     .optional(),
+  OPENAI_EXTRA_BODY: openAIExtraBodySchema,
   OLLAMA_BASE_URL: z.string().url().optional(),
   OLLAMA_KEEP_ALIVE: z.string().optional(),
   CHAT_ENABLED: stringBool("false"),
@@ -433,6 +539,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       openAIServiceTier: val.OPENAI_SERVICE_TIER,
       openAIReasoningEffort: val.OPENAI_REASONING_EFFORT,
       openAIImageReasoningEffort: val.OPENAI_IMAGE_REASONING_EFFORT,
+      openAIExtraBody: val.OPENAI_EXTRA_BODY,
       ollamaBaseUrl: val.OLLAMA_BASE_URL,
       ollamaKeepAlive: val.OLLAMA_KEEP_ALIVE,
       chatModel: val.CHAT_MODEL ?? val.INFERENCE_TEXT_MODEL,
