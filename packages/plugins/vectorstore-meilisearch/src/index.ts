@@ -15,6 +15,10 @@ import { PluginProvider } from "@karakeep/shared/plugins";
 import { envConfig } from "./env";
 import { BatchingDocumentQueue } from "../../lib/batchingDocumentQueue";
 
+const DEFAULT_SIMILAR_LIMIT = 10;
+// Keep in line with the turbopuffer vector store's findSimilar default.
+const DEFAULT_SIMILAR_SCORE_THRESHOLD = 0.75;
+
 // Meilisearch document type that includes the vector field
 interface MeiliVectorDocument {
   id: string;
@@ -39,7 +43,7 @@ function filterToMeiliSearchFilter(filter: VectorFilterQuery): string {
   }
 }
 
-class MeiliSearchVectorClient implements VectorStoreClient {
+export class MeiliSearchVectorClient implements VectorStoreClient {
   private batchQueue: BatchingDocumentQueue<MeiliVectorDocument>;
 
   constructor(
@@ -114,24 +118,32 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   async findSimilar(
     options: VectorSimilarSearchOptions,
   ): Promise<VectorSearchResponse> {
+    const limit = options.limit ?? DEFAULT_SIMILAR_LIMIT;
     const results = await this.index.searchSimilarDocuments({
       id: options.id,
       filter: [
         `userId = ${JSON.stringify(options.userId)}`,
         ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
       ],
-      limit: options.limit ?? 10,
+      offset: options.offset,
+      // Fetch one extra hit so callers can tell whether another page exists
+      // even when the relevance threshold drops everything else.
+      limit: limit + 1,
       attributesToRetrieve: ["id"],
       showRankingScore: true,
       embedder: "default",
-      rankingScoreThreshold: 0.75,
+      rankingScoreThreshold:
+        options.rankingScoreThreshold ?? DEFAULT_SIMILAR_SCORE_THRESHOLD,
     });
 
+    const hits = results.hits.map((hit) => ({
+      id: hit.id,
+      score: hit._rankingScore ?? 0,
+    }));
+
     return {
-      hits: results.hits.map((hit) => ({
-        id: hit.id,
-        score: hit._rankingScore ?? 0,
-      })),
+      hits: hits.slice(0, limit),
+      hasMore: hits.length > limit,
       processingTimeMs: results.processingTimeMs,
     };
   }
