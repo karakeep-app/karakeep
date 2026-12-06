@@ -968,6 +968,7 @@ export const bookmarksAppRouter = router({
       // Validate this is a LINK bookmark - reading progress only applies to links
       const linkBookmark = await ctx.db.query.bookmarkLinks.findFirst({
         where: eq(bookmarkLinks.id, input.bookmarkId),
+        columns: { id: true },
       });
       if (!linkBookmark) {
         throw new TRPCError({
