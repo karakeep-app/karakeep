@@ -259,6 +259,9 @@ COPY --link --chmod=755 ./docker/root/etc/s6-overlay /etc/s6-overlay
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXTAUTH_URL_INTERNAL=http://localhost:${PORT}
+# Cap glibc malloc arenas so libuv, better-sqlite3, and libvips threads don't
+# retain hundreds of MB of unreturned native RSS on multi-core hosts.
+ENV MALLOC_ARENA_MAX=2
 
 COPY --link --from=db_migrations_builder /db_migrations /db_migrations
 
