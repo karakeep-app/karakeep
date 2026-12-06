@@ -184,7 +184,7 @@ export class MultipartWriter {
   body(parts: Part[]): Buffer {
     return Buffer.concat([
       this.start(),
-      ...parts.map((part, i) =>
+      ...parts.flatMap((part, i) =>
         this.part(part, { last: i === parts.length - 1 }),
       ),
     ]);
@@ -199,9 +199,12 @@ export class MultipartWriter {
    * Each part ends with the boundary (and the CRLF or "--" after it) that the
    * parser needs to see before it yields the part. So the last part must be
    * written with last: true, which closes the body.
+   *
+   * Returns the part's chunks rather than one buffer, so a large payload isn't
+   * copied just to add the headers and boundary around it.
    */
-  part(part: Part, { last = false } = {}): Buffer {
-    return Buffer.concat([
+  part(part: Part, { last = false } = {}): Uint8Array[] {
+    return [
       Buffer.from(
         `Content-Disposition: form-data; name="${part.name}"\r\n` +
           `Content-Type: ${part.contentType}\r\n\r\n`,
@@ -211,7 +214,7 @@ export class MultipartWriter {
         ? Buffer.from(part.data, "utf8")
         : part.data,
       Buffer.from(`\r\n--${this.boundary}${last ? "--" : ""}\r\n`, "utf8"),
-    ]);
+    ];
   }
 }
 
