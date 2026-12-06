@@ -248,6 +248,7 @@ export default function AllLists({
         listsData={lists}
         filter={(node) => node.item.userRole === "owner"}
         isOpenFunc={isNodeOpen}
+        persistOpenState
         render={({ node, level, open, numBookmarks }) => (
           <DroppableListSidebarItem
             node={node}
@@ -281,6 +282,7 @@ export default function AllLists({
               filter={(node) => node.item.userRole !== "owner"}
               isOpenFunc={isNodeOpen}
               indentOffset={1}
+              persistOpenState
               render={({ node, level, open, numBookmarks }) => (
                 <DroppableListSidebarItem
                   node={node}

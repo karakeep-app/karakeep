@@ -62,6 +62,7 @@ function ListItem({
   isOpenFunc,
   listStats,
   indentOffset,
+  persistOpenState,
 }: {
   node: ZBookmarkListTreeNode;
   render: RenderFunc;
@@ -69,6 +70,7 @@ function ListItem({
   listStats?: Map<string, number>;
   level: number;
   indentOffset: number;
+  persistOpenState: boolean;
   className?: string;
 }) {
   // Not the most efficient way to do this, but it works for now
@@ -93,6 +95,7 @@ function ListItem({
   // against the explicit fold.
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
+    if (!persistOpenState) return;
     const ids = readOpenListIdsFromStorage();
     if (next) {
       ids.add(node.item.id);
@@ -105,7 +108,9 @@ function ListItem({
     writeOpenListIdsToStorage(ids);
   };
   useEffect(() => {
-    const ids = readOpenListIdsFromStorage();
+    const ids = persistOpenState
+      ? readOpenListIdsFromStorage()
+      : new Set<string>();
     setOpen(
       (curr) =>
         curr ||
@@ -115,7 +120,7 @@ function ListItem({
         hasStoredOpenDescendant(node, ids) ||
         isAnyChildOpen(node, isOpenFunc),
     );
-  }, [node, isOpenFunc]);
+  }, [node, isOpenFunc, persistOpenState]);
 
   return (
     <Collapsible
@@ -141,6 +146,7 @@ function ListItem({
               render={render}
               level={level + 1}
               indentOffset={indentOffset}
+              persistOpenState={persistOpenState}
               listStats={listStats}
               className={className}
             />
@@ -158,6 +164,7 @@ export function CollapsibleBookmarkLists({
   isOpenFunc,
   filter,
   indentOffset = 0,
+  persistOpenState = false,
 }: {
   initialData?: ZBookmarkList[];
   listsData?: {
@@ -171,6 +178,8 @@ export function CollapsibleBookmarkLists({
   className?: string;
   filter?: (node: ZBookmarkListTreeNode) => boolean;
   indentOffset?: number;
+  /** Remember which lists the user unfolded across page loads. */
+  persistOpenState?: boolean;
 }) {
   const api = useTRPC();
   // If listsData is provided, use it directly. Otherwise, fetch it.
@@ -204,6 +213,7 @@ export function CollapsibleBookmarkLists({
             render={render}
             level={0}
             indentOffset={indentOffset}
+            persistOpenState={persistOpenState}
             className={className}
             listStats={listStats?.stats}
             isOpenFunc={isOpenFunc ?? (() => false)}
