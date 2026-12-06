@@ -12,6 +12,7 @@ import {
   LowPriorityCrawlerQueue,
   QueuePriority,
   RuleEngineQueue,
+  triggerEmbeddingRefresh,
 } from "@karakeep/shared-server";
 import { EnqueueOptions } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -278,6 +279,10 @@ export class RuleEngine {
             },
           ])
           .onConflictDoNothing();
+        // Tags feed the embedding text.
+        await triggerEmbeddingRefresh(this.bookmark.id, {
+          groupId: this.bookmark.userId,
+        });
         return `Added tag ${action.tagId}`;
       }
       case "removeTag": {
@@ -289,6 +294,10 @@ export class RuleEngine {
               eq(tagsOnBookmarks.bookmarkId, this.bookmark.id),
             ),
           );
+        // Tags feed the embedding text.
+        await triggerEmbeddingRefresh(this.bookmark.id, {
+          groupId: this.bookmark.userId,
+        });
         return `Removed tag ${action.tagId}`;
       }
       case "addToList": {
