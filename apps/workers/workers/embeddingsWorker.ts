@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
@@ -30,6 +30,7 @@ import {
   claimEmbeddingGeneration,
   claimVectorWrite,
 } from "./utils/embeddingGeneration";
+import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
 const MAX_EMBEDDING_METADATA_LENGTH = 800;
@@ -60,7 +61,7 @@ export class EmbeddingsWorker {
           );
           if (job.numRetriesLeft == 0) {
             workerStatsCounter.labels("embeddings", "failed_permanent").inc();
-            await attemptMarkEmbeddingFailure(job.data);
+            await attemptMarkEmbeddingStatus(job.data, "failure");
             // If embedding generation permanently failed, still tag the bookmark
             // (without similarity context) so it isn't left untagged.
             if (
@@ -85,11 +86,30 @@ export class EmbeddingsWorker {
 }
 
 /**
- * Records a permanent embedding failure. `success` is never written here: only
- * the index run that persisted a vector writes it, so a skipped index cannot
- * claim the bookmark is indexed.
+ * Decides the `embeddingStatus` change a job is allowed to make.
+ *
+ * `success` is only ever written by a completed `index` job, i.e. after the
+ * vector was persisted; an `embed` run only generates the vector. A failure is
+ * only written where the status is still `pending`, so a failed refresh cannot
+ * downgrade a bookmark that already has a usable vector.
  */
-async function attemptMarkEmbeddingFailure(jobData: object | undefined) {
+export function embeddingStatusUpdate(
+  request: ZEmbeddingsRequest,
+  status: "success" | "failure",
+): { value: "success" | "failure"; onlyWhenPending: boolean } | null {
+  if (request.type === "delete" || request.type === "delete_user") {
+    return null;
+  }
+  if (status === "success" && request.type !== "index") {
+    return null;
+  }
+  return { value: status, onlyWhenPending: status === "failure" };
+}
+
+async function attemptMarkEmbeddingStatus(
+  jobData: object | undefined,
+  status: "success" | "failure",
+) {
   if (!jobData) {
     return;
   }
@@ -98,10 +118,21 @@ async function attemptMarkEmbeddingFailure(jobData: object | undefined) {
     if (request.type === "delete" || request.type === "delete_user") {
       return;
     }
+    const update = embeddingStatusUpdate(request, status);
+    if (!update) {
+      return;
+    }
     await db
       .update(bookmarks)
-      .set({ embeddingStatus: "failure" })
-      .where(eq(bookmarks.id, request.bookmarkId));
+      .set({ embeddingStatus: update.value })
+      .where(
+        and(
+          eq(bookmarks.id, request.bookmarkId),
+          update.onlyWhenPending
+            ? eq(bookmarks.embeddingStatus, "pending")
+            : undefined,
+        ),
+      );
   } catch (e) {
     logger.error(
       `Something went wrong when marking the embedding status: ${e}`,
@@ -384,6 +415,10 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
     logger.debug(
       `[embeddings][${jobId}] Vector store is not configured, skipping embedding ${data.type}`,
     );
+    // No vector can be stored, so a pending status would never settle.
+    if (data.type === "embed" || data.type === "index") {
+      await clearPendingEmbeddingStatus(data.bookmarkId);
+    }
     // The vector cannot be stored, but the bookmark should still be tagged.
     if (data.type === "embed" && data.runTaggingOnComplete !== false) {
       await enqueueTaggingFallback(job);
@@ -529,6 +564,7 @@ async function runEmbed(
     logger.debug(
       `[embeddings][${jobId}] Bookmark embedding indexing is disabled, skipping embedding generation`,
     );
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTaggingFallback(job);
     }
@@ -564,6 +600,7 @@ async function runEmbed(
     logger.debug(
       `[embeddings][${jobId}] No embedding client configured, skipping embedding generation`,
     );
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
     }
@@ -575,6 +612,7 @@ async function runEmbed(
     logger.info(
       `[embeddings][${jobId}] No content found for bookmark ${bookmarkId}, skipping embedding generation`,
     );
+    await clearPendingEmbeddingStatus(bookmarkId);
     if (shouldTag) {
       await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
     }
