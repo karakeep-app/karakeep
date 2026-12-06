@@ -13,8 +13,8 @@ import { FileText, ImageIcon, Newspaper, NotebookPen } from "lucide-react";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import {
+  getBookmarkDisplayTitle,
   getBookmarkLinkImageUrl,
-  getBookmarkTitle,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -121,7 +121,7 @@ function SimilarBookmarkRow({
   href: string;
 }) {
   const { t } = useTranslation();
-  const title = getBookmarkTitle(bookmark) ?? t("common.untitled");
+  const title = getBookmarkDisplayTitle(bookmark) ?? t("common.untitled");
   return (
     <Link
       href={href}
@@ -148,7 +148,7 @@ function SimilarBookmarkCard({
   href: string;
 }) {
   const { t } = useTranslation();
-  const title = getBookmarkTitle(bookmark) ?? t("common.untitled");
+  const title = getBookmarkDisplayTitle(bookmark) ?? t("common.untitled");
   const subtitle = getBookmarkSubtitle(bookmark);
 
   return (
