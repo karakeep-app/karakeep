@@ -11,6 +11,12 @@ import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { useInSearchPageStore } from "../store/useInSearchPageStore";
 
 const DEFAULT_SEARCH_MODE: ZBookmarkSearchMode = "fts";
+// Semantic searches embed the query, so wait for a pause in typing.
+const SEARCH_DEBOUNCE_MS: Record<ZBookmarkSearchMode, number> = {
+  fts: 10,
+  semantic: 300,
+  hybrid: 300,
+};
 
 function parseSearchMode(value: string | null): ZBookmarkSearchMode {
   if (value === "semantic" || value === "hybrid") {
@@ -107,9 +113,9 @@ export function useDoBookmarkSearch() {
       }
       timeoutId.current = setTimeout(() => {
         doSearch(val);
-      }, 10);
+      }, SEARCH_DEBOUNCE_MS[searchMode]);
     },
-    [doSearch],
+    [doSearch, searchMode],
   );
 
   const setSearchMode = useCallback(
