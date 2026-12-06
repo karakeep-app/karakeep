@@ -30,7 +30,9 @@ export async function loadAllPlugins() {
     await import("@karakeep/plugins/queue-liteque");
     await import("@karakeep/plugins/queue-restate");
     // Search and vector store providers (order matters - last one wins, so
-    // turbopuffer takes precedence over Meilisearch when both are configured)
+    // turbopuffer takes precedence over Meilisearch when both are configured,
+    // and both take precedence over the always-available database search)
+    await import("@karakeep/plugins/search-database");
     await import("@karakeep/plugins/search-meilisearch");
     await import("@karakeep/plugins/search-turbopuffer");
     await import("@karakeep/plugins/vectorstore-meilisearch");

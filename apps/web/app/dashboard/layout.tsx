@@ -20,7 +20,6 @@ import {
   Tag,
 } from "lucide-react";
 
-import { PluginManager, PluginType } from "@karakeep/shared/plugins";
 import { tryCatch } from "@karakeep/shared/tryCatch";
 import { WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
@@ -65,15 +64,11 @@ export default async function Dashboard({
         icon: <Home size={18} />,
         path: "/dashboard/bookmarks",
       },
-      PluginManager.isRegistered(PluginType.Search)
-        ? [
-            {
-              name: t("common.search"),
-              icon: <Search size={18} />,
-              path: "/dashboard/search",
-            },
-          ]
-        : [],
+      {
+        name: t("common.search"),
+        icon: <Search size={18} />,
+        path: "/dashboard/search",
+      },
       {
         name: t("common.tags"),
         icon: <Tag size={18} />,
