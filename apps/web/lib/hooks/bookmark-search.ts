@@ -100,7 +100,12 @@ export function useDoBookmarkSearch() {
 
   const doSearch = useCallback(
     (val: string) => {
-      timeoutId.current = null;
+      // A search run straight away, such as a recent one, replaces any that's
+      // still waiting for typing to stop.
+      if (timeoutId.current) {
+        clearTimeout(timeoutId.current);
+        timeoutId.current = null;
+      }
       navigateToSearch(val, searchMode);
     },
     [navigateToSearch, searchMode],
