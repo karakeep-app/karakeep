@@ -163,6 +163,10 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     bookmarkId: z.string(),
     userId: z.string(),
     embedding: z.array(z.number()),
+    // Generation claimed by the embed run before it read the text. Used to
+    // order writes so an older run cannot overwrite a newer vector. Optional
+    // so jobs enqueued by an older version still validate and write as before.
+    generation: z.number().int().optional(),
   }),
   z.object({
     type: z.literal("delete"),

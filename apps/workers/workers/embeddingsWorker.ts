@@ -20,11 +20,16 @@ import {
 import {
   BookmarkVectorDocument,
   getVectorStoreClient,
+  VectorStoreClient,
 } from "@karakeep/shared/vectorStore";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 
 import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
+import {
+  claimEmbeddingGeneration,
+  claimVectorWrite,
+} from "./utils/embeddingGeneration";
 
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
 const MAX_EMBEDDING_METADATA_LENGTH = 800;
@@ -43,7 +48,9 @@ export class EmbeddingsWorker {
           workerStatsCounter.labels("embeddings", "completed").inc();
           const jobId = job.id;
           logger.info(`[embeddings][${jobId}] Completed successfully`);
-          await attemptMarkEmbeddingStatus(job.data, "success");
+          // `success` is never written here: only the index run that actually
+          // persisted a vector writes it, so a skipped index (superseded
+          // generation, deleted bookmark) cannot claim the bookmark is indexed.
         },
         onError: async (job) => {
           workerStatsCounter.labels("embeddings", "failed").inc();
@@ -53,7 +60,7 @@ export class EmbeddingsWorker {
           );
           if (job.numRetriesLeft == 0) {
             workerStatsCounter.labels("embeddings", "failed_permanent").inc();
-            await attemptMarkEmbeddingStatus(job.data, "failure");
+            await attemptMarkEmbeddingFailure(job.data);
             // If embedding generation permanently failed, still tag the bookmark
             // (without similarity context) so it isn't left untagged.
             if (
@@ -77,28 +84,44 @@ export class EmbeddingsWorker {
   }
 }
 
-async function attemptMarkEmbeddingStatus(
-  jobData: object | undefined,
-  status: "success" | "failure",
-) {
+/**
+ * Records a permanent embedding failure. `success` is never written here: only
+ * the index run that persisted a vector writes it, so a skipped index cannot
+ * claim the bookmark is indexed.
+ */
+async function attemptMarkEmbeddingFailure(jobData: object | undefined) {
   if (!jobData) {
     return;
   }
   try {
     const request = zEmbeddingsRequestSchema.parse(jobData);
-    if (
-      request.type !== "index" &&
-      !(request.type === "embed" && status === "failure")
-    ) {
+    if (request.type === "delete" || request.type === "delete_user") {
       return;
     }
     await db
       .update(bookmarks)
-      .set({ embeddingStatus: status })
+      .set({ embeddingStatus: "failure" })
       .where(eq(bookmarks.id, request.bookmarkId));
   } catch (e) {
     logger.error(
       `Something went wrong when marking the embedding status: ${e}`,
+    );
+  }
+}
+
+/**
+ * Confirms a bookmark's embedding once its vector was persisted. Called by the
+ * `index` run only, right after `addVectors` succeeds.
+ */
+async function markEmbeddingSuccess(bookmarkId: string) {
+  try {
+    await db
+      .update(bookmarks)
+      .set({ embeddingStatus: "success" })
+      .where(eq(bookmarks.id, bookmarkId));
+  } catch (e) {
+    logger.error(
+      `Something went wrong when marking the embedding as successful: ${e}`,
     );
   }
 }
@@ -385,34 +408,7 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       return;
     }
     case "index": {
-      const bookmarkId = data.bookmarkId;
-      const document: BookmarkVectorDocument = {
-        id: bookmarkId,
-        userId: data.userId,
-        vector: data.embedding,
-      };
-      await vectorStoreClient.addVectors([document]);
-
-      // The bookmark (or its whole user) might have been deleted after the
-      // "embed" job read it, and the delete could have reached the store
-      // before this add. If it's gone now, remove the vector again.
-      const stillExists = await db.query.bookmarks.findFirst({
-        where: eq(bookmarks.id, bookmarkId),
-        columns: { id: true },
-      });
-      if (!stillExists) {
-        logger.info(
-          `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
-        );
-        await vectorStoreClient.deleteVectors([bookmarkId], {
-          userId: data.userId,
-        });
-        return;
-      }
-
-      logger.info(
-        `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions`,
-      );
+      await runIndex(vectorStoreClient, job, data);
       return;
     }
     case "embed": {
@@ -420,6 +416,101 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       return;
     }
   }
+}
+
+type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
+
+/**
+ * Persists a precomputed vector, but only if no vector generated from newer
+ * text is already in the store.
+ *
+ * Generation order is the order in which the runs read the text (each run
+ * claims its generation before reading), so a lower generation never
+ * legitimately wins. See `runEmbed` for the claim and
+ * `utils/embeddingGeneration.ts` for the comparison itself.
+ */
+export async function runIndex(
+  vectorStoreClient: VectorStoreClient,
+  job: DequeuedJob<ZEmbeddingsRequest>,
+  data: IndexRequest,
+) {
+  const jobId = job.id;
+  const bookmarkId = data.bookmarkId;
+
+  // A run can hold an older text than one that already indexed. Skipping
+  // leaves the vector and the status to that newer run.
+  if (data.generation !== undefined) {
+    const claimed = await claimVectorWrite(bookmarkId, data.generation);
+    if (!claimed) {
+      workerStatsCounter.labels("embeddings", "superseded").inc();
+      logger.info(
+        `[embeddings][${jobId}] A newer embedding run already indexed bookmark ${bookmarkId}, skipping ...`,
+      );
+      return;
+    }
+  }
+
+  const document: BookmarkVectorDocument = {
+    id: bookmarkId,
+    userId: data.userId,
+    vector: data.embedding,
+  };
+  await vectorStoreClient.addVectors([document]);
+
+  // The bookmark (or its whole user) might have been deleted after the
+  // "embed" job read it, and the delete could have reached the store
+  // before this add. If it's gone now, remove the vector again.
+  const afterWrite = await db.query.bookmarks.findFirst({
+    where: eq(bookmarks.id, bookmarkId),
+    columns: { id: true, embeddingIndexedGeneration: true },
+  });
+  if (!afterWrite) {
+    logger.info(
+      `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
+    );
+    await vectorStoreClient.deleteVectors([bookmarkId], {
+      userId: data.userId,
+    });
+    return;
+  }
+
+  // Two index jobs for the same bookmark can pass the claim at the same time
+  // and write out of order. If a newer generation landed while this run was
+  // writing, the store may hold this run's older vector: re-embed to repair.
+  if (
+    data.generation !== undefined &&
+    afterWrite.embeddingIndexedGeneration !== null &&
+    afterWrite.embeddingIndexedGeneration > data.generation
+  ) {
+    workerStatsCounter.labels("embeddings", "repaired").inc();
+    logger.warn(
+      `[embeddings][${jobId}] A newer embedding run indexed bookmark ${bookmarkId} while this run was writing, refreshing ...`,
+    );
+    // Deliberately forced: an index job only exists because auto-indexing is
+    // on or the run was an explicit rebuild, and the repair must keep that
+    // intent when automatic indexing is off.
+    await EmbeddingsQueue.enqueue(
+      {
+        type: "embed",
+        bookmarkId,
+        runTaggingOnComplete: false,
+        force: true,
+      },
+      {
+        priority: job.priority,
+        groupId: data.userId,
+        idempotencyKey: `embed-refresh:${bookmarkId}`,
+      },
+    );
+    return;
+  }
+
+  // Only a run that persisted the vector may confirm it.
+  await markEmbeddingSuccess(bookmarkId);
+
+  logger.info(
+    `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions`,
+  );
 }
 
 // Generates the bookmark embedding and dispatches both the tagging job (carrying
@@ -441,6 +532,18 @@ async function runEmbed(
     if (shouldTag) {
       await enqueueTaggingFallback(job);
     }
+    return;
+  }
+
+  // Claim the generation *before* reading the text: claiming later would let a
+  // run that read older text win over one that read newer text. The "no
+  // embedding client" / "no content" paths below burn a generation, which is
+  // harmless.
+  const generation = await claimEmbeddingGeneration(bookmarkId);
+  if (generation === null) {
+    logger.warn(
+      `[embeddings][${jobId}] Bookmark ${bookmarkId} not found, it might have been deleted already. Skipping ...`,
+    );
     return;
   }
 
@@ -513,6 +616,7 @@ async function runEmbed(
       bookmarkId,
       userId: bookmark.userId,
       embedding,
+      generation,
     },
     {
       priority: job.priority,
