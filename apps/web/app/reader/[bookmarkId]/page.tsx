@@ -21,6 +21,7 @@ import ReaderBarActions, {
 } from "@/components/dashboard/preview/ReaderBarActions";
 import ReaderView from "@/components/dashboard/preview/ReaderView";
 import { hostname } from "@/components/dashboard/preview/SavedPageOverview";
+import SimilarBookmarksBox from "@/components/dashboard/preview/SimilarBookmarksBox";
 import { readerColumnWidth } from "@/components/dashboard/preview/readerColumn";
 import { Button } from "@/components/ui/button";
 import {
@@ -288,6 +289,15 @@ export default function ReaderViewPage() {
               <FullPageSpinner />
             )}
           </article>
+
+          {bookmark && isOwner && (
+            <SimilarBookmarksBox
+              bookmarkId={bookmarkId}
+              isOwner={isOwner}
+              embeddingStatus={bookmark.embeddingStatus}
+              variant="grid"
+            />
+          )}
         </main>
 
         {/* Highlights Sidebar */}
