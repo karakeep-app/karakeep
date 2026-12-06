@@ -1,6 +1,7 @@
 // TODO: Refactor the bookmark layout grid to be generic and allow to pass the bookmark component generically.
 // This removes the need for handling the layout in this component.
 import { useMemo } from "react";
+import { BREAKPOINTS } from "@/lib/breakpoints";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   bookmarkLayoutSwitch,
@@ -8,13 +9,9 @@ import {
   useGridColumns,
 } from "@/lib/userLocalSettings/bookmarksLayout";
 import { cn } from "@/lib/utils";
-import tailwindConfig from "@/tailwind.config";
 import Masonry from "react-masonry-css";
-import resolveConfig from "tailwindcss/resolveConfig";
 
 function getBreakpointConfig(userColumns: number) {
-  const fullConfig = resolveConfig(tailwindConfig);
-
   const breakpointColumnsObj: { [key: number]: number; default: number } = {
     default: userColumns,
   };
@@ -23,9 +20,9 @@ function getBreakpointConfig(userColumns: number) {
   const mdColumns = Math.max(1, Math.min(userColumns, 2));
   const smColumns = 1;
 
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.lg)] = lgColumns;
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.md)] = mdColumns;
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.sm)] = smColumns;
+  breakpointColumnsObj[BREAKPOINTS.lg] = lgColumns;
+  breakpointColumnsObj[BREAKPOINTS.md] = mdColumns;
+  breakpointColumnsObj[BREAKPOINTS.sm] = smColumns;
   return breakpointColumnsObj;
 }
 
