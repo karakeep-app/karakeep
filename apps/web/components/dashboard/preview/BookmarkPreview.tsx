@@ -451,7 +451,7 @@ export default function BookmarkPreview({
           if (!data) {
             return false;
           }
-          return getBookmarkRefreshInterval(data);
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
         },
       },
     ),
