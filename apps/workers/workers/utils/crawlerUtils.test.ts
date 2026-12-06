@@ -1,6 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeBrowserUserAgent } from "./crawlerUtils";
+import {
+  normalizeBrowserUserAgent,
+  shouldEmbedAfterCrawl,
+} from "./crawlerUtils";
+
+describe("shouldEmbedAfterCrawl", () => {
+  it("keeps successful and redirected pages", () => {
+    expect(shouldEmbedAfterCrawl(200, false)).toBe(true);
+    expect(shouldEmbedAfterCrawl(302, false)).toBe(true);
+    // Pages fetched without a status code (e.g. from a feed) are fine.
+    expect(shouldEmbedAfterCrawl(null, false)).toBe(true);
+  });
+
+  it("skips error pages", () => {
+    expect(shouldEmbedAfterCrawl(404, false)).toBe(false);
+    expect(shouldEmbedAfterCrawl(500, false)).toBe(false);
+  });
+
+  it("skips bot walls even when they serve a 200", () => {
+    expect(shouldEmbedAfterCrawl(200, true)).toBe(false);
+  });
+});
 
 describe("normalizeBrowserUserAgent", () => {
   it("drops the headless marker and reduces the version", () => {

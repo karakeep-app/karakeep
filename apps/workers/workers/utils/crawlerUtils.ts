@@ -42,6 +42,22 @@ export function shouldRetryCrawlStatusCode(statusCode: number | null): boolean {
 }
 
 /**
+ * Whether a crawled page is worth embedding or summarising. Error pages and
+ * bot walls carry no content of their own, so indexing them would add noise to
+ * search and to related articles, and summarising them would store a made-up
+ * summary.
+ */
+export function shouldEmbedAfterCrawl(
+  statusCode: number | null,
+  isChallengePage: boolean,
+): boolean {
+  if (isChallengePage) {
+    return false;
+  }
+  return statusCode === null || statusCode < 400;
+}
+
+/**
  * Turns the browser's own user agent into the one a regular (non-headless)
  * Chrome of the same version and platform would send: drops the "Headless"
  * marker and applies Chrome's user-agent reduction (minor version zeroed).

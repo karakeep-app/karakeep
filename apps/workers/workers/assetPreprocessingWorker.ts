@@ -42,6 +42,7 @@ import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import { localAssetProcessor } from "./assetPreprocessing/localAssetProcessor";
 import { remoteAssetProcessor } from "./assetPreprocessing/remoteAssetProcessor";
+import { clearPendingEmbeddingStatus } from "./utils/embeddingStatus";
 
 // The PDF parsing, PDF screenshots and OCR (but not the LLM OCR) happen on the
 // remote sandbox when there's one.
@@ -492,6 +493,7 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
         enqueueOpts,
       );
     } else {
+      await clearPendingEmbeddingStatus(bookmarkId);
       await OpenAIQueue.enqueue(
         {
           bookmarkId,
