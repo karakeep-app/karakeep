@@ -772,56 +772,6 @@ export const bookmarksAppRouter = router({
       return updatedBookmark;
     }),
 
-  // DEPRECATED: use updateBookmark instead
-  updateBookmarkText: bookmarksProcedure
-    .input(
-      z.object({
-        bookmarkId: z.string(),
-        text: z.string(),
-      }),
-    )
-    .use(ensureBookmarkOwnership)
-    .mutation(async ({ input, ctx }) => {
-      await ctx.db.transaction((tx) => {
-        const res = tx
-          .update(bookmarkTexts)
-          .set({
-            text: input.text,
-          })
-          .where(and(eq(bookmarkTexts.id, input.bookmarkId)))
-          .returning()
-          .all();
-        if (res.length == 0) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Bookmark not found",
-          });
-        }
-        tx.update(bookmarks)
-          .set({ modifiedAt: new Date() })
-          .where(
-            and(
-              eq(bookmarks.id, input.bookmarkId),
-              eq(bookmarks.userId, ctx.user.id),
-            ),
-          )
-          .run();
-      });
-      await Promise.all([
-        triggerSearchReindex(input.bookmarkId, {
-          groupId: ctx.user.id,
-        }),
-        new WebhooksService(ctx.db).triggerWebhook(
-          input.bookmarkId,
-          "edited",
-          ctx.bookmark.userId,
-          {
-            groupId: ctx.user.id,
-          },
-        ),
-      ]);
-    }),
-
   deleteBookmark: bookmarksProcedure
     .use(createEventLogMiddleware("bookmark.delete"))
     .input(z.object({ bookmarkId: z.string() }))
