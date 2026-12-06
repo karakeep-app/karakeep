@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 
 import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
@@ -7,6 +9,7 @@ import {
   addLogFields,
   EmbeddingsQueue,
   OpenAIQueue,
+  triggerEmbeddingRefresh,
   zEmbeddingsRequestSchema,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -51,7 +54,8 @@ export class EmbeddingsWorker {
           logger.info(`[embeddings][${jobId}] Completed successfully`);
           // `success` is never written here: only the index run that actually
           // persisted a vector writes it, so a skipped index (superseded
-          // generation, deleted bookmark) cannot claim the bookmark is indexed.
+          // generation, stale text, deleted bookmark) cannot claim the
+          // bookmark is indexed.
         },
         onError: async (job) => {
           workerStatsCounter.labels("embeddings", "failed").inc();
@@ -86,12 +90,14 @@ export class EmbeddingsWorker {
 }
 
 /**
- * Decides the `embeddingStatus` change a job is allowed to make.
+ * Decides the `embeddingStatus` change a job is allowed to make on completion
+ * or failure.
  *
- * `success` is only ever written by a completed `index` job, i.e. after the
- * vector was persisted; an `embed` run only generates the vector. A failure is
- * only written where the status is still `pending`, so a failed refresh cannot
- * downgrade a bookmark that already has a usable vector.
+ * `success` is never written here: only the `index` run that actually persisted
+ * a vector writes it, so a skipped index (stale text, deleted bookmark) cannot
+ * claim the bookmark is indexed. A failure is only written where the status is
+ * still `pending`, so a failed refresh cannot downgrade a bookmark that already
+ * has a usable vector.
  */
 export function embeddingStatusUpdate(
   request: ZEmbeddingsRequest,
@@ -100,10 +106,10 @@ export function embeddingStatusUpdate(
   if (request.type === "delete" || request.type === "delete_user") {
     return null;
   }
-  if (status === "success" && request.type !== "index") {
+  if (status === "success") {
     return null;
   }
-  return { value: status, onlyWhenPending: status === "failure" };
+  return { value: status, onlyWhenPending: true };
 }
 
 async function attemptMarkEmbeddingStatus(
@@ -398,6 +404,24 @@ async function buildEmbeddingText(
     : fullText;
 }
 
+function hashEmbeddingText(text: string) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+/**
+ * Whether the bookmark's text no longer matches the one the embedding was
+ * generated from. Jobs enqueued by an older version carry no hash and are
+ * written as before.
+ */
+export function isStaleEmbeddingText(
+  currentText: string | null,
+  textHash: string | undefined,
+) {
+  return (
+    !!textHash && (!currentText || hashEmbeddingText(currentText) !== textHash)
+  );
+}
+
 type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
 
 async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
@@ -472,6 +496,41 @@ export async function runIndex(
   const jobId = job.id;
   const bookmarkId = data.bookmarkId;
 
+  // The text can change between the "embed" run that generated the vector and
+  // this run that persists it: edits are coalesced by an idempotency key that
+  // does not order runs, and with several workers an older run can finish
+  // last. Never write a vector for text that is no longer current; queue a
+  // refresh and let that run persist the latest text. That enqueue coalesces
+  // with any other refresh of the bookmark, which is safe: a queued run reads
+  // the current text, and one that already read older text repeats this check
+  // when it indexes.
+  //
+  // Ordering is handled separately by the generation below: this fingerprint
+  // only covers runs that carry one (edit-driven refreshes and admin
+  // rebuilds), because a crawl's own tagging and summarising may legitimately
+  // change the text right after its embed run.
+  const bookmark = await fetchBookmark(bookmarkId);
+  if (!bookmark) {
+    logger.info(
+      `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted before indexing, skipping ...`,
+    );
+    return;
+  }
+  if (
+    data.textHash &&
+    isStaleEmbeddingText(await buildEmbeddingText(bookmark), data.textHash)
+  ) {
+    logger.info(
+      `[embeddings][${jobId}] The text of bookmark ${bookmarkId} changed after its embedding was generated, refreshing instead of indexing ...`,
+    );
+    await triggerEmbeddingRefresh(bookmarkId, {
+      groupId: data.userId,
+      priority: job.priority,
+      ...(data.force ? { force: true } : {}),
+    });
+    return;
+  }
+
   // A run can hold an older text than one that already indexed. Skipping
   // leaves the vector and the status to that newer run.
   if (data.generation !== undefined) {
@@ -521,22 +580,11 @@ export async function runIndex(
     logger.warn(
       `[embeddings][${jobId}] A newer embedding run indexed bookmark ${bookmarkId} while this run was writing, refreshing ...`,
     );
-    // Deliberately forced: an index job only exists because auto-indexing is
-    // on or the run was an explicit rebuild, and the repair must keep that
-    // intent when automatic indexing is off.
-    await EmbeddingsQueue.enqueue(
-      {
-        type: "embed",
-        bookmarkId,
-        runTaggingOnComplete: false,
-        force: true,
-      },
-      {
-        priority: job.priority,
-        groupId: data.userId,
-        idempotencyKey: `embed-refresh:${bookmarkId}`,
-      },
-    );
+    await triggerEmbeddingRefresh(bookmarkId, {
+      groupId: data.userId,
+      priority: job.priority,
+      ...(data.force ? { force: true } : {}),
+    });
     return;
   }
 
@@ -655,6 +703,14 @@ async function runEmbed(
       userId: bookmark.userId,
       embedding,
       generation,
+      // Edit-driven refreshes and admin rebuilds verify at index time that the
+      // text they embedded is still current. A crawl's own embed does not: its
+      // tagging and summarising may legitimately change the text right after
+      // this run, and re-embedding for that would double the inference work.
+      // This fingerprint is about text currency only: write ordering is
+      // covered for every run by `generation`.
+      ...(shouldTag ? {} : { textHash: hashEmbeddingText(embeddingText) }),
+      ...(force ? { force: true } : {}),
     },
     {
       priority: job.priority,

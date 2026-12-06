@@ -167,6 +167,12 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     // order writes so an older run cannot overwrite a newer vector. Optional
     // so jobs enqueued by an older version still validate and write as before.
     generation: z.number().int().optional(),
+    // sha256 of the text the embedding was generated from. Optional so jobs
+    // enqueued by an older version still validate and write as before.
+    textHash: z.string().optional(),
+    // Carried from the embed job so an index run that replaces itself with a
+    // refresh keeps the forced-rebuild intent.
+    force: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("delete"),
