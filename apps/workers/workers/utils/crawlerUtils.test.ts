@@ -21,6 +21,14 @@ describe("shouldEmbedAfterCrawl", () => {
   it("skips bot walls even when they serve a 200", () => {
     expect(shouldEmbedAfterCrawl(200, true)).toBe(false);
   });
+
+  it("keeps pages whose content a site adapter provided", () => {
+    // The browser may be blocked while the adapter fetched the real content.
+    expect(shouldEmbedAfterCrawl(403, true, true)).toBe(true);
+    expect(shouldEmbedAfterCrawl(200, true, true)).toBe(true);
+    expect(shouldEmbedAfterCrawl(500, false, true)).toBe(true);
+    expect(shouldEmbedAfterCrawl(404, false, true)).toBe(true);
+  });
 });
 
 describe("normalizeBrowserUserAgent", () => {

@@ -417,6 +417,7 @@ async function runCrawler(
     await enqueuePostCrawlJobs(ctx, job, {
       statusCode: page.statusCode,
       renderIsChallengePage: page.renderIsChallengePage,
+      contentProvidedByAdapter: page.contentProvidedByAdapter,
     });
 
     // Do the archival as a separate last step as it has the potential for failure.
@@ -699,6 +700,7 @@ const crawlAndParseUrl = traced(
     url: string;
     statusCode: number | null;
     renderIsChallengePage: boolean;
+    contentProvidedByAdapter: boolean;
     renderBlocked: boolean;
   }> => {
     const { userId, jobId, bookmarkId, abortSignal, runProxy, log } = ctx;
@@ -1077,6 +1079,7 @@ const crawlAndParseUrl = traced(
       url: browserUrl,
       statusCode,
       renderIsChallengePage,
+      contentProvidedByAdapter: contentProvidedByAdapter ?? false,
       renderBlocked,
     };
   },
@@ -1253,7 +1256,11 @@ const storeOfflineCopies = traced(
 async function enqueuePostCrawlJobs(
   ctx: CrawlContext,
   job: DequeuedJob<ZCrawlLinkRequest>,
-  page: { statusCode: number | null; renderIsChallengePage: boolean },
+  page: {
+    statusCode: number | null;
+    renderIsChallengePage: boolean;
+    contentProvidedByAdapter: boolean;
+  },
 ): Promise<void> {
   const { bookmarkId, userId, url } = ctx;
   // Propagate priority to child jobs
@@ -1263,10 +1270,12 @@ async function enqueuePostCrawlJobs(
   };
 
   // Error pages and bot walls have no content of their own: embedding or
-  // summarising them would index noise and store a made-up summary.
+  // summarising them would index noise and store a made-up summary. Content a
+  // site adapter supplied through its own API is real, so it is kept.
   const hasEmbeddableContent = shouldEmbedAfterCrawl(
     page.statusCode,
     page.renderIsChallengePage,
+    page.contentProvidedByAdapter,
   );
 
   // Enqueue openai job (if not set, assume it's true for backward compatibility)

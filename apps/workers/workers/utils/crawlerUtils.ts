@@ -46,11 +46,19 @@ export function shouldRetryCrawlStatusCode(statusCode: number | null): boolean {
  * bot walls carry no content of their own, so indexing them would add noise to
  * search and to related articles, and summarising them would store a made-up
  * summary.
+ *
+ * A site adapter that fetched the content through its own API (e.g. Reddit)
+ * reports `contentProvidedByAdapter`, even when the browser render was blocked.
+ * That content is real, so it is embedded and summarised normally.
  */
 export function shouldEmbedAfterCrawl(
   statusCode: number | null,
   isChallengePage: boolean,
+  contentProvidedByAdapter = false,
 ): boolean {
+  if (contentProvidedByAdapter) {
+    return true;
+  }
   if (isChallengePage) {
     return false;
   }
