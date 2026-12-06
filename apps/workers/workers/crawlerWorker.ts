@@ -1423,14 +1423,15 @@ async function fetchImage(ctx: CrawlContext, url: string) {
   const bytes = new Uint8Array(buffer);
   for await (const chunk of body) {
     ctx.abortSignal.throwIfAborted();
+    const data = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
     const offset = buffer.byteLength;
-    if (offset + chunk.length > maxBytes) {
+    if (offset + data.length > maxBytes) {
       throw new Error(
         `Content length exceeds maximum allowed size: ${serverConfig.maxAssetSizeMb}MB`,
       );
     }
-    buffer.resize(offset + chunk.length);
-    bytes.set(Buffer.from(chunk), offset);
+    buffer.resize(offset + data.length);
+    bytes.set(data, offset);
   }
   return { image: Buffer.from(buffer, 0, buffer.byteLength), contentType };
 }

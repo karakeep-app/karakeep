@@ -86,6 +86,16 @@ function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/** Writes a part's chunks (see MultipartWriter.part) to the response stream. */
+async function writeChunks(
+  s: { write(chunk: Uint8Array): Promise<unknown> },
+  chunks: Uint8Array[],
+) {
+  for (const chunk of chunks) {
+    await s.write(chunk);
+  }
+}
+
 /**
  * Streams a multipart response: the parts that fn writes as they're ready,
  * then the last part that it returns (or an error part if it throws).
@@ -110,12 +120,14 @@ async function multipart<T extends { ctx: SerializedCrawlContext }>(
     await s.write(writer.start());
     let last: Part;
     try {
-      last = await fn(request, ctx, (part) => s.write(writer.part(part)));
+      last = await fn(request, ctx, (part) =>
+        writeChunks(s, writer.part(part)),
+      );
     } catch (e) {
       ctx.log.error(`Sandbox request failed: ${e}`);
       last = jsonPart("error", { message: errorMessage(e) });
     }
-    await s.write(writer.part(last, { last: true }));
+    await writeChunks(s, writer.part(last, { last: true }));
   });
 }
 
@@ -384,7 +396,8 @@ export function buildSandboxRoutes(token: string) {
                 request,
               )) {
                 written += 1;
-                await s.write(
+                await writeChunks(
+                  s,
                   writer.part(pdfStepPart(r), { last: written === count }),
                 );
               }
@@ -395,7 +408,8 @@ export function buildSandboxRoutes(token: string) {
               logger.error(
                 `[assetPreprocessing][${job.jobId}] Sandbox request failed: ${e}`,
               );
-              await s.write(
+              await writeChunks(
+                s,
                 writer.part(jsonPart("error", { message: errorMessage(e) }), {
                   last: true,
                 }),

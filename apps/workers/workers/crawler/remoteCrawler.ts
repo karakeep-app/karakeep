@@ -118,9 +118,9 @@ export const remoteCrawler: Crawler = {
     for (;;) {
       const part = await nextPart(parts);
       if (part.name === "html") {
-        page.htmlContent = Buffer.from(part.bytes).toString("utf8");
+        page.htmlContent = Buffer.concat(part.content).toString("utf8");
       } else if (part.name === "screenshot" || part.name === "pdf") {
-        page[part.name] = Buffer.from(part.bytes);
+        page[part.name] = Buffer.concat(part.content);
       } else if (part.name === "capturesEnd" || part.name === "parsed") {
         // A sandbox older than "capturesEnd" sends "parsed" straight away.
         const parsed = (async () => {
