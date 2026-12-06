@@ -172,6 +172,9 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     generation: z.number().int().optional(),
     // How many repairs led to this job. Optional for the same reason.
     repairAttempt: z.number().int().min(0).optional(),
+    // sha256 of the text the embedding was generated from. Optional so jobs
+    // enqueued by an older version still validate and write as before.
+    textHash: z.string().optional(),
   }),
   z.object({
     type: z.literal("delete"),

@@ -12,6 +12,7 @@ import { UncertainVectorWriteError } from "@karakeep/shared/vectorStore";
 
 import {
   embeddingStatusUpdate,
+  isStaleEmbeddingText,
   runEmbed,
   runIndex,
 } from "./workers/embeddingsWorker";
@@ -152,7 +153,8 @@ describe("runIndex", () => {
     expect(addVectors).not.toHaveBeenCalled();
     const row = await readBookmark(bookmark.id);
     expect(row.embeddingIndexedGeneration).toBe(5);
-    // A skipped index must not claim the bookmark is indexed.
+    // A skipped index must not claim the bookmark is indexed, nor queue more
+    // work: a newer run owns the vector.
     expect(row.embeddingStatus).not.toBe("success");
     expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
   });
@@ -652,12 +654,11 @@ const deleteUserJob: ZEmbeddingsRequest = {
 };
 
 describe("embeddingStatusUpdate", () => {
-  it("marks success only once an index job persisted the vector", () => {
+  it("never confirms an embedding on job completion", () => {
+    // Only the index run that persisted the vector marks it as successful, so
+    // a skipped index (stale text, deleted bookmark) cannot claim otherwise.
     expect(embeddingStatusUpdate(embedJob, "success")).toBeNull();
-    expect(embeddingStatusUpdate(indexJob, "success")).toEqual({
-      value: "success",
-      onlyWhenPending: false,
-    });
+    expect(embeddingStatusUpdate(indexJob, "success")).toBeNull();
   });
 
   it("records failures only where the status is still pending", () => {
@@ -676,5 +677,30 @@ describe("embeddingStatusUpdate", () => {
       expect(embeddingStatusUpdate(deleteJob, status)).toBeNull();
       expect(embeddingStatusUpdate(deleteUserJob, status)).toBeNull();
     }
+  });
+});
+
+describe("isStaleEmbeddingText", () => {
+  it("writes jobs enqueued by an older version as before", () => {
+    expect(isStaleEmbeddingText("anything", undefined)).toBe(false);
+  });
+
+  it("accepts text that still matches the fingerprint", () => {
+    // sha256 of "Title: Hello".
+    const hash =
+      "41730adf9110f975a446adb425cadb74266084b323ba2fc9e5c12edc17c6f7e3";
+    expect(isStaleEmbeddingText("Title: Hello", hash)).toBe(false);
+  });
+
+  it("rejects text that changed after the embedding was generated", () => {
+    expect(isStaleEmbeddingText("Title: Edited", "not-the-hash")).toBe(true);
+  });
+
+  it("rejects a missing text", () => {
+    expect(isStaleEmbeddingText(null, "not-the-hash")).toBe(true);
+  });
+
+  it("is not stale without current text when there is no fingerprint", () => {
+    expect(isStaleEmbeddingText(null, undefined)).toBe(false);
   });
 });
