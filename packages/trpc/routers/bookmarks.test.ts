@@ -298,6 +298,79 @@ describe("Bookmark Routes", () => {
     expect(res.content.dateModified).toEqual(linkUpdateDate);
   });
 
+  test<CustomTestContext>("editing fields that feed the embedding refreshes it", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
+    const bookmark = await api.createBookmark({
+      text: "Initial text",
+      type: BookmarkTypes.TEXT,
+    });
+
+    for (const changes of [
+      { title: "New title" },
+      { summary: "New summary" },
+      { note: "New note" },
+      { text: "New text" },
+    ]) {
+      refresh.mockClear();
+      await api.updateBookmark({ bookmarkId: bookmark.id, ...changes });
+      expect(refresh).toHaveBeenCalledWith(bookmark.id, {
+        groupId: bookmark.userId,
+      });
+    }
+
+    // Link metadata is part of the embedding text too.
+    const link = await api.createBookmark({
+      url: "https://example.com/article",
+      type: BookmarkTypes.LINK,
+    });
+    refresh.mockClear();
+    await api.updateBookmark({ bookmarkId: link.id, description: "Updated" });
+    expect(refresh).toHaveBeenCalledWith(link.id, { groupId: link.userId });
+  });
+
+  test<CustomTestContext>("edits that don't feed the embedding skip the refresh", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
+    const bookmark = await api.createBookmark({
+      text: "Initial text",
+      type: BookmarkTypes.TEXT,
+    });
+
+    refresh.mockClear();
+    await api.updateBookmark({
+      bookmarkId: bookmark.id,
+      archived: true,
+      favourited: true,
+    });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test<CustomTestContext>("updating tags refreshes the embedding", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
+    const bookmark = await api.createBookmark({
+      text: "Initial text",
+      type: BookmarkTypes.TEXT,
+    });
+
+    refresh.mockClear();
+    await api.updateTags({
+      bookmarkId: bookmark.id,
+      attach: [{ tagName: "embedding-tag" }],
+      detach: [],
+    });
+    expect(refresh).toHaveBeenCalledWith(bookmark.id, {
+      groupId: bookmark.userId,
+    });
+  });
+
   test<CustomTestContext>("update bookmark - non-link type error", async ({
     apiCallers,
   }) => {
