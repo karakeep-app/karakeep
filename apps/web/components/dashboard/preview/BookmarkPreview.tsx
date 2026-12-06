@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BookmarkedTextEditor } from "@/components/dashboard/bookmarks/BookmarkedTextEditor";
 import { BookmarkTagsEditor } from "@/components/dashboard/bookmarks/BookmarkTagsEditor";
 import { useArchiveBookmarkWithUndo } from "@/components/dashboard/bookmarks/useArchiveBookmarkWithUndo";
 import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHeading";
@@ -389,6 +390,8 @@ export default function BookmarkPreview({
   const isWide = useIsWide();
   const [ownActiveTab, setOwnActiveTab] = useState<string>("content");
   const [ownSidebarCollapsed, setOwnSidebarCollapsed] = useState(false);
+  // Kept out of the layouts, so that crossing the breakpoint keeps the draft.
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const activeTab = view?.activeTab ?? ownActiveTab;
   const setActiveTab = view?.setActiveTab ?? setOwnActiveTab;
   const sidebarCollapsed = view?.sidebarCollapsed ?? ownSidebarCollapsed;
@@ -507,7 +510,7 @@ export default function BookmarkPreview({
           <TextContentSection
             key={bookmark.id}
             bookmark={bookmark}
-            readOnly={!isOwner}
+            onEdit={isOwner ? () => setEditingNoteId(bookmark.id) : undefined}
           />
         );
       case BookmarkTypes.ASSET:
@@ -723,6 +726,14 @@ export default function BookmarkPreview({
           </div>
         )}
       </div>
+      {isOwner && bookmark.content.type === BookmarkTypes.TEXT && (
+        <BookmarkedTextEditor
+          key={bookmark.id}
+          bookmark={bookmark}
+          open={editingNoteId === bookmark.id}
+          setOpen={(open) => setEditingNoteId(open ? bookmark.id : null)}
+        />
+      )}
     </>
   );
 }
