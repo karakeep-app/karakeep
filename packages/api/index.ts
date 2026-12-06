@@ -68,15 +68,19 @@ if (serverConfig.tracing.enabled) {
   );
 }
 
+app.use(
+  cors({
+    origin: "*",
+    allowHeaders: ["Authorization", "Content-Type"],
+    credentials: true,
+  }),
+);
+
+if (serverConfig.prometheus.enabled) {
+  app.use("*", registerMetrics);
+}
+
 app
-  .use(
-    cors({
-      origin: "*",
-      allowHeaders: ["Authorization", "Content-Type"],
-      credentials: true,
-    }),
-  )
-  .use("*", registerMetrics)
   .use(async (c, next) => {
     // Ensure that the ctx is set
     if (!c.var.ctx) {
