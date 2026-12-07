@@ -155,12 +155,24 @@ async function attemptMarkEmbeddingStatus(
 /**
  * Confirms a bookmark's embedding once its vector was persisted. Called by the
  * `index` run only, right after `addVectors` succeeds.
+ *
+ * Only a run that took part in the generation ordering may clear
+ * `embeddingNeedsRefresh`. A job enqueued by an older version carries no
+ * generation, so it writes without knowing whether a newer vector is already
+ * in the store; clearing the flag would leave the superseded run that needs the
+ * repair with nothing to re-enqueue.
  */
-async function markEmbeddingSuccess(bookmarkId: string) {
+async function markEmbeddingSuccess(
+  bookmarkId: string,
+  clearRefreshFlag: boolean,
+) {
   try {
     await db
       .update(bookmarks)
-      .set({ embeddingStatus: "success", embeddingNeedsRefresh: false })
+      .set({
+        embeddingStatus: "success",
+        ...(clearRefreshFlag ? { embeddingNeedsRefresh: false } : {}),
+      })
       .where(eq(bookmarks.id, bookmarkId));
   } catch (e) {
     logger.error(
@@ -768,8 +780,9 @@ export async function runIndex(
     return;
   }
 
-  // Only a run that persisted the vector may confirm it.
-  await markEmbeddingSuccess(bookmarkId);
+  // Only a run that persisted the vector may confirm it, and only a run that
+  // participates in the generation ordering may clear the repair flag.
+  await markEmbeddingSuccess(bookmarkId, data.generation !== undefined);
 
   logger.info(
     `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions`,

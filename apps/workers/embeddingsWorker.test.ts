@@ -120,6 +120,9 @@ async function readBookmark(bookmarkId: string) {
 describe("runIndex", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Earlier tests leave a rejected implementation behind; clearAllMocks only
+    // drops call history.
+    mocks.embeddingsEnqueue.mockReset();
   });
 
   test("writes the vector and marks the embedding as successful", async () => {
@@ -537,6 +540,44 @@ describe("runIndex", () => {
     const row = await readBookmark(bookmark.id);
     expect(row.embeddingNeedsRefresh).toBe(false);
     expect(row.embeddingStatus).toBe("success");
+  });
+
+  test("keeps the repair flag when a job without a generation writes", async () => {
+    // A job from an older version bypasses the generation ordering, so it can
+    // overwrite a newer vector without knowing it. It must not clear the flag
+    // that keeps the repair pending.
+    const bookmark = await createBookmark(5);
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client, addVectors } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id)),
+      buildIndexRequest(bookmark.id),
+    );
+
+    expect(addVectors).toHaveBeenCalledTimes(1);
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingStatus).toBe("success");
+    expect(row.embeddingNeedsRefresh).toBe(true);
+
+    // The superseded run that needed the repair still enqueues it.
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 4 })),
+      buildIndexRequest(bookmark.id, { generation: 4 }),
+    );
+
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "embed",
+      bookmarkId: bookmark.id,
+      runTaggingOnComplete: false,
+      force: true,
+    });
   });
 
   test("skips indexing when the bookmark is already gone", async () => {
