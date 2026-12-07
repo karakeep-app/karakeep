@@ -349,7 +349,7 @@ describe("anonymous challenge flow", () => {
 
     const url = "https://www.reddit.com/r/cpp/comments/blk222/slug/";
     const htmlDom = load(
-      `<html><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
+      `<html><head><link rel="canonical" href="${url}"></head><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
     );
     await rule("title", { url, htmlDom });
 
@@ -369,6 +369,91 @@ describe("anonymous challenge flow", () => {
 
     expect(await reddit.provideContent?.(url)).toContain("top comment");
     expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+  });
+});
+
+describe("post identification through the site adapter", () => {
+  // The same rules and content hooks the parse subprocess uses.
+  const runRule = async (name: "title" | "image", input: RuleInput) => {
+    const [rules] = (await reddit.metascraper?.["after-date"]?.()) ?? [];
+    return await (rules[name] as unknown as (i: RuleInput) => Promise<unknown>)(
+      input,
+    );
+  };
+
+  beforeEach(() => {
+    mockedFetch.mockReset();
+  });
+
+  test("a gallery URL is a post URL", async () => {
+    const url = "https://www.reddit.com/gallery/gal123";
+    const htmlDom = load(postHtmlFor("gal123"));
+
+    expect(await runRule("title", { url, htmlDom })).toBe("vector<T> question");
+    expect(await reddit.provideContent?.(url)).toContain("top comment");
+    expect(mockedFetch).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    "https://www.reddit.com/r/cpp/s/AbCdEf1",
+    "https://www.reddit.com/s/AbCdEf2",
+  ])("a share link takes its post from the crawled DOM: %s", async (url) => {
+    const htmlDom = load(
+      `<link rel="canonical" href="https://www.reddit.com/r/cpp/comments/shr456/some_slug/">` +
+        postHtmlFor("shr456"),
+    );
+
+    expect(await runRule("title", { url, htmlDom })).toBe("vector<T> question");
+    expect(await reddit.provideContent?.(url)).toContain("top comment");
+    expect(mockedFetch).not.toHaveBeenCalled();
+  });
+
+  test("a share link falls back to the only post on the page", async () => {
+    const url = "https://www.reddit.com/r/cpp/s/AbCdEf3";
+    const htmlDom = load(postHtmlFor("shr789"));
+
+    expect(await runRule("title", { url, htmlDom })).toBe("vector<T> question");
+    expect(await reddit.provideContent?.(url)).toContain("top comment");
+  });
+
+  test("a share link whose page shows several posts identifies none", async () => {
+    const url = "https://www.reddit.com/r/cpp/s/AbCdEf4";
+    const htmlDom = load(
+      `<shreddit-post id="t3_aaa111" post-title="One"></shreddit-post>
+       <shreddit-post id="t3_bbb222" post-title="Two"></shreddit-post>`,
+    );
+
+    expect(await runRule("title", { url, htmlDom })).toBeUndefined();
+    expect(await reddit.provideContent?.(url)).toBeNull();
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+    expect(mockedFetch).not.toHaveBeenCalled();
+  });
+
+  test("a recommended post's title is never taken for the requested post", async () => {
+    mockedFetch.mockResolvedValueOnce(
+      response("<html><body>blocked by network security</body></html>", 403),
+    );
+    const url = "https://www.reddit.com/r/cpp/comments/req555/slug/";
+    const htmlDom = load(
+      `<shreddit-title title="Some other page"></shreddit-title>
+       <shreddit-post id="t3_rec666" post-title="Recommended post"></shreddit-post>`,
+    );
+
+    expect(await runRule("title", { url, htmlDom })).toBeUndefined();
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+  });
+
+  test("the page title counts when the page is the requested post's", async () => {
+    mockedFetch.mockResolvedValueOnce(
+      response("<html><body>blocked by network security</body></html>", 403),
+    );
+    const url = "https://www.reddit.com/r/cpp/comments/own777/slug/";
+    const htmlDom = load(
+      `<link rel="canonical" href="https://www.reddit.com/r/cpp/comments/own777/slug/">
+       <shreddit-title title="Own title"></shreddit-title>`,
+    );
+
+    expect(await runRule("title", { url, htmlDom })).toBe("Own title");
   });
 });
 
