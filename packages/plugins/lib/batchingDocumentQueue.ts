@@ -1,4 +1,5 @@
 import type { Index } from "meilisearch";
+import { MeilisearchApiError } from "meilisearch";
 import { Mutex } from "async-mutex";
 
 import logger from "@karakeep/shared/logger";
@@ -29,6 +30,20 @@ function documentId<TDocument extends MeiliDocument>(
   op: PendingOperation<TDocument>,
 ): string {
   return op.type === "add" ? op.document.id : op.id;
+}
+
+/**
+ * Whether the store rejected the request outright, so no task was created and
+ * nothing was written. 5xx and 408 are excluded: the server may have accepted
+ * the write before failing to answer.
+ */
+function isRejectedRequest(error: unknown): boolean {
+  return (
+    error instanceof MeilisearchApiError &&
+    error.response.status >= 400 &&
+    error.response.status < 500 &&
+    error.response.status !== 408
+  );
 }
 
 /**
@@ -171,6 +186,17 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
       });
       taskUid = task.taskUid;
     } catch (error) {
+      if (isRejectedRequest(error)) {
+        // The store rejected the request, so nothing was written.
+        batch.forEach((p) =>
+          p.reject(
+            new Error(
+              `${this.logPrefix} add request rejected: ${errorMessage(error)}`,
+            ),
+          ),
+        );
+        return;
+      }
       // The request may have reached the store before it failed.
       batch.forEach((p) =>
         p.reject(
@@ -187,7 +213,23 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
     try {
       task = await this.waitForTask(taskUid);
     } catch (error) {
-      // The task was accepted, so only its completion check failed.
+      // The task was accepted, so ask once what happened to it instead of
+      // assuming the write did not land.
+      const settled = await this.getTask(taskUid);
+      if (settled?.status === "succeeded") {
+        batch.forEach((p) => p.resolve());
+        return;
+      }
+      if (settled?.status === "failed" || settled?.status === "canceled") {
+        const message = settled.error?.message ?? settled.status;
+        batch.forEach((p) =>
+          p.reject(
+            new Error(`${this.logPrefix} task ${settled.status}: ${message}`),
+          ),
+        );
+        return;
+      }
+      // Still enqueued/processing, or unreachable: the write may have landed.
       batch.forEach((p) =>
         p.reject(
           new UncertainWriteError(
@@ -231,6 +273,15 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
       interval: 200,
       timeout: this.jobTimeoutSec * 1000 * 0.9,
     });
+  }
+
+  private async getTask(taskUid: number) {
+    try {
+      return await this.index.tasks.getTask(taskUid);
+    } catch {
+      // Unreachable store: the outcome stays unknown.
+      return null;
+    }
   }
 
   private async ensureTaskSuccess(taskUid: number): Promise<void> {

@@ -1,4 +1,5 @@
 import type { Index } from "meilisearch";
+import { MeilisearchApiError } from "meilisearch";
 import { describe, expect, test, vi } from "vitest";
 
 import { isUncertainVectorWriteError } from "@karakeep/shared/vectorStore";
@@ -17,6 +18,7 @@ function buildQueue(overrides?: {
   addDocuments?: (documents: Doc[]) => Promise<{ taskUid: number }>;
   deleteDocuments?: (ids: string[]) => Promise<{ taskUid: number }>;
   waitForTask?: (taskUid: number) => Promise<unknown>;
+  getTask?: (taskUid: number) => Promise<unknown>;
   batchSize?: number;
 }) {
   const addDocuments = vi.fn(
@@ -28,10 +30,14 @@ function buildQueue(overrides?: {
   const waitForTask = vi.fn(
     overrides?.waitForTask ?? (async () => ({ status: "succeeded" })),
   );
+  // Still processing by default: a failed wait leaves the outcome unknown.
+  const getTask = vi.fn(
+    overrides?.getTask ?? (async () => ({ status: "processing" })),
+  );
   const index = {
     addDocuments,
     deleteDocuments,
-    tasks: { waitForTask },
+    tasks: { waitForTask, getTask },
   } as unknown as Index<Doc>;
   const queue = new BatchingDocumentQueue<Doc>(
     index,
@@ -40,7 +46,16 @@ function buildQueue(overrides?: {
     5,
     "test",
   );
-  return { queue, addDocuments, deleteDocuments, waitForTask };
+  return { queue, addDocuments, deleteDocuments, waitForTask, getTask };
+}
+
+function apiError(status: number, message: string): MeilisearchApiError {
+  return new MeilisearchApiError(new Response("", { status }), {
+    message,
+    code: "test",
+    type: "test",
+    link: "",
+  });
 }
 
 describe("BatchingDocumentQueue error reporting", () => {
@@ -103,6 +118,81 @@ describe("BatchingDocumentQueue error reporting", () => {
     expect(error).not.toBeInstanceOf(UncertainWriteError);
     expect(isUncertainVectorWriteError(error)).toBe(false);
     expect((error as Error).message).toContain("invalid vector");
+  });
+
+  test("reports a rejected request as a definite failure", async () => {
+    // The store rejected the request, so no task was created.
+    const { queue, getTask } = buildQueue({
+      addDocuments: async () => {
+        throw apiError(400, "invalid document");
+      },
+    });
+
+    const error = await queue.addDocument({ id: "a" }).catch((e) => e);
+
+    expect(error).not.toBeInstanceOf(UncertainWriteError);
+    expect(isUncertainVectorWriteError(error)).toBe(false);
+    expect((error as Error).message).toContain("invalid document");
+    // Nothing to resolve: the write never became a task.
+    expect(getTask).not.toHaveBeenCalled();
+  });
+
+  test("reports a server error as an unknown outcome", async () => {
+    // The server may have accepted the write before failing to answer.
+    const { queue } = buildQueue({
+      addDocuments: async () => {
+        throw apiError(503, "unavailable");
+      },
+    });
+
+    const error = await queue.addDocument({ id: "a" }).catch((e) => e);
+
+    expect(isUncertainVectorWriteError(error)).toBe(true);
+  });
+
+  test("resolves when the completion check fails but the task succeeded", async () => {
+    const { queue, getTask } = buildQueue({
+      waitForTask: async () => {
+        throw new Error("timeout");
+      },
+      getTask: async () => ({ status: "succeeded" }),
+    });
+
+    await expect(queue.addDocument({ id: "a" })).resolves.toBeUndefined();
+    expect(getTask).toHaveBeenCalledTimes(1);
+  });
+
+  test("reports a definite failure when the settled task failed", async () => {
+    const { queue } = buildQueue({
+      waitForTask: async () => {
+        throw new Error("timeout");
+      },
+      getTask: async () => ({
+        status: "failed",
+        error: { message: "invalid vector" },
+      }),
+    });
+
+    const error = await queue.addDocument({ id: "a" }).catch((e) => e);
+
+    expect(error).not.toBeInstanceOf(UncertainWriteError);
+    expect(isUncertainVectorWriteError(error)).toBe(false);
+    expect((error as Error).message).toContain("invalid vector");
+  });
+
+  test("stays unknown when the task cannot be read", async () => {
+    const { queue } = buildQueue({
+      waitForTask: async () => {
+        throw new Error("timeout");
+      },
+      getTask: async () => {
+        throw new Error("unreachable");
+      },
+    });
+
+    const error = await queue.addDocument({ id: "a" }).catch((e) => e);
+
+    expect(isUncertainVectorWriteError(error)).toBe(true);
   });
 });
 
