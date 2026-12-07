@@ -156,6 +156,55 @@ describe("runIndex", () => {
     expect(addVectors).toHaveBeenCalledTimes(1);
   });
 
+  test("releases the write claim when the vector store write fails", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(new Error("store is down"));
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 2 })),
+        buildIndexRequest(bookmark.id, { generation: 2 }),
+      ),
+    ).rejects.toThrow("store is down");
+
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingIndexedGeneration).toBeNull();
+    expect(row.embeddingStatus).not.toBe("success");
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+
+    // The released claim lets an older queued run store the best vector we have.
+    addVectors.mockResolvedValue(undefined);
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 1 })),
+      buildIndexRequest(bookmark.id, { generation: 1 }),
+    );
+    expect(addVectors).toHaveBeenCalledTimes(2);
+    expect((await readBookmark(bookmark.id)).embeddingIndexedGeneration).toBe(
+      1,
+    );
+  });
+
+  test("keeps the vector already in the store when a newer write fails", async () => {
+    const bookmark = await createBookmark(1);
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(new Error("store is down"));
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 3 })),
+        buildIndexRequest(bookmark.id, { generation: 3 }),
+      ),
+    ).rejects.toThrow("store is down");
+
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingIndexedGeneration).toBe(1);
+    expect(row.embeddingStatus).not.toBe("success");
+  });
+
   test("repairs when a newer run indexes while this one is writing", async () => {
     const bookmark = await createBookmark();
     const { client, addVectors } = buildVectorStore();

@@ -7,6 +7,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   claimEmbeddingGeneration,
   claimVectorWrite,
+  releaseVectorWrite,
 } from "./embeddingGeneration";
 
 const mocks = await vi.hoisted(async () => {
@@ -76,7 +77,10 @@ describe("claimVectorWrite", () => {
 
   test("accepts the first write and records it", async () => {
     const bookmark = await createBookmark();
-    expect(await claimVectorWrite(bookmark.id, 1)).toBe(true);
+    expect(await claimVectorWrite(bookmark.id, 1)).toEqual({
+      claimed: true,
+      previous: null,
+    });
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBe(1);
@@ -84,14 +88,26 @@ describe("claimVectorWrite", () => {
 
   test("accepts a retry of the same generation", async () => {
     const bookmark = await createBookmark();
-    expect(await claimVectorWrite(bookmark.id, 2)).toBe(true);
-    expect(await claimVectorWrite(bookmark.id, 2)).toBe(true);
+    expect(await claimVectorWrite(bookmark.id, 2)).toEqual({
+      claimed: true,
+      previous: null,
+    });
+    expect(await claimVectorWrite(bookmark.id, 2)).toEqual({
+      claimed: true,
+      previous: 2,
+    });
   });
 
   test("accepts a newer generation", async () => {
     const bookmark = await createBookmark();
-    expect(await claimVectorWrite(bookmark.id, 1)).toBe(true);
-    expect(await claimVectorWrite(bookmark.id, 2)).toBe(true);
+    expect(await claimVectorWrite(bookmark.id, 1)).toEqual({
+      claimed: true,
+      previous: null,
+    });
+    expect(await claimVectorWrite(bookmark.id, 2)).toEqual({
+      claimed: true,
+      previous: 1,
+    });
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBe(2);
@@ -99,11 +115,24 @@ describe("claimVectorWrite", () => {
 
   test("rejects an older generation without touching what is recorded", async () => {
     const bookmark = await createBookmark();
-    expect(await claimVectorWrite(bookmark.id, 5)).toBe(true);
-    expect(await claimVectorWrite(bookmark.id, 3)).toBe(false);
+    expect(await claimVectorWrite(bookmark.id, 5)).toEqual({
+      claimed: true,
+      previous: null,
+    });
+    expect(await claimVectorWrite(bookmark.id, 3)).toEqual({
+      claimed: false,
+      previous: 5,
+    });
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBe(5);
+  });
+
+  test("rejects a write for a bookmark that no longer exists", async () => {
+    expect(await claimVectorWrite("does-not-exist", 1)).toEqual({
+      claimed: false,
+      previous: null,
+    });
   });
 
   test("a newer claim that never indexed does not block an older write", async () => {
@@ -113,6 +142,50 @@ describe("claimVectorWrite", () => {
     const bookmark = await createBookmark();
     await claimEmbeddingGeneration(bookmark.id); // generation 1, never indexes
     await claimEmbeddingGeneration(bookmark.id); // generation 2, never indexes
-    expect(await claimVectorWrite(bookmark.id, 1)).toBe(true);
+    expect(await claimVectorWrite(bookmark.id, 1)).toEqual({
+      claimed: true,
+      previous: null,
+    });
+  });
+});
+
+describe("releaseVectorWrite", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("restores the generation the claim displaced", async () => {
+    const bookmark = await createBookmark();
+    await claimVectorWrite(bookmark.id, 1);
+    const claim = await claimVectorWrite(bookmark.id, 2);
+    await releaseVectorWrite(bookmark.id, 2, claim.previous);
+    expect(
+      (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
+    ).toBe(1);
+  });
+
+  test("clears the record when nothing was indexed before", async () => {
+    const bookmark = await createBookmark();
+    const claim = await claimVectorWrite(bookmark.id, 1);
+    await releaseVectorWrite(bookmark.id, 1, claim.previous);
+    expect(
+      (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
+    ).toBeNull();
+  });
+
+  test("keeps a newer claim that landed while the write was failing", async () => {
+    const bookmark = await createBookmark();
+    const claim = await claimVectorWrite(bookmark.id, 2);
+    await claimVectorWrite(bookmark.id, 3);
+    await releaseVectorWrite(bookmark.id, 2, claim.previous);
+    expect(
+      (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
+    ).toBe(3);
+  });
+
+  test("does nothing when the bookmark no longer exists", async () => {
+    await expect(
+      releaseVectorWrite("does-not-exist", 1, null),
+    ).resolves.toBeUndefined();
   });
 });

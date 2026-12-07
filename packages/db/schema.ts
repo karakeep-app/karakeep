@@ -272,7 +272,9 @@ export const bookmarks = sqliteTable(
     // bookmark's text, so index jobs can be ordered by how recent their text
     // is. Null until the first run claims one.
     embeddingGeneration: integer("embeddingGeneration"),
-    // Generation of the vector currently in the vector store. An index job may
+    // Generation of the last write an index run was allowed to make. A run
+    // records it before calling addVectors and hands it back if the write
+    // fails, so in practice it tracks the vector in the store. An index job may
     // only write when no vector from a newer generation is recorded here.
     embeddingIndexedGeneration: integer("embeddingIndexedGeneration"),
     summary: text("summary"),

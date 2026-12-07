@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@karakeep/db";
 import { bookmarks } from "@karakeep/db/schema";
@@ -22,6 +22,16 @@ export async function claimEmbeddingGeneration(bookmarkId: string) {
   return rows[0]?.generation ?? null;
 }
 
+export interface VectorWriteClaim {
+  /** Whether this generation may write its vector. */
+  claimed: boolean;
+  /**
+   * Generation recorded before this claim, which `releaseVectorWrite` restores
+   * when the write fails.
+   */
+  previous: number | null;
+}
+
 /**
  * Reserves the right to write a vector of `generation`, recording it as the
  * generation of the vector in the store.
@@ -31,23 +41,57 @@ export async function claimEmbeddingGeneration(bookmarkId: string) {
  * so a retried index job stays idempotent. It deliberately ignores
  * `embeddingGeneration`, the latest claim: a newer run that fails before it
  * indexes must not block an older run from storing the best vector available.
+ *
+ * Also reports the generation displaced by the claim, so a run whose store
+ * write fails can hand the record back with `releaseVectorWrite`.
  */
 export async function claimVectorWrite(
   bookmarkId: string,
   generation: number,
-): Promise<boolean> {
-  const rows = await db
+): Promise<VectorWriteClaim> {
+  // Reads before writing, so reserve the writer slot before taking a WAL
+  // snapshot that another connection could invalidate.
+  return db.transaction(
+    (tx) => {
+      const [row] = tx
+        .select({ indexed: bookmarks.embeddingIndexedGeneration })
+        .from(bookmarks)
+        .where(eq(bookmarks.id, bookmarkId))
+        .all();
+      if (!row) {
+        return { claimed: false, previous: null };
+      }
+      if (row.indexed !== null && row.indexed > generation) {
+        return { claimed: false, previous: row.indexed };
+      }
+      tx.update(bookmarks)
+        .set({ embeddingIndexedGeneration: generation })
+        .where(eq(bookmarks.id, bookmarkId))
+        .run();
+      return { claimed: true, previous: row.indexed };
+    },
+    { behavior: "immediate" },
+  );
+}
+
+/**
+ * Hands the write claim back when the vector never reached the store, so a
+ * queued older run can still store the best vector available. Conditional on
+ * the claim still being ours: a newer run that claimed in the meantime keeps
+ * its record.
+ */
+export async function releaseVectorWrite(
+  bookmarkId: string,
+  generation: number,
+  previous: number | null,
+) {
+  await db
     .update(bookmarks)
-    .set({ embeddingIndexedGeneration: generation })
+    .set({ embeddingIndexedGeneration: previous })
     .where(
       and(
         eq(bookmarks.id, bookmarkId),
-        or(
-          isNull(bookmarks.embeddingIndexedGeneration),
-          lte(bookmarks.embeddingIndexedGeneration, generation),
-        ),
+        eq(bookmarks.embeddingIndexedGeneration, generation),
       ),
-    )
-    .returning({ id: bookmarks.id });
-  return rows.length > 0;
+    );
 }

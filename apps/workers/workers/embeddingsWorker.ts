@@ -29,6 +29,7 @@ import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import {
   claimEmbeddingGeneration,
   claimVectorWrite,
+  releaseVectorWrite,
 } from "./utils/embeddingGeneration";
 
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
@@ -437,17 +438,20 @@ export async function runIndex(
   const jobId = job.id;
   const bookmarkId = data.bookmarkId;
 
+  let previousGeneration: number | null = null;
+
   // A run can hold an older text than one that already indexed. Skipping
   // leaves the vector and the status to that newer run.
   if (data.generation !== undefined) {
-    const claimed = await claimVectorWrite(bookmarkId, data.generation);
-    if (!claimed) {
+    const claim = await claimVectorWrite(bookmarkId, data.generation);
+    if (!claim.claimed) {
       workerStatsCounter.labels("embeddings", "superseded").inc();
       logger.info(
         `[embeddings][${jobId}] A newer embedding run already indexed bookmark ${bookmarkId}, skipping ...`,
       );
       return;
     }
+    previousGeneration = claim.previous;
   }
 
   const document: BookmarkVectorDocument = {
@@ -455,7 +459,24 @@ export async function runIndex(
     userId: data.userId,
     vector: data.embedding,
   };
-  await vectorStoreClient.addVectors([document]);
+  try {
+    await vectorStoreClient.addVectors([document]);
+  } catch (e) {
+    // The vector never reached the store, so the claim must not outlive this
+    // attempt: a queued older run may still store the best vector available.
+    if (data.generation !== undefined) {
+      await releaseVectorWrite(
+        bookmarkId,
+        data.generation,
+        previousGeneration,
+      ).catch((releaseError) =>
+        logger.error(
+          `[embeddings][${jobId}] Failed to release the vector write claim of bookmark ${bookmarkId}: ${releaseError}`,
+        ),
+      );
+    }
+    throw e;
+  }
 
   // The bookmark (or its whole user) might have been deleted after the
   // "embed" job read it, and the delete could have reached the store
