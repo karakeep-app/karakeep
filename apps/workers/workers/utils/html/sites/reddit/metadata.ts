@@ -423,19 +423,78 @@ const fetchRedditOauthJson = async (
 const REDDIT_BLOCKED_MARKER = /blocked by network security/i;
 
 // Returns the (lower-case) post id of a Reddit post URL (slug, slugless,
-// comment permalink, with query or fragment), or undefined for any other URL
-// (subreddit, profile, home feed, non-Reddit hosts, ...).
+// comment permalink, gallery, with query or fragment), or undefined for any
+// other URL (subreddit, profile, home feed, share link, non-Reddit hosts, ...).
 export const extractRedditPostId = (url: string): string | undefined => {
   try {
     const urlObj = new URL(url);
     if (!isRedditHost(urlObj.hostname)) {
       return undefined;
     }
-    const match = /\/comments\/([a-z0-9]+)(?:\/|$)/i.exec(urlObj.pathname);
+    const match = /\/(?:comments|gallery)\/([a-z0-9]+)(?:\/|$)/i.exec(
+      urlObj.pathname,
+    );
     return match ? match[1].toLowerCase() : undefined;
   } catch {
     return undefined;
   }
+};
+
+// Share links (/r/<sub>/s/<share> or /s/<share>) carry no post id: Reddit
+// redirects them to the post, which only the crawled page tells us.
+const isRedditShareUrl = (url: string): boolean => {
+  try {
+    const urlObj = new URL(url);
+    return (
+      isRedditHost(urlObj.hostname) &&
+      /^\/(?:r\/[^/]+\/)?s\/[^/]+/i.test(urlObj.pathname)
+    );
+  } catch {
+    return false;
+  }
+};
+
+// The post a crawled Reddit page is about: its canonical URL, else the only
+// <shreddit-post> it holds. Pages that show several posts (feeds, a post with
+// recommendations but no canonical URL) don't identify one.
+const extractDomPostId = ($: CheerioAPI): string | undefined => {
+  const canonical =
+    $('link[rel="canonical"]').first().attr("href") ??
+    $('meta[property="og:url"]').first().attr("content");
+  const fromCanonical = canonical ? extractRedditPostId(canonical) : undefined;
+  if (fromCanonical) {
+    return fromCanonical;
+  }
+  const ids = new Set(
+    $("shreddit-post")
+      .map((_, el) => /^t3_([a-z0-9]+)$/i.exec($(el).attr("id") ?? "")?.[1])
+      .get()
+      .map((id) => id.toLowerCase()),
+  );
+  return ids.size === 1 ? [...ids][0] : undefined;
+};
+
+// Post ids of share links resolved from the crawled DOM, so the content
+// provider (which only receives the URL) finds the same post.
+const shareLinkPostIds = new Map<string, string>();
+
+const resolveRedditPostId = (
+  url: string,
+  htmlDom?: CheerioAPI,
+): string | undefined => {
+  const postId = extractRedditPostId(url);
+  if (postId || !isRedditShareUrl(url)) {
+    return postId;
+  }
+  const known = shareLinkPostIds.get(url);
+  if (known || !htmlDom) {
+    return known;
+  }
+  const fromDom = extractDomPostId(htmlDom);
+  if (fromDom) {
+    shareLinkPostIds.set(url, fromDom);
+  }
+  return fromDom;
 };
 
 // Reduces any Reddit post URL to the canonical
@@ -564,13 +623,24 @@ const fallbackDomImage = ($: CheerioAPI): string | undefined => {
   return previewImages[0] || iImages[0];
 };
 
-const fallbackDomTitle = ($: CheerioAPI): string | undefined => {
-  const title: string | undefined = $("shreddit-title[title]")
+// Only a title that belongs to the requested post: pages also show other posts
+// (recommendations, feeds), whose titles must never become the bookmark's.
+const fallbackDomTitle = (
+  $: CheerioAPI,
+  postId: string,
+): string | undefined => {
+  const postTitle = $("shreddit-post[post-title]")
+    .filter((_, el) => $(el).attr("id")?.toLowerCase() === `t3_${postId}`)
     .first()
-    .attr("title");
-  const postTitle: string | undefined =
-    title ?? $("shreddit-post[post-title]").first().attr("post-title");
-  return postTitle ? postTitle.trim() : undefined;
+    .attr("post-title")
+    ?.trim();
+  if (postTitle) {
+    return postTitle;
+  }
+  if (extractDomPostId($) !== postId) {
+    return undefined;
+  }
+  return $("shreddit-title[title]").first().attr("title")?.trim() || undefined;
 };
 
 // Number of top-level comments (by score) to fold into the readable content.
@@ -778,7 +848,7 @@ const fetchRedditPostData = async (
   url: string,
   htmlDom?: CheerioAPI,
 ): Promise<RedditFetchResult> => {
-  const postId = extractRedditPostId(url);
+  const postId = resolveRedditPostId(url, htmlDom);
   if (!postId) {
     // Not a post URL (subreddit, profile, feed, ...): the page holds unrelated
     // posts, so leave it to the generic rules.
@@ -792,7 +862,7 @@ const fetchRedditPostData = async (
   purgeExpiredCacheEntries(now);
 
   if (htmlDom) {
-    const domTitle = fallbackDomTitle(htmlDom);
+    const domTitle = fallbackDomTitle(htmlDom, postId);
     if (domTitle) {
       redditDomTitles.set(cacheKey, domTitle);
     }
@@ -849,14 +919,18 @@ const fromPost =
 
 // Reads the page itself, on post pages only: the others hold unrelated posts.
 const fromPostPage =
-  (read: (page: MetadataPage) => ReturnType<MetadataRule>): MetadataRule =>
-  (page) =>
-    extractRedditPostId(page.url) ? read(page) : undefined;
+  (
+    read: (page: MetadataPage, postId: string) => ReturnType<MetadataRule>,
+  ): MetadataRule =>
+  (page) => {
+    const postId = resolveRedditPostId(page.url, page.$);
+    return postId ? read(page, postId) : undefined;
+  };
 
 export const redditMetadataRules: MetadataRules = {
   title: [
     fromPost(extractTitleFromPost),
-    fromPostPage(({ $ }) => fallbackDomTitle($)),
+    fromPostPage(({ $ }, postId) => fallbackDomTitle($, postId)),
   ],
   author: [fromPost(extractAuthorFromPost)],
   publisher: [fromPost(extractPublisherFromPost)],
@@ -885,7 +959,7 @@ export const redditMetadataRules: MetadataRules = {
 export async function getRedditPostContent(
   url: string,
 ): Promise<string | null> {
-  const postId = extractRedditPostId(url);
+  const postId = resolveRedditPostId(url);
   if (!postId) {
     return null;
   }
@@ -914,7 +988,7 @@ export async function getRedditPostContent(
 export async function getRedditFallbackContent(
   url: string,
 ): Promise<string | null> {
-  const postId = extractRedditPostId(url);
+  const postId = resolveRedditPostId(url);
   if (!postId) {
     return null;
   }
