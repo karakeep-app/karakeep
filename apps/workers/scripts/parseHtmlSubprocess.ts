@@ -103,6 +103,7 @@ async function main() {
 
   let readableContent: { content: string } | null = null;
   let contentProvidedByAdapter = false;
+  let contentIsFallback = false;
   let readerViewAssessment: ReaderViewAssessment | null = null;
   if (!metadataOnly) {
     // Loaded on demand: linkedom, jsdom and Defuddle are slow to load, and
@@ -129,12 +130,34 @@ async function main() {
         break;
       }
     }
+    // With no real content, an adapter can still supply a stand-in (e.g. the
+    // post title) so extraction doesn't scrape the site's wall. It doesn't
+    // count as provided content: a blocked render still discards it.
+    let fallbackContent: string | null = null;
+    if (!providedContent) {
+      for (const adapter of siteAdapters) {
+        if (!adapter.provideFallbackContent) {
+          continue;
+        }
+        try {
+          fallbackContent = await adapter.provideFallbackContent(url);
+        } catch (e) {
+          logger.warn(
+            `[Crawler][${jobId}] The ${adapter.id} site adapter failed to provide fallback content, falling back to extraction: ${e}`,
+          );
+        }
+        if (fallbackContent) {
+          break;
+        }
+      }
+    }
     const sourceHtml = htmlContent;
     htmlContent = null;
-    if (providedContent) {
-      contentProvidedByAdapter = true;
+    if (providedContent || fallbackContent) {
+      contentProvidedByAdapter = !!providedContent;
+      contentIsFallback = !providedContent;
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
-        providedContent,
+        providedContent ?? fallbackContent ?? "",
         sourceHtml,
         url,
         { alreadyPreprocessed: true },
@@ -191,6 +214,7 @@ async function main() {
     readableContent,
     readableContentInFile: readableContentInFile || undefined,
     contentProvidedByAdapter,
+    contentIsFallback,
     readerViewAssessment,
   });
 

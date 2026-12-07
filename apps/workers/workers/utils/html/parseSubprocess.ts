@@ -153,6 +153,7 @@ export async function runParseSubprocess(
           metadata: output.metadata,
           readableContent,
           contentProvidedByAdapter: output.contentProvidedByAdapter,
+          contentIsFallback: output.contentIsFallback,
           readerViewAssessment: output.readerViewAssessment,
         };
       } finally {

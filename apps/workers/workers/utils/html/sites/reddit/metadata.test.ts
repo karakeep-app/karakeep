@@ -16,6 +16,7 @@ vi.mock("@karakeep/shared/config", () => ({
 }));
 
 import { fetchWithProxy } from "../../../../../network";
+import { reddit } from "./index";
 import type { MetadataField, MetadataRules } from "../../extractMetadata";
 import {
   extractFromShreddit,
@@ -341,7 +342,7 @@ describe("anonymous challenge flow", () => {
     expect(html).toBeNull();
   });
 
-  test("returns the escaped DOM title when Reddit blocks the request", async () => {
+  test("stands in with the escaped DOM title when Reddit blocks the request", async () => {
     mockedFetch.mockResolvedValueOnce(
       response(
         "<html><body>You have been blocked by network security.</body></html>",
@@ -349,15 +350,28 @@ describe("anonymous challenge flow", () => {
       ),
     );
 
-    const html = await readable({
-      url: "https://www.reddit.com/r/cpp/comments/blk222/slug/",
-      htmlDom: load(
-        `<html><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
-      ),
-    });
+    const url = "https://www.reddit.com/r/cpp/comments/blk222/slug/";
+    const htmlDom = load(
+      `<html><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
+    );
+    await runRules("title", { url, htmlDom });
 
+    // Not real content: the adapter reports none, and only offers the stand-in
+    // the crawler treats as non-recovered content.
+    expect(await reddit.provideContent?.(url)).toBeNull();
+    expect(await reddit.provideFallbackContent?.(url)).toBe(
+      "<p>vector&lt;T&gt; &amp; friends</p>",
+    );
     expect(mockedFetch).toHaveBeenCalledTimes(1);
-    expect(html).toBe("<p>vector&lt;T&gt; &amp; friends</p>");
+  });
+
+  test("offers no stand-in when the post was fetched", async () => {
+    const url = "https://www.reddit.com/r/cpp/comments/fnd777/slug/";
+    const htmlDom = load(postHtmlFor("fnd777"));
+    await readable({ url, htmlDom });
+
+    expect(await reddit.provideContent?.(url)).toContain("top comment");
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
   });
 });
 
