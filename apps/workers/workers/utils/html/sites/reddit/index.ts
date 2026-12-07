@@ -1,4 +1,5 @@
 import type { SiteAdapter } from "../types";
+import { isRedditWallUrl } from "./wall";
 
 const REDDIT_HOST_PATTERN = /(?:^|\.)reddit\.[^.]+$/i;
 
@@ -18,6 +19,13 @@ export const reddit: SiteAdapter = {
     const { getRedditPostContent } = await import("./metascraper");
     return await getRedditPostContent(url);
   },
+
+  provideFallbackContent: async (url) => {
+    const { getRedditFallbackContent } = await import("./metascraper");
+    return await getRedditFallbackContent(url);
+  },
+
+  isWallUrl: (url) => isRedditWallUrl(url),
 
   humanOnlyInterstitials: {
     titles: ["reddit - prove your humanity"],

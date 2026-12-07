@@ -311,7 +311,11 @@ const getContentTypeAndMetadata = traced(
           { metadataOnly: true },
         );
         if (
-          isLikelyChallengePage({ title: parsedMetadata.title, htmlContent })
+          isLikelyChallengePage({
+            title: parsedMetadata.title,
+            htmlContent,
+            url: response.url,
+          })
         ) {
           log.info(
             `The content-type probe response for the url ${truncateUrl(url)} looks like a bot-challenge page; ignoring its metadata`,
