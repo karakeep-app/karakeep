@@ -136,6 +136,7 @@ describe("getBookmarkRefreshInterval", () => {
     createdAt: Date;
     modifiedAt: Date | null;
     crawlStatus: "pending" | "success";
+    embeddingStatus?: "success" | "failure" | "pending" | null;
   }) =>
     ({
       id: "bookmark",
@@ -143,6 +144,7 @@ describe("getBookmarkRefreshInterval", () => {
       modifiedAt: opts.modifiedAt,
       taggingStatus: "success",
       summarizationStatus: "success",
+      embeddingStatus: opts.embeddingStatus ?? "success",
       content: {
         type: BookmarkTypes.LINK,
         url: "https://example.com",
@@ -185,6 +187,60 @@ describe("getBookmarkRefreshInterval", () => {
     expect(
       getBookmarkRefreshInterval(
         link({ createdAt: now, modifiedAt: now, crawlStatus: "success" }),
+      ),
+    ).toBe(false);
+  });
+
+  it("ignores a pending embedding unless the view asks for it", () => {
+    const now = new Date();
+    const bookmark = link({
+      createdAt: now,
+      modifiedAt: now,
+      crawlStatus: "success",
+      embeddingStatus: "pending",
+    });
+    expect(getBookmarkRefreshInterval(bookmark)).toBe(false);
+    expect(
+      getBookmarkRefreshInterval(bookmark, { includeEmbedding: true }),
+    ).toBe(1000);
+  });
+
+  it("keeps polling a pending embedding on the same back-off schedule", () => {
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: twoMinutesAgo,
+          modifiedAt: null,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(10_000);
+
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: twoHoursAgo,
+          modifiedAt: null,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
+      ),
+    ).toBe(60_000);
+
+    expect(
+      getBookmarkRefreshInterval(
+        link({
+          createdAt: new Date(Date.now() - WEEK),
+          modifiedAt: null,
+          crawlStatus: "success",
+          embeddingStatus: "pending",
+        }),
+        { includeEmbedding: true },
       ),
     ).toBe(false);
   });

@@ -42,6 +42,30 @@ export function shouldRetryCrawlStatusCode(statusCode: number | null): boolean {
 }
 
 /**
+ * Whether a crawled page is worth embedding or summarising. Error pages and
+ * bot walls carry no content of their own, so indexing them would add noise to
+ * search and to related articles, and summarising them would store a made-up
+ * summary.
+ *
+ * A site adapter that fetched the content through its own API (e.g. Reddit)
+ * reports `contentProvidedByAdapter`, even when the browser render was blocked.
+ * That content is real, so it is embedded and summarised normally.
+ */
+export function shouldEmbedAfterCrawl(
+  statusCode: number | null,
+  isChallengePage: boolean,
+  contentProvidedByAdapter = false,
+): boolean {
+  if (contentProvidedByAdapter) {
+    return true;
+  }
+  if (isChallengePage) {
+    return false;
+  }
+  return statusCode === null || statusCode < 400;
+}
+
+/**
  * Turns the browser's own user agent into the one a regular (non-headless)
  * Chrome of the same version and platform would send: drops the "Headless"
  * marker and applies Chrome's user-agent reduction (minor version zeroed).

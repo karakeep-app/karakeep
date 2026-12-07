@@ -17,6 +17,7 @@ const testQueueMocks = vi.hoisted(() => ({
   openAIEnqueue: vi.fn(),
   ruleEngineEnqueue: vi.fn(),
   searchIndexingEnqueue: vi.fn(),
+  triggerEmbeddingRefresh: vi.fn(),
   triggerSearchReindex: vi.fn(),
   videoWorkerEnqueue: vi.fn(),
 }));
@@ -173,6 +174,7 @@ export function defaultBeforeEach(seedDB = true) {
         VideoWorkerQueue: {
           enqueue: testQueueMocks.videoWorkerEnqueue,
         },
+        triggerEmbeddingRefresh: testQueueMocks.triggerEmbeddingRefresh,
         triggerSearchReindex: testQueueMocks.triggerSearchReindex,
       };
     });

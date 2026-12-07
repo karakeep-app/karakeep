@@ -19,6 +19,7 @@ import {
   buildCrawlIdempotencyKey,
   LowPriorityCrawlerQueue,
   QueuePriority,
+  triggerEmbeddingRefresh,
 } from "@karakeep/shared-server";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
@@ -44,6 +45,7 @@ vi.mock("@karakeep/shared-server", async (importOriginal) => {
     RuleEngineQueue: {
       enqueue: vi.fn(),
     },
+    triggerEmbeddingRefresh: vi.fn(),
   };
 });
 
@@ -533,6 +535,9 @@ describe("RuleEngine", () => {
         ),
       });
       expect(tagLink).toBeDefined();
+      expect(triggerEmbeddingRefresh).toHaveBeenCalledWith(bookmarkId, {
+        groupId: userId,
+      });
     });
 
     it("should execute removeTag action", async () => {
@@ -556,6 +561,9 @@ describe("RuleEngine", () => {
         ),
       });
       expect(tagLink).toBeUndefined();
+      expect(triggerEmbeddingRefresh).toHaveBeenCalledWith(bookmarkId, {
+        groupId: userId,
+      });
     });
 
     it("should execute addToList action", async () => {

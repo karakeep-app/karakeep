@@ -157,12 +157,24 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     bookmarkId: z.string(),
     force: z.boolean().optional(),
     runTaggingOnComplete: z.boolean().optional().default(true),
+    // Repairs are bounded: the job carries how many repair attempts led to it,
+    // so a lasting store outage cannot keep re-embedding forever.
+    repairAttempt: z.number().int().min(0).optional(),
   }),
   z.object({
     type: z.literal("index"),
     bookmarkId: z.string(),
     userId: z.string(),
     embedding: z.array(z.number()),
+    // Generation claimed by the embed run before it read the text. Used to
+    // order writes so an older run cannot overwrite a newer vector. Optional
+    // so jobs enqueued by an older version still validate and write as before.
+    generation: z.number().int().optional(),
+    // How many repairs led to this job. Optional for the same reason.
+    repairAttempt: z.number().int().min(0).optional(),
+    // sha256 of the text the embedding was generated from. Optional so jobs
+    // enqueued by an older version still validate and write as before.
+    textHash: z.string().optional(),
   }),
   z.object({
     type: z.literal("delete"),
@@ -292,6 +304,57 @@ export async function triggerSearchReindex(
     {
       ...opts,
       idempotencyKey: `index:${bookmarkId}`,
+    },
+  );
+}
+
+export interface BookmarkEmbeddingChangeSet {
+  title?: boolean;
+  summary?: boolean;
+  /** The bookmark's text or asset content. */
+  content?: boolean;
+  note?: boolean;
+  tags?: boolean;
+  linkMetadata?: boolean;
+}
+
+/**
+ * Whether an edit changed any of the bookmark fields that feed its embedding.
+ * Kept next to `triggerEmbeddingRefresh` so callers don't each have to know
+ * which fields are part of the text.
+ */
+export function embeddingInputsChanged(
+  changes: BookmarkEmbeddingChangeSet,
+): boolean {
+  return Boolean(
+    changes.title ||
+    changes.summary ||
+    changes.content ||
+    changes.note ||
+    changes.tags ||
+    changes.linkMetadata,
+  );
+}
+
+/**
+ * Re-enqueues embedding generation for a bookmark whose text changed. The
+ * idempotency key coalesces bursts of edits into one pending job.
+ */
+export async function triggerEmbeddingRefresh(
+  bookmarkId: string,
+  opts?: Omit<EnqueueOptions, "idempotencyKey"> & { force?: boolean },
+) {
+  const { force, ...enqueueOptions } = opts ?? {};
+  await EmbeddingsQueue.enqueue(
+    {
+      bookmarkId,
+      type: "embed",
+      runTaggingOnComplete: false,
+      ...(force ? { force } : {}),
+    },
+    {
+      ...enqueueOptions,
+      idempotencyKey: `embed-refresh:${bookmarkId}`,
     },
   );
 }

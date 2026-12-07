@@ -21,6 +21,7 @@ import ReaderBarActions, {
 } from "@/components/dashboard/preview/ReaderBarActions";
 import ReaderView from "@/components/dashboard/preview/ReaderView";
 import { hostname } from "@/components/dashboard/preview/SavedPageOverview";
+import SimilarBookmarksBox from "@/components/dashboard/preview/SimilarBookmarksBox";
 import { readerColumnWidth } from "@/components/dashboard/preview/readerColumn";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,7 +36,7 @@ import { Separator } from "@/components/ui/separator";
 import { useSession } from "@/lib/auth/client";
 import { useTranslation } from "@/lib/i18n/client";
 import { useReaderSettings } from "@/lib/readerSettings";
-import { cn } from "@/lib/utils";
+import { canGoBackInApp, cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
@@ -50,6 +51,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkRefreshInterval,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -76,7 +78,16 @@ export default function ReaderViewPage() {
       {
         bookmarkId,
       },
-      { retry: retryBookmarkQuery },
+      {
+        retry: retryBookmarkQuery,
+        refetchInterval: (query) => {
+          const data = query.state.data;
+          if (!data) {
+            return false;
+          }
+          return getBookmarkRefreshInterval(data, { includeEmbedding: true });
+        },
+      },
     ),
   );
 
@@ -98,11 +109,22 @@ export default function ReaderViewPage() {
   }, [isNotLink, bookmarkId, router]);
 
   const onClose = () => {
-    if (window.history.length > 1) {
+    const search = new URLSearchParams(window.location.search);
+    // Arrived from another article in the reader: the entry behind this one
+    // belongs to that article, so close onto the current bookmark's own view.
+    // `replace` keeps the closed reader out of the history.
+    if (!search.has("from") && canGoBackInApp()) {
+      // Opened from this bookmark's preview or from the highlights list, which
+      // is the entry right behind the reader. Going back returns to it without
+      // leaving a second copy of it in the history.
       router.back();
-    } else {
-      router.push("/dashboard");
+      return;
     }
+    router.replace(
+      search.has("highlight")
+        ? "/dashboard/highlights"
+        : `/dashboard/preview/${bookmarkId}`,
+    );
   };
 
   const handlePrint = () => {
@@ -288,6 +310,15 @@ export default function ReaderViewPage() {
               <FullPageSpinner />
             )}
           </article>
+
+          {bookmark && isOwner && (
+            <SimilarBookmarksBox
+              bookmarkId={bookmarkId}
+              isOwner={isOwner}
+              embeddingStatus={bookmark.embeddingStatus}
+              variant="grid"
+            />
+          )}
         </main>
 
         {/* Highlights Sidebar */}

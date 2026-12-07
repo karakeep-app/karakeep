@@ -694,6 +694,20 @@
       "when": 1795962523563,
       "tag": "0098_import_staging_session_status_created_at_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "6",
+      "when": 1796532114405,
+      "tag": "0099_add_embedding_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "6",
+      "when": 1796604058379,
+      "tag": "0100_add_embedding_needs_refresh",
+      "breakpoints": true
     }
   ]
 }

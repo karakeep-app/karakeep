@@ -5,7 +5,7 @@ import { bookmarkTags, tagsOnBookmarks } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
-import { defaultBeforeEach } from "../testUtils";
+import { defaultBeforeEach, getTestQueueMocks } from "../testUtils";
 
 beforeEach<CustomTestContext>(defaultBeforeEach(true));
 
@@ -65,9 +65,27 @@ describe("Tags Routes", () => {
 
   test<CustomTestContext>("delete tag", async ({ apiCallers, db }) => {
     const api = apiCallers[0].tags;
+    const bookmarksApi = apiCallers[0].bookmarks;
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
     const createdTag = await api.create({ name: "testTag" });
+    const bookmark = await bookmarksApi.createBookmark({
+      url: "https://example.com/tagged",
+      type: BookmarkTypes.LINK,
+    });
+    await bookmarksApi.updateTags({
+      bookmarkId: bookmark.id,
+      attach: [{ tagName: "testTag" }],
+      detach: [],
+    });
 
+    refresh.mockClear();
     await api.delete({ tagId: createdTag.id });
+
+    // Deleting a tag detaches it from its bookmarks, which changes their
+    // embedding text.
+    expect(refresh).toHaveBeenCalledWith(bookmark.id, {
+      groupId: bookmark.userId,
+    });
 
     const res = await db.query.bookmarkTags.findFirst({
       where: eq(bookmarkTags.id, createdTag.id),
@@ -97,13 +115,31 @@ describe("Tags Routes", () => {
 
   test<CustomTestContext>("update tag", async ({ apiCallers }) => {
     const api = apiCallers[0].tags;
+    const bookmarksApi = apiCallers[0].bookmarks;
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
     const createdTag = await api.create({ name: "oldName" });
+    const bookmark = await bookmarksApi.createBookmark({
+      url: "https://example.com/renamed",
+      type: BookmarkTypes.LINK,
+    });
+    await bookmarksApi.updateTags({
+      bookmarkId: bookmark.id,
+      attach: [{ tagName: "oldName" }],
+      detach: [],
+    });
 
+    refresh.mockClear();
     const updatedTag = await api.update({
       tagId: createdTag.id,
       name: "newName",
     });
     expect(updatedTag.name).toEqual("newName");
+
+    // A tag's name is part of the embedding text of every bookmark that
+    // carries it.
+    expect(refresh).toHaveBeenCalledWith(bookmark.id, {
+      groupId: bookmark.userId,
+    });
   });
 
   test<CustomTestContext>("update tag - conflict", async ({ apiCallers }) => {
@@ -134,12 +170,20 @@ describe("Tags Routes", () => {
     });
 
     // Now perform the merge
+    const refresh = getTestQueueMocks().triggerEmbeddingRefresh;
+    refresh.mockClear();
     const result = await api.merge({
       intoTagId: tag1.id,
       fromTagIds: [tag2.id],
     });
     expect(result.mergedIntoTagId).toEqual(tag1.id);
     expect(result.deletedTags).toContain(tag2.id);
+
+    // Merging changes the tags of the affected bookmarks, so their embedding
+    // text changes with them.
+    expect(refresh).toHaveBeenCalledWith(createdBookmark.id, {
+      groupId: createdBookmark.userId,
+    });
 
     // Verify that the bookmark now has tag1 and not tag2
     const updatedBookmark = await bookmarkApi.getBookmark({

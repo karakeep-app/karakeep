@@ -20,6 +20,7 @@ import {
   AssetPreprocessingQueue,
   buildCrawlIdempotencyKey,
   EmbeddingsQueue,
+  embeddingInputsChanged,
   LinkCrawlerQueue,
   logEvent,
   LowPriorityCrawlerQueue,
@@ -27,6 +28,7 @@ import {
   QueuePriority,
   QuotaService,
   SUPPORTED_BOOKMARK_ASSET_TYPES,
+  triggerEmbeddingRefresh,
   triggerSearchReindex,
   VideoWorkerQueue,
 } from "@karakeep/shared-server";
@@ -49,12 +51,15 @@ import type {
 import {
   BookmarkTypes,
   DEFAULT_NUM_BOOKMARKS_PER_PAGE,
+  DEFAULT_NUM_SIMILAR_BOOKMARKS,
   MAX_NUM_BOOKMARKS_PER_PAGE,
   zBookmarkSchema,
   zBookmarkReadableContentFormatSchema,
   zBookmarkReadableContentSchema,
   zGetBookmarksRequestSchema,
   zGetBookmarksResponseSchema,
+  zGetSimilarBookmarksRequestSchema,
+  zGetSimilarBookmarksResponseSchema,
   zManipulatedTagSchema,
   zNewBookmarkRequestSchema,
   zSearchBookmarksCursor,
@@ -91,6 +96,20 @@ const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
  * `(1 + cosine) / 2`), so this drops anything below ~0.2 cosine similarity.
  */
 const SEMANTIC_SCORE_THRESHOLD = 0.6;
+/**
+ * Relevance floor for similar bookmarks. Without it the vector store returns
+ * its `limit` nearest neighbours regardless of how unrelated they are, so a
+ * small collection would pad the related-articles section with arbitrary
+ * bookmarks. Kept in line with the semantic search floor above.
+ */
+const SIMILAR_BOOKMARKS_SCORE_THRESHOLD = SEMANTIC_SCORE_THRESHOLD;
+/**
+ * Maximum number of vector-store pages to scan while looking for similar
+ * bookmarks that are eligible to be shown. Archived bookmarks are filtered out
+ * after the vector search, so a page can come back empty even when further
+ * matches exist.
+ */
+const MAX_SIMILAR_BOOKMARKS_FETCH_PASSES = 5;
 
 export const ensureBookmarkOwnership = experimental_trpcMiddleware<{
   ctx: AuthedContext;
@@ -378,6 +397,11 @@ export const bookmarksAppRouter = router({
               // worker already clears this back to null if it gives up before
               // enqueueing one.
               summarizationStatus: "pending",
+              // No embedding job is enqueued when auto-indexing is off, so the
+              // status would otherwise stay pending forever.
+              embeddingStatus: serverConfig.embedding.enableAutoIndexing
+                ? "pending"
+                : null,
             })
             .returning()
             .all()[0];
@@ -754,10 +778,32 @@ export const bookmarksAppRouter = router({
           ctx.db,
         );
       }
+      const changesLinkMetadata =
+        input.url !== undefined ||
+        input.description !== undefined ||
+        input.author !== undefined ||
+        input.publisher !== undefined ||
+        input.datePublished !== undefined ||
+        input.dateModified !== undefined;
+      const embeddingInputsDidChange = embeddingInputsChanged({
+        title: input.title !== undefined,
+        summary: input.summary !== undefined,
+        content: input.text !== undefined || input.assetContent !== undefined,
+        note: input.note !== undefined,
+        linkMetadata: changesLinkMetadata,
+      });
+
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
+        ...(embeddingInputsDidChange
+          ? [
+              triggerEmbeddingRefresh(input.bookmarkId, {
+                groupId: ctx.user.id,
+              }),
+            ]
+          : []),
         new WebhooksService(ctx.db).triggerWebhook(
           input.bookmarkId,
           "edited",
@@ -1230,6 +1276,140 @@ export const bookmarksAppRouter = router({
           : null,
       };
     }),
+  getSimilarBookmarks: bookmarksProcedure
+    .input(zGetSimilarBookmarksRequestSchema)
+    .output(zGetSimilarBookmarksResponseSchema)
+    .query(async ({ input, ctx }) => {
+      const limit = input.limit ?? DEFAULT_NUM_SIMILAR_BOOKMARKS;
+      const offset = input.cursor?.offset ?? 0;
+
+      // Similar bookmarks are only exposed to the bookmark's owner for now.
+      const bookmark = await ctx.db.query.bookmarks.findFirst({
+        where: and(
+          eq(bookmarks.id, input.bookmarkId),
+          eq(bookmarks.userId, ctx.user.id),
+        ),
+        columns: {
+          embeddingStatus: true,
+        },
+      });
+      if (!bookmark) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Bookmark not found",
+        });
+      }
+
+      // Without a successfully indexed embedding there is nothing to rank
+      // against. This also covers bookmarks whose embedding is still pending.
+      if (bookmark.embeddingStatus !== "success") {
+        return { bookmarks: [], nextCursor: null };
+      }
+
+      // Initializing the client can reject as well as return null (e.g. while
+      // the vector store is restarting or misconfigured). Related articles are
+      // decorative, so degrade to an empty list instead of failing the page.
+      const vectorStoreClient = await getVectorStoreClient().catch(
+        (error: unknown) => {
+          logger.warn(
+            `Failed to initialize the vector store client for similar bookmarks: ${error}`,
+          );
+          return null;
+        },
+      );
+      if (!vectorStoreClient) {
+        return { bookmarks: [], nextCursor: null };
+      }
+
+      const pageHits: { id: string; score: number }[] = [];
+      const visibleById = new Map<string, Bookmark>();
+      let consumed = 0;
+      let exhausted = false;
+
+      for (
+        let pass = 0;
+        pass < MAX_SIMILAR_BOOKMARKS_FETCH_PASSES &&
+        pageHits.length < limit &&
+        !exhausted;
+        pass++
+      ) {
+        const remaining = limit - pageHits.length;
+        let response;
+        try {
+          response = await vectorStoreClient.findSimilar({
+            userId: ctx.user.id,
+            id: input.bookmarkId,
+            limit: remaining,
+            offset: offset + consumed,
+            // Drop unrelated neighbours instead of padding the list with them.
+            rankingScoreThreshold: SIMILAR_BOOKMARKS_SCORE_THRESHOLD,
+          });
+        } catch (e) {
+          // A stale or missing vector shouldn't break the preview page.
+          logger.warn(
+            `Failed to fetch similar bookmarks for ${input.bookmarkId}: ${e}`,
+          );
+          if (pageHits.length === 0) {
+            return { bookmarks: [], nextCursor: null };
+          }
+          exhausted = true;
+          break;
+        }
+
+        // Some vector stores exclude the anchor document themselves, but
+        // filtering it here keeps this correct for any implementation.
+        const hits = response.hits.filter((hit) => hit.id !== input.bookmarkId);
+        if (hits.length === 0) {
+          exhausted = true;
+          break;
+        }
+
+        // Archived bookmarks are not eligible. The vector store can't filter
+        // on that field yet, so drop them after loading.
+        const { bookmarks: visibleBookmarks } = await Bookmark.loadMulti(ctx, {
+          ids: hits.map((hit) => hit.id),
+          archived: false,
+          includeContent: false,
+          sortOrder: "desc", // Doesn't matter, we re-order by similarity below.
+        });
+        for (const visible of visibleBookmarks) {
+          visibleById.set(visible.id, visible);
+        }
+
+        let pageFilled = false;
+        for (const hit of hits) {
+          consumed++;
+          if (!visibleById.has(hit.id)) {
+            continue;
+          }
+          pageHits.push(hit);
+          if (pageHits.length === limit) {
+            pageFilled = true;
+            break;
+          }
+        }
+
+        if (pageFilled) {
+          break;
+        }
+        if (response.hasMore === false) {
+          exhausted = true;
+        } else if (response.hasMore === undefined && hits.length < remaining) {
+          // Fallback for stores that don't report whether more hits exist.
+          exhausted = true;
+        }
+      }
+
+      return {
+        bookmarks: pageHits
+          .map((hit) => visibleById.get(hit.id))
+          .filter((visible): visible is Bookmark => visible !== undefined)
+          .map((visible) => visible.asZBookmark()),
+        // If we stopped because we filled the page, there may be more results
+        // beyond the current offset.
+        nextCursor: exhausted ? null : { offset: offset + consumed },
+      };
+    }),
   checkUrl: bookmarksProcedure
     .input(
       z.object({
@@ -1490,6 +1670,9 @@ export const bookmarksAppRouter = router({
           triggerSearchReindex(input.bookmarkId, {
             groupId: ctx.user.id,
           }),
+          triggerEmbeddingRefresh(input.bookmarkId, {
+            groupId: ctx.user.id,
+          }),
           new WebhooksService(ctx.db).triggerWebhook(
             input.bookmarkId,
             "edited",
@@ -1703,6 +1886,9 @@ export const bookmarksAppRouter = router({
         .where(eq(bookmarks.id, input.bookmarkId));
       await Promise.all([
         triggerSearchReindex(input.bookmarkId, {
+          groupId: ctx.user.id,
+        }),
+        triggerEmbeddingRefresh(input.bookmarkId, {
           groupId: ctx.user.id,
         }),
         new WebhooksService(ctx.db).triggerWebhook(

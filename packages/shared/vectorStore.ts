@@ -45,11 +45,20 @@ export interface VectorSimilarSearchOptions {
   // Different filters are ANDed together
   filter?: VectorFilterQuery[];
   limit?: number;
+  // Skip this many eligible hits before returning results.
+  offset?: number;
+  // Drop hits whose ranking score is below this threshold (0..1). Omitted
+  // leaves the vector store's own default in place.
+  rankingScoreThreshold?: number;
 }
 
 export interface VectorSearchResponse {
   hits: VectorSearchResult[];
   processingTimeMs: number;
+  // Whether the store has more hits past the returned window. Callers cannot
+  // infer this from a short page when a relevance threshold is applied, since
+  // filtered-out hits still consume the window.
+  hasMore?: boolean;
 }
 
 export interface DeleteVectorsOptions {
@@ -61,9 +70,43 @@ export interface DeleteVectorsOptions {
   userId?: string;
 }
 
+/**
+ * Thrown by `addVectors` when the store's outcome is unknown: the write may or
+ * may not have landed (e.g. the submission or the completion wait failed after
+ * the store accepted the request). Callers must not assume nothing was stored.
+ */
+export class UncertainVectorWriteError extends Error {
+  readonly writeOutcomeUnknown = true as const;
+  // Declared here rather than passed to `Error`'s options, which older lib
+  // targets don't have.
+  readonly cause?: unknown;
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message);
+    this.name = "UncertainVectorWriteError";
+    this.cause = options?.cause;
+  }
+}
+
+/**
+ * Whether a failed write may still have reached the store. Structural, so it
+ * also recognises the batching queues' own error type across package
+ * boundaries.
+ */
+export function isUncertainVectorWriteError(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { writeOutcomeUnknown?: unknown }).writeOutcomeUnknown === true
+  );
+}
+
 export interface VectorStoreClient {
   /**
-   * Add or update vectors in the vector store
+   * Add or update vectors in the vector store.
+   *
+   * Rejects with `UncertainVectorWriteError` when the store may have applied
+   * the write anyway; any other rejection means nothing was stored.
    */
   addVectors(documents: BookmarkVectorDocument[]): Promise<void>;
 

@@ -1,4 +1,5 @@
 import type { Index } from "meilisearch";
+import { MeilisearchApiError } from "meilisearch";
 import { Mutex } from "async-mutex";
 
 import logger from "@karakeep/shared/logger";
@@ -20,6 +21,52 @@ type PendingOperation<TDocument extends MeiliDocument> =
       resolve: () => void;
       reject: (error: Error) => void;
     };
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function documentId<TDocument extends MeiliDocument>(
+  op: PendingOperation<TDocument>,
+): string {
+  return op.type === "add" ? op.document.id : op.id;
+}
+
+/**
+ * Whether the store rejected the request outright, so no task was created and
+ * nothing was written. 5xx and 408 are excluded: the server may have accepted
+ * the write before failing to answer.
+ */
+function isRejectedRequest(error: unknown): boolean {
+  return (
+    error instanceof MeilisearchApiError &&
+    error.response.status >= 400 &&
+    error.response.status < 500 &&
+    error.response.status !== 408
+  );
+}
+
+/**
+ * Thrown when a write's outcome is unknown: the request was submitted but its
+ * completion could not be confirmed, so the store may or may not have applied
+ * it. Callers must not assume nothing was written.
+ *
+ * Shares the `writeOutcomeUnknown` brand with `UncertainVectorWriteError` from
+ * `@karakeep/shared/vectorStore`, so `isUncertainVectorWriteError` recognises
+ * it across package boundaries.
+ */
+export class UncertainWriteError extends Error {
+  readonly writeOutcomeUnknown = true as const;
+  // Declared here rather than passed to `Error`'s options, which older lib
+  // targets don't have.
+  readonly cause?: unknown;
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message);
+    this.name = "UncertainWriteError";
+    this.cause = options?.cause;
+  }
+}
 
 export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   private pendingOperations: PendingOperation<TDocument>[] = [];
@@ -73,76 +120,55 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
 
       if (this.pendingOperations.length === 0) return;
 
-      const lastOpIndexByDocId = new Map<string, number>();
-      for (let i = 0; i < this.pendingOperations.length; i++) {
-        const op = this.pendingOperations[i]!;
-        const docId = op.type === "add" ? op.document.id : op.id;
-        lastOpIndexByDocId.set(docId, i);
-      }
-
-      const adds: Extract<PendingOperation<TDocument>, { type: "add" }>[] = [];
-      const deletes: Extract<
-        PendingOperation<TDocument>,
-        { type: "delete" }
-      >[] = [];
-      const supersededByDocId = new Map<
-        string,
-        PendingOperation<TDocument>[]
-      >();
-
-      for (let i = 0; i < this.pendingOperations.length; i++) {
-        const op = this.pendingOperations[i]!;
-        const docId = op.type === "add" ? op.document.id : op.id;
-
-        if (lastOpIndexByDocId.get(docId) !== i) {
-          let list = supersededByDocId.get(docId);
-          if (!list) {
-            list = [];
-            supersededByDocId.set(docId, list);
-          }
-          list.push(op);
-          continue;
-        }
-
-        const superseded = supersededByDocId.get(docId) ?? [];
-        const origResolve = op.resolve;
-        const origReject = op.reject;
-        op.resolve = () => {
-          origResolve();
-          superseded.forEach((s) => s.resolve());
-        };
-        op.reject = (error: Error) => {
-          origReject(error);
-          superseded.forEach((s) => s.reject(error));
-        };
-
-        if (op.type === "add") {
-          adds.push(
-            op as Extract<PendingOperation<TDocument>, { type: "add" }>,
-          );
-        } else {
-          deletes.push(
-            op as Extract<PendingOperation<TDocument>, { type: "delete" }>,
-          );
-        }
-      }
-
+      const operations = this.pendingOperations;
       this.pendingOperations = [];
 
-      for (let i = 0; i < deletes.length; i += this.batchSize) {
-        const batch = deletes.slice(i, i + this.batchSize);
-        logger.debug(
-          `[${this.logPrefix}] Flushing delete batch: size=${batch.length}`,
+      // Pack the operations in arrival order, without letting a batch contain
+      // two operations for the same document. Applying the batches in order
+      // then keeps each document's operations in arrival order, and every
+      // caller learns the fate of its own operation instead of another
+      // operation's outcome for the same document.
+      const batches: PendingOperation<TDocument>[][] = [];
+      for (const op of operations) {
+        const docId = documentId(op);
+        let batch = batches.find(
+          (candidate) =>
+            candidate.length < this.batchSize &&
+            !candidate.some((queued) => documentId(queued) === docId),
         );
-        await this.flushDeleteBatch(batch);
+        if (!batch) {
+          batch = [];
+          batches.push(batch);
+        }
+        batch.push(op);
       }
 
-      for (let i = 0; i < adds.length; i += this.batchSize) {
-        const batch = adds.slice(i, i + this.batchSize);
-        logger.debug(
-          `[${this.logPrefix}] Flushing add batch: size=${batch.length}`,
+      // Sequential: a later batch may touch a document an earlier one did.
+      for (const batch of batches) {
+        const deletes = batch.filter(
+          (
+            op,
+          ): op is Extract<PendingOperation<TDocument>, { type: "delete" }> =>
+            op.type === "delete",
         );
-        await this.flushAddBatch(batch);
+        const adds = batch.filter(
+          (op): op is Extract<PendingOperation<TDocument>, { type: "add" }> =>
+            op.type === "add",
+        );
+        // A batch never holds the same document twice, so the two groups
+        // cannot affect each other's order.
+        if (deletes.length > 0) {
+          logger.debug(
+            `[${this.logPrefix}] Flushing delete batch: size=${deletes.length}`,
+          );
+          await this.flushDeleteBatch(deletes);
+        }
+        if (adds.length > 0) {
+          logger.debug(
+            `[${this.logPrefix}] Flushing add batch: size=${adds.length}`,
+          );
+          await this.flushAddBatch(adds);
+        }
       }
     });
   }
@@ -152,16 +178,79 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   ): Promise<void> {
     if (batch.length === 0) return;
 
+    const documents = batch.map((p) => p.document);
+    let taskUid: number;
     try {
-      const documents = batch.map((p) => p.document);
       const task = await this.index.addDocuments(documents, {
         primaryKey: "id",
       });
-      await this.ensureTaskSuccess(task.taskUid);
-      batch.forEach((p) => p.resolve());
+      taskUid = task.taskUid;
     } catch (error) {
-      batch.forEach((p) => p.reject(error as Error));
+      if (isRejectedRequest(error)) {
+        // The store rejected the request, so nothing was written.
+        batch.forEach((p) =>
+          p.reject(
+            new Error(
+              `${this.logPrefix} add request rejected: ${errorMessage(error)}`,
+            ),
+          ),
+        );
+        return;
+      }
+      // The request may have reached the store before it failed.
+      batch.forEach((p) =>
+        p.reject(
+          new UncertainWriteError(
+            `${this.logPrefix} add request failed: ${errorMessage(error)}`,
+            { cause: error },
+          ),
+        ),
+      );
+      return;
     }
+
+    let task;
+    try {
+      task = await this.waitForTask(taskUid);
+    } catch (error) {
+      // The task was accepted, so ask once what happened to it instead of
+      // assuming the write did not land.
+      const settled = await this.getTask(taskUid);
+      if (settled?.status === "succeeded") {
+        batch.forEach((p) => p.resolve());
+        return;
+      }
+      if (settled?.status === "failed" || settled?.status === "canceled") {
+        const message = settled.error?.message ?? settled.status;
+        batch.forEach((p) =>
+          p.reject(
+            new Error(`${this.logPrefix} task ${settled.status}: ${message}`),
+          ),
+        );
+        return;
+      }
+      // Still enqueued/processing, or unreachable: the write may have landed.
+      batch.forEach((p) =>
+        p.reject(
+          new UncertainWriteError(
+            `${this.logPrefix} add task ${taskUid} may have completed: ${errorMessage(error)}`,
+            { cause: error },
+          ),
+        ),
+      );
+      return;
+    }
+
+    // The store reported the task as failed: nothing was written.
+    if (task.error) {
+      const message = task.error.message;
+      batch.forEach((p) =>
+        p.reject(new Error(`${this.logPrefix} task failed: ${message}`)),
+      );
+      return;
+    }
+
+    batch.forEach((p) => p.resolve());
   }
 
   private async flushDeleteBatch(
@@ -179,11 +268,24 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
     }
   }
 
-  private async ensureTaskSuccess(taskUid: number): Promise<void> {
-    const task = await this.index.tasks.waitForTask(taskUid, {
+  private waitForTask(taskUid: number) {
+    return this.index.tasks.waitForTask(taskUid, {
       interval: 200,
       timeout: this.jobTimeoutSec * 1000 * 0.9,
     });
+  }
+
+  private async getTask(taskUid: number) {
+    try {
+      return await this.index.tasks.getTask(taskUid);
+    } catch {
+      // Unreachable store: the outcome stays unknown.
+      return null;
+    }
+  }
+
+  private async ensureTaskSuccess(taskUid: number): Promise<void> {
+    const task = await this.waitForTask(taskUid);
     if (task.error) {
       throw new Error(`${this.logPrefix} task failed: ${task.error.message}`);
     }

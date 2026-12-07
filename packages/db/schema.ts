@@ -268,6 +268,24 @@ export const bookmarks = sqliteTable(
     embeddingStatus: text("embeddingStatus", {
       enum: ["pending", "failure", "success"],
     }).default("pending"),
+    // Monotonic counter claimed by an embedding run before it reads the
+    // bookmark's text, so index jobs can be ordered by how recent their text
+    // is. Null until the first run claims one.
+    embeddingGeneration: integer("embeddingGeneration"),
+    // Generation of the last write an index run was allowed to make. A run
+    // records it before calling addVectors and hands it back if the write
+    // definitely failed, so in practice it tracks the vector in the store. It
+    // is kept when the write's outcome is unknown (`embeddingNeedsRefresh` is
+    // set instead). An index job may only write when no vector from a newer
+    // generation is recorded here.
+    embeddingIndexedGeneration: integer("embeddingIndexedGeneration"),
+    // Set when an index run finds it may have overwritten a newer vector, or
+    // when its own write may or may not have landed. Durable so a failed
+    // repair enqueue can be retried; cleared by the next index run that
+    // persists a vector.
+    embeddingNeedsRefresh: integer("embeddingNeedsRefresh", {
+      mode: "boolean",
+    }),
     summary: text("summary"),
     note: text("note"),
     type: text("type", {
