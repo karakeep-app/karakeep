@@ -72,6 +72,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
 
 import type { CrawlContext, Crawler, UrlProbeResult } from "./crawler/common";
+import { resolveContentHandling } from "./utils/html/contentHandling";
 import type { ParseSubprocessOutput } from "./utils/html/parseHtmlSubprocessIpc";
 import { CAPTURED_ASSETS, crawlLogger, span, traced } from "./crawler/common";
 import { localCrawler } from "./crawler/localCrawler";
@@ -788,6 +789,7 @@ const crawlAndParseUrl = traced(
       metadata: renderMeta,
       readableContent: parsedReadableContent,
       contentProvidedByAdapter,
+      contentIsFallback,
       readerViewAssessment,
     } = parsed;
 
@@ -812,7 +814,14 @@ const crawlAndParseUrl = traced(
       });
     const renderBlocked =
       shouldRetryCrawlStatusCode(statusCode) || renderIsChallengePage;
-    const discardBlockedContent = renderBlocked && !contentProvidedByAdapter;
+    const { discardBlockedContent, skipContentUpdate } = resolveContentHandling(
+      {
+        renderBlocked,
+        contentProvidedByAdapter,
+        contentIsFallback,
+        previouslyCrawled,
+      },
+    );
     const renderRedirectedToRoot = isDeepPathRedirectedToRoot(
       ctx.url,
       browserUrl,
@@ -894,14 +903,14 @@ const crawlAndParseUrl = traced(
       )
       .where(eq(bookmarkLinks.id, bookmarkId));
 
-    let readableContent = discardBlockedContent ? null : parsedReadableContent;
+    let readableContent = skipContentUpdate ? null : parsedReadableContent;
 
     const [screenshotAssetInfo, pdfAssetInfo, htmlContentAssetInfo, banner] =
       await raceWith(
         Promise.all([
           screenshotStored,
           pdfStored,
-          discardBlockedContent
+          skipContentUpdate
             ? Promise.resolve({ result: "store_inline" as const })
             : deleteUnlessCommitted(
                 storeHtmlContent(ctx, readableContent?.content),
@@ -937,10 +946,11 @@ const crawlAndParseUrl = traced(
         : null;
     readableContent = null;
     await db.transaction((txn) => {
-      if (discardBlockedContent) {
-        // On a recrawl that hits a block wall with no adapter content, keep
-        // previously extracted content/reader-view intact; on a first-time
-        // crawl, record the unavailable/challenge_page reader assessment.
+      if (skipContentUpdate) {
+        // On a recrawl that hits a block wall with no adapter content, or only
+        // got an adapter's stand-in content, keep previously extracted
+        // content/reader-view intact; on a first-time crawl, record the
+        // unavailable/challenge_page reader assessment.
         txn
           .update(bookmarkLinks)
           .set(

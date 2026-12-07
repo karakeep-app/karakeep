@@ -29,6 +29,8 @@ the pipeline stages. A `SiteAdapter` (`sites/types.ts`) can:
 
 - add metascraper rules in a slot of the rule list (`metascraper`),
 - provide the content itself, e.g. from the site's API (`provideContent`),
+- supply stand-in content when it can't (`provideFallbackContent`), stored on a
+  first crawl but never replacing content from an earlier one,
 - fix up the DOM before extraction (`prepareDocument`),
 - declare the site's human-only walls (`humanOnlyInterstitials`).
 

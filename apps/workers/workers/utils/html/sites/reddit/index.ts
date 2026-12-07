@@ -19,6 +19,11 @@ export const reddit: SiteAdapter = {
     return await getRedditPostContent(url);
   },
 
+  provideFallbackContent: async (url) => {
+    const { getRedditFallbackContent } = await import("./metascraper");
+    return await getRedditFallbackContent(url);
+  },
+
   humanOnlyInterstitials: {
     titles: ["reddit - prove your humanity"],
     bodyMarkers: ["log in to use old reddit"],

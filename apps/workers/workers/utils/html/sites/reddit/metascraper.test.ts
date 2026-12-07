@@ -16,6 +16,7 @@ vi.mock("@karakeep/shared/config", () => ({
 }));
 
 import { fetchWithProxy } from "../../../../../network";
+import { reddit } from "./index";
 import metascraperReddit, {
   extractFromShreddit,
   getRedditPostContent,
@@ -73,13 +74,16 @@ interface RuleInput {
   htmlDom: ReturnType<typeof load>;
 }
 
+const rule = (name: "title" | "image" | "author", input: RuleInput) =>
+  (metascraperReddit()[name] as unknown as (i: RuleInput) => Promise<unknown>)(
+    input,
+  );
+
 // The parse pipeline runs the metascraper rules, then asks the site adapter for
 // the content with just the URL. Run one rule first so the crawled DOM reaches
 // the module's cache the same way, then read the provided content.
 const readable = async (input: RuleInput) => {
-  await (
-    metascraperReddit().title as unknown as (i: RuleInput) => Promise<unknown>
-  )(input);
+  await rule("title", input);
   return await getRedditPostContent(input.url);
 };
 
@@ -335,7 +339,7 @@ describe("anonymous challenge flow", () => {
     expect(html).toBeNull();
   });
 
-  test("returns the escaped DOM title when Reddit blocks the request", async () => {
+  test("stands in with the escaped DOM title when Reddit blocks the request", async () => {
     mockedFetch.mockResolvedValueOnce(
       response(
         "<html><body>You have been blocked by network security.</body></html>",
@@ -343,15 +347,28 @@ describe("anonymous challenge flow", () => {
       ),
     );
 
-    const html = await readable({
-      url: "https://www.reddit.com/r/cpp/comments/blk222/slug/",
-      htmlDom: load(
-        `<html><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
-      ),
-    });
+    const url = "https://www.reddit.com/r/cpp/comments/blk222/slug/";
+    const htmlDom = load(
+      `<html><body><shreddit-title title="vector<T> & friends"></shreddit-title></body></html>`,
+    );
+    await rule("title", { url, htmlDom });
 
+    // Not real content: the adapter reports none, and only offers the stand-in
+    // the crawler treats as non-recovered content.
+    expect(await reddit.provideContent?.(url)).toBeNull();
+    expect(await reddit.provideFallbackContent?.(url)).toBe(
+      "<p>vector&lt;T&gt; &amp; friends</p>",
+    );
     expect(mockedFetch).toHaveBeenCalledTimes(1);
-    expect(html).toBe("<p>vector&lt;T&gt; &amp; friends</p>");
+  });
+
+  test("offers no stand-in when the post was fetched", async () => {
+    const url = "https://www.reddit.com/r/cpp/comments/fnd777/slug/";
+    const htmlDom = load(postHtmlFor("fnd777"));
+    await readable({ url, htmlDom });
+
+    expect(await reddit.provideContent?.(url)).toContain("top comment");
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
   });
 });
 

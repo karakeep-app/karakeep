@@ -948,8 +948,8 @@ const metascraperReddit = () => {
  * body plus the top comments, built from the same cached fetch the metadata
  * rules use (the OAuth API, then the crawled page, then an anonymous page
  * fetch). Falls back to the post title when the post has neither body nor
- * comments, and to the title read from the crawled DOM when the fetch failed.
- * Null when the URL isn't a post or there is nothing to provide.
+ * comments. Null when the URL isn't a post or the fetch found nothing; see
+ * `getRedditFallbackContent` for what stands in then.
  */
 export async function getRedditPostContent(
   url: string,
@@ -959,20 +959,38 @@ export async function getRedditPostContent(
     return null;
   }
   const result = await fetchRedditPostData(url);
-  if (result.post) {
-    // Combine the post body (often empty on link/discussion posts) with the
-    // top comments so the reader view and tagger have real content.
-    const content = [result.bodyHtml ?? "", buildCommentsHtml(result.comments)]
-      .filter(Boolean)
-      .join("");
-    return content || titleToHtml(result.post.title) || null;
+  if (!result.post) {
+    return null;
   }
-  // Guard: the fetch failed (e.g. Reddit rate-limited us). Returning null here
-  // would let the generic extractor scrape the rendered page, which on Reddit
-  // captures the cookie-consent banner as the article body and poisons
-  // tagging/summaries. Fall back to the post title from the crawled DOM so we
-  // store something meaningful; a later re-crawl can still recover the full
-  // body.
+  // Combine the post body (often empty on link/discussion posts) with the top
+  // comments so the reader view and tagger have real content.
+  const content = [result.bodyHtml ?? "", buildCommentsHtml(result.comments)]
+    .filter(Boolean)
+    .join("");
+  return content || titleToHtml(result.post.title) || null;
+}
+
+/**
+ * Stand-in content for the site adapter's `provideFallbackContent`, for when
+ * the fetch found nothing (e.g. Reddit rate-limited or blocked us). Returning
+ * nothing would let the generic extractor scrape the rendered page, which on
+ * Reddit captures the cookie-consent banner as the article body and poisons
+ * tagging and summaries. So stand in with the post title read from the crawled
+ * DOM. The crawler treats it as a stand-in, not recovered content: it is
+ * stored on a first crawl, never replaces content from an earlier crawl, and a
+ * later re-crawl can still recover the full body.
+ */
+export async function getRedditFallbackContent(
+  url: string,
+): Promise<string | null> {
+  const postId = extractRedditPostId(url);
+  if (!postId) {
+    return null;
+  }
+  const result = await fetchRedditPostData(url);
+  if (result.post) {
+    return null;
+  }
   return titleToHtml(redditDomTitles.get(postId)) ?? null;
 }
 

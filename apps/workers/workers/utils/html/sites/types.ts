@@ -50,6 +50,15 @@ export interface SiteAdapter {
   provideContent?(url: string): Promise<string | null>;
 
   /**
+   * Stand-in content (e.g. just the page's title) for when `provideContent`
+   * found nothing and extraction would only scrape a wall, such as a consent
+   * banner. It is stored on a first crawl, but it is not recovered content: it
+   * never replaces content kept from an earlier crawl, and a blocked render
+   * still discards it. Returns null when there is nothing to stand in.
+   */
+  provideFallbackContent?(url: string): Promise<string | null>;
+
+  /**
    * DOM fixups before content extraction, e.g. removing site-specific hidden
    * elements or un-hiding content behind a login modal. Runs on the parsed
    * source document, which reader-view assessment also reads.
