@@ -36,7 +36,7 @@ import { Separator } from "@/components/ui/separator";
 import { useSession } from "@/lib/auth/client";
 import { useTranslation } from "@/lib/i18n/client";
 import { useReaderSettings } from "@/lib/readerSettings";
-import { cn } from "@/lib/utils";
+import { canGoBackInApp, cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
@@ -109,19 +109,22 @@ export default function ReaderViewPage() {
   }, [isNotLink, bookmarkId, router]);
 
   const onClose = () => {
-    // Opened from the highlights list: closing returns to that list instead of
-    // the bookmark's preview. Related-article links drop the parameter, so
-    // closing after hopping between articles still lands on the current
-    // article's preview. `replace` keeps the closed reader out of the history
-    // so the browser's back button skips it.
-    if (new URLSearchParams(window.location.search).has("highlight")) {
-      router.replace("/dashboard/highlights");
+    const search = new URLSearchParams(window.location.search);
+    // Arrived from another article in the reader: the entry behind this one
+    // belongs to that article, so close onto the current bookmark's own view.
+    // `replace` keeps the closed reader out of the history.
+    if (!search.has("from") && canGoBackInApp()) {
+      // Opened from this bookmark's preview or from the highlights list, which
+      // is the entry right behind the reader. Going back returns to it without
+      // leaving a second copy of it in the history.
+      router.back();
       return;
     }
-    // Closing otherwise returns to the current bookmark's regular view — even
-    // when the user browsed through several articles via the related-articles
-    // list or grid first.
-    router.replace(`/dashboard/preview/${bookmarkId}`);
+    router.replace(
+      search.has("highlight")
+        ? "/dashboard/highlights"
+        : `/dashboard/preview/${bookmarkId}`,
+    );
   };
 
   const handlePrint = () => {

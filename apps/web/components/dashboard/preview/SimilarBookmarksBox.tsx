@@ -315,9 +315,10 @@ export default function SimilarBookmarksBox({
     }
     // Grid, on the full reader page: link bookmarks stay in the reader; text
     // notes and assets open their regular preview view instead, since the
-    // reader only renders link content.
+    // reader only renders link content. `from=reader` tells the reader that its
+    // entry replaced another reader entry, so closing can't simply go back.
     return bookmark.content.type === BookmarkTypes.LINK
-      ? `/reader/${bookmark.id}`
+      ? `/reader/${bookmark.id}?from=reader`
       : `/dashboard/preview/${bookmark.id}`;
   };
 
