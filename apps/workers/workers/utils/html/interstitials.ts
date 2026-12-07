@@ -4,7 +4,11 @@
 import { decode as decodeHtmlEntities } from "html-entities";
 
 import { findCloseTag, findStartTagEnd } from "./htmlPreprocess";
-import { SITE_HUMAN_ONLY_BODY_MARKERS, SITE_HUMAN_ONLY_TITLES } from "./sites";
+import {
+  isSiteWallUrl,
+  SITE_HUMAN_ONLY_BODY_MARKERS,
+  SITE_HUMAN_ONLY_TITLES,
+} from "./sites";
 
 /**
  * Challenge, error or consent interstitial titles that require human
@@ -277,15 +281,21 @@ export function extractHtmlTitle(htmlContent: string): string | null {
  * Conservative detection of bot-challenge/block pages that are served with an
  * HTTP 200 and would otherwise look like a successful crawl. Prefers false
  * negatives over false positives: exact title matches, plus high-confidence
- * body markers gated on the document being challenge-page sized.
+ * body markers gated on the document being challenge-page sized. A `url` that
+ * is a known site's login wall counts too, whatever the page says.
  */
 export function isLikelyChallengePage({
   title,
   htmlContent,
+  url,
 }: {
   title?: string | null;
   htmlContent?: string | null;
+  url?: string | null;
 }): boolean {
+  if (url && isSiteWallUrl(url)) {
+    return true;
+  }
   if (title && CHALLENGE_PAGE_TITLES.has(title.trim().toLowerCase())) {
     return true;
   }

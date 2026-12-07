@@ -12,6 +12,7 @@ import type {
   MetadataRule,
   MetadataRules,
 } from "../../extractMetadata";
+import { getRedditWallDestination, isRedditWallUrl } from "./wall";
 
 /**
  * Metadata rules for Reddit posts, and the content the site adapter provides
@@ -554,6 +555,12 @@ const resolveRedditPostId = (
   url: string,
   htmlDom?: CheerioAPI,
 ): string | undefined => {
+  if (isRedditWallUrl(url)) {
+    // Reddit sent the browser to its login wall; the page it was after is in
+    // the URL (and only there: the wall page itself says nothing about it).
+    const dest = getRedditWallDestination(url);
+    return dest ? extractRedditPostId(dest) : undefined;
+  }
   const postId = extractRedditPostId(url);
   if (postId || !isRedditShareUrl(url)) {
     return postId;
@@ -1008,8 +1015,10 @@ const requestRedditOauthPostData = async (
 
 const fetchRedditPostData = async (
   url: string,
-  htmlDom?: CheerioAPI,
+  crawledDom?: CheerioAPI,
 ): Promise<RedditFetchResult> => {
+  // A login wall's markup says nothing about the post: read nothing from it.
+  const htmlDom = isRedditWallUrl(url) ? undefined : crawledDom;
   const postId = resolveRedditPostId(url, htmlDom);
   if (!postId) {
     // Not a post URL (subreddit, profile, feed, ...): the page holds unrelated
@@ -1078,12 +1087,16 @@ const fromPost =
     return post && read(post);
   };
 
-// Reads the page itself, on post pages only: the others hold unrelated posts.
+// Reads the page itself, on post pages only: the others hold unrelated posts,
+// and a login wall says nothing about the post.
 const fromPostPage =
   (
     read: (page: MetadataPage, postId: string) => ReturnType<MetadataRule>,
   ): MetadataRule =>
   (page) => {
+    if (isRedditWallUrl(page.url)) {
+      return undefined;
+    }
     const postId = resolveRedditPostId(page.url, page.$);
     return postId ? read(page, postId) : undefined;
   };
@@ -1143,7 +1156,9 @@ export async function getRedditPostContent(
     body || comments
       ? [media, body, comments].join("")
       : [titleToHtml(result.post.title) ?? "", media].join("");
-  return content ? absolutizeUrls(content, url) : null;
+  return content
+    ? absolutizeUrls(content, getRedditWallDestination(url) ?? url)
+    : null;
 }
 
 /**
@@ -1160,7 +1175,7 @@ export async function getRedditFallbackContent(
   url: string,
 ): Promise<string | null> {
   const postId = resolveRedditPostId(url);
-  if (!postId) {
+  if (!postId || isRedditWallUrl(url)) {
     return null;
   }
   const result = await fetchRedditPostData(url);
