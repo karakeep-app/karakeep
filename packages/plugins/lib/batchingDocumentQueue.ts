@@ -21,6 +21,32 @@ type PendingOperation<TDocument extends MeiliDocument> =
       reject: (error: Error) => void;
     };
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Thrown when a write's outcome is unknown: the request was submitted but its
+ * completion could not be confirmed, so the store may or may not have applied
+ * it. Callers must not assume nothing was written.
+ *
+ * Shares the `writeOutcomeUnknown` brand with `UncertainVectorWriteError` from
+ * `@karakeep/shared/vectorStore`, so `isUncertainVectorWriteError` recognises
+ * it across package boundaries.
+ */
+export class UncertainWriteError extends Error {
+  readonly writeOutcomeUnknown = true as const;
+  // Declared here rather than passed to `Error`'s options, which older lib
+  // targets don't have.
+  readonly cause?: unknown;
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message);
+    this.name = "UncertainWriteError";
+    this.cause = options?.cause;
+  }
+}
+
 export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   private pendingOperations: PendingOperation<TDocument>[] = [];
   private flushTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -152,16 +178,52 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   ): Promise<void> {
     if (batch.length === 0) return;
 
+    const documents = batch.map((p) => p.document);
+    let taskUid: number;
     try {
-      const documents = batch.map((p) => p.document);
       const task = await this.index.addDocuments(documents, {
         primaryKey: "id",
       });
-      await this.ensureTaskSuccess(task.taskUid);
-      batch.forEach((p) => p.resolve());
+      taskUid = task.taskUid;
     } catch (error) {
-      batch.forEach((p) => p.reject(error as Error));
+      // The request may have reached the store before it failed.
+      batch.forEach((p) =>
+        p.reject(
+          new UncertainWriteError(
+            `${this.logPrefix} add request failed: ${errorMessage(error)}`,
+            { cause: error },
+          ),
+        ),
+      );
+      return;
     }
+
+    let task;
+    try {
+      task = await this.waitForTask(taskUid);
+    } catch (error) {
+      // The task was accepted, so only its completion check failed.
+      batch.forEach((p) =>
+        p.reject(
+          new UncertainWriteError(
+            `${this.logPrefix} add task ${taskUid} may have completed: ${errorMessage(error)}`,
+            { cause: error },
+          ),
+        ),
+      );
+      return;
+    }
+
+    // The store reported the task as failed: nothing was written.
+    if (task.error) {
+      const message = task.error.message;
+      batch.forEach((p) =>
+        p.reject(new Error(`${this.logPrefix} task failed: ${message}`)),
+      );
+      return;
+    }
+
+    batch.forEach((p) => p.resolve());
   }
 
   private async flushDeleteBatch(
@@ -179,11 +241,15 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
     }
   }
 
-  private async ensureTaskSuccess(taskUid: number): Promise<void> {
-    const task = await this.index.tasks.waitForTask(taskUid, {
+  private waitForTask(taskUid: number) {
+    return this.index.tasks.waitForTask(taskUid, {
       interval: 200,
       timeout: this.jobTimeoutSec * 1000 * 0.9,
     });
+  }
+
+  private async ensureTaskSuccess(taskUid: number): Promise<void> {
+    const task = await this.waitForTask(taskUid);
     if (task.error) {
       throw new Error(`${this.logPrefix} task failed: ${task.error.message}`);
     }

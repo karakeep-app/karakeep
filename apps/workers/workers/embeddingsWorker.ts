@@ -22,6 +22,7 @@ import {
 import {
   BookmarkVectorDocument,
   getVectorStoreClient,
+  isUncertainVectorWriteError,
   VectorStoreClient,
 } from "@karakeep/shared/vectorStore";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
@@ -32,6 +33,7 @@ import {
   claimEmbeddingGenerationAndRead,
   claimVectorWrite,
   markNeedsRefresh,
+  markWriteUncertain,
   needsRefresh,
   releaseVectorWrite,
 } from "./utils/embeddingGeneration";
@@ -518,18 +520,37 @@ export async function runIndex(
   try {
     await vectorStoreClient.addVectors([document]);
   } catch (e) {
-    // The vector never reached the store, so the claim must not outlive this
-    // attempt: a queued older run may still store the best vector available.
     if (data.generation !== undefined) {
-      await releaseVectorWrite(
-        bookmarkId,
-        data.generation,
-        previousGeneration,
-      ).catch((releaseError) =>
-        logger.error(
-          `[embeddings][${jobId}] Failed to release the vector write claim of bookmark ${bookmarkId}: ${releaseError}`,
-        ),
-      );
+      if (isUncertainVectorWriteError(e)) {
+        // The store may already hold this vector, so the claim must outlive
+        // this attempt: an older queued run must not overwrite it and then
+        // confirm its own vector as indexed. The flag makes the retry (or the
+        // next run that finds itself superseded) request a repair.
+        await markWriteUncertain(bookmarkId, data.generation).catch(
+          (flagError) =>
+            logger.error(
+              `[embeddings][${jobId}] Failed to flag the uncertain write of bookmark ${bookmarkId}: ${flagError}`,
+            ),
+        );
+        // The retry re-writes the same vector, so only the run that is out of
+        // attempts needs a re-embed to repair the store.
+        if (job.runNumber >= EmbeddingsQueue.opts.defaultJobArgs.numRetries) {
+          await enqueueRefresh(bookmarkId, data.userId, job.priority);
+        }
+      } else {
+        // The vector never reached the store, so the claim must not outlive
+        // this attempt: a queued older run may still store the best vector
+        // available.
+        await releaseVectorWrite(
+          bookmarkId,
+          data.generation,
+          previousGeneration,
+        ).catch((releaseError) =>
+          logger.error(
+            `[embeddings][${jobId}] Failed to release the vector write claim of bookmark ${bookmarkId}: ${releaseError}`,
+          ),
+        );
+      }
     }
     throw e;
   }

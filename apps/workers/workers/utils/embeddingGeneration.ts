@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, gte, sql } from "drizzle-orm";
 
 import type { KarakeepDBTransaction } from "@karakeep/db";
 import { db } from "@karakeep/db";
@@ -143,6 +143,28 @@ export async function markNeedsRefresh(bookmarkId: string, generation: number) {
       and(
         eq(bookmarks.id, bookmarkId),
         gt(bookmarks.embeddingIndexedGeneration, generation),
+      ),
+    );
+}
+
+/**
+ * Records that the vector in the store may not be the one this run wrote: the
+ * write was submitted but its outcome is unknown. Unlike `markNeedsRefresh`,
+ * this also matches the bookmark's own record, because the claim is
+ * deliberately kept so an older queued run cannot overwrite the possible new
+ * vector.
+ */
+export async function markWriteUncertain(
+  bookmarkId: string,
+  generation: number,
+) {
+  await db
+    .update(bookmarks)
+    .set({ embeddingNeedsRefresh: true })
+    .where(
+      and(
+        eq(bookmarks.id, bookmarkId),
+        gte(bookmarks.embeddingIndexedGeneration, generation),
       ),
     );
 }

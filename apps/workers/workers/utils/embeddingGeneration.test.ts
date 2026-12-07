@@ -8,6 +8,7 @@ import {
   claimEmbeddingGenerationAndRead,
   claimVectorWrite,
   markNeedsRefresh,
+  markWriteUncertain,
   needsRefresh,
   releaseVectorWrite,
 } from "./embeddingGeneration";
@@ -259,5 +260,42 @@ describe("markNeedsRefresh", () => {
   test("reports false for a bookmark without a pending repair", async () => {
     const bookmark = await createBookmark();
     expect(await needsRefresh(bookmark.id)).toBe(false);
+  });
+});
+
+describe("markWriteUncertain", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("flags the generation the claim kept", async () => {
+    const bookmark = await createBookmark();
+    await claimVectorWrite(bookmark.id, 3);
+    await markWriteUncertain(bookmark.id, 3);
+    expect(await needsRefresh(bookmark.id)).toBe(true);
+    expect(
+      (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
+    ).toBe(3);
+  });
+
+  test("flags the write when a newer claim landed meanwhile", async () => {
+    const bookmark = await createBookmark();
+    await claimVectorWrite(bookmark.id, 3);
+    await claimVectorWrite(bookmark.id, 4);
+    await markWriteUncertain(bookmark.id, 3);
+    expect(await needsRefresh(bookmark.id)).toBe(true);
+  });
+
+  test("leaves an older stored vector alone", async () => {
+    const bookmark = await createBookmark();
+    await claimVectorWrite(bookmark.id, 2);
+    await markWriteUncertain(bookmark.id, 3);
+    expect(await needsRefresh(bookmark.id)).toBe(false);
+  });
+
+  test("does nothing when the bookmark no longer exists", async () => {
+    await expect(
+      markWriteUncertain("does-not-exist", 1),
+    ).resolves.toBeUndefined();
   });
 });

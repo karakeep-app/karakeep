@@ -7,6 +7,7 @@ import type { VectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarks, users } from "@karakeep/db/schema";
 import { QueueRetryAfterError } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import { UncertainVectorWriteError } from "@karakeep/shared/vectorStore";
 
 import { runIndex } from "./workers/embeddingsWorker";
 
@@ -26,7 +27,10 @@ vi.mock("@karakeep/db", async (original) => ({
 
 vi.mock("@karakeep/shared-server", async (original) => ({
   ...(await original<typeof import("@karakeep/shared-server")>()),
-  EmbeddingsQueue: { enqueue: mocks.embeddingsEnqueue },
+  EmbeddingsQueue: {
+    enqueue: mocks.embeddingsEnqueue,
+    opts: { defaultJobArgs: { numRetries: 3 }, keepFailedJobs: false },
+  },
   OpenAIQueue: { enqueue: mocks.openaiEnqueue },
 }));
 
@@ -34,12 +38,15 @@ const db = mocks.db;
 
 type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
 
-function buildJob(data: ZEmbeddingsRequest): DequeuedJob<ZEmbeddingsRequest> {
+function buildJob(
+  data: ZEmbeddingsRequest,
+  runNumber = 0,
+): DequeuedJob<ZEmbeddingsRequest> {
   return {
     id: "job-1",
     data,
     priority: 0,
-    runNumber: 0,
+    runNumber,
     abortSignal: new AbortController().signal,
   };
 }
@@ -187,6 +194,100 @@ describe("runIndex", () => {
     expect((await readBookmark(bookmark.id)).embeddingIndexedGeneration).toBe(
       1,
     );
+  });
+
+  test("keeps the claim and flags the vector when the write outcome is unknown", async () => {
+    // The store may have accepted the write even though its completion check
+    // failed, so an older queued run must not be allowed to overwrite it.
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(
+      new UncertainVectorWriteError("task may have completed"),
+    );
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 2 })),
+        buildIndexRequest(bookmark.id, { generation: 2 }),
+      ),
+    ).rejects.toThrow("task may have completed");
+
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingIndexedGeneration).toBe(2);
+    expect(row.embeddingNeedsRefresh).toBe(true);
+    expect(row.embeddingStatus).not.toBe("success");
+    // The retry re-writes the same vector, so nothing is re-embedded yet.
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+
+    // The older queued run is rejected at the claim and repairs the store
+    // instead of overwriting the possible newer vector.
+    addVectors.mockResolvedValue(undefined);
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 1 })),
+      buildIndexRequest(bookmark.id, { generation: 1 }),
+    );
+    expect(addVectors).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect((await readBookmark(bookmark.id)).embeddingIndexedGeneration).toBe(
+      2,
+    );
+  });
+
+  test("requests a repair when the unknown write was the last attempt", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(
+      new UncertainVectorWriteError("task may have completed"),
+    );
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 2 }), 3),
+        buildIndexRequest(bookmark.id, { generation: 2 }),
+      ),
+    ).rejects.toThrow("task may have completed");
+
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "embed",
+      bookmarkId: bookmark.id,
+      runTaggingOnComplete: false,
+      force: true,
+    });
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingIndexedGeneration).toBe(2);
+    expect(row.embeddingNeedsRefresh).toBe(true);
+    expect(row.embeddingStatus).not.toBe("success");
+  });
+
+  test("confirms the vector when a retry after an unknown write succeeds", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValueOnce(
+      new UncertainVectorWriteError("task may have completed"),
+    );
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 2 })),
+        buildIndexRequest(bookmark.id, { generation: 2 }),
+      ),
+    ).rejects.toThrow("task may have completed");
+
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 2 }), 1),
+      buildIndexRequest(bookmark.id, { generation: 2 }),
+    );
+
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingStatus).toBe("success");
+    expect(row.embeddingNeedsRefresh).toBe(false);
+    expect(row.embeddingIndexedGeneration).toBe(2);
   });
 
   test("keeps the vector already in the store when a newer write fails", async () => {
