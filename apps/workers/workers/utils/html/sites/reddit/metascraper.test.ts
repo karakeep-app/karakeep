@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("../../../../../network", () => ({
   fetchWithProxy: vi.fn(),
+  closeResponseBody: vi.fn(),
 }));
 
 const mockConfig = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ vi.mock("@karakeep/shared/config", () => ({
   default: mockConfig,
 }));
 
-import { fetchWithProxy } from "../../../../../network";
+import { closeResponseBody, fetchWithProxy } from "../../../../../network";
 import { reddit } from "./index";
 import metascraperReddit, {
   extractFromShreddit,
@@ -52,9 +53,13 @@ const POST_HTML = `
 
 const postHtmlFor = (id: string) => POST_HTML.replaceAll("abc123", id);
 
-const challengePage = (tokenField: string, tokenValue = "a".repeat(64)) => `
+const challengePage = (
+  tokenField: string,
+  tokenValue = "a".repeat(64),
+  action = "/comments/abc123/",
+) => `
 <html><body>
-<form hidden method="GET" action="/comments/abc123/">
+<form hidden method="GET" action="${action}">
   <input type="hidden" name="solution" value="">
   <input type="hidden" name="js_challenge" value="1">
   <input type="hidden" name="${tokenField}" value="${tokenValue}">
@@ -209,6 +214,7 @@ describe("anonymous challenge flow", () => {
 
   beforeEach(() => {
     mockedFetch.mockReset();
+    vi.mocked(closeResponseBody).mockClear();
   });
 
   test("solves the challenge, keeps cookies across the 301 and extracts the post", async () => {
@@ -237,6 +243,14 @@ describe("anonymous challenge flow", () => {
     expect(mockedFetch.mock.calls[0][0]).toBe(
       "https://www.reddit.com/comments/abc123/",
     );
+    // Redirect bodies are discarded unread; every request has a deadline and a
+    // size cap.
+    expect(closeResponseBody).toHaveBeenCalledTimes(1);
+    for (const [, options] of mockedFetch.mock.calls) {
+      const { signal, size } = options as { signal: AbortSignal; size: number };
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(size).toBe(10 * 1024 * 1024);
+    }
     expect(requestHeaders(0)["Cookie"]).toBeUndefined();
 
     // The submit goes out with no Cookie header (edgebucket would make it 403).
@@ -284,6 +298,97 @@ describe("anonymous challenge flow", () => {
     expect(mockedFetch).toHaveBeenCalledTimes(2);
     expect(requestHeaders(1)["Cookie"]).toBeUndefined();
     expect(html).toContain("top comment");
+  });
+
+  test.each([
+    ["another host", "https://evil.example/comments/abc123/"],
+    ["another Reddit host", "https://old.reddit.com/comments/abc123/"],
+    ["plain HTTP", "http://www.reddit.com/comments/abc123/"],
+  ])(
+    "never sends a request to %s from the challenge form",
+    async (name, action) => {
+      mockedFetch.mockResolvedValueOnce(
+        response(challengePage("jsc_token", "a".repeat(64), action), 200, [
+          ["set-cookie", "edgebucket=eb3; Path=/"],
+        ]),
+      );
+
+      const html = await readable({
+        url: `https://www.reddit.com/r/cpp/comments/frm${name.length}/slug/`,
+        htmlDom: emptyDom(),
+      });
+
+      expect(mockedFetch).toHaveBeenCalledTimes(1);
+      expect(html).toBeNull();
+    },
+  );
+
+  test.each([
+    ["another host", "https://evil.example/next"],
+    ["another Reddit host", "https://old.reddit.com/next"],
+    ["plain HTTP", "http://www.reddit.com/next"],
+  ])("does not follow a redirect to %s", async (name, location) => {
+    mockedFetch
+      .mockResolvedValueOnce(response(challengePage("jsc_token")))
+      .mockResolvedValueOnce(
+        response("", 301, [
+          ["location", location],
+          ["set-cookie", "token_v2=tok9; Path=/"],
+        ]),
+      );
+
+    await readable({
+      url: `https://www.reddit.com/r/cpp/comments/red${name.length}/slug/`,
+      htmlDom: emptyDom(),
+    });
+
+    // The challenge's own 301 was not followed (its body was not discarded for
+    // a hop); the only other request is the canonical page, with the cookies.
+    expect(mockedFetch.mock.calls.map(([target]) => target)).not.toContain(
+      location,
+    );
+    expect(closeResponseBody).not.toHaveBeenCalled();
+  });
+
+  test("ignores cookies set for another domain", async () => {
+    mockedFetch
+      .mockResolvedValueOnce(response(challengePage("jsc_token")))
+      .mockResolvedValueOnce(
+        response("", 301, [
+          ["location", "/r/cpp/comments/ckd003/slug/"],
+          ["set-cookie", "token_v2=tok3; Path=/; Domain=.reddit.com"],
+          ["set-cookie", "stray=1; Path=/; Domain=evil.example"],
+        ]),
+      )
+      .mockResolvedValueOnce(response(postHtmlFor("ckd003")));
+
+    await readable({
+      url: "https://www.reddit.com/r/cpp/comments/ckd003/slug/",
+      htmlDom: emptyDom(),
+    });
+
+    const cookie = requestHeaders(2)["Cookie"];
+    expect(cookie).toContain("token_v2=tok3");
+    expect(cookie).not.toContain("stray");
+  });
+
+  test("a thread that quotes the block-page phrase is still used", async () => {
+    mockedFetch.mockResolvedValueOnce(
+      response(
+        postHtmlFor("quo004").replace(
+          "top comment",
+          "I got blocked by network security again",
+        ),
+      ),
+    );
+
+    const html = await readable({
+      url: "https://www.reddit.com/r/cpp/comments/quo004/slug/",
+      htmlDom: emptyDom(),
+    });
+
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
+    expect(html).toContain("blocked by network security again");
   });
 
   test("uses the crawled DOM without any request when it has the post", async () => {
@@ -577,6 +682,30 @@ describe("OAuth path", () => {
 
   afterEach(() => {
     mockConfig.reddit = {};
+    vi.useRealTimers();
+  });
+
+  test("a stalled OAuth endpoint falls back to the crawled page", async () => {
+    vi.useFakeTimers();
+    // Never answers; only the request's signal ends it, like a real fetch.
+    mockedFetch.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal as AbortSignal | undefined;
+          signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+
+    const pending = readable({
+      url: "https://www.reddit.com/r/cpp/comments/oad999/slug/",
+      htmlDom: load(postHtmlFor("oad999")),
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    const html = await pending;
+
+    expect(html).toContain("top comment");
+    const { signal } = mockedFetch.mock.calls[0][1] as { signal: AbortSignal };
+    expect(signal.aborted).toBe(true);
   });
 
   test("requests the canonical post, so comment permalinks share one result", async () => {

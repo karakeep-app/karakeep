@@ -420,7 +420,7 @@ function isRedirectResponse(response: Response): boolean {
   );
 }
 
-function closeResponseBody(response: Response): void {
+export function closeResponseBody(response: Response): void {
   const body: unknown = response.body;
   if (!body) {
     return;

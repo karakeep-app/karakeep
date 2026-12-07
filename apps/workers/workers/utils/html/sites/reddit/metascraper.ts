@@ -7,7 +7,7 @@ import { z } from "zod";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import { fetchWithProxy } from "../../../../../network";
+import { closeResponseBody, fetchWithProxy } from "../../../../../network";
 
 /**
  * This is a metascraper plugin to select a better
@@ -160,7 +160,9 @@ let redditAccessToken: string | null = null;
 let redditAccessTokenExpiresAt = 0;
 let redditAccessTokenPromise: Promise<string | null> | null = null;
 
-const getRedditAccessToken = async (): Promise<string | null> => {
+const getRedditAccessToken = async (
+  signal: AbortSignal,
+): Promise<string | null> => {
   const { clientId, clientSecret } = serverConfig.reddit;
   if (!clientId || !clientSecret) {
     return null;
@@ -187,6 +189,7 @@ const getRedditAccessToken = async (): Promise<string | null> => {
             "Content-Type": "application/x-www-form-urlencoded",
           },
           body: "grant_type=client_credentials",
+          signal,
         },
       );
 
@@ -262,6 +265,15 @@ const storeSetCookies = (response: FetchResponse, jar: CookieJar): void => {
     }
     const name = pair.slice(0, eq).trim();
     const value = pair.slice(eq + 1).trim();
+    const domain = attributes
+      .map((attribute) => attribute.trim().split("="))
+      .find(([key]) => key?.toLowerCase() === "domain")?.[1]
+      ?.replace(/^\./, "")
+      .toLowerCase();
+    if (domain && domain !== "reddit.com" && domain !== REDDIT_HOST) {
+      // Not a cookie for the host we are talking to.
+      continue;
+    }
     const expired = attributes.some(
       (attribute) => attribute.trim().toLowerCase() === "max-age=0",
     );
@@ -289,18 +301,69 @@ const isRedirectStatus = (status: number): boolean =>
 const isRedditHost = (hostname: string): boolean =>
   hostname === "reddit.com" || hostname.endsWith(".reddit.com");
 
+// The anonymous flow talks to one origin only. Cookies are kept per request
+// chain, not per host, so every hop (the first included) has to be HTTPS on
+// this host before anything is sent to it or accepted from it.
+const REDDIT_HOST = "www.reddit.com";
+
+const isAllowedRedditUrl = (url: URL): boolean =>
+  url.protocol === "https:" &&
+  url.hostname === REDDIT_HOST &&
+  url.port === "" &&
+  !url.username &&
+  !url.password;
+
+// Deadlines inside the parse subprocess's budget (CRAWLER_PARSE_TIMEOUT_SEC,
+// 60s by default), so a stalled Reddit endpoint falls back to what the crawled
+// page holds instead of getting the whole parse killed.
+const REDDIT_OAUTH_DEADLINE_MS = 10_000;
+const REDDIT_ANONYMOUS_DEADLINE_MS = 25_000;
+// Upper bound on a rendered post page we are willing to buffer.
+const MAX_REDDIT_HTML_BYTES = 10 * 1024 * 1024;
+
+// Runs `run` with a signal that aborts after `ms`, and gives up on it then
+// even if it does not honour the signal.
+const withDeadline = async <T>(
+  ms: number,
+  run: (signal: AbortSignal) => Promise<T>,
+): Promise<T> => {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Reddit request timed out after ${ms}ms`);
+      controller.abort(error);
+      reject(error);
+    }, ms);
+  });
+  try {
+    return await Promise.race([run(controller.signal), expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 // GET with a browser-like fingerprint, following redirects manually so that
 // Set-Cookie headers from intermediate hops are captured and replayed.
-// Redirects off reddit.com are not followed (the redirect response is returned)
-// so the cookie jar never leaks to another site. With `omitCookiesOnFirstHop`
-// the first request is sent without a Cookie header (later hops use the jar).
+// The first URL must be on the allowed origin (it throws otherwise); a redirect
+// elsewhere is not followed (the redirect response is returned), so the cookie
+// jar never leaks to another origin. Redirect bodies are discarded unread, and
+// the body of the final response is capped at MAX_REDDIT_HTML_BYTES. With
+// `omitCookiesOnFirstHop` the first request is sent without a Cookie header
+// (later hops use the jar).
 const browserGet = async (
   url: string,
   accept: string,
   jar: CookieJar,
+  signal: AbortSignal,
   { omitCookiesOnFirstHop = false }: { omitCookiesOnFirstHop?: boolean } = {},
 ): Promise<FetchResponse> => {
   let currentUrl = url;
+  if (!isAllowedRedditUrl(new URL(url))) {
+    throw new Error(
+      `Refusing to request ${url}: not ${REDDIT_HOST} over HTTPS`,
+    );
+  }
   for (let hop = 0; ; hop++) {
     const headers: Record<string, string> = {
       "User-Agent": REDDIT_BROWSER_UA,
@@ -314,6 +377,8 @@ const browserGet = async (
     const response = await fetchWithProxy(currentUrl, {
       headers,
       redirect: "manual",
+      signal,
+      size: MAX_REDDIT_HTML_BYTES,
     });
     storeSetCookies(response, jar);
 
@@ -322,11 +387,11 @@ const browserGet = async (
       return response;
     }
     const nextUrl = new URL(location, currentUrl);
-    if (hop >= MAX_REDDIT_HOPS || !isRedditHost(nextUrl.hostname)) {
+    if (hop >= MAX_REDDIT_HOPS || !isAllowedRedditUrl(nextUrl)) {
       return response;
     }
     // Release the connection before following the redirect.
-    await response.text().catch(() => undefined);
+    closeResponseBody(response);
     currentUrl = nextUrl.toString();
   }
 };
@@ -384,6 +449,7 @@ export const parseRedditChallenge = (
 const solveRedditChallenge = async (
   html: string,
   jar: CookieJar,
+  signal: AbortSignal,
   baseUrl?: string,
 ): Promise<FetchResponse | undefined> => {
   const challenge = parseRedditChallenge(html, baseUrl);
@@ -391,9 +457,13 @@ const solveRedditChallenge = async (
     return undefined;
   }
   try {
-    return await browserGet(challenge.submitUrl, REDDIT_HTML_ACCEPT, jar, {
-      omitCookiesOnFirstHop: true,
-    });
+    return await browserGet(
+      challenge.submitUrl,
+      REDDIT_HTML_ACCEPT,
+      jar,
+      signal,
+      { omitCookiesOnFirstHop: true },
+    );
   } catch (error) {
     logger.warn("[MetascraperReddit] Failed to submit Reddit challenge", error);
     return undefined;
@@ -406,6 +476,7 @@ const solveRedditChallenge = async (
 const fetchRedditOauthJson = async (
   postId: string,
   accessToken: string | null,
+  signal: AbortSignal,
 ): Promise<FetchResponse | undefined> => {
   if (!accessToken) {
     return undefined;
@@ -416,6 +487,7 @@ const fetchRedditOauthJson = async (
       Authorization: `Bearer ${accessToken}`,
       "User-Agent": "KarakeepBot/1.0",
     },
+    signal,
   });
   if (response.ok) {
     return response;
@@ -522,35 +594,41 @@ export const normalizeRedditPostUrl = (url: string): string | undefined => {
 };
 
 // Fetches the rendered post page anonymously: GET (collecting cookies), solve
-// the JS challenge if one is served, and return the HTML of the final page.
-const fetchRedditPostHtml = async (
-  postUrl: string,
-): Promise<string | undefined> => {
+// the JS challenge if one is served, and extract the requested post from the
+// final page. A page that has the post is used whatever else it says; only a
+// page without it is checked for Reddit's block page.
+const fetchRedditPostPage = async (
+  postId: string,
+  signal: AbortSignal,
+): Promise<ShredditExtraction | undefined> => {
+  const postUrl = `https://${REDDIT_HOST}/comments/${postId}/`;
   const jar: CookieJar = new Map();
-  const warmup = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar);
+  const warmup = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar, signal);
   let html = await warmup.text();
+  const fromWarmup = extractFromShreddit(load(html), postId);
+  if (fromWarmup) {
+    return fromWarmup;
+  }
   if (REDDIT_BLOCKED_MARKER.test(html)) {
     return undefined;
   }
-  if (html.includes("<shreddit-post")) {
-    return html;
-  }
 
-  const solved = await solveRedditChallenge(html, jar, postUrl);
+  const solved = await solveRedditChallenge(html, jar, signal, postUrl);
   if (!solved) {
     return undefined;
   }
   html = await solved.text();
-  if (REDDIT_BLOCKED_MARKER.test(html)) {
+  const fromSolved = extractFromShreddit(load(html), postId);
+  if (fromSolved) {
+    return fromSolved;
+  }
+  if (REDDIT_BLOCKED_MARKER.test(html) || jar.size === 0) {
     return undefined;
   }
-  if (!html.includes("<shreddit-post") && jar.size > 0) {
-    // The submit did not land on the rendered page (e.g. it only set the
-    // clearance cookies); request the page again with them.
-    const page = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar);
-    html = await page.text();
-  }
-  return html;
+  // The submit did not land on the rendered page (e.g. it only set the
+  // clearance cookies); request the page again with them.
+  const page = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar, signal);
+  return extractFromShreddit(load(await page.text()), postId);
 };
 
 const extractImageFromMediaMetadata = (
@@ -867,9 +945,31 @@ const shredditToFetchResult = (
 const fetchRedditOauthPostData = async (
   postId: string,
 ): Promise<RedditFetchResult | undefined> => {
+  try {
+    return await withDeadline(REDDIT_OAUTH_DEADLINE_MS, (signal) =>
+      requestRedditOauthPostData(postId, signal),
+    );
+  } catch (error) {
+    // Includes the deadline: the caller falls back to the crawled page.
+    logger.warn(
+      `[MetascraperReddit] Reddit OAuth request failed for post ${postId}`,
+      error,
+    );
+    return undefined;
+  }
+};
+
+const requestRedditOauthPostData = async (
+  postId: string,
+  signal: AbortSignal,
+): Promise<RedditFetchResult | undefined> => {
   let response: FetchResponse | undefined;
   try {
-    response = await fetchRedditOauthJson(postId, await getRedditAccessToken());
+    response = await fetchRedditOauthJson(
+      postId,
+      await getRedditAccessToken(signal),
+      signal,
+    );
   } catch (error) {
     logger.warn(
       `[MetascraperReddit] Failed to fetch Reddit JSON for post ${postId}`,
@@ -940,7 +1040,6 @@ const fetchRedditPostData = async (
     // posts, so leave it to the generic metascraper rules.
     return { fetched: false };
   }
-  const postUrl = `https://www.reddit.com/comments/${postId}/`;
   const cacheKey = postId;
   const cached = redditJsonCache.get(cacheKey);
   const now = Date.now();
@@ -972,10 +1071,10 @@ const fetchRedditPostData = async (
     }
 
     try {
-      const html = await fetchRedditPostHtml(postUrl);
-      const fromHtml = html
-        ? extractFromShreddit(load(html), postId)
-        : undefined;
+      const fromHtml = await withDeadline(
+        REDDIT_ANONYMOUS_DEADLINE_MS,
+        (signal) => fetchRedditPostPage(postId, signal),
+      );
       if (fromHtml) {
         return shredditToFetchResult(fromHtml);
       }
