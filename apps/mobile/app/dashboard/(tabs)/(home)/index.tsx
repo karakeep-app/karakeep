@@ -8,14 +8,21 @@ import { AppIcon } from "@/components/ui/AppIcon";
 import BookmarkListHeader from "@/components/bookmarks/BookmarkListHeader";
 import UpdatingBookmarkList from "@/components/bookmarks/UpdatingBookmarkList";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { ShareSheetTip } from "@/components/ShareSheetTip";
 import InlineSearch from "@/components/search/InlineSearch";
 import { ProfileAvatarButton } from "@/components/settings/ProfileAvatarButton";
 import AndroidSearchBar from "@/components/ui/AndroidSearchBar";
 import { FAB } from "@/components/ui/FAB";
 import { showOrganizeToast, showUndoToast } from "@/components/ui/Toast";
 
+import {
+  isKnownUnreachable,
+  isUnreachableError,
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
+import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
@@ -50,6 +57,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { menuIconColor } = useMenuIconColors();
   const uploadToastIdRef = useRef<string | number | null>(null);
   const createBookmark = useCreateBookmark();
+  const connectionStatus = useConnectionStatus();
   const { mutate: deleteBookmark } = useDeleteBookmark();
 
   const { uploadAsset } = useUploadAsset(settings, {
@@ -78,6 +86,8 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
     Haptics.selectionAsync();
     if (nativeEvent.event === "new") {
       openNewBookmarkModal();
+    } else if (nativeEvent.event === "other_apps") {
+      router.push("/dashboard/settings/share-sheet");
     } else if (nativeEvent.event === "library") {
       try {
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -116,18 +126,26 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
       if (createBookmark.isPending) return;
 
       const toastId = sonnerToast.loading(t("home.reading_clipboard_status"));
+      let url: string | undefined;
+      let contents = "";
+      const queue = () => {
+        queuePendingBookmark(
+          settings,
+          url ? { type: "link", url } : { type: "text", text: contents },
+        );
+        sonnerToast(t("pending_bookmarks.queued_toast"), { id: toastId });
+      };
       try {
-        const contents = (await Clipboard.getStringAsync()).trim();
+        contents = (await Clipboard.getStringAsync()).trim();
         if (!contents) {
           sonnerToast.error(t("home.clipboard_empty"), { id: toastId });
           return;
         }
 
-        let isUrl = false;
         try {
           const parsed = new URL(contents);
           if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-            isUrl = true;
+            url = parsed.toString();
             sonnerToast.loading(t("home.saving_link"), { id: toastId });
           }
         } catch {
@@ -135,10 +153,15 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           sonnerToast.loading(t("home.saving_note"), { id: toastId });
         }
 
-        const resp = await (isUrl
+        if (isKnownUnreachable(connectionStatus)) {
+          queue();
+          return;
+        }
+
+        const resp = await (url
           ? createBookmark.mutateAsync({
               type: BookmarkTypes.LINK,
-              url: new URL(contents).toString(),
+              url,
               source: "mobile",
             })
           : createBookmark.mutateAsync({
@@ -157,6 +180,11 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           );
         }
       } catch (e) {
+        // Only set once the clipboard was read, so it was the save that failed.
+        if (contents && isUnreachableError(e)) {
+          queue();
+          return;
+        }
         sonnerToast.error(
           e instanceof Error ? e.message : t("home.failed_save_clipboard"),
           { id: toastId },
@@ -182,6 +210,12 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
       id: "library",
       title: t("home.menu_add_from_photos"),
       image: Platform.select({ ios: "photo" }),
+      imageColor: Platform.select({ ios: menuIconColor }),
+    },
+    {
+      id: "other_apps",
+      title: t("home.menu_save_from_other_apps"),
+      image: Platform.select({ ios: "square.and.arrow.up" }),
       imageColor: Platform.select({ ios: menuIconColor }),
     },
   ];
@@ -212,7 +246,12 @@ export default function Home() {
         />
       )}
       <UpdatingBookmarkList
-        header={<ConnectionBanner />}
+        header={
+          <>
+            <ConnectionBanner />
+            <ShareSheetTip />
+          </>
+        }
         query={{ archived: false }}
         scrollToTopOnSave
         emptyState={{

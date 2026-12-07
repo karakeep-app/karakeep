@@ -12,7 +12,7 @@ export default {
           scheme: "karakeep",
         }),
     slug: "hoarder",
-    version: "1.15.3",
+    version: "1.17.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
@@ -47,7 +47,7 @@ export default {
           NSAllowsArbitraryLoads: true,
         },
       },
-      buildNumber: "62",
+      buildNumber: "64",
     },
     android: {
       adaptiveIcon: {
@@ -68,7 +68,7 @@ export default {
       package: IS_DEV
         ? "app.hoarder.hoardermobile.dev"
         : "app.hoarder.hoardermobile",
-      versionCode: 62,
+      versionCode: 64,
     },
     plugins: [
       "./plugins/trust-local-certs.js",
@@ -105,6 +105,8 @@ export default {
             usesCleartextTraffic: true,
             targetSdkVersion: 36,
             ndkVersion: "27.1.12297006",
+            enableMinifyInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true,
           },
         },
       ],
@@ -118,6 +120,9 @@ export default {
           url: "https://sentry.io/",
           project: "react-native",
           organization: "localhost-labs-ltd",
+          experimental_android: {
+            enableAndroidGradlePlugin: true,
+          },
         },
       ],
     ],

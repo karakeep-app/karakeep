@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import MarkdownEditor from "@/components/ui/markdown/markdown-editor";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
 
@@ -21,6 +21,11 @@ import {
   ZBookmark,
   ZBookmarkTypeText,
 } from "@karakeep/shared/types/bookmarks";
+
+// Lexical is large, and only needed once someone edits.
+const MarkdownEditor = dynamic(
+  () => import("@/components/ui/markdown/markdown-editor"),
+);
 
 export function BookmarkedTextEditor({
   bookmark,

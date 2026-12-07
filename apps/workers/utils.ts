@@ -135,23 +135,3 @@ export async function raceWith<T>(
     for (const c of contenders) c.cleanup();
   }
 }
-
-/**
- * Wraps `func` so each call rejects if it does not settle within `timeoutSec`.
- * Backed by `raceWith` + `timeoutRejectRace`, so the pending timer is cleared
- * the moment `func` resolves — no lingering timer pinning the result in memory.
- */
-export function withTimeout<T, Ret>(
-  func: (param: T) => Promise<Ret>,
-  timeoutSec: number,
-) {
-  return async (param: T): Promise<Ret> => {
-    return raceWith<Ret>(
-      func(param),
-      timeoutRejectRace<Ret>(
-        timeoutSec * 1000,
-        `Timed-out after ${timeoutSec} secs`,
-      ),
-    );
-  };
-}

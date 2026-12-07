@@ -23,8 +23,3 @@
 ## Settings
 
 ![Settings](/img/screenshots/settings.png)
-
-
-## Sharing
-
-<img src="/img/screenshots/share-sheet.png" width="400px"  />

@@ -1,10 +1,6 @@
 import { SpanKind } from "@opentelemetry/api";
 
-import {
-  getTracer,
-  setSpanAttributes,
-  withSpan,
-} from "@karakeep/shared-server";
+import { getTracer, withSpan } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 
 import type { Context } from "../index";
@@ -48,16 +44,4 @@ export function createTracingMiddleware() {
       },
     );
   };
-}
-
-/**
- * Helper to add tracing attributes within a tRPC procedure.
- * Use this to add custom attributes to the current span.
- */
-export function addTracingAttributes(
-  attributes: Record<string, string | number | boolean>,
-): void {
-  if (serverConfig.tracing.enabled) {
-    setSpanAttributes(attributes);
-  }
 }

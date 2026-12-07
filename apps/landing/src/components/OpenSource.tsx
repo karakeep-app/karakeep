@@ -11,7 +11,7 @@ export default function OpenSource() {
       <div className="mx-auto max-w-4xl text-center">
         <Github className="mx-auto size-12 text-white" />
         <h2 className="font-display mt-7 text-3xl font-bold tracking-tight text-white sm:text-[40px] sm:leading-[1.15]">
-          Open Source & Self-Hostable
+          Open source & self-hostable
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-lg leading-[1.6] text-neutral-400">
           Karakeep is fully open source. Run it on your own server with Docker,
@@ -50,7 +50,7 @@ export default function OpenSource() {
             <div className="font-display text-[32px] font-bold text-white">
               30k+
             </div>
-            <div className="mt-1 text-neutral-400">GitHub Stars</div>
+            <div className="mt-1 text-neutral-400">GitHub stars</div>
           </div>
           <div className="h-9 w-px bg-neutral-700" />
           <div className="text-center">

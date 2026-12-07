@@ -41,6 +41,10 @@
     {
       "name": "Feeds",
       "description": "Manage RSS feed subscriptions. Create, update, delete, and trigger fetches for RSS feeds that automatically import bookmarks."
+    },
+    {
+      "name": "Problem Reports",
+      "description": "Report problems and send feedback to the administrator of the Karakeep server."
     }
   ],
   "servers": [
@@ -1147,7 +1151,8 @@
                         "type": "boolean"
                       },
                       "note": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 50000
                       },
                       "summary": {
                         "type": "string"
@@ -1215,7 +1220,8 @@
                             ]
                           },
                           "text": {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 100000
                           },
                           "sourceUrl": {
                             "type": "string"
@@ -1624,7 +1630,8 @@
                     "nullable": true
                   },
                   "note": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 50000
                   },
                   "title": {
                     "type": "string",
@@ -1663,7 +1670,8 @@
                   },
                   "text": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 100000
                   },
                   "assetContent": {
                     "type": "string",
@@ -5528,6 +5536,163 @@
           },
           "404": {
             "description": "Feed not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/problem-reports": {
+      "post": {
+        "operationId": "submitProblemReport",
+        "description": "Report a problem or send feedback to the administrator of this Karakeep server. The report is emailed to the administrator along with the reporter's account details and a report ID that is also logged server-side. Requires problem reports to be enabled on the server.",
+        "summary": "Submit a problem report",
+        "tags": [
+          "Problem Reports"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The problem report to submit.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "bug",
+                      "content",
+                      "performance",
+                      "account",
+                      "other"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 5000
+                  },
+                  "diagnostics": {
+                    "type": "object",
+                    "properties": {
+                      "pageUrl": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "userAgent": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "language": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "viewport": {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "screen": {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "devicePixelRatio": {
+                        "type": "number"
+                      },
+                      "theme": {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "online": {
+                        "type": "boolean"
+                      },
+                      "clientTimestamp": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "recentErrors": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "source": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "timestamp": {
+                              "type": "string",
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "message",
+                            "timestamp"
+                          ]
+                        },
+                        "maxItems": 20
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "category",
+                  "description"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The report was sent to the server administrator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reportId": {
+                      "type": "string",
+                      "description": "A reference ID for the report, also logged server-side."
+                    }
+                  },
+                  "required": [
+                    "reportId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — the Bearer token is missing, invalid, or expired.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "Unauthorized"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem reports are not enabled on this server.",
             "content": {
               "application/json": {
                 "schema": {

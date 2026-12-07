@@ -422,6 +422,9 @@ it("invites a collaborator who accepts and sees the list", async ({ page }) => {
     .getByRole("menuitem", { name: "Manage collaborators", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: /Manage collaborators/ });
+  // Inviting before the collaborators have loaded folds the refetch into the
+  // initial (pre-invite) fetch, so the dialog would never show the invitee.
+  await expect(dialog.getByText(owner.email)).toBeVisible();
   await dialog.getByPlaceholder("Enter email address").fill(collaborator.email);
   await dialog.getByPlaceholder("Enter email address").press("Enter");
   await expect(dialog.getByText(collaborator.email)).toBeVisible();

@@ -732,3 +732,30 @@ https://example.com | Example`;
     expect(bookmarks).toHaveLength(1);
   });
 });
+
+describe("parseTabSessionManagerStateFile", () => {
+  it("converts lastAccessed from milliseconds to seconds", () => {
+    const exported = [
+      {
+        date: 1700000000000,
+        windows: {
+          "1": {
+            "0": {
+              url: "https://example.com",
+              title: "Example",
+              lastAccessed: 1699999999000,
+            },
+          },
+        },
+      },
+    ];
+
+    const { bookmarks } = parseImportFile(
+      "tab-session-manager",
+      JSON.stringify(exported),
+    );
+
+    expect(bookmarks).toHaveLength(1);
+    expect(bookmarks[0].addDate).toBe(1699999999);
+  });
+});

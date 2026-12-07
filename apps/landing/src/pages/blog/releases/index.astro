@@ -42,7 +42,8 @@ const byYear = Map.groupBy(releases, (r) => r.data.date.getUTCFullYear());
             href="/blog/rss.xml"
             class="inline-flex items-center gap-1.5 text-neutral-700 hover:text-neutral-900"
           >
-            <Rss className="size-4 text-orange-500" /> Subscribe via RSS
+            <Rss className="size-4 text-orange-500" /> Subscribe to the blog RSS
+            feed
           </a>
           <a
             href={`${GITHUB_LINK}/releases`}

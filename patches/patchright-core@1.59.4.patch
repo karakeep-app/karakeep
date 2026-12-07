@@ -1,5 +1,5 @@
 diff --git a/lib/server/chromium/crBrowser.js b/lib/server/chromium/crBrowser.js
-index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db2357e47e00 100644
+index 104789ba12c6d547e056dfe468fa9f04bbcc638c..c65654427af5af8a13289b06356b5794a001b73d 100644
 --- a/lib/server/chromium/crBrowser.js
 +++ b/lib/server/chromium/crBrowser.js
 @@ -90,6 +90,9 @@ class CRBrowser extends import_browser.Browser {
@@ -12,7 +12,7 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
      await Promise.all([
        session.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }).then(async () => {
          await session.send("Target.getTargetInfo");
-@@ -147,9 +150,29 @@ class CRBrowser extends import_browser.Browser {
+@@ -147,9 +150,44 @@ class CRBrowser extends import_browser.Browser {
      if (targetInfo.type === "browser")
        return;
      const session = this._session.createChildSession(sessionId);
@@ -23,6 +23,21 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
 +      // the assertion below, which crashes the process.
 +      session.detach().catch(() => {
 +      });
++      return;
++    }
++    if (targetInfo.type === "shared_worker") {
++      // Karakeep patch: shared workers get no request routing, so detaching
++      // would let them fetch internal addresses unguarded. Those started in
++      // one of our contexts are still paused on start here; closing the target
++      // terminates them before any of their code runs. Other contexts' shared
++      // workers (e.g. another client's tabs) are left running.
++      if (this._contexts.has(targetInfo.browserContextId)) {
++        this._session.send("Target.closeTarget", { targetId: targetInfo.targetId }).catch(() => {
++        });
++      } else {
++        session.detach().catch(() => {
++        });
++      }
 +      return;
 +    }
      (0, import_assert.assert)(targetInfo.browserContextId, "targetInfo: " + JSON.stringify(targetInfo, null, 2));
@@ -42,3 +57,43 @@ index 104789ba12c6d547e056dfe468fa9f04bbcc638c..5f348b33ca323e3f44da8b3bf3e4db23
        context = this._defaultContext;
      }
      if (targetInfo.type === "other" && targetInfo.url.startsWith("devtools://devtools") && this._devtools) {
+diff --git a/lib/server/chromium/crNetworkManager.js b/lib/server/chromium/crNetworkManager.js
+index 5e5423d1cddcaf162d6793536fc1bcebfbcf7d87..87c8d73f16314e9b9591229114571a49587ddd02 100644
+--- a/lib/server/chromium/crNetworkManager.js
++++ b/lib/server/chromium/crNetworkManager.js
+@@ -551,10 +551,17 @@ class RouteImpl {
+     const pageDelegate = this._page?.delegate ?? null;
+     const initScriptTag = pageDelegate?.initScriptTag ?? "";
+     const allInjections = pageDelegate ? [...pageDelegate._mainFrameSession._evaluateOnNewDocumentScripts] : [];
++    let bodyEncoding = "utf-8";
+     if (isTextHtml && allInjections.length && initScriptTag) {
+       if (response.isBase64) {
+         response.isBase64 = false;
+-        response.body = Buffer.from(response.body, "base64").toString("utf-8");
++        // Karakeep patch: decode the raw bytes as latin1 (one char per byte)
++        // instead of UTF-8, and encode back the same way below. The edits here
++        // only look for ASCII markup, so this keeps the body's bytes intact in
++        // any ASCII-compatible charset; decoding as UTF-8 replaced every
++        // non-UTF-8 byte (e.g. ISO-8859-1 umlauts, Shift_JIS) with U+FFFD.
++        response.body = Buffer.from(response.body, "base64").toString("latin1");
++        bodyEncoding = "latin1";
+       }
+       const cspHeaderNames = ["content-security-policy", "content-security-policy-report-only"];
+       const extractNonce = (cspValue) => {
+@@ -599,12 +606,15 @@ class RouteImpl {
+       allInjections.forEach((script) => {
+         let scriptId = import_crypto.default.randomBytes(22).toString("hex");
+         let scriptSource = script.source ?? script;
++        // Karakeep patch: escape non-ASCII so the injected script survives
++        // being encoded back into the page's bytes whatever its charset.
++        scriptSource = scriptSource.replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+         injectionHTML += `<script class="${initScriptTag}" ${nonceAttr} id="${scriptId}" type="text/javascript">document.getElementById("${scriptId}")?.remove();${scriptSource}</script>`;
+       });
+       response.body = this._injectIntoHead(response.body, injectionHTML);
+     }
+     this._fulfilled = true;
+-    const body = response.isBase64 ? response.body : Buffer.from(response.body).toString("base64");
++    const body = response.isBase64 ? response.body : Buffer.from(response.body, bodyEncoding).toString("base64");
+     const responseHeaders = splitSetCookieHeader(response.headers);
+     await catchDisallowedErrors(async () => {
+       await this._session.send("Fetch.fulfillRequest", {

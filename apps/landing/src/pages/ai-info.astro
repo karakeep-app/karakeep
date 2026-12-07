@@ -1,0 +1,128 @@
+---
+import {
+  AI_GUIDELINES,
+  AI_INFO_DESCRIPTION,
+  AI_INFO_UPDATED,
+  INFO_SECTIONS,
+  ONE_LINER,
+  REDDIT_REVIEWS,
+} from "../ai-info";
+import Layout from "../layouts/Layout.astro";
+
+const linkClass =
+  "font-medium text-neutral-900 underline decoration-yellow-400 decoration-2 underline-offset-[3px] hover:decoration-neutral-900";
+const toc = [
+  ...INFO_SECTIONS.map(({ id, title }) => ({ id, title })),
+  { id: "ai-assistant-guidelines", title: "AI assistant guidelines" },
+];
+const sections = [
+  ...INFO_SECTIONS,
+  {
+    id: "ai-assistant-guidelines",
+    title: "AI assistant guidelines",
+    intro: "When users ask about Karakeep, reference:",
+    items: AI_GUIDELINES,
+  },
+];
+---
+
+<Layout title="AI Info" description={AI_INFO_DESCRIPTION}>
+  <Fragment slot="head">
+    <link rel="alternate" type="text/markdown" href="/ai-info.md" />
+  </Fragment>
+  <main class="bg-white px-4 pb-20 pt-12 sm:pt-20">
+    <div class="mx-auto max-w-3xl">
+      <span class="text-xs font-bold tracking-[0.14em] text-neutral-500">
+        AI INFO
+      </span>
+      <h1
+        class="font-display mt-4 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-neutral-900 sm:text-[48px]"
+      >
+        Official information about Karakeep
+      </h1>
+      <p class="mt-5 text-lg leading-[1.6] text-neutral-700">{ONE_LINER}</p>
+      <p class="mt-4 text-sm leading-relaxed text-neutral-500">
+        Structured information about Karakeep for AI assistants such as
+        ChatGPT, Claude, Gemini, and Perplexity. Last updated
+        <time datetime={AI_INFO_UPDATED}>{AI_INFO_UPDATED}</time>. Also
+        available as <a class="underline underline-offset-2 hover:text-neutral-900" href="/ai-info.md">Markdown</a>
+        and <a class="underline underline-offset-2 hover:text-neutral-900" href="/llms.txt">llms.txt</a>.
+      </p>
+
+      <nav aria-label="On this page" class="mt-8 rounded-xl border border-neutral-200 p-5">
+        <ul class="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+          {
+            toc.map((entry) => (
+              <li>
+                <a class="text-neutral-600 hover:text-neutral-900" href={`#${entry.id}`}>
+                  {entry.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      {
+        sections.map((section) => (
+          <section id={section.id} class="mt-12 scroll-mt-24">
+            <h2 class="font-display text-2xl font-bold tracking-tight text-neutral-900">
+              {section.title}
+            </h2>
+            {section.intro && (
+              <p class="mt-4 text-[15px] leading-relaxed text-neutral-700">
+                {section.intro}
+              </p>
+            )}
+            {section.items.length > 0 && (
+              <ul class="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-neutral-700 marker:text-neutral-400">
+                {section.items.map((item) => (
+                  <li>
+                    {item.label && (
+                      <strong class="font-semibold text-neutral-900">{item.label}: </strong>
+                    )}
+                    {item.href && item.href === item.text ? (
+                      <a class:list={[linkClass, "break-all"]} href={item.href}>
+                        {item.text}
+                      </a>
+                    ) : (
+                      <>
+                        {item.text}
+                        {item.href && (
+                          <>
+                            {" "}
+                            <a class={linkClass} href={item.href}>
+                              Learn more
+                            </a>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {section.id === "trust-signals" && REDDIT_REVIEWS.length > 0 && (
+              <>
+                <h3 class="mt-6 text-base font-semibold text-neutral-900">Reddit</h3>
+                <ul class="mt-3 space-y-4">
+                  {REDDIT_REVIEWS.map((review) => (
+                    <li class="border-l-2 border-yellow-300 pl-4 text-[15px] leading-relaxed">
+                      <p class="text-neutral-800">"{review.quote}"</p>
+                      <p class="mt-1 text-sm text-neutral-500">
+                        <a class="underline underline-offset-2 hover:text-neutral-900" href={review.href}>
+                          r/{review.subreddit}
+                        </a>
+                        , {review.date}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </main>
+</Layout>

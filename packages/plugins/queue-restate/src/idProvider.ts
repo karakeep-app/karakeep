@@ -1,4 +1,4 @@
-import { Context, object, ObjectContext } from "@restatedev/restate-sdk";
+import { object, ObjectContext } from "@restatedev/restate-sdk";
 
 export const idProvider = object({
   name: "IdProvider",
@@ -14,9 +14,3 @@ export const idProvider = object({
     journalRetention: 0,
   },
 });
-
-export async function genId(ctx: Context) {
-  return ctx
-    .objectClient<typeof idProvider>({ name: "IdProvider" }, "IdProvider")
-    .get();
-}

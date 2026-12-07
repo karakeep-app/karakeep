@@ -26,7 +26,7 @@ export default function ClosingCta() {
               buttonVariants({ variant: "brand", size: "lg" }),
             )}
           >
-            Sign Up
+            Try Karakeep Cloud
           </a>
           <a
             href={DEMO_LINK}

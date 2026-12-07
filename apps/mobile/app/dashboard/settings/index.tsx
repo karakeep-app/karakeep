@@ -142,6 +142,13 @@ export default function Settings() {
         email={data?.email}
       />
 
+      <SettingsGroup>
+        <SettingsNavigationRow
+          label={t("share_sheet.title")}
+          onPress={() => router.push("/dashboard/settings/share-sheet")}
+        />
+      </SettingsGroup>
+
       <SettingsGroup header={t("settings.preferences")}>
         <SettingsNavigationRow
           label={t("settings.language")}
@@ -175,6 +182,15 @@ export default function Settings() {
           onPress={() => router.push("/dashboard/settings/uploads")}
           value={getTranslatedUploadQualityLabel(settings.imageQuality)}
         />
+        {clientConfig.inference.isConfigured ? (
+          <>
+            <SettingsSeparator />
+            <SettingsNavigationRow
+              label={t("headers.ai_settings")}
+              onPress={() => router.push("/dashboard/settings/ai")}
+            />
+          </>
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup header={t("settings.data")}>
