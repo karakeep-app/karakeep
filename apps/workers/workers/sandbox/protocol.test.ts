@@ -46,19 +46,12 @@ const parsed = {
 };
 
 const writer = new MultipartWriter();
-const body = Buffer.concat([
-  writer.start(),
-  writer.part(
-    jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
-  ),
-  writer.part({ name: "html", contentType: "text/html", data: html }),
-  writer.part({
-    name: "screenshot",
-    contentType: "image/jpeg",
-    data: screenshot,
-  }),
-  writer.part(jsonPart("capturesEnd", {})),
-  writer.part(jsonPart("parsed", parsed), { last: true }),
+const body = writer.body([
+  jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
+  { name: "html", contentType: "text/html", data: html },
+  { name: "screenshot", contentType: "image/jpeg", data: screenshot },
+  jsonPart("capturesEnd", {}),
+  jsonPart("parsed", parsed),
 ]);
 
 describe("remote sandbox protocol", () => {
@@ -92,27 +85,26 @@ describe("remote sandbox protocol", () => {
     const parts = readParts(responseOf(writer, stream));
     controller.enqueue(writer.start());
     controller.enqueue(
-      writer.part(jsonPart("contentType", { contentType: "text/html" })),
+      Buffer.concat(
+        writer.part(jsonPart("contentType", { contentType: "text/html" })),
+      ),
     );
     const { value } = await parts.next();
     expect(readJsonPart(value!, "contentType")).toEqual({
       contentType: "text/html",
     });
-    controller.enqueue(writer.part(jsonPart("metadata", null), { last: true }));
+    controller.enqueue(
+      Buffer.concat(writer.part(jsonPart("metadata", null), { last: true })),
+    );
     controller.close();
     expect((await parts.next()).value?.name).toBe("metadata");
     expect((await parts.next()).done).toBe(true);
   });
 
   it("throws on an error part", async () => {
-    const failed = Buffer.concat([
-      writer.start(),
-      writer.part(
-        jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
-      ),
-      writer.part(jsonPart("error", { message: "the parse timed out" }), {
-        last: true,
-      }),
+    const failed = writer.body([
+      jsonPart("page", { statusCode: 200, url: "https://example.com/" }),
+      jsonPart("error", { message: "the parse timed out" }),
     ]);
     await expect(
       readAll(responseOf(writer, chunked(failed, 16))),

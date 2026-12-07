@@ -747,7 +747,7 @@ describe("Bookmark Routes", () => {
       type: BookmarkTypes.TEXT,
     });
 
-    await api.updateBookmarkText({
+    await api.updateBookmark({
       bookmarkId: createdBookmark.id,
       text: "WORLD HELLO",
     });

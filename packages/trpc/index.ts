@@ -113,6 +113,9 @@ export const procedure = t.procedure
     return opts.next();
   })
   .use(async (opts) => {
+    if (!serverConfig.prometheus.enabled) {
+      return opts.next();
+    }
     const end = apiRequestDurationSummary.startTimer({
       path: opts.path,
       type: opts.type,

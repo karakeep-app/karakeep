@@ -48,7 +48,7 @@ function readPdfStepPart(part: MultipartPart): PdfStepResult {
     case "screenshot":
       return {
         step: "screenshot",
-        result: { ok: true, value: Buffer.from(part.bytes) },
+        result: { ok: true, value: Buffer.concat(part.content) },
       };
     case "screenshotError":
       return {

@@ -1,8 +1,7 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, inArray, lt, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { ciLike } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
@@ -772,56 +771,6 @@ export const bookmarksAppRouter = router({
       return updatedBookmark;
     }),
 
-  // DEPRECATED: use updateBookmark instead
-  updateBookmarkText: bookmarksProcedure
-    .input(
-      z.object({
-        bookmarkId: z.string(),
-        text: z.string(),
-      }),
-    )
-    .use(ensureBookmarkOwnership)
-    .mutation(async ({ input, ctx }) => {
-      await ctx.db.transaction((tx) => {
-        const res = tx
-          .update(bookmarkTexts)
-          .set({
-            text: input.text,
-          })
-          .where(and(eq(bookmarkTexts.id, input.bookmarkId)))
-          .returning()
-          .all();
-        if (res.length == 0) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Bookmark not found",
-          });
-        }
-        tx.update(bookmarks)
-          .set({ modifiedAt: new Date() })
-          .where(
-            and(
-              eq(bookmarks.id, input.bookmarkId),
-              eq(bookmarks.userId, ctx.user.id),
-            ),
-          )
-          .run();
-      });
-      await Promise.all([
-        triggerSearchReindex(input.bookmarkId, {
-          groupId: ctx.user.id,
-        }),
-        new WebhooksService(ctx.db).triggerWebhook(
-          input.bookmarkId,
-          "edited",
-          ctx.bookmark.userId,
-          {
-            groupId: ctx.user.id,
-          },
-        ),
-      ]);
-    }),
-
   deleteBookmark: bookmarksProcedure
     .use(createEventLogMiddleware("bookmark.delete"))
     .input(z.object({ bookmarkId: z.string() }))
@@ -968,6 +917,7 @@ export const bookmarksAppRouter = router({
       // Validate this is a LINK bookmark - reading progress only applies to links
       const linkBookmark = await ctx.db.query.bookmarkLinks.findFirst({
         where: eq(bookmarkLinks.id, input.bookmarkId),
+        columns: { id: true },
       });
       if (!linkBookmark) {
         throw new TRPCError({
@@ -1304,8 +1254,15 @@ export const bookmarksAppRouter = router({
         return u.toString();
       }
 
-      // Strip hash before querying so the LIKE clause can match
+      // Strip hash before querying so the prefix range can match
       const normalizedInput = normalizeUrl(input.url);
+      // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
+      // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
+      const prefixEnd =
+        normalizedInput.slice(0, -1) +
+        String.fromCharCode(
+          normalizedInput.charCodeAt(normalizedInput.length - 1) + 1,
+        );
 
       const results = await ctx.db
         .select({ id: bookmarkLinks.id, url: bookmarkLinks.url })
@@ -1314,7 +1271,8 @@ export const bookmarksAppRouter = router({
         .where(
           and(
             eq(bookmarks.userId, ctx.user.id),
-            ciLike(bookmarkLinks.url, `${normalizedInput}%`),
+            gte(bookmarkLinks.url, normalizedInput),
+            lt(bookmarkLinks.url, prefixEnd),
           ),
         );
 

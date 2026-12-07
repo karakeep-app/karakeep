@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import UploadDropzone from "@/components/dashboard/UploadDropzone";
 import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
 import {
@@ -65,7 +65,13 @@ export default function UpdatableBookmarksGrid({
       ),
     );
 
+  // The server rendered the first page in this order already.
+  const renderedSortOrder = useRef(sortOrder);
   useEffect(() => {
+    if (renderedSortOrder.current === sortOrder) {
+      return;
+    }
+    renderedSortOrder.current = sortOrder;
     refetch();
   }, [sortOrder, refetch]);
 

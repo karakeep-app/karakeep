@@ -119,9 +119,14 @@ async function runIndex(
     tags: bookmark.tagsOnBookmarks.map((t) => t.tag.name),
   };
 
-  addLogFields<"searchWorker.run">({
-    "search.document_size": Buffer.byteLength(JSON.stringify(document), "utf8"),
-  });
+  if (serverConfig.eventLogs.enabled) {
+    addLogFields<"searchWorker.run">({
+      "search.document_size": Buffer.byteLength(
+        JSON.stringify(document),
+        "utf8",
+      ),
+    });
+  }
 
   await searchClient.addDocuments([document], { batch });
 

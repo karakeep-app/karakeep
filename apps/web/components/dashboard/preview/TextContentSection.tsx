@@ -1,6 +1,4 @@
-import { useState } from "react";
 import Image from "next/image";
-import { BookmarkedTextEditor } from "@/components/dashboard/bookmarks/BookmarkedTextEditor";
 import { BookmarkMarkdownComponent } from "@/components/dashboard/bookmarks/BookmarkMarkdownComponent";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -15,13 +13,13 @@ import ArticleTitleBlock from "./ArticleTitleBlock";
 
 export function TextContentSection({
   bookmark,
-  readOnly,
+  onEdit,
 }: {
   bookmark: ZBookmark;
-  readOnly: boolean;
+  /** Opens the note's editor. Left out when it can't be edited. */
+  onEdit?: () => void;
 }) {
   const { t } = useTranslation();
-  const [editorOpen, setEditorOpen] = useState(false);
   if (bookmark.content.type != BookmarkTypes.TEXT) {
     throw new Error("Invalid content type");
   }
@@ -49,23 +47,16 @@ export function TextContentSection({
         {bookmark.title && (
           <ArticleTitleBlock bookmark={bookmark} compactOnPhone />
         )}
-        {!readOnly && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mb-3 text-muted-foreground hover:text-foreground max-sm:h-11 [@media(pointer:coarse)]:h-11"
-              onClick={() => setEditorOpen(true)}
-            >
-              <Pencil className="size-4" />
-              {t("preview.edit_note")}
-            </Button>
-            <BookmarkedTextEditor
-              bookmark={bookmark}
-              open={editorOpen}
-              setOpen={setEditorOpen}
-            />
-          </>
+        {onEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mb-3 text-muted-foreground hover:text-foreground max-sm:h-11 [@media(pointer:coarse)]:h-11"
+            onClick={onEdit}
+          >
+            <Pencil className="size-4" />
+            {t("preview.edit_note")}
+          </Button>
         )}
         <BookmarkMarkdownComponent>
           {bookmark as ZBookmarkTypeText}

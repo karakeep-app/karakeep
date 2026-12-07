@@ -24,6 +24,7 @@ const X86_64_V2_FLAGS = [
 ] as const;
 
 let sharpCpuSupported: boolean | undefined;
+let sharpConfigured = false;
 
 function isSharpCpuSupported(): boolean {
   if (sharpCpuSupported !== undefined) {
@@ -75,6 +76,14 @@ export async function optimizeBannerImage(
   try {
     // Lazily loaded as it's a native module that most users of this package don't need.
     const { default: sharp } = await import("sharp");
+    if (!sharpConfigured) {
+      // Disable libvips's internal pixel/op cache and cap its threadpool to 1
+      // thread per image so long-running workers don't accumulate native RSS
+      // across per-thread glibc malloc arenas.
+      sharp.cache(false);
+      sharp.concurrency(1);
+      sharpConfigured = true;
+    }
     const pipeline = sharp(image, {
       limitInputPixels: BANNER_MAX_INPUT_PIXELS,
     });
