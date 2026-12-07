@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
+import type { KarakeepDBTransaction } from "@karakeep/db";
 import { db } from "@karakeep/db";
 import { bookmarks } from "@karakeep/db/schema";
 import {
@@ -27,7 +28,7 @@ import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import {
-  claimEmbeddingGeneration,
+  claimEmbeddingGenerationAndRead,
   claimVectorWrite,
   releaseVectorWrite,
 } from "./utils/embeddingGeneration";
@@ -171,20 +172,22 @@ async function enqueueTaggingFallback(
   await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
 }
 
-async function fetchBookmark(bookmarkId: string) {
-  return await db.query.bookmarks.findFirst({
-    where: eq(bookmarks.id, bookmarkId),
-    with: {
-      link: true,
-      text: true,
-      asset: true,
-      tagsOnBookmarks: {
-        with: {
-          tag: true,
+function fetchBookmark(tx: KarakeepDBTransaction, bookmarkId: string) {
+  return tx.query.bookmarks
+    .findFirst({
+      where: eq(bookmarks.id, bookmarkId),
+      with: {
+        link: true,
+        text: true,
+        asset: true,
+        tagsOnBookmarks: {
+          with: {
+            tag: true,
+          },
         },
       },
-    },
-  });
+    })
+    .sync();
 }
 
 function normalizeEmbeddingText(text: string | null | undefined) {
@@ -279,7 +282,7 @@ function contentBudget(maxTextLength: number) {
 }
 
 async function buildEmbeddingText(
-  bookmark: NonNullable<Awaited<ReturnType<typeof fetchBookmark>>>,
+  bookmark: NonNullable<ReturnType<typeof fetchBookmark>>,
 ): Promise<string | null> {
   const parts: string[] = [];
 
@@ -556,20 +559,17 @@ async function runEmbed(
     return;
   }
 
-  // Claim the generation *before* reading the text: claiming later would let a
-  // run that read older text win over one that read newer text. The "no
-  // embedding client" / "no content" paths below burn a generation, which is
-  // harmless.
-  const generation = await claimEmbeddingGeneration(bookmarkId);
-  if (generation === null) {
-    logger.warn(
-      `[embeddings][${jobId}] Bookmark ${bookmarkId} not found, it might have been deleted already. Skipping ...`,
-    );
-    return;
-  }
-
-  const bookmark = await fetchBookmark(bookmarkId);
-  if (!bookmark) {
+  // Claim the generation and read the text in one transaction: claiming
+  // earlier is not enough on its own, because another embed worker could
+  // claim, read older text and be skipped as superseded while this run holds
+  // the higher generation. The "no embedding client" / "no content" paths below
+  // burn a generation, which is harmless.
+  const claimed = await claimEmbeddingGenerationAndRead(bookmarkId, (tx) =>
+    fetchBookmark(tx, bookmarkId),
+  );
+  const generation = claimed?.generation;
+  const bookmark = claimed?.value;
+  if (generation === undefined || !bookmark) {
     logger.warn(
       `[embeddings][${jobId}] Bookmark ${bookmarkId} not found, it might have been deleted already. Skipping ...`,
     );

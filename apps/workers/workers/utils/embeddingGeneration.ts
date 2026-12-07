@@ -1,25 +1,44 @@
 import { and, eq, sql } from "drizzle-orm";
 
+import type { KarakeepDBTransaction } from "@karakeep/db";
 import { db } from "@karakeep/db";
 import { bookmarks } from "@karakeep/db/schema";
 
 /**
- * Claims the next embedding generation for a bookmark.
+ * Claims the next embedding generation for a bookmark and reads what the
+ * embedding is built from in the same transaction.
  *
- * Must be called *before* the bookmark's text is read. The order in which runs
- * claim is then the order in which they read, so a run that read older text
- * can never hold a higher generation than one that read newer text. Returns
- * null when the bookmark no longer exists.
+ * Claiming and reading together is what makes claim order equal read order:
+ * SQLite serializes writers, so a run holding a lower generation read before a
+ * run holding a higher generation even claimed. Claiming and reading
+ * separately would let a run that claimed first read text older than one that
+ * claimed later, and the older-text run would then win the write gate.
+ *
+ * Returns null when the bookmark no longer exists.
  */
-export async function claimEmbeddingGeneration(bookmarkId: string) {
-  const rows = await db
-    .update(bookmarks)
-    .set({
-      embeddingGeneration: sql`COALESCE(${bookmarks.embeddingGeneration}, 0) + 1`,
-    })
-    .where(eq(bookmarks.id, bookmarkId))
-    .returning({ generation: bookmarks.embeddingGeneration });
-  return rows[0]?.generation ?? null;
+export async function claimEmbeddingGenerationAndRead<T>(
+  bookmarkId: string,
+  read: (tx: KarakeepDBTransaction) => T,
+): Promise<{ generation: number; value: T } | null> {
+  // Reserves the writer slot before the read takes its WAL snapshot, so the
+  // read cannot be paired with text written in between.
+  return db.transaction(
+    (tx) => {
+      const [row] = tx
+        .update(bookmarks)
+        .set({
+          embeddingGeneration: sql`COALESCE(${bookmarks.embeddingGeneration}, 0) + 1`,
+        })
+        .where(eq(bookmarks.id, bookmarkId))
+        .returning({ generation: bookmarks.embeddingGeneration })
+        .all();
+      if (!row || row.generation === null) {
+        return null;
+      }
+      return { generation: row.generation, value: read(tx) };
+    },
+    { behavior: "immediate" },
+  );
 }
 
 export interface VectorWriteClaim {

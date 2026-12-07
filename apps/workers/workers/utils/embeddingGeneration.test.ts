@@ -5,7 +5,7 @@ import { bookmarks, users } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import {
-  claimEmbeddingGeneration,
+  claimEmbeddingGenerationAndRead,
   claimVectorWrite,
   releaseVectorWrite,
 } from "./embeddingGeneration";
@@ -52,21 +52,47 @@ async function readGenerations(bookmarkId: string) {
   return row;
 }
 
-describe("claimEmbeddingGeneration", () => {
+describe("claimEmbeddingGenerationAndRead", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   test("increments monotonically", async () => {
     const bookmark = await createBookmark();
-    expect(await claimEmbeddingGeneration(bookmark.id)).toBe(1);
-    expect(await claimEmbeddingGeneration(bookmark.id)).toBe(2);
-    expect(await claimEmbeddingGeneration(bookmark.id)).toBe(3);
+    const read = () => null;
+    expect(
+      (await claimEmbeddingGenerationAndRead(bookmark.id, read))?.generation,
+    ).toBe(1);
+    expect(
+      (await claimEmbeddingGenerationAndRead(bookmark.id, read))?.generation,
+    ).toBe(2);
+    expect(
+      (await claimEmbeddingGenerationAndRead(bookmark.id, read))?.generation,
+    ).toBe(3);
     expect((await readGenerations(bookmark.id)).embeddingGeneration).toBe(3);
   });
 
+  test("reads inside the transaction that claims the generation", async () => {
+    const bookmark = await createBookmark();
+    const claimed = await claimEmbeddingGenerationAndRead(bookmark.id, (tx) => {
+      const [row] = tx
+        .select({ generation: bookmarks.embeddingGeneration })
+        .from(bookmarks)
+        .where(eq(bookmarks.id, bookmark.id))
+        .all();
+      return row?.generation;
+    });
+    // The read sees the generation the claim just recorded, so it cannot be
+    // paired with text written between a separate claim and read.
+    expect(claimed).toEqual({ generation: 1, value: 1 });
+  });
+
   test("returns null for a bookmark that no longer exists", async () => {
-    expect(await claimEmbeddingGeneration("does-not-exist")).toBeNull();
+    const read = vi.fn();
+    expect(
+      await claimEmbeddingGenerationAndRead("does-not-exist", read),
+    ).toBeNull();
+    expect(read).not.toHaveBeenCalled();
   });
 });
 
@@ -140,8 +166,8 @@ describe("claimVectorWrite", () => {
     // the latest claim: a run that claimed and then failed must not prevent
     // the best available vector from being stored.
     const bookmark = await createBookmark();
-    await claimEmbeddingGeneration(bookmark.id); // generation 1, never indexes
-    await claimEmbeddingGeneration(bookmark.id); // generation 2, never indexes
+    await claimEmbeddingGenerationAndRead(bookmark.id, () => null); // generation 1, never indexes
+    await claimEmbeddingGenerationAndRead(bookmark.id, () => null); // generation 2, never indexes
     expect(await claimVectorWrite(bookmark.id, 1)).toEqual({
       claimed: true,
       previous: null,
