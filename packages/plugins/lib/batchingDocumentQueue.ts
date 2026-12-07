@@ -25,6 +25,12 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function documentId<TDocument extends MeiliDocument>(
+  op: PendingOperation<TDocument>,
+): string {
+  return op.type === "add" ? op.document.id : op.id;
+}
+
 /**
  * Thrown when a write's outcome is unknown: the request was submitted but its
  * completion could not be confirmed, so the store may or may not have applied
@@ -99,76 +105,55 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
 
       if (this.pendingOperations.length === 0) return;
 
-      const lastOpIndexByDocId = new Map<string, number>();
-      for (let i = 0; i < this.pendingOperations.length; i++) {
-        const op = this.pendingOperations[i]!;
-        const docId = op.type === "add" ? op.document.id : op.id;
-        lastOpIndexByDocId.set(docId, i);
-      }
-
-      const adds: Extract<PendingOperation<TDocument>, { type: "add" }>[] = [];
-      const deletes: Extract<
-        PendingOperation<TDocument>,
-        { type: "delete" }
-      >[] = [];
-      const supersededByDocId = new Map<
-        string,
-        PendingOperation<TDocument>[]
-      >();
-
-      for (let i = 0; i < this.pendingOperations.length; i++) {
-        const op = this.pendingOperations[i]!;
-        const docId = op.type === "add" ? op.document.id : op.id;
-
-        if (lastOpIndexByDocId.get(docId) !== i) {
-          let list = supersededByDocId.get(docId);
-          if (!list) {
-            list = [];
-            supersededByDocId.set(docId, list);
-          }
-          list.push(op);
-          continue;
-        }
-
-        const superseded = supersededByDocId.get(docId) ?? [];
-        const origResolve = op.resolve;
-        const origReject = op.reject;
-        op.resolve = () => {
-          origResolve();
-          superseded.forEach((s) => s.resolve());
-        };
-        op.reject = (error: Error) => {
-          origReject(error);
-          superseded.forEach((s) => s.reject(error));
-        };
-
-        if (op.type === "add") {
-          adds.push(
-            op as Extract<PendingOperation<TDocument>, { type: "add" }>,
-          );
-        } else {
-          deletes.push(
-            op as Extract<PendingOperation<TDocument>, { type: "delete" }>,
-          );
-        }
-      }
-
+      const operations = this.pendingOperations;
       this.pendingOperations = [];
 
-      for (let i = 0; i < deletes.length; i += this.batchSize) {
-        const batch = deletes.slice(i, i + this.batchSize);
-        logger.debug(
-          `[${this.logPrefix}] Flushing delete batch: size=${batch.length}`,
+      // Pack the operations in arrival order, without letting a batch contain
+      // two operations for the same document. Applying the batches in order
+      // then keeps each document's operations in arrival order, and every
+      // caller learns the fate of its own operation instead of another
+      // operation's outcome for the same document.
+      const batches: PendingOperation<TDocument>[][] = [];
+      for (const op of operations) {
+        const docId = documentId(op);
+        let batch = batches.find(
+          (candidate) =>
+            candidate.length < this.batchSize &&
+            !candidate.some((queued) => documentId(queued) === docId),
         );
-        await this.flushDeleteBatch(batch);
+        if (!batch) {
+          batch = [];
+          batches.push(batch);
+        }
+        batch.push(op);
       }
 
-      for (let i = 0; i < adds.length; i += this.batchSize) {
-        const batch = adds.slice(i, i + this.batchSize);
-        logger.debug(
-          `[${this.logPrefix}] Flushing add batch: size=${batch.length}`,
+      // Sequential: a later batch may touch a document an earlier one did.
+      for (const batch of batches) {
+        const deletes = batch.filter(
+          (
+            op,
+          ): op is Extract<PendingOperation<TDocument>, { type: "delete" }> =>
+            op.type === "delete",
         );
-        await this.flushAddBatch(batch);
+        const adds = batch.filter(
+          (op): op is Extract<PendingOperation<TDocument>, { type: "add" }> =>
+            op.type === "add",
+        );
+        // A batch never holds the same document twice, so the two groups
+        // cannot affect each other's order.
+        if (deletes.length > 0) {
+          logger.debug(
+            `[${this.logPrefix}] Flushing delete batch: size=${deletes.length}`,
+          );
+          await this.flushDeleteBatch(deletes);
+        }
+        if (adds.length > 0) {
+          logger.debug(
+            `[${this.logPrefix}] Flushing add batch: size=${adds.length}`,
+          );
+          await this.flushAddBatch(adds);
+        }
       }
     });
   }

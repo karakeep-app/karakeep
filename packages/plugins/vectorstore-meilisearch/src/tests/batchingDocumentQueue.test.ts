@@ -10,6 +10,7 @@ import {
 
 interface Doc {
   id: string;
+  version?: number;
 }
 
 function buildQueue(overrides?: {
@@ -102,5 +103,75 @@ describe("BatchingDocumentQueue error reporting", () => {
     expect(error).not.toBeInstanceOf(UncertainWriteError);
     expect(isUncertainVectorWriteError(error)).toBe(false);
     expect((error as Error).message).toContain("invalid vector");
+  });
+});
+
+describe("BatchingDocumentQueue ordering", () => {
+  test("sends every write for the same document in arrival order", async () => {
+    // Dropping the earlier write and settling it with the later one's outcome
+    // lets a caller believe its own document was written.
+    const { queue, addDocuments } = buildQueue();
+
+    const first = queue.addDocument({ id: "a", version: 1 });
+    const second = queue.addDocument({ id: "a", version: 2 });
+    await Promise.all([first, second]);
+
+    expect(addDocuments.mock.calls).toEqual([
+      [[{ id: "a", version: 1 }], { primaryKey: "id" }],
+      [[{ id: "a", version: 2 }], { primaryKey: "id" }],
+    ]);
+  });
+
+  test("applies an add and a later delete for the same document in order", async () => {
+    const events: string[] = [];
+    const { queue } = buildQueue({
+      addDocuments: async () => {
+        events.push("add");
+        return { taskUid: 1 };
+      },
+      deleteDocuments: async (ids) => {
+        events.push(`delete:${ids.join(",")}`);
+        return { taskUid: 1 };
+      },
+    });
+
+    const added = queue.addDocument({ id: "a" });
+    const deleted = queue.deleteDocument("a");
+    await Promise.all([added, deleted]);
+
+    expect(events).toEqual(["add", "delete:a"]);
+  });
+
+  test("batches writes for distinct documents together", async () => {
+    const { queue, addDocuments } = buildQueue();
+
+    await Promise.all([
+      queue.addDocument({ id: "a" }),
+      queue.addDocument({ id: "b" }),
+    ]);
+
+    expect(addDocuments).toHaveBeenCalledTimes(1);
+    expect(addDocuments.mock.calls[0]![0]).toEqual([{ id: "a" }, { id: "b" }]);
+  });
+
+  test("rejects only the writes in the batch that failed", async () => {
+    let calls = 0;
+    const { queue } = buildQueue({
+      waitForTask: async () => {
+        calls++;
+        return calls === 1
+          ? { status: "failed", error: { message: "boom" } }
+          : { status: "succeeded" };
+      },
+    });
+
+    const first = queue.addDocument({ id: "a" });
+    const second = queue.addDocument({ id: "a" });
+    const results = await Promise.allSettled([first, second]);
+
+    expect(results.map((result) => result.status)).toEqual([
+      "rejected",
+      "fulfilled",
+    ]);
   });
 });
