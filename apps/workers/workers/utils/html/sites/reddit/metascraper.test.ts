@@ -457,6 +457,85 @@ describe("post identification through the site adapter", () => {
   });
 });
 
+describe("provided content", () => {
+  beforeEach(() => {
+    mockedFetch.mockReset();
+  });
+
+  test("an image post keeps its picture in the readable content", async () => {
+    const url = "https://www.reddit.com/r/pics/comments/img111/slug/";
+    const htmlDom = load(
+      `<shreddit-post id="t3_img111" post-title="A cat" content-href="https://i.redd.it/cat.jpg?a=1&amp;b=2"></shreddit-post>`,
+    );
+
+    const html = await readable({ url, htmlDom });
+
+    expect(html).toContain("<p>A cat</p>");
+    expect(html).toContain('<img src="https://i.redd.it/cat.jpg?a=1&amp;b=2"');
+    expect(html).toContain('alt="A cat"');
+  });
+
+  test("a post whose body already has images is not given another", async () => {
+    const url = "https://www.reddit.com/r/pics/comments/img222/slug/";
+    const htmlDom = load(
+      `<shreddit-post id="t3_img222" post-title="Own pics" content-href="https://i.redd.it/cat.jpg">
+         <div id="t3_img222-post-rtjson-content"><p>text</p><img src="https://i.redd.it/inline.jpg"></div>
+       </shreddit-post>`,
+    );
+
+    const html = await readable({ url, htmlDom });
+
+    expect(html).toContain("inline.jpg");
+    expect(html).not.toContain("cat.jpg");
+  });
+
+  test("relative links and media are resolved against the page", async () => {
+    const url = "https://www.reddit.com/r/test/comments/rel333/slug/";
+    const htmlDom = load(`
+      <shreddit-post id="t3_rel333" post-title="Links">
+        <div id="t3_rel333-post-rtjson-content">
+          <p><a href="/r/test/">sub</a> <a href="https://example.com/x">abs</a>
+          <a href="//example.org/y">proto</a> <a href="mailto:a@b.c">mail</a></p>
+          <img src="/media/pic.png" srcset="/media/pic.png 1x, /media/pic2.png 2x">
+        </div>
+      </shreddit-post>
+      <shreddit-comment author="bob" score="5" depth="0" thingId="t1_a">
+        <div id="t1_a-post-rtjson-content"><p><a href="/user/alice/">alice</a></p></div>
+      </shreddit-comment>`);
+
+    const html = await readable({ url, htmlDom });
+
+    expect(html).toContain('href="https://www.reddit.com/r/test/"');
+    expect(html).toContain('href="https://example.com/x"');
+    expect(html).toContain('href="https://example.org/y"');
+    expect(html).toContain('href="mailto:a@b.c"');
+    expect(html).toContain('src="https://www.reddit.com/media/pic.png"');
+    expect(html).toContain(
+      'srcset="https://www.reddit.com/media/pic.png 1x, https://www.reddit.com/media/pic2.png 2x"',
+    );
+    expect(html).toContain('href="https://www.reddit.com/user/alice/"');
+    expect(html).not.toMatch(/(?:href|src)="\/(?!\/)/);
+  });
+
+  test("a video post's thumbnail is its preview image, not the video", () => {
+    const data = extractFromShreddit(
+      load(`<shreddit-post id="t3_vid444" post-title="Clip" content-href="https://v.redd.it/abc123">
+        <img src="https://preview.redd.it/clip.jpg?width=640">
+      </shreddit-post>`),
+      "vid444",
+    );
+    expect(data?.image).toBe("https://preview.redd.it/clip.jpg?width=640");
+
+    const videoOnly = extractFromShreddit(
+      load(
+        `<shreddit-post id="t3_vid555" post-title="Clip" content-href="https://v.redd.it/abc123"></shreddit-post>`,
+      ),
+      "vid555",
+    );
+    expect(videoOnly?.image).toBeUndefined();
+  });
+});
+
 describe("OAuth path", () => {
   const listing = [
     {

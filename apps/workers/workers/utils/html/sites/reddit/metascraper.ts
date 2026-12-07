@@ -571,10 +571,17 @@ const extractImageFromMediaMetadata = (
   );
 };
 
+// Hosts that serve still images. Not every redd.it host does: v.redd.it serves
+// videos, which must not stand in for a post's thumbnail.
+const REDDIT_IMAGE_HOSTS = new Set([
+  "i.redd.it",
+  "preview.redd.it",
+  "external-preview.redd.it",
+]);
+
 const isRedditImageHost = (urlCandidate: string): boolean => {
   try {
-    const hostname = new URL(urlCandidate).hostname;
-    return hostname.includes("redd.it");
+    return REDDIT_IMAGE_HOSTS.has(new URL(urlCandidate).hostname);
   } catch {
     return false;
   }
@@ -672,6 +679,61 @@ const MAX_REDDIT_COMMENTS = 10;
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const escapeAttr = (value: string): string =>
+  escapeHtml(value).replace(/"/g, "&quot;");
+
+// The post's picture as a figure for the readable content, which otherwise
+// only has text. Posts whose body already has images (inline media) are left
+// as they are.
+const buildMediaHtml = (
+  image: string | undefined,
+  title: string | undefined,
+  bodyHtml: string,
+): string =>
+  image && !/<img[\s>]/i.test(bodyHtml)
+    ? `<p><img src="${escapeAttr(image)}" alt="${escapeAttr(title ?? "")}" /></p>`
+    : "";
+
+const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
+
+// Post and comment fragments come from Reddit's own pages, so their links and
+// media are relative (`/r/test/`). The reader view renders them on Karakeep's
+// origin, where those would point nowhere: resolve them against the page.
+const absolutizeUrls = (html: string, baseUrl: string): string => {
+  if (!html) {
+    return html;
+  }
+  const resolve = (value: string): string => {
+    const trimmed = value.trim();
+    if (!trimmed || ABSOLUTE_URL.test(trimmed)) {
+      return value;
+    }
+    try {
+      return new URL(trimmed, baseUrl).toString();
+    } catch {
+      return value;
+    }
+  };
+  const $ = load(html, null, false);
+  for (const attribute of ["href", "src", "poster"]) {
+    $(`[${attribute}]`).each((_, el) => {
+      $(el).attr(attribute, resolve($(el).attr(attribute) ?? ""));
+    });
+  }
+  $("[srcset]").each((_, el) => {
+    const srcset = ($(el).attr("srcset") ?? "")
+      .split(",")
+      .map((candidate) => {
+        const [candidateUrl, ...descriptor] = candidate.trim().split(/\s+/);
+        return [resolve(candidateUrl ?? ""), ...descriptor].join(" ").trim();
+      })
+      .filter(Boolean)
+      .join(", ");
+    $(el).attr("srcset", srcset);
+  });
+  return $.html();
+};
 
 // The provided content is HTML, so a bare title like `vector<T>` must be
 // escaped or the sanitiser would eat it as a tag.
@@ -1039,11 +1101,21 @@ export async function getRedditPostContent(
     return null;
   }
   // Combine the post body (often empty on link/discussion posts) with the top
-  // comments so the reader view and tagger have real content.
-  const content = [result.bodyHtml ?? "", buildCommentsHtml(result.comments)]
-    .filter(Boolean)
-    .join("");
-  return content || titleToHtml(result.post.title) || null;
+  // comments so the reader view and tagger have real content. A post with
+  // neither (e.g. an image post) is its title and picture.
+  const body = result.bodyHtml ?? "";
+  const comments = buildCommentsHtml(result.comments);
+  const media = buildMediaHtml(
+    result.image ??
+      (result.post ? extractImageFromPost(result.post) : undefined),
+    result.post.title,
+    body,
+  );
+  const content =
+    body || comments
+      ? [media, body, comments].join("")
+      : [titleToHtml(result.post.title) ?? "", media].join("");
+  return content ? absolutizeUrls(content, url) : null;
 }
 
 /**
