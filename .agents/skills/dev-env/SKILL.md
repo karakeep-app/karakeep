@@ -28,4 +28,4 @@ Password `test1234` for every seed user. Go to `/signin`, fill `input[type='emai
 
 ## Not running in dev
 
-Search needs `MEILI_ADDR` (`docker run -p 7700:7700 getmeili/meilisearch:v1.55.0`; the port may belong to another worktree). Crawling runs without a browser, which only matters for new links. No inference without `OPENAI_API_KEY`.
+Without `MEILI_ADDR`, search uses the basic database fallback; set it to test Meilisearch (`docker run -p 7700:7700 getmeili/meilisearch:v1.55.0`; the port may belong to another worktree). Crawling runs without a browser, which only matters for new links. No inference without `OPENAI_API_KEY`.

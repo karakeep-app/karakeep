@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import { and, asc, desc, eq, not, or, sql } from "drizzle-orm";
 
 import type { DB } from "@karakeep/db";
@@ -12,9 +12,14 @@ import {
   bookmarkAssets,
   bookmarkLinks,
   bookmarks,
+  bookmarkTags,
   bookmarkTexts,
+  tagsOnBookmarks,
 } from "@karakeep/db/schema";
 import logger from "@karakeep/shared/logger";
+
+// Matches in these count towards a hit's relevance score.
+const TITLE_COLUMNS = [bookmarks.title, bookmarkLinks.title];
 
 const SEARCHED_COLUMNS = [
   bookmarks.title,
@@ -22,6 +27,7 @@ const SEARCHED_COLUMNS = [
   bookmarks.summary,
   bookmarkLinks.title,
   bookmarkLinks.url,
+  bookmarkLinks.description,
   bookmarkTexts.text,
   bookmarkAssets.fileName,
 ];
@@ -60,16 +66,43 @@ function escapeLikePattern(term: string): string {
   return term.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+function likePattern(term: SearchTerm): string {
+  return `%${escapeLikePattern(term.text)}%`;
+}
+
+// COALESCE keeps NULL columns from turning an exclusion into NULL, which
+// would drop the row instead of keeping it.
+function columnMatches(column: SQLWrapper, pattern: string): SQL {
+  return sql`COALESCE(${column}, '') LIKE ${pattern} ESCAPE '\\'`;
+}
+
 function termCondition(term: SearchTerm): SQL {
-  const pattern = `%${escapeLikePattern(term.text)}%`;
-  // COALESCE keeps NULL columns from turning an exclusion into NULL, which
-  // would drop the row instead of keeping it.
+  const pattern = likePattern(term);
+  // A subquery rather than a join, so bookmarks with several tags aren't
+  // returned more than once.
+  const tagMatches = sql`EXISTS (SELECT 1 FROM ${tagsOnBookmarks} INNER JOIN ${bookmarkTags} ON ${bookmarkTags.id} = ${tagsOnBookmarks.tagId} WHERE ${tagsOnBookmarks.bookmarkId} = ${bookmarks.id} AND ${columnMatches(bookmarkTags.name, pattern)})`;
   const matches = or(
-    ...SEARCHED_COLUMNS.map(
-      (column) => sql`COALESCE(${column}, '') LIKE ${pattern} ESCAPE '\\'`,
-    ),
+    ...SEARCHED_COLUMNS.map((column) => columnMatches(column, pattern)),
+    tagMatches,
   )!;
   return term.exclude ? not(matches) : matches;
+}
+
+// The number of included terms found in a title, so title matches rank first
+// when sorting by relevance.
+function scoreExpression(terms: SearchTerm[]): SQL<number> {
+  const included = terms.filter((term) => !term.exclude);
+  if (included.length === 0) {
+    return sql<number>`0`;
+  }
+  const termScores = included.map((term) => {
+    const pattern = likePattern(term);
+    const inTitle = or(
+      ...TITLE_COLUMNS.map((column) => columnMatches(column, pattern)),
+    );
+    return sql`(CASE WHEN ${inTitle} THEN 1 ELSE 0 END)`;
+  });
+  return sql<number>`(${sql.join(termScores, sql` + `)})`;
 }
 
 function filterCondition(filter: FilterQuery): SQL | null {
@@ -89,7 +122,8 @@ function filterCondition(filter: FilterQuery): SQL | null {
 }
 
 // Searches the primary database directly, matching each query term against
-// titles, URLs, notes, summaries, text bookmark bodies and asset file names.
+// titles, URLs, link descriptions, notes, summaries, text bookmark bodies,
+// asset file names and tag names.
 // It's the fallback used when no dedicated search engine is configured, so
 // there's no separate index to maintain.
 export class DatabaseSearchIndexClient implements SearchIndexClient {
@@ -136,7 +170,7 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
 
     const order = options.sort?.[0]?.order === "asc" ? asc : desc;
     let query = this.db
-      .select({ id: bookmarks.id })
+      .select({ id: bookmarks.id, score: scoreExpression(terms) })
       .from(bookmarks)
       .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, bookmarks.id))
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, bookmarks.id))
@@ -157,7 +191,7 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
       `[search-database] Searched userId=${options.userId} terms=${terms.length} hits=${rows.length} processingTimeMs=${processingTimeMs}`,
     );
     return {
-      hits: rows.map((row) => ({ id: row.id })),
+      hits: rows.map((row) => ({ id: row.id, score: row.score })),
       processingTimeMs,
     };
   }
