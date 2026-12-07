@@ -17,6 +17,7 @@ import {
   DequeuedJob,
   DequeuedJobError,
   getQueueClient,
+  QueueRetryAfterError,
 } from "@karakeep/shared/queueing";
 import {
   BookmarkVectorDocument,
@@ -429,25 +430,39 @@ type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
 /**
  * Re-embeds a bookmark whose vector may have been overwritten out of order.
  * Idempotency-keyed so repeated attempts do not pile up in the queue.
+ *
+ * Throws `QueueRetryAfterError` when the enqueue fails, so the retry does not
+ * count against the index job's attempt limit: the durable refresh flag keeps
+ * the repair pending, and a plain error would burn all four attempts on a
+ * transient queue outage. Both queue backends retry these without invoking
+ * `onError`, so the flag and the `repair_pending` counter are the signal.
  */
 async function enqueueRefresh(
   bookmarkId: string,
   userId: string,
   priority: number | undefined,
 ) {
-  await EmbeddingsQueue.enqueue(
-    {
-      type: "embed",
-      bookmarkId,
-      runTaggingOnComplete: false,
-      force: true,
-    },
-    {
-      priority,
-      groupId: userId,
-      idempotencyKey: `embed-refresh:${bookmarkId}`,
-    },
-  );
+  try {
+    await EmbeddingsQueue.enqueue(
+      {
+        type: "embed",
+        bookmarkId,
+        runTaggingOnComplete: false,
+        force: true,
+      },
+      {
+        priority,
+        groupId: userId,
+        idempotencyKey: `embed-refresh:${bookmarkId}`,
+      },
+    );
+  } catch (e) {
+    workerStatsCounter.labels("embeddings", "repair_pending").inc();
+    throw new QueueRetryAfterError(
+      `Failed to enqueue the embedding refresh for bookmark ${bookmarkId}: ${e}`,
+      60_000,
+    );
+  }
 }
 
 /**

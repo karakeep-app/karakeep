@@ -5,6 +5,7 @@ import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
 import type { DequeuedJob } from "@karakeep/shared/queueing";
 import type { VectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarks, users } from "@karakeep/db/schema";
+import { QueueRetryAfterError } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import { runIndex } from "./workers/embeddingsWorker";
@@ -246,13 +247,16 @@ describe("runIndex", () => {
     });
     mocks.embeddingsEnqueue.mockRejectedValueOnce(new Error("queue is down"));
 
-    await expect(
-      runIndex(
-        client,
-        buildJob(buildIndexRequest(bookmark.id, { generation: 5 })),
-        buildIndexRequest(bookmark.id, { generation: 5 }),
-      ),
-    ).rejects.toThrow("queue is down");
+    const error = await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 5 })),
+      buildIndexRequest(bookmark.id, { generation: 5 }),
+    ).catch((e) => e);
+
+    // Retried after a delay without counting against the job's attempt limit.
+    expect(error).toBeInstanceOf(QueueRetryAfterError);
+    expect((error as QueueRetryAfterError).delayMs).toBe(60_000);
+    expect((error as Error).message).toContain("queue is down");
 
     // The repair is recorded before the enqueue, so it survives the failure.
     expect((await readBookmark(bookmark.id)).embeddingNeedsRefresh).toBe(true);
@@ -284,6 +288,25 @@ describe("runIndex", () => {
     );
 
     expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
+  test("retries the repair from the superseded path without consuming an attempt", async () => {
+    const bookmark = await createBookmark(5);
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client, addVectors } = buildVectorStore();
+    mocks.embeddingsEnqueue.mockRejectedValue(new Error("queue is down"));
+
+    const error = await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 4 })),
+      buildIndexRequest(bookmark.id, { generation: 4 }),
+    ).catch((e) => e);
+
+    expect(error).toBeInstanceOf(QueueRetryAfterError);
+    expect(addVectors).not.toHaveBeenCalled();
   });
 
   test("clears the repair flag once a vector is persisted", async () => {
