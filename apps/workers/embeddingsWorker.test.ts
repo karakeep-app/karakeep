@@ -279,6 +279,37 @@ describe("runIndex", () => {
     expect(row.embeddingStatus).not.toBe("success");
   });
 
+  test("carries the text fingerprint into the write repair", async () => {
+    // The text can change while the repair waits out its delay, and an edit's
+    // own refresh does nothing when automatic indexing is off. Without the
+    // fingerprint the repair would store the old vector and report success.
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(
+      new UncertainVectorWriteError("task may have completed"),
+    );
+
+    const request = buildIndexRequest(bookmark.id, {
+      generation: 2,
+      // sha256 of the text built for this bookmark: "Title: bookmark\n\nType: text".
+      textHash:
+        "f4c01c8e5dbed2c5815c9d9bb0fc4db9345b46ac1497fec874400f1acd2e7488",
+    });
+    await expect(
+      runIndex(client, buildJob(request, 3), request),
+    ).rejects.toThrow("task may have completed");
+
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "index",
+      bookmarkId: bookmark.id,
+      generation: 2,
+      textHash:
+        "f4c01c8e5dbed2c5815c9d9bb0fc4db9345b46ac1497fec874400f1acd2e7488",
+      repairAttempt: 1,
+    });
+  });
+
   test("retries the same vector when a definite write fails out of attempts", async () => {
     const bookmark = await createBookmark();
     const { client, addVectors } = buildVectorStore();
@@ -578,6 +609,35 @@ describe("runIndex", () => {
       runTaggingOnComplete: false,
       force: true,
     });
+  });
+
+  test("refreshes instead of writing when the text changed before the repair runs", async () => {
+    const bookmark = await createBookmark();
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client, addVectors } = buildVectorStore();
+
+    const request = buildIndexRequest(bookmark.id, {
+      generation: 2,
+      repairAttempt: 1,
+      textHash: "the-hash-of-the-text-before-the-edit",
+    });
+    await runIndex(client, buildJob(request), request);
+
+    expect(addVectors).not.toHaveBeenCalled();
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "embed",
+      bookmarkId: bookmark.id,
+      runTaggingOnComplete: false,
+      force: true,
+      repairAttempt: 0,
+    });
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingStatus).not.toBe("success");
+    expect(row.embeddingNeedsRefresh).toBe(true);
   });
 
   test("skips indexing when the bookmark is already gone", async () => {

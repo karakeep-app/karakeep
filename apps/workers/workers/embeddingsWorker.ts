@@ -570,6 +570,10 @@ function enqueueWriteRepair(
       userId: data.userId,
       embedding: data.embedding,
       generation: data.generation,
+      // The text can change while the repair waits out its delay, and an edit's
+      // own refresh does not run when automatic indexing is off. Keep the
+      // fingerprint so the repair re-embeds instead of storing the old vector.
+      textHash: data.textHash,
       repairAttempt: attempt,
     },
     data.userId,
