@@ -474,9 +474,16 @@ export async function runIndex(
   if (data.generation !== undefined) {
     const claim = await claimVectorWrite(bookmarkId, data.generation);
     if (!claim.claimed) {
+      if (claim.reason === "missing") {
+        workerStatsCounter.labels("embeddings", "deleted").inc();
+        logger.info(
+          `[embeddings][${jobId}] Bookmark ${bookmarkId} no longer exists, skipping indexing ...`,
+        );
+        return;
+      }
       workerStatsCounter.labels("embeddings", "superseded").inc();
       logger.info(
-        `[embeddings][${jobId}] A newer embedding run already indexed bookmark ${bookmarkId}, skipping ...`,
+        `[embeddings][${jobId}] Generation ${claim.recorded} already indexed bookmark ${bookmarkId}, skipping ...`,
       );
       // A previous attempt may have written out of order and failed to enqueue
       // the repair. The flag is durable, so retry the repair from here.

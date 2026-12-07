@@ -305,6 +305,23 @@ describe("runIndex", () => {
     expect(row.embeddingStatus).toBe("success");
   });
 
+  test("skips indexing when the bookmark is already gone", async () => {
+    const bookmark = await createBookmark();
+    await db.delete(bookmarks).where(eq(bookmarks.id, bookmark.id));
+    const { client, addVectors } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 1 })),
+      buildIndexRequest(bookmark.id, { generation: 1 }),
+    );
+
+    // A deleted bookmark is not a superseded write: nothing is written and no
+    // repair is queued for a row that is gone.
+    expect(addVectors).not.toHaveBeenCalled();
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
   test("writes without a generation, as jobs from an older version do", async () => {
     const bookmark = await createBookmark();
     const { client, addVectors } = buildVectorStore();

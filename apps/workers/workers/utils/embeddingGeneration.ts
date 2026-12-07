@@ -41,15 +41,25 @@ export async function claimEmbeddingGenerationAndRead<T>(
   );
 }
 
-export interface VectorWriteClaim {
-  /** Whether this generation may write its vector. */
-  claimed: boolean;
-  /**
-   * Generation recorded before this claim, which `releaseVectorWrite` restores
-   * when the write fails.
-   */
-  previous: number | null;
-}
+export type VectorWriteClaim =
+  | {
+      claimed: true;
+      /**
+       * Generation recorded before this claim, which `releaseVectorWrite`
+       * restores when the write fails.
+       */
+      previous: number | null;
+    }
+  | {
+      claimed: false;
+      reason: "superseded";
+      /** Generation of the vector already in the store. */
+      recorded: number;
+    }
+  | {
+      claimed: false;
+      reason: "missing";
+    };
 
 /**
  * Reserves the right to write a vector of `generation`, recording it as the
@@ -62,7 +72,8 @@ export interface VectorWriteClaim {
  * indexes must not block an older run from storing the best vector available.
  *
  * Also reports the generation displaced by the claim, so a run whose store
- * write fails can hand the record back with `releaseVectorWrite`.
+ * write fails can hand the record back with `releaseVectorWrite`, and tells a
+ * superseded write apart from a bookmark that no longer exists.
  */
 export async function claimVectorWrite(
   bookmarkId: string,
@@ -71,17 +82,21 @@ export async function claimVectorWrite(
   // Reads before writing, so reserve the writer slot before taking a WAL
   // snapshot that another connection could invalidate.
   return db.transaction(
-    (tx) => {
+    (tx): VectorWriteClaim => {
       const [row] = tx
         .select({ indexed: bookmarks.embeddingIndexedGeneration })
         .from(bookmarks)
         .where(eq(bookmarks.id, bookmarkId))
         .all();
       if (!row) {
-        return { claimed: false, previous: null };
+        return { claimed: false, reason: "missing" };
       }
       if (row.indexed !== null && row.indexed > generation) {
-        return { claimed: false, previous: row.indexed };
+        return {
+          claimed: false,
+          reason: "superseded",
+          recorded: row.indexed,
+        };
       }
       tx.update(bookmarks)
         .set({ embeddingIndexedGeneration: generation })

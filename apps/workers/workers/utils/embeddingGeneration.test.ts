@@ -150,7 +150,8 @@ describe("claimVectorWrite", () => {
     });
     expect(await claimVectorWrite(bookmark.id, 3)).toEqual({
       claimed: false,
-      previous: 5,
+      reason: "superseded",
+      recorded: 5,
     });
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
@@ -160,7 +161,7 @@ describe("claimVectorWrite", () => {
   test("rejects a write for a bookmark that no longer exists", async () => {
     expect(await claimVectorWrite("does-not-exist", 1)).toEqual({
       claimed: false,
-      previous: null,
+      reason: "missing",
     });
   });
 
@@ -183,11 +184,21 @@ describe("releaseVectorWrite", () => {
     vi.clearAllMocks();
   });
 
+  // Claims a generation and returns the value the claim displaced. Throws if
+  // the claim was rejected, which the tests below never expect.
+  async function claimAccepted(bookmarkId: string, generation: number) {
+    const claim = await claimVectorWrite(bookmarkId, generation);
+    if (!claim.claimed) {
+      throw new Error(`claim of generation ${generation} was rejected`);
+    }
+    return claim.previous;
+  }
+
   test("restores the generation the claim displaced", async () => {
     const bookmark = await createBookmark();
-    await claimVectorWrite(bookmark.id, 1);
-    const claim = await claimVectorWrite(bookmark.id, 2);
-    await releaseVectorWrite(bookmark.id, 2, claim.previous);
+    await claimAccepted(bookmark.id, 1);
+    const previous = await claimAccepted(bookmark.id, 2);
+    await releaseVectorWrite(bookmark.id, 2, previous);
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBe(1);
@@ -195,8 +206,8 @@ describe("releaseVectorWrite", () => {
 
   test("clears the record when nothing was indexed before", async () => {
     const bookmark = await createBookmark();
-    const claim = await claimVectorWrite(bookmark.id, 1);
-    await releaseVectorWrite(bookmark.id, 1, claim.previous);
+    const previous = await claimAccepted(bookmark.id, 1);
+    await releaseVectorWrite(bookmark.id, 1, previous);
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBeNull();
@@ -204,9 +215,9 @@ describe("releaseVectorWrite", () => {
 
   test("keeps a newer claim that landed while the write was failing", async () => {
     const bookmark = await createBookmark();
-    const claim = await claimVectorWrite(bookmark.id, 2);
-    await claimVectorWrite(bookmark.id, 3);
-    await releaseVectorWrite(bookmark.id, 2, claim.previous);
+    const previous = await claimAccepted(bookmark.id, 2);
+    await claimAccepted(bookmark.id, 3);
+    await releaseVectorWrite(bookmark.id, 2, previous);
     expect(
       (await readGenerations(bookmark.id)).embeddingIndexedGeneration,
     ).toBe(3);
