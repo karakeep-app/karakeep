@@ -6,7 +6,9 @@ import {
   bookmarkAssets,
   bookmarkLinks,
   bookmarks,
+  bookmarkTags,
   bookmarkTexts,
+  tagsOnBookmarks,
   users,
 } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -68,6 +70,30 @@ const SEED = [
     asset: { assetType: "pdf", assetId: "asset1", fileName: "tax-return.pdf" },
   },
   {
+    id: "link-described",
+    userId: USER,
+    type: BookmarkTypes.LINK,
+    link: {
+      url: "https://example.com/birds",
+      title: "Birdwatching",
+      description: "A field guide to warblers",
+    },
+  },
+  {
+    id: "text-tagged",
+    userId: USER,
+    type: BookmarkTypes.TEXT,
+    title: "Weekend plans",
+    tags: ["hiking", "outdoors"],
+  },
+  {
+    id: "text-mentions-birdwatching",
+    userId: USER,
+    type: BookmarkTypes.TEXT,
+    title: "Saturday",
+    note: "birdwatching at the lake",
+  },
+  {
     id: "other-rust",
     userId: OTHER_USER,
     type: BookmarkTypes.TEXT,
@@ -108,6 +134,19 @@ beforeAll(async () => {
     }
     if ("asset" in b) {
       await db.insert(bookmarkAssets).values({ id: b.id, ...b.asset });
+    }
+    if ("tags" in b) {
+      for (const name of b.tags) {
+        const [tag] = await db
+          .insert(bookmarkTags)
+          .values({ name, userId: b.userId })
+          .returning();
+        await db.insert(tagsOnBookmarks).values({
+          bookmarkId: b.id,
+          tagId: tag!.id,
+          attachedBy: "human",
+        });
+      }
     }
   }
   client = new DatabaseSearchIndexClient(db);
@@ -153,6 +192,21 @@ describe("DatabaseSearchIndexClient.search", () => {
       name: "matches asset file name",
       options: { query: "tax-return" },
       expected: ["asset-pdf"],
+    },
+    {
+      name: "matches link description",
+      options: { query: "warblers" },
+      expected: ["link-described"],
+    },
+    {
+      name: "matches tag name",
+      options: { query: "hiking" },
+      expected: ["text-tagged"],
+    },
+    {
+      name: "excludes by tag name",
+      options: { query: "-outdoors" },
+      expected: USER_IDS_NEWEST_FIRST.filter((id) => id !== "text-tagged"),
     },
     {
       name: "matches quoted phrase",
@@ -252,6 +306,29 @@ describe("DatabaseSearchIndexClient.search", () => {
   it.each(cases)("$name", async ({ options, expected }) => {
     const res = await client.search({ userId: USER, ...options });
     expect(res.hits.map((h) => h.id)).toEqual(expected);
+  });
+});
+
+describe("DatabaseSearchIndexClient relevance", () => {
+  it("scores title matches above other matches", async () => {
+    const res = await client.search({ userId: USER, query: "birdwatching" });
+    expect(res.hits).toEqual([
+      { id: "text-mentions-birdwatching", score: 0 },
+      { id: "link-described", score: 1 },
+    ]);
+  });
+
+  it("counts each included term found in a title", async () => {
+    const res = await client.search({
+      userId: USER,
+      query: "learning rust -grocery",
+    });
+    expect(res.hits).toEqual([{ id: "link-rust", score: 2 }]);
+  });
+
+  it("scores exclusion-only queries as zero", async () => {
+    const res = await client.search({ userId: USER, query: "-rust" });
+    expect(res.hits.every((hit) => hit.score === 0)).toBe(true);
   });
 });
 

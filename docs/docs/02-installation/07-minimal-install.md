@@ -10,7 +10,7 @@ Unless necessary, prefer the [full installation](/installation/docker) to levera
 
 Karakeep's default installation has a dependency on Meilisearch for the full text search, Chrome for crawling and OpenAI/Ollama for AI tagging. You can however run Karakeep without those dependencies if you're willing to sacrifice those features.
 
-- If you run without meilisearch, search falls back to a basic search over titles, URLs, notes, summaries, text bookmarks and file names. It doesn't search crawled page content, and it gets slower as the number of bookmarks grows.
+- If you run without meilisearch, search falls back to a basic search over titles, URLs, link descriptions, notes, summaries, text bookmarks, file names and tags. It doesn't search crawled page content, and it gets slower as the number of bookmarks grows.
 - If you run without chrome, crawling will still work, but you'll lose ability to take screenshots of websites and websites with javascript content won't get crawled correctly.
 - If you don't setup OpenAI/Ollama, AI tagging will be disabled.
 
