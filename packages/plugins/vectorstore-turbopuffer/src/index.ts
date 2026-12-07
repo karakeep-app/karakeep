@@ -9,6 +9,7 @@ import type {
   VectorSimilarSearchOptions,
   VectorStoreClient,
 } from "@karakeep/shared/vectorStore";
+import { UncertainVectorWriteError } from "@karakeep/shared/vectorStore";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
@@ -19,6 +20,7 @@ import {
   deleteNamespace,
   deleteNamespaces,
   groupByUserId,
+  isDefiniteWriteFailure,
   isNotFound,
   isTurbopufferConfigured,
   listNamespaces,
@@ -70,23 +72,36 @@ export class TurbopufferVectorClient implements VectorStoreClient {
   }
 
   async addVectors(documents: BookmarkVectorDocument[]): Promise<void> {
-    await Promise.all(
-      [...groupByUserId(documents)].map(([userId, docs]) =>
-        this.client.namespace(this.namespaceFor(userId)).write({
-          upsert_rows: docs.map((doc) => ({
-            id: doc.id,
-            [VECTOR_ATTRIBUTE]: doc.vector,
-          })),
-          distance_metric: DISTANCE_METRIC,
-          schema: {
-            [VECTOR_ATTRIBUTE]: {
-              type: `[${this.config.dimensions}]f32`,
-              ann: true,
+    try {
+      await Promise.all(
+        [...groupByUserId(documents)].map(([userId, docs]) =>
+          this.client.namespace(this.namespaceFor(userId)).write({
+            upsert_rows: docs.map((doc) => ({
+              id: doc.id,
+              [VECTOR_ATTRIBUTE]: doc.vector,
+            })),
+            distance_metric: DISTANCE_METRIC,
+            schema: {
+              [VECTOR_ATTRIBUTE]: {
+                type: `[${this.config.dimensions}]f32`,
+                ann: true,
+              },
             },
-          },
-        }),
-      ),
-    );
+          }),
+        ),
+      );
+    } catch (error) {
+      if (isDefiniteWriteFailure(error)) {
+        throw error;
+      }
+      // The SDK retried and gave up: the writes may still have landed.
+      throw new UncertainVectorWriteError(
+        `Failed to write ${documents.length} vector(s): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+        { cause: error },
+      );
+    }
   }
 
   async deleteVectors(
