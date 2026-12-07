@@ -157,6 +157,9 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     bookmarkId: z.string(),
     force: z.boolean().optional(),
     runTaggingOnComplete: z.boolean().optional().default(true),
+    // Repairs are bounded: the job carries how many repair attempts led to it,
+    // so a lasting store outage cannot keep re-embedding forever.
+    repairAttempt: z.number().int().min(0).optional(),
   }),
   z.object({
     type: z.literal("index"),
@@ -167,6 +170,8 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
     // order writes so an older run cannot overwrite a newer vector. Optional
     // so jobs enqueued by an older version still validate and write as before.
     generation: z.number().int().optional(),
+    // How many repairs led to this job. Optional for the same reason.
+    repairAttempt: z.number().int().min(0).optional(),
   }),
   z.object({
     type: z.literal("delete"),

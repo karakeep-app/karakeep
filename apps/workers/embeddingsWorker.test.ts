@@ -7,9 +7,10 @@ import type { VectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarks, users } from "@karakeep/db/schema";
 import { QueueRetryAfterError } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import { EmbeddingClientFactory } from "@karakeep/shared/inference";
 import { UncertainVectorWriteError } from "@karakeep/shared/vectorStore";
 
-import { runIndex } from "./workers/embeddingsWorker";
+import { runEmbed, runIndex } from "./workers/embeddingsWorker";
 
 const mocks = await vi.hoisted(async () => {
   const { getInMemoryDB } = await import("@karakeep/db/drizzle");
@@ -235,7 +236,7 @@ describe("runIndex", () => {
     );
   });
 
-  test("requests a repair when the unknown write was the last attempt", async () => {
+  test("retries the same vector when the unknown write was the last attempt", async () => {
     const bookmark = await createBookmark();
     const { client, addVectors } = buildVectorStore();
     addVectors.mockRejectedValue(
@@ -252,15 +253,73 @@ describe("runIndex", () => {
 
     expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
     expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
-      type: "embed",
+      type: "index",
       bookmarkId: bookmark.id,
-      runTaggingOnComplete: false,
-      force: true,
+      userId: "user-1",
+      embedding: [0.1, 0.2],
+      generation: 2,
+      repairAttempt: 1,
+    });
+    // Repairing a write must not pay for another embedding.
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![1]).toMatchObject({
+      delayMs: 60_000,
     });
     const row = await readBookmark(bookmark.id);
     expect(row.embeddingIndexedGeneration).toBe(2);
     expect(row.embeddingNeedsRefresh).toBe(true);
     expect(row.embeddingStatus).not.toBe("success");
+  });
+
+  test("retries the same vector when a definite write fails out of attempts", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(new Error("store rejected the write"));
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 2 }), 3),
+        buildIndexRequest(bookmark.id, { generation: 2 }),
+      ),
+    ).rejects.toThrow("store rejected the write");
+
+    // The claim is released, but the usable vector is not thrown away.
+    expect(
+      (await readBookmark(bookmark.id)).embeddingIndexedGeneration,
+    ).toBeNull();
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "index",
+      bookmarkId: bookmark.id,
+      embedding: [0.1, 0.2],
+      generation: 2,
+      repairAttempt: 1,
+    });
+  });
+
+  test("stops the repair chain once the attempt cap is reached", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockRejectedValue(
+      new UncertainVectorWriteError("task may have completed"),
+    );
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(
+          buildIndexRequest(bookmark.id, { generation: 2, repairAttempt: 3 }),
+          3,
+        ),
+        buildIndexRequest(bookmark.id, { generation: 2, repairAttempt: 3 }),
+      ),
+    ).rejects.toThrow("task may have completed");
+
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+    const row = await readBookmark(bookmark.id);
+    // The durable flag keeps the bookmark repairable by the next natural run.
+    expect(row.embeddingNeedsRefresh).toBe(true);
+    expect(row.embeddingIndexedGeneration).toBe(2);
   });
 
   test("confirms the vector when a retry after an unknown write succeeds", async () => {
@@ -391,6 +450,51 @@ describe("runIndex", () => {
     expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
   });
 
+  test("carries the repair attempt into the refresh", async () => {
+    const bookmark = await createBookmark(5);
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(
+        buildIndexRequest(bookmark.id, { generation: 4, repairAttempt: 1 }),
+      ),
+      buildIndexRequest(bookmark.id, { generation: 4, repairAttempt: 1 }),
+    );
+
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "embed",
+      bookmarkId: bookmark.id,
+      runTaggingOnComplete: false,
+      force: true,
+      repairAttempt: 2,
+    });
+  });
+
+  test("stops the refresh chain at the attempt cap", async () => {
+    const bookmark = await createBookmark(5);
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(
+        buildIndexRequest(bookmark.id, { generation: 4, repairAttempt: 3 }),
+      ),
+      buildIndexRequest(bookmark.id, { generation: 4, repairAttempt: 3 }),
+    );
+
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
   test("retries the repair from the superseded path without consuming an attempt", async () => {
     const bookmark = await createBookmark(5);
     await db
@@ -476,5 +580,45 @@ describe("runIndex", () => {
     expect(deleteVectors).toHaveBeenCalledWith([bookmark.id], {
       userId: "user-1",
     });
+  });
+});
+
+describe("runEmbed", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Earlier tests leave a rejected implementation behind; clearAllMocks only
+    // drops call history.
+    mocks.embeddingsEnqueue.mockReset();
+  });
+
+  test("carries the repair attempt into the index job", async () => {
+    // A re-embed triggered by a repair must not reset the repair bound.
+    const build = vi.spyOn(EmbeddingClientFactory, "build").mockReturnValue({
+      generateEmbeddingFromText: async () => ({
+        embeddings: [[0.1, 0.2]],
+        promptTokens: 1,
+        totalTokens: 2,
+      }),
+    });
+    const bookmark = await createBookmark();
+    const data = {
+      type: "embed" as const,
+      bookmarkId: bookmark.id,
+      force: true,
+      runTaggingOnComplete: false,
+      repairAttempt: 2,
+    };
+
+    await runEmbed(buildJob(data), data);
+
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.embeddingsEnqueue.mock.calls[0]![0]).toMatchObject({
+      type: "index",
+      bookmarkId: bookmark.id,
+      userId: bookmark.userId,
+      generation: 1,
+      repairAttempt: 2,
+    });
+    build.mockRestore();
   });
 });

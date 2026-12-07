@@ -61,4 +61,26 @@ describe("zEmbeddingsRequestSchema", () => {
       }),
     ).toMatchObject({ generation: 3 });
   });
+
+  it("keeps the repair attempt on both job kinds", () => {
+    expect(
+      zEmbeddingsRequestSchema.parse({
+        type: "embed",
+        bookmarkId: "b1",
+        force: true,
+        runTaggingOnComplete: false,
+        repairAttempt: 2,
+      }),
+    ).toMatchObject({ repairAttempt: 2 });
+    expect(
+      zEmbeddingsRequestSchema.parse({
+        type: "index",
+        bookmarkId: "b1",
+        userId: "u1",
+        embedding: [0.1, 0.2],
+        generation: 3,
+        repairAttempt: 1,
+      }),
+    ).toMatchObject({ repairAttempt: 1 });
+  });
 });

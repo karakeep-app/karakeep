@@ -376,8 +376,6 @@ async function buildEmbeddingText(
     : fullText;
 }
 
-type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
-
 async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
   const jobId = job.id;
   const data = job.data;
@@ -428,10 +426,93 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
 }
 
 type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
+type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
+
+/**
+ * How many repair jobs a bookmark's embedding may chain through before the
+ * repair is abandoned. Repairs survive short outages, but a lasting one must
+ * not keep paying for new jobs (and, for re-embeds, new inference).
+ */
+const MAX_REPAIR_ATTEMPTS = 3;
+
+/**
+ * Requests another attempt at getting a bookmark's vector into the store,
+ * bounded so a lasting store outage cannot loop forever. `enqueue` receives the
+ * next attempt number so it can carry it in the job payload and the
+ * idempotency key.
+ *
+ * When the cap is reached the durable `embeddingNeedsRefresh` flag is left in
+ * place, so the next natural embed run still repairs the bookmark.
+ */
+async function requestRepair(
+  bookmarkId: string,
+  attempt: number,
+  enqueue: (nextAttempt: number) => Promise<void>,
+) {
+  if (attempt >= MAX_REPAIR_ATTEMPTS) {
+    workerStatsCounter.labels("embeddings", "repair_abandoned").inc();
+    logger.warn(
+      `[embeddings] Giving up on repairing the embedding of bookmark ${bookmarkId} after ${attempt} attempt(s)`,
+    );
+    return;
+  }
+  await enqueue(attempt + 1);
+}
+
+async function enqueueRepairJob(
+  bookmarkId: string,
+  request: ZEmbeddingsRequest,
+  userId: string,
+  priority: number | undefined,
+  idempotencyKey: string,
+  delayMs: number,
+) {
+  try {
+    await EmbeddingsQueue.enqueue(request, {
+      priority,
+      groupId: userId,
+      idempotencyKey,
+      delayMs,
+    });
+  } catch (e) {
+    workerStatsCounter.labels("embeddings", "repair_pending").inc();
+    throw new QueueRetryAfterError(
+      `Failed to enqueue the embedding repair for bookmark ${bookmarkId}: ${e}`,
+      60_000,
+    );
+  }
+}
+
+/**
+ * Retries the write with the vector this run already holds. Used once a run is
+ * out of attempts: it repairs the store without paying for another inference.
+ */
+function enqueueWriteRepair(
+  data: IndexRequest,
+  attempt: number,
+  priority: number | undefined,
+) {
+  return enqueueRepairJob(
+    data.bookmarkId,
+    {
+      type: "index",
+      bookmarkId: data.bookmarkId,
+      userId: data.userId,
+      embedding: data.embedding,
+      generation: data.generation,
+      repairAttempt: attempt,
+    },
+    data.userId,
+    priority,
+    `embed-repair:${data.bookmarkId}:${data.generation}:${attempt}`,
+    60_000 * 2 ** (attempt - 1),
+  );
+}
 
 /**
  * Re-embeds a bookmark whose vector may have been overwritten out of order.
- * Idempotency-keyed so repeated attempts do not pile up in the queue.
+ * Only used where the newer vector is not at hand, since the caller that
+ * detects an out-of-order write does not hold it.
  *
  * Throws `QueueRetryAfterError` when the enqueue fails, so the retry does not
  * count against the index job's attempt limit: the durable refresh flag keeps
@@ -443,28 +524,22 @@ async function enqueueRefresh(
   bookmarkId: string,
   userId: string,
   priority: number | undefined,
+  attempt: number,
 ) {
-  try {
-    await EmbeddingsQueue.enqueue(
-      {
-        type: "embed",
-        bookmarkId,
-        runTaggingOnComplete: false,
-        force: true,
-      },
-      {
-        priority,
-        groupId: userId,
-        idempotencyKey: `embed-refresh:${bookmarkId}`,
-      },
-    );
-  } catch (e) {
-    workerStatsCounter.labels("embeddings", "repair_pending").inc();
-    throw new QueueRetryAfterError(
-      `Failed to enqueue the embedding refresh for bookmark ${bookmarkId}: ${e}`,
-      60_000,
-    );
-  }
+  await enqueueRepairJob(
+    bookmarkId,
+    {
+      type: "embed",
+      bookmarkId,
+      runTaggingOnComplete: false,
+      force: true,
+      repairAttempt: attempt,
+    },
+    userId,
+    priority,
+    `embed-refresh:${bookmarkId}:${attempt}`,
+    0,
+  );
 }
 
 /**
@@ -483,6 +558,7 @@ export async function runIndex(
 ) {
   const jobId = job.id;
   const bookmarkId = data.bookmarkId;
+  const repairAttempt = data.repairAttempt ?? 0;
 
   let previousGeneration: number | null = null;
 
@@ -505,7 +581,9 @@ export async function runIndex(
       // A previous attempt may have written out of order and failed to enqueue
       // the repair. The flag is durable, so retry the repair from here.
       if (await needsRefresh(bookmarkId)) {
-        await enqueueRefresh(bookmarkId, data.userId, job.priority);
+        await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+          enqueueRefresh(bookmarkId, data.userId, job.priority, nextAttempt),
+        );
       }
       return;
     }
@@ -532,11 +610,6 @@ export async function runIndex(
               `[embeddings][${jobId}] Failed to flag the uncertain write of bookmark ${bookmarkId}: ${flagError}`,
             ),
         );
-        // The retry re-writes the same vector, so only the run that is out of
-        // attempts needs a re-embed to repair the store.
-        if (job.runNumber >= EmbeddingsQueue.opts.defaultJobArgs.numRetries) {
-          await enqueueRefresh(bookmarkId, data.userId, job.priority);
-        }
       } else {
         // The vector never reached the store, so the claim must not outlive
         // this attempt: a queued older run may still store the best vector
@@ -549,6 +622,14 @@ export async function runIndex(
           logger.error(
             `[embeddings][${jobId}] Failed to release the vector write claim of bookmark ${bookmarkId}: ${releaseError}`,
           ),
+        );
+      }
+      // Earlier attempts retry by themselves. Once they are exhausted, hand
+      // the same vector to a repair job instead of re-embedding it, so a
+      // bookmark is not left on an old vector while this one is usable.
+      if (job.runNumber >= EmbeddingsQueue.opts.defaultJobArgs.numRetries) {
+        await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+          enqueueWriteRepair(data, nextAttempt, job.priority),
         );
       }
     }
@@ -591,7 +672,9 @@ export async function runIndex(
     // Recorded before enqueueing: if the enqueue fails, the retried job is
     // rejected at the claim above and re-enqueues the refresh from there.
     await markNeedsRefresh(bookmarkId, data.generation);
-    await enqueueRefresh(bookmarkId, data.userId, job.priority);
+    await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+      enqueueRefresh(bookmarkId, data.userId, job.priority, nextAttempt),
+    );
     return;
   }
 
@@ -607,7 +690,8 @@ export async function runIndex(
 // the vector, so tagging need not wait for indexing) and a separate "index" job
 // that persists the vector. This run never calls addVectors, so it does not
 // retry on indexing failures and therefore never re-triggers tagging.
-async function runEmbed(
+// Exported for tests.
+export async function runEmbed(
   job: DequeuedJob<ZEmbeddingsRequest>,
   data: EmbedRequest,
 ) {
@@ -704,6 +788,11 @@ async function runEmbed(
       userId: bookmark.userId,
       embedding,
       generation,
+      // Carry the repair chain forward so a re-embed triggered by a repair
+      // cannot reset the bound.
+      ...(data.repairAttempt !== undefined
+        ? { repairAttempt: data.repairAttempt }
+        : {}),
     },
     {
       priority: job.priority,
