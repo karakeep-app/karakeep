@@ -15,7 +15,7 @@ import {
   parseSubprocessOutputSchema,
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
-import { getSiteAdapters } from "../workers/utils/html/sites";
+import { getSiteAdapters, isSiteWallUrl } from "../workers/utils/html/sites";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
@@ -32,13 +32,18 @@ async function main() {
   );
   const { htmlPath, url, jobId, metadataOnly } = input;
   const siteAdapters = getSiteAdapters(url);
-  const [{ htmlContent, replacementCount, replacedBytes }, metascraperParser] =
-    await Promise.all([
-      readFile(htmlPath, "utf8").then((rawHtml) =>
-        preprocessHtmlForMetadata(rawHtml),
-      ),
-      buildMetascraperParser(siteAdapters),
-    ]);
+  // The browser ended up on a login wall: its markup describes the wall, not
+  // the page that was asked for. Parse an empty page, so the generic rules
+  // can't read its title or text; the adapters still work from the URL.
+  const isWallPage = isSiteWallUrl(url);
+  const [preprocessed, metascraperParser] = await Promise.all([
+    readFile(htmlPath, "utf8").then((rawHtml) =>
+      preprocessHtmlForMetadata(rawHtml),
+    ),
+    buildMetascraperParser(siteAdapters),
+  ]);
+  const { replacementCount, replacedBytes } = preprocessed;
+  const htmlContent = isWallPage ? "" : preprocessed.htmlContent;
   if (replacementCount > 0) {
     logger.info(
       `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
@@ -119,6 +124,12 @@ async function main() {
         url,
         { alreadyPreprocessed: true },
       ));
+    } else if (isWallPage) {
+      // Never store a wall's text as the article; the crawler treats the
+      // render as blocked.
+      logger.info(
+        `[Crawler][${jobId}] The page is a login wall; not extracting readable content.`,
+      );
     } else {
       logger.info(
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,

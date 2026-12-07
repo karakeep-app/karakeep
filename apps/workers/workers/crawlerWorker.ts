@@ -805,9 +805,12 @@ const crawlAndParseUrl = traced(
     // and avoid clearing existing metadata. When no site adapter supplied real
     // content via API, also discard the challenge page's metadata and text.
     const renderIsChallengePage =
+      // `browserUrl` is where the browser ended up: a site's login wall is
+      // recognised by it, not by its text.
       isLikelyChallengePage({
         title: renderMeta.title,
         htmlContent,
+        url: browserUrl,
       }) ||
       isLikelyChallengePage({
         title: extractHtmlTitle(htmlContent),
@@ -1189,6 +1192,7 @@ const storeOfflineCopies = traced(
         // The page isn't parsed, so read the title straight from the html.
         title: pageTitle,
         htmlContent: page.htmlContent,
+        url: page.url,
       })
     ) {
       throw new Error(

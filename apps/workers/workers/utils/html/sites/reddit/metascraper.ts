@@ -8,6 +8,7 @@ import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
 import { closeResponseBody, fetchWithProxy } from "../../../../../network";
+import { getRedditWallDestination, isRedditWallUrl } from "./wall";
 
 /**
  * This is a metascraper plugin to select a better
@@ -570,6 +571,12 @@ const resolveRedditPostId = (
   url: string,
   htmlDom?: CheerioAPI,
 ): string | undefined => {
+  if (isRedditWallUrl(url)) {
+    // Reddit sent the browser to its login wall; the page it was after is in
+    // the URL (and only there: the wall page itself says nothing about it).
+    const dest = getRedditWallDestination(url);
+    return dest ? extractRedditPostId(dest) : undefined;
+  }
   const postId = extractRedditPostId(url);
   if (postId || !isRedditShareUrl(url)) {
     return postId;
@@ -1032,8 +1039,10 @@ const requestRedditOauthPostData = async (
 
 const fetchRedditPostData = async (
   url: string,
-  htmlDom?: CheerioAPI,
+  crawledDom?: CheerioAPI,
 ): Promise<RedditFetchResult> => {
+  // A login wall's markup says nothing about the post: read nothing from it.
+  const htmlDom = isRedditWallUrl(url) ? undefined : crawledDom;
   const postId = resolveRedditPostId(url, htmlDom);
   if (!postId) {
     // Not a post URL (subreddit, profile, feed, ...): the page holds unrelated
@@ -1118,7 +1127,7 @@ const metascraperReddit = () => {
         return undefined;
       }
 
-      return fallbackDomImage({ htmlDom });
+      return isRedditWallUrl(url) ? undefined : fallbackDomImage({ htmlDom });
     }) as unknown as RulesOptions,
     title: (async ({ url, htmlDom }: { url: string; htmlDom: CheerioAPI }) => {
       const postId = resolveRedditPostId(url, htmlDom);
@@ -1133,7 +1142,9 @@ const metascraperReddit = () => {
         }
       }
 
-      return fallbackDomTitle({ htmlDom, postId });
+      return isRedditWallUrl(url)
+        ? undefined
+        : fallbackDomTitle({ htmlDom, postId });
     }) as unknown as RulesOptions,
     author: (async ({ url, htmlDom }: { url: string; htmlDom: CheerioAPI }) => {
       const result = await fetchRedditPostData(url, htmlDom);
@@ -1214,7 +1225,9 @@ export async function getRedditPostContent(
     body || comments
       ? [media, body, comments].join("")
       : [titleToHtml(result.post.title) ?? "", media].join("");
-  return content ? absolutizeUrls(content, url) : null;
+  return content
+    ? absolutizeUrls(content, getRedditWallDestination(url) ?? url)
+    : null;
 }
 
 /**
@@ -1231,7 +1244,7 @@ export async function getRedditFallbackContent(
   url: string,
 ): Promise<string | null> {
   const postId = resolveRedditPostId(url);
-  if (!postId) {
+  if (!postId || isRedditWallUrl(url)) {
     return null;
   }
   const result = await fetchRedditPostData(url);

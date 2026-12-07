@@ -59,6 +59,15 @@ export interface SiteAdapter {
   provideFallbackContent?(url: string): Promise<string | null>;
 
   /**
+   * Whether `url`, the page the browser ended up on, is one of the site's
+   * login or verification walls. Recognised by the URL alone, never by page
+   * text, which the site's users can write. The parser treats such a page as
+   * blocked: nothing is read from its markup and its text is never content.
+   * Only asked of URLs on the adapter's hosts.
+   */
+  isWallUrl?(url: string): boolean;
+
+  /**
    * DOM fixups before content extraction, e.g. removing site-specific hidden
    * elements or un-hiding content behind a login modal. Runs on the parsed
    * source document, which reader-view assessment also reads.

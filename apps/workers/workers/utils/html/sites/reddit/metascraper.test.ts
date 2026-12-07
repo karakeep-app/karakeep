@@ -562,6 +562,90 @@ describe("post identification through the site adapter", () => {
   });
 });
 
+describe("login wall", () => {
+  const wall = (dest?: string) =>
+    `https://www.reddit.com/login/?reason=tacfl${dest ? `&dest=${encodeURIComponent(dest)}` : ""}`;
+  // What the browser was left with: the wall's own markup, plus text and
+  // elements that must never be mistaken for the post.
+  const wallDom = () =>
+    load(`<html><head><title>Log in to Reddit</title></head><body>
+      <shreddit-title title="Log in to Reddit"></shreddit-title>
+      <shreddit-post id="t3_wal101" post-title="Planted title"></shreddit-post>
+      <img src="https://preview.redd.it/decoy.jpg">
+      <p>Log in to continue</p></body></html>`);
+  const runRule = async (name: "title" | "image" | "author", url: string) => {
+    const [rules] = (await reddit.metascraper?.["after-date"]?.()) ?? [];
+    return await (rules[name] as unknown as (i: RuleInput) => Promise<unknown>)(
+      { url, htmlDom: wallDom() },
+    );
+  };
+
+  beforeEach(() => {
+    mockedFetch.mockReset();
+  });
+
+  test("the adapter recognises the wall by its path, not its text", () => {
+    expect(reddit.isWallUrl?.(wall())).toBe(true);
+    expect(reddit.isWallUrl?.("https://www.reddit.com/account/login/")).toBe(
+      true,
+    );
+    expect(reddit.isWallUrl?.("https://old.reddit.com/register")).toBe(true);
+    for (const url of [
+      "https://www.reddit.com/r/cpp/comments/wal101/log_in_to_reddit/",
+      "https://www.reddit.com/r/login/",
+      "https://www.reddit.com/login-help",
+      "https://example.com/login/",
+    ]) {
+      expect(reddit.isWallUrl?.(url)).toBe(false);
+    }
+  });
+
+  test("a valid dest identifies the post, which is fetched anonymously", async () => {
+    mockedFetch.mockResolvedValueOnce(response(postHtmlFor("wal101")));
+    const url = wall("https://www.reddit.com/r/cpp/comments/wal101/slug/");
+
+    expect(await runRule("title", url)).toBe("vector<T> question");
+    const html = await reddit.provideContent?.(url);
+
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
+    expect(mockedFetch.mock.calls[0][0]).toBe(
+      "https://www.reddit.com/comments/wal101/",
+    );
+    expect(html).toContain("top comment");
+    expect(html).not.toContain("Log in");
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+  });
+
+  test("a failed fetch gives no content and no stand-in from the wall page", async () => {
+    mockedFetch.mockResolvedValue(
+      response("<html><body>blocked by network security</body></html>", 403),
+    );
+    const url = wall("https://www.reddit.com/r/cpp/comments/wal202/slug/");
+
+    expect(await runRule("title", url)).toBeUndefined();
+    expect(await runRule("image", url)).toBeUndefined();
+    expect(await runRule("author", url)).toBeUndefined();
+    expect(await reddit.provideContent?.(url)).toBeNull();
+    // The planted title and image in the wall page are not the post's.
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+  });
+
+  test.each([
+    ["no dest", wall()],
+    ["an off-site dest", wall("https://evil.example/r/cpp/comments/wal303/s/")],
+    ["a plain HTTP dest", wall("http://www.reddit.com/comments/wal304/")],
+    ["another Reddit host", wall("https://old.reddit.com/comments/wal305/")],
+    ["a script dest", wall("javascript:alert(1)")],
+    ["a dest that is not a post", wall("https://www.reddit.com/r/cpp/")],
+  ])("%s: nothing is fetched or read", async (_name, url) => {
+    expect(await runRule("title", url)).toBeUndefined();
+    expect(await runRule("image", url)).toBeUndefined();
+    expect(await reddit.provideContent?.(url)).toBeNull();
+    expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+    expect(mockedFetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("provided content", () => {
   beforeEach(() => {
     mockedFetch.mockReset();

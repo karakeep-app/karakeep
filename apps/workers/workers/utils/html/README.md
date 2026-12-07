@@ -33,6 +33,8 @@ the pipeline stages. A `SiteAdapter` (`sites/types.ts`) can:
   first crawl but never replacing content from an earlier one,
 - fix up the DOM before extraction (`prepareDocument`),
 - declare the site's human-only walls (`humanOnlyInterstitials`).
+- recognise its login walls by URL (`isWallUrl`), so a render that ends up on
+  one counts as blocked and nothing is read from its markup.
 
 To support a new site, add `sites/<site>.ts` (or `sites/<site>/` when it has
 heavy rules to load lazily) and register it in `sites/index.ts`. Keep adapter
