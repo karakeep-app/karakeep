@@ -1339,6 +1339,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1135.0
         version: 3.1135.0
+      '@karakeep/db':
+        specifier: workspace:*
+        version: link:../db
       '@karakeep/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1354,6 +1357,9 @@ importers:
       async-mutex:
         specifier: ^0.4.1
         version: 0.4.1
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@opentelemetry/api@1.9.0)(@types/better-sqlite3@7.6.13)(better-sqlite3@13.0.3)(kysely@0.29.6)
       liteque:
         specifier: ^0.10.0
         version: 0.10.0(@opentelemetry/api@1.9.0)(@types/better-sqlite3@7.6.13)(better-sqlite3@13.0.3)(kysely@0.29.6)

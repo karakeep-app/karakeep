@@ -88,7 +88,7 @@ You can now continue with the rest of this documentation.
 - The most important env variables to set are:
   - `DATA_DIR`: Where the database and assets will be stored. This is the only required env variable. You can use an absolute path so that all apps point to the same dir.
   - `NEXTAUTH_SECRET`: Random string used to secure authentication cookies and tokens. Generate one with `openssl rand -base64 36`. Logging in will not work if this is missing!
-  - `MEILI_ADDR`: If not set, search will be disabled. You can set it to `http://127.0.0.1:7700` if you run meilisearch using the command below.
+  - `MEILI_ADDR`: If not set, search falls back to a basic search over titles, URLs, link descriptions, notes, summaries, text bookmarks, file names and tags. You can set it to `http://127.0.0.1:7700` if you run meilisearch using the command below.
   - `OPENAI_API_KEY`: If you want to enable auto tag inference in the dev env.
 - run `pnpm run db:migrate` in the root of the repo to set up the database.
 
@@ -109,7 +109,7 @@ The worker app will automatically start headless chrome on startup for crawling 
 - Run `pnpm web` in the root of the repo.
 - Go to `http://localhost:3000`.
 
-> NOTE: The web app kinda works without any dependencies. However, search won't work unless meilisearch is running. Also, new items added won't get crawled/indexed unless workers are running.
+> NOTE: The web app kinda works without any dependencies. However, search only covers titles, URLs, link descriptions, notes, summaries, text bookmarks, file names and tags unless meilisearch is running. Also, new items added won't get crawled/indexed unless workers are running.
 
 ### Workers
 
