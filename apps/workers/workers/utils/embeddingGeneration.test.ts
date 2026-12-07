@@ -7,6 +7,8 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   claimEmbeddingGenerationAndRead,
   claimVectorWrite,
+  markNeedsRefresh,
+  needsRefresh,
   releaseVectorWrite,
 } from "./embeddingGeneration";
 
@@ -46,6 +48,7 @@ async function readGenerations(bookmarkId: string) {
     .select({
       embeddingGeneration: bookmarks.embeddingGeneration,
       embeddingIndexedGeneration: bookmarks.embeddingIndexedGeneration,
+      embeddingNeedsRefresh: bookmarks.embeddingNeedsRefresh,
     })
     .from(bookmarks)
     .where(eq(bookmarks.id, bookmarkId));
@@ -213,5 +216,37 @@ describe("releaseVectorWrite", () => {
     await expect(
       releaseVectorWrite("does-not-exist", 1, null),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("markNeedsRefresh", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("records that a newer stored vector may have been overwritten", async () => {
+    const bookmark = await createBookmark();
+    // Nothing is recorded, so there is nothing to repair.
+    await markNeedsRefresh(bookmark.id, 1);
+    expect(await needsRefresh(bookmark.id)).toBe(false);
+
+    await claimVectorWrite(bookmark.id, 5);
+    await markNeedsRefresh(bookmark.id, 4);
+    expect((await readGenerations(bookmark.id)).embeddingNeedsRefresh).toBe(
+      true,
+    );
+    expect(await needsRefresh(bookmark.id)).toBe(true);
+  });
+
+  test("ignores a generation that is not older than the stored vector", async () => {
+    const bookmark = await createBookmark();
+    await claimVectorWrite(bookmark.id, 5);
+    await markNeedsRefresh(bookmark.id, 5);
+    expect(await needsRefresh(bookmark.id)).toBe(false);
+  });
+
+  test("reports false for a bookmark without a pending repair", async () => {
+    const bookmark = await createBookmark();
+    expect(await needsRefresh(bookmark.id)).toBe(false);
   });
 });

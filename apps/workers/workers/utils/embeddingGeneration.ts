@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 
 import type { KarakeepDBTransaction } from "@karakeep/db";
 import { db } from "@karakeep/db";
@@ -113,4 +113,30 @@ export async function releaseVectorWrite(
         eq(bookmarks.embeddingIndexedGeneration, generation),
       ),
     );
+}
+
+/**
+ * Records that the bookmark's vector may need a re-embed because a write of
+ * `generation` may have overwritten a newer one. Durable so a failed repair
+ * enqueue can be retried; cleared by the next index run that persists a vector.
+ */
+export async function markNeedsRefresh(bookmarkId: string, generation: number) {
+  await db
+    .update(bookmarks)
+    .set({ embeddingNeedsRefresh: true })
+    .where(
+      and(
+        eq(bookmarks.id, bookmarkId),
+        gt(bookmarks.embeddingIndexedGeneration, generation),
+      ),
+    );
+}
+
+/** Whether the bookmark's vector still needs a re-embed to repair it. */
+export async function needsRefresh(bookmarkId: string) {
+  const [row] = await db
+    .select({ needsRefresh: bookmarks.embeddingNeedsRefresh })
+    .from(bookmarks)
+    .where(eq(bookmarks.id, bookmarkId));
+  return row?.needsRefresh === true;
 }

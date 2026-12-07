@@ -96,6 +96,7 @@ async function readBookmark(bookmarkId: string) {
     .select({
       embeddingStatus: bookmarks.embeddingStatus,
       embeddingIndexedGeneration: bookmarks.embeddingIndexedGeneration,
+      embeddingNeedsRefresh: bookmarks.embeddingNeedsRefresh,
     })
     .from(bookmarks)
     .where(eq(bookmarks.id, bookmarkId));
@@ -232,6 +233,76 @@ describe("runIndex", () => {
     });
     const row = await readBookmark(bookmark.id);
     expect(row.embeddingStatus).not.toBe("success");
+  });
+
+  test("retries the repair when enqueueing the refresh fails", async () => {
+    const bookmark = await createBookmark();
+    const { client, addVectors } = buildVectorStore();
+    addVectors.mockImplementation(async () => {
+      await db
+        .update(bookmarks)
+        .set({ embeddingIndexedGeneration: 6 })
+        .where(eq(bookmarks.id, bookmark.id));
+    });
+    mocks.embeddingsEnqueue.mockRejectedValueOnce(new Error("queue is down"));
+
+    await expect(
+      runIndex(
+        client,
+        buildJob(buildIndexRequest(bookmark.id, { generation: 5 })),
+        buildIndexRequest(bookmark.id, { generation: 5 }),
+      ),
+    ).rejects.toThrow("queue is down");
+
+    // The repair is recorded before the enqueue, so it survives the failure.
+    expect((await readBookmark(bookmark.id)).embeddingNeedsRefresh).toBe(true);
+
+    // The retried job is rejected at the claim but still enqueues the repair.
+    mocks.embeddingsEnqueue.mockResolvedValue(undefined);
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 5 })),
+      buildIndexRequest(bookmark.id, { generation: 5 }),
+    );
+    expect(mocks.embeddingsEnqueue).toHaveBeenCalledTimes(2);
+    expect(mocks.embeddingsEnqueue.mock.calls[1]![0]).toMatchObject({
+      type: "embed",
+      bookmarkId: bookmark.id,
+      runTaggingOnComplete: false,
+      force: true,
+    });
+  });
+
+  test("does not enqueue a refresh for a superseded run that needs none", async () => {
+    const bookmark = await createBookmark(5);
+    const { client } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 4 })),
+      buildIndexRequest(bookmark.id, { generation: 4 }),
+    );
+
+    expect(mocks.embeddingsEnqueue).not.toHaveBeenCalled();
+  });
+
+  test("clears the repair flag once a vector is persisted", async () => {
+    const bookmark = await createBookmark();
+    await db
+      .update(bookmarks)
+      .set({ embeddingNeedsRefresh: true })
+      .where(eq(bookmarks.id, bookmark.id));
+    const { client } = buildVectorStore();
+
+    await runIndex(
+      client,
+      buildJob(buildIndexRequest(bookmark.id, { generation: 1 })),
+      buildIndexRequest(bookmark.id, { generation: 1 }),
+    );
+
+    const row = await readBookmark(bookmark.id);
+    expect(row.embeddingNeedsRefresh).toBe(false);
+    expect(row.embeddingStatus).toBe("success");
   });
 
   test("writes without a generation, as jobs from an older version do", async () => {

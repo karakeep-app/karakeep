@@ -30,6 +30,8 @@ import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import {
   claimEmbeddingGenerationAndRead,
   claimVectorWrite,
+  markNeedsRefresh,
+  needsRefresh,
   releaseVectorWrite,
 } from "./utils/embeddingGeneration";
 
@@ -119,7 +121,7 @@ async function markEmbeddingSuccess(bookmarkId: string) {
   try {
     await db
       .update(bookmarks)
-      .set({ embeddingStatus: "success" })
+      .set({ embeddingStatus: "success", embeddingNeedsRefresh: false })
       .where(eq(bookmarks.id, bookmarkId));
   } catch (e) {
     logger.error(
@@ -425,6 +427,30 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
 type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
 
 /**
+ * Re-embeds a bookmark whose vector may have been overwritten out of order.
+ * Idempotency-keyed so repeated attempts do not pile up in the queue.
+ */
+async function enqueueRefresh(
+  bookmarkId: string,
+  userId: string,
+  priority: number | undefined,
+) {
+  await EmbeddingsQueue.enqueue(
+    {
+      type: "embed",
+      bookmarkId,
+      runTaggingOnComplete: false,
+      force: true,
+    },
+    {
+      priority,
+      groupId: userId,
+      idempotencyKey: `embed-refresh:${bookmarkId}`,
+    },
+  );
+}
+
+/**
  * Persists a precomputed vector, but only if no vector generated from newer
  * text is already in the store.
  *
@@ -452,6 +478,11 @@ export async function runIndex(
       logger.info(
         `[embeddings][${jobId}] A newer embedding run already indexed bookmark ${bookmarkId}, skipping ...`,
       );
+      // A previous attempt may have written out of order and failed to enqueue
+      // the repair. The flag is durable, so retry the repair from here.
+      if (await needsRefresh(bookmarkId)) {
+        await enqueueRefresh(bookmarkId, data.userId, job.priority);
+      }
       return;
     }
     previousGeneration = claim.previous;
@@ -513,19 +544,11 @@ export async function runIndex(
     // Deliberately forced: an index job only exists because auto-indexing is
     // on or the run was an explicit rebuild, and the repair must keep that
     // intent when automatic indexing is off.
-    await EmbeddingsQueue.enqueue(
-      {
-        type: "embed",
-        bookmarkId,
-        runTaggingOnComplete: false,
-        force: true,
-      },
-      {
-        priority: job.priority,
-        groupId: data.userId,
-        idempotencyKey: `embed-refresh:${bookmarkId}`,
-      },
-    );
+    //
+    // Recorded before enqueueing: if the enqueue fails, the retried job is
+    // rejected at the claim above and re-enqueues the refresh from there.
+    await markNeedsRefresh(bookmarkId, data.generation);
+    await enqueueRefresh(bookmarkId, data.userId, job.priority);
     return;
   }
 
