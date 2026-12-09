@@ -153,6 +153,84 @@ describe("extractReadableContent", () => {
     expect(threadsResult.readableContent?.content).toContain("THREADS_POST");
   });
 
+  test("prefers Readability over Defuddle when Defuddle returns only a standfirst", () => {
+    // Simulates the IndieWire pattern from issue #3507: schema.org articleBody
+    // is set to a short standfirst (dek), but the actual article content is in
+    // the page body with no recognizable content container. Defuddle picks up
+    // the standfirst; Readability finds the full article.
+    const standfirst = "This is a short standfirst that Defuddle will extract.";
+    const fullParagraphs = Array.from(
+      { length: 8 },
+      (_, i) =>
+        `<p>Article paragraph ${i + 1} with enough text to be substantive. ${paragraph}</p>`,
+    ).join("\n");
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta property="og:type" content="article">
+          <title>Test Article</title>
+          <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": "Test Article Headline",
+            "articleBody": "${standfirst}"
+          }
+          </script>
+        </head>
+        <body>
+          <div class="page-content">
+            <h1>Test Article Headline</h1>
+            <p class="standfirst">${standfirst}</p>
+            ${fullParagraphs}
+          </div>
+        </body>
+      </html>
+    `;
+
+    const result = extractReadableContent(html, "https://example.com/article");
+
+    // Should extract the full article, not just the standfirst
+    expect(result.readableContent).not.toBeNull();
+    const content = result.readableContent!.content;
+
+    // The content should include multiple article paragraphs, not just the standfirst
+    expect(content).toContain("Article paragraph 1");
+    expect(content).toContain("Article paragraph 8");
+
+    // The text length should be well above the standfirst length
+    const textLength = content
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ")
+      .trim().length;
+    expect(textLength).toBeGreaterThan(standfirst.length * 5);
+  });
+
+  test("keeps Defuddle output when it is substantive even if Readability would return more", () => {
+    // Normal article with clear content container: Defuddle should extract it
+    // and we should NOT fall back to Readability (performance optimization).
+    const html = `
+      <html>
+        <head><meta property="og:type" content="article"></head>
+        <body>
+          <article>
+            <p>${paragraph}</p>
+            <p>${paragraph}</p>
+            <p>${paragraph}</p>
+          </article>
+        </body>
+      </html>
+    `;
+
+    const result = extractReadableContent(html, "https://example.com/normal");
+
+    expect(result.readableContent).not.toBeNull();
+    expect(result.readableContent!.content).toContain("article paragraph");
+    expect(result.readerViewAssessment.status).toBe("readable");
+  });
+
   test("sanitizes provided HTML and assesses reader view", () => {
     const provided = `<script>alert(1)</script>${Array.from({ length: 5 }, () => `<p>${paragraph}</p>`).join("")}`;
     const source = `<html><head><meta property="og:type" content="article"></head><body><article>${provided}</article></body></html>`;

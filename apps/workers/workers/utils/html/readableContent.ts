@@ -219,6 +219,23 @@ function hasVisibleContent(root: HTMLElement): boolean {
   );
 }
 
+/** Collapsed whitespace text length — same normalisation as assessReaderView. */
+function normalizedTextLength(root: HTMLElement): number {
+  return (root.textContent ?? "").replace(/\s+/g, " ").trim().length;
+}
+
+/**
+ * Defuddle outputs below this many visible-text characters are treated as
+ * potentially incomplete (e.g. a standfirst pulled from schema.org
+ * articleBody when no content container is found — kepano/defuddle#566).
+ *
+ * The threshold matches the "short_content" boundary already used by
+ * assessReaderView (< 200).  Pages with standfirst-only output (165–234
+ * chars per the bug report) fall below this; normal articles are far
+ * above it (the 4-paragraph MathJax test has ~400 chars).
+ */
+const DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300;
+
 export function extractReadableContent(
   htmlContent: string,
   url: string,
@@ -244,22 +261,47 @@ export function extractReadableContent(
     // Readability mutates its input, so only the fallback clones the document.
     const extractors = [
       () => runDefuddle(sourceDocument, url),
-      // Fallback for the rare pages where Defuddle extracts nothing.
+      // Fallback for the rare pages where Defuddle extracts nothing,
+      // or where its output is suspiciously short (standfirst-only).
       () => runReadability(sourceDocument, url),
     ];
 
     let purifiedHTML: string | null = null;
-    for (const extract of extractors) {
-      const content = extract();
+    let purifiedTextLength = -1;
+    for (let i = 0; i < extractors.length; i++) {
+      const content = extractors[i]();
       if (content === null) {
         continue;
       }
       const sanitized = purify.sanitize(content);
       purifyWindow.document.body.innerHTML = sanitized;
-      if (hasVisibleContent(purifyWindow.document.body)) {
-        purifiedHTML = sanitized;
-        break;
+      if (!hasVisibleContent(purifyWindow.document.body)) {
+        continue;
       }
+
+      const textLen = normalizedTextLength(purifyWindow.document.body);
+      const isLastExtractor = i === extractors.length - 1;
+
+      if (purifiedHTML === null) {
+        purifiedHTML = sanitized;
+        purifiedTextLength = textLen;
+        // Accept immediately when the output looks substantive, or when
+        // there is nothing else to try.  Otherwise fall through to the
+        // next extractor so we can compare.
+        if (textLen >= DEFUDDLE_SUBSTANTIVE_MIN_LENGTH || isLastExtractor) {
+          break;
+        }
+        continue;
+      }
+
+      // A second extractor produced visible content too — keep whichever
+      // candidate has more text (Readability typically returns far more
+      // when Defuddle only captured a standfirst).
+      if (textLen > purifiedTextLength) {
+        purifiedHTML = sanitized;
+        purifiedTextLength = textLen;
+      }
+      break;
     }
 
     if (purifiedHTML === null) {
