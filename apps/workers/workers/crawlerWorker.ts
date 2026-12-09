@@ -306,6 +306,7 @@ async function runCrawler(
     runProxy,
     // null means the user has no explicit setting, which defaults to enabled.
     browserCrawlingEnabled: userData.browserCrawlingEnabled !== false,
+    jobDeadlineMs: Date.now() + serverConfig.crawler.jobTimeoutSec * 1000,
     log,
   };
 
