@@ -32,9 +32,10 @@ vi.mock("../assetPreprocessing/localAssetProcessor", () => ({
 import serverConfig from "@karakeep/shared/config";
 
 import type { AssetJob, PdfStepResult } from "../assetPreprocessing/common";
+import type { CrawlContext } from "../crawler/common";
 import { AssetProcessorUnavailableError } from "../assetPreprocessing/common";
 import { localAssetProcessor } from "../assetPreprocessing/localAssetProcessor";
-import { localCrawler } from "../crawler/localCrawler";
+import { loadPage, localCrawler, parsePage } from "../crawler/localCrawler";
 import { remoteAssetProcessor } from "../assetPreprocessing/remoteAssetProcessor";
 import { localVideoDownloader } from "../video/localVideoDownloader";
 import { remoteVideoDownloader } from "../video/remoteVideoDownloader";
@@ -378,5 +379,77 @@ describe("/process-pdf", () => {
     await expect(collect()).rejects.toBeInstanceOf(
       AssetProcessorUnavailableError,
     );
+  });
+});
+
+describe("job deadline forwarding", () => {
+  const ctx = {
+    jobId: "1",
+    bookmarkId: "b",
+    userId: "u",
+    url: "https://example.com/",
+    runProxy: videoRequest.runProxy,
+    browserCrawlingEnabled: true,
+  };
+
+  function loadPageWithCapturedContext() {
+    let seen: CrawlContext | undefined;
+    vi.mocked(loadPage).mockImplementationOnce(async (pageCtx) => {
+      seen = pageCtx;
+      return {
+        htmlContent: "<html><body>x</body></html>",
+        screenshot: undefined,
+        pdf: undefined,
+        statusCode: 200,
+        url: pageCtx.url,
+      };
+    });
+    vi.mocked(parsePage).mockReturnValueOnce(Promise.resolve(null));
+    return () => seen;
+  }
+
+  async function fetchPageWith(remainingJobMs?: number) {
+    const res = await callSandbox("fetch-page", {
+      ctx: { ...ctx, remainingJobMs },
+      forceStorePdf: false,
+      skipParseOnRetryableStatus: false,
+    });
+    expect(res.status).toBe(200);
+    // Drain the multipart body so the streamed handler finishes.
+    await res.text();
+  }
+
+  it("uses the worker's remaining job time instead of its own timeout", async () => {
+    const seenCtx = loadPageWithCapturedContext();
+    const startedAt = Date.now();
+    await fetchPageWith(1_000);
+    const seen = seenCtx();
+    expect(seen).toBeDefined();
+    // Clamped to the forwarded second, not the sandbox's own 60s timeout.
+    const remaining = seen!.jobDeadlineMs! - startedAt;
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThanOrEqual(1_100);
+  });
+
+  it("still lets the capture phase run when the forwarded time is under the capture reserve", async () => {
+    const seenCtx = loadPageWithCapturedContext();
+    const startedAt = Date.now();
+    // 1s left is less than a capture reserve (~35s), so the settle pass is
+    // clamped to a no-op, but loadPage (the capture) still runs.
+    await fetchPageWith(1_000);
+    const seen = seenCtx();
+    expect(seen).toBeDefined();
+    expect(seen!.jobDeadlineMs! - startedAt).toBeGreaterThan(0);
+    expect(vi.mocked(loadPage)).toHaveBeenCalled();
+  });
+
+  it("falls back to its own timeout for a worker that sends no remaining time", async () => {
+    const seenCtx = loadPageWithCapturedContext();
+    const startedAt = Date.now();
+    await fetchPageWith(undefined);
+    const seen = seenCtx();
+    expect(seen).toBeDefined();
+    // 60s job timeout (see the config mock), not a 0s deadline.
+    expect(seen!.jobDeadlineMs! - startedAt).toBeGreaterThan(50_000);
   });
 });

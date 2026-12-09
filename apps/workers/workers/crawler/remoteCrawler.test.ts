@@ -107,3 +107,41 @@ describe("remoteCrawler.fetchPage", () => {
     await expect(result.parsed).rejects.toThrow('Unexpected "html" part');
   });
 });
+
+describe("remoteCrawler deadline forwarding", () => {
+  /** The params the last sandbox request carried. */
+  function lastParams() {
+    return mocks.postToSandbox.mock.calls.at(-1)?.[1] as {
+      ctx: { remainingJobMs?: number };
+    };
+  }
+
+  function respondWithPage() {
+    const sandbox = sandboxResponds();
+    writePage(sandbox);
+    sandbox.write(jsonPart("capturesEnd", {}));
+    sandbox.write(jsonPart("parsed", parsed), true);
+    sandbox.close();
+    return sandbox;
+  }
+
+  it("forwards the job's remaining time relative to now", async () => {
+    respondWithPage();
+    const deadline = Date.now() + 30_000;
+    const result = await remoteCrawler.fetchPage(
+      { ...ctx, jobDeadlineMs: deadline },
+      opts,
+    );
+    const remaining = lastParams().ctx.remainingJobMs;
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThanOrEqual(30_000);
+    await result.parsed;
+  });
+
+  it("sends no remaining time when the job has no deadline", async () => {
+    respondWithPage();
+    const result = await remoteCrawler.fetchPage(ctx, opts);
+    expect(lastParams().ctx.remainingJobMs).toBeUndefined();
+    await result.parsed;
+  });
+});

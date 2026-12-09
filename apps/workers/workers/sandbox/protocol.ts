@@ -85,6 +85,13 @@ const zCrawlContextSchema = z.object({
   url: z.string(),
   runProxy: zRunProxySchema,
   browserCrawlingEnabled: z.boolean(),
+  /**
+   * How much of the job's overall time is left, relative to now. Relative
+   * rather than an absolute deadline so workers and the sandbox don't need
+   * synchronized clocks. Optional for backward compatibility: when absent,
+   * the sandbox falls back to its own CRAWLER_JOB_TIMEOUT_SEC.
+   */
+  remainingJobMs: z.number().nonnegative().optional(),
 });
 export type SerializedCrawlContext = z.infer<typeof zCrawlContextSchema>;
 

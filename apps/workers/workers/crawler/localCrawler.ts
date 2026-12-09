@@ -43,7 +43,10 @@ import {
   waitForPageLoadAndAutoconsent,
 } from "../utils/autoconsent";
 import { waitForChallengeToClear } from "../utils/botChallenge";
-import { waitForContentSettle } from "../utils/contentSettle";
+import {
+  settleBudgetFromJobDeadline,
+  waitForContentSettle,
+} from "../utils/contentSettle";
 import {
   CONTEXT_CLOSE_TIMEOUT_MS,
   getBrowserUserAgent,
@@ -477,9 +480,11 @@ export const crawlPage = traced(
       // of a tight job doesn't steal time from the capture phase.
       const captureReserveMs =
         (serverConfig.crawler.screenshotTimeoutSec + 5) * 1000;
-      const remainingJobMs = ctx.jobDeadlineMs
-        ? ctx.jobDeadlineMs - Date.now() - captureReserveMs
-        : undefined;
+      const remainingJobMs = settleBudgetFromJobDeadline(
+        ctx.jobDeadlineMs,
+        Date.now(),
+        captureReserveMs,
+      );
       await span("crawlPage.contentSettle", () =>
         waitForContentSettle(activePage, jobId, abortSignal, {
           statusCode: mainDocumentStatus ?? response?.status() ?? 0,

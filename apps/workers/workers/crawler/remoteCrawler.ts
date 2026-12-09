@@ -35,6 +35,13 @@ async function request(
         url: ctx.url,
         runProxy,
         browserCrawlingEnabled,
+        // Forward what's left of the job budget relative to now, so the
+        // sandbox's own deadline can't run past the worker's (clocks may
+        // differ between hosts, so the absolute deadline would be wrong).
+        remainingJobMs:
+          ctx.jobDeadlineMs !== undefined
+            ? Math.max(0, ctx.jobDeadlineMs - Date.now())
+            : undefined,
       },
       ...params,
     },

@@ -10,6 +10,7 @@ import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
 import { abortRace, raceWith, timeoutRace } from "../../utils";
+import { redactUrlForLogging } from "./crawlerUtils";
 
 // Text must not change for this long before a page with "enough" content is
 // considered settled.
@@ -23,10 +24,15 @@ const MIN_CONTENT_CHARS = 300;
 const POLL_INTERVAL_MS = 400;
 
 export interface SettleState {
-  /** Length of the most recent successful reading, or undefined if no successful read yet. */
+  /** Length of the most recent successful reading, or undefined if no successful read since the last failure. */
   lastLength: number | undefined;
   /** When the current lastLength first appeared (undefined if no read yet). */
   stableSinceMs: number | undefined;
+  /**
+   * The most recent length ever observed, kept across read failures so that
+   * reporting doesn't claim "0 chars" after the content was actually seen.
+   */
+  lastKnownLength: number | undefined;
 }
 
 export type SettleOutcome =
@@ -39,10 +45,11 @@ export interface SettleParams {
   minChars: number;
 }
 
-/** Initial state before any reading has succeeded. */
+/** Initial state before any reading has happened. */
 export const EMPTY_STATE: SettleState = {
   lastLength: undefined,
   stableSinceMs: undefined,
+  lastKnownLength: undefined,
 };
 
 /**
@@ -90,17 +97,46 @@ export function applyReading(
   if (state.lastLength === length) {
     return state;
   }
-  return { lastLength: length, stableSinceMs: readingMs };
+  return {
+    lastLength: length,
+    stableSinceMs: readingMs,
+    lastKnownLength: length,
+  };
 }
 
-/** Apply a transient read failure: reset stability. */
-export function applyFailure(_state: SettleState): SettleState {
-  return EMPTY_STATE;
+/**
+ * Apply a transient read failure: reset the stability window so the next
+ * success starts the clock fresh, but keep the last observed length for
+ * reporting (a page that showed content before navigating or hitting the
+ * budget must not be reported as an empty 0-char shell).
+ */
+export function applyFailure(state: SettleState): SettleState {
+  return {
+    lastLength: undefined,
+    stableSinceMs: undefined,
+    lastKnownLength: state.lastKnownLength,
+  };
 }
 
-async function readPageTextLength(
-  page: Page,
-): Promise<number | undefined> {
+/**
+ * The settle budget allowed by the remaining job time. Reserves
+ * `captureReserveMs` for the capture phase (screenshot/PDF/HTML) so a slow
+ * settle can't starve it; the result is clamped to zero (no-op settle) rather
+ * than negative. Returns undefined when the job has no absolute deadline
+ * (e.g. an old caller that only relies on the abort signal).
+ */
+export function settleBudgetFromJobDeadline(
+  jobDeadlineMs: number | undefined,
+  nowMs: number,
+  captureReserveMs: number,
+): number | undefined {
+  if (jobDeadlineMs === undefined) {
+    return undefined;
+  }
+  return Math.max(0, jobDeadlineMs - nowMs - captureReserveMs);
+}
+
+async function readPageTextLength(page: Page): Promise<number | undefined> {
   try {
     return await page.evaluate(() => {
       return document.body ? document.body.innerText.trim().length : 0;
@@ -217,7 +253,7 @@ export async function waitForContentSettle(
   }
 
   const waitedMs = Date.now() - startedAtMs;
-  const finalLength = state.lastLength ?? 0;
+  const finalLength = state.lastKnownLength ?? 0;
   setSpanAttributes({
     "crawler.contentSettle.settled": settled,
     "crawler.contentSettle.waitMs": waitedMs,
@@ -227,7 +263,9 @@ export async function waitForContentSettle(
   if (!settled && finalLength < MIN_CONTENT_CHARS) {
     let pageUrl: string;
     try {
-      pageUrl = page.url();
+      // page.url() can carry redirect parameters (tokens, credentials) that
+      // must not end up in the logs.
+      pageUrl = redactUrlForLogging(page.url());
     } catch {
       pageUrl = "<unknown>";
     }
