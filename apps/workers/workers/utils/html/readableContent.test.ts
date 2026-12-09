@@ -459,6 +459,99 @@ describe("extractReadableContent", () => {
     }
   });
 
+  test("does not trade a video for an image in a longer Readability candidate", async () => {
+    // Media kinds are not interchangeable: a candidate with one <img> and no
+    // video must not replace an article whose visible content is a <video>,
+    // even though the combined media count is equal.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content:
+        '<p>This is a longer block of text with a single image instead of the video. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but the media kinds do not match.</p><img src="replacement.jpg" alt="Replacement">',
+      textContent:
+        "This is a longer block of text with a single image instead of the video. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but the media kinds do not match.",
+      length: 350,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Image instead of video",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>Short article with an embedded video below.</p>
+              <video src="clip.mp4" poster="poster.jpg" controls></video>
+            </article>
+          </body>
+        </html>
+      `;
+
+      const result = extractReadableContent(
+        html,
+        "https://example.com/video-article",
+      );
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(result.readableContent).not.toBeNull();
+      const content = result.readableContent!.content;
+
+      expect(content).toContain("clip.mp4");
+      expect(content).not.toContain("replacement.jpg");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("does not trade an image for a video in a longer Readability candidate", async () => {
+    // The same guard in the other direction: a video-only candidate must not
+    // replace an article whose image is its visible content.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content:
+        '<p>This is a longer block of text with a single video instead of the image. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but the media kinds do not match.</p><video src="replacement.mp4" controls></video>',
+      textContent:
+        "This is a longer block of text with a single video instead of the image. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but the media kinds do not match.",
+      length: 350,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Video instead of image",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>Short article with a photo below.</p>
+              <img src="photo1.jpg" alt="Photo 1">
+            </article>
+          </body>
+        </html>
+      `;
+
+      const result = extractReadableContent(
+        html,
+        "https://example.com/photo-article",
+      );
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(result.readableContent).not.toBeNull();
+      const content = result.readableContent!.content;
+
+      expect(content).toContain("photo1.jpg");
+      expect(content).not.toContain("replacement.mp4");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test("sanitizes provided HTML and assesses reader view", () => {
     const provided = `<script>alert(1)</script>${Array.from({ length: 5 }, () => `<p>${paragraph}</p>`).join("")}`;
     const source = `<html><head><meta property="og:type" content="article"></head><body><article>${provided}</article></body></html>`;

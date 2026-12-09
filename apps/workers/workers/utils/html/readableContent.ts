@@ -210,7 +210,16 @@ function runReadability(document: Document, url: string): string | null {
  * `hasVisibleContent` and the media comparison in the extractor loop so both
  * agree on what "content" means.
  */
-const VISIBLE_MEDIA_SELECTOR = "img, picture, video, audio, iframe, svg";
+const VISIBLE_MEDIA_KINDS = [
+  "img",
+  "picture",
+  "video",
+  "audio",
+  "iframe",
+  "svg",
+] as const;
+
+const VISIBLE_MEDIA_SELECTOR = VISIBLE_MEDIA_KINDS.join(", ");
 
 /**
  * Whether sanitized extractor output has anything a reader would see. Defuddle
@@ -225,9 +234,27 @@ function hasVisibleContent(root: HTMLElement): boolean {
   );
 }
 
-/** Number of visible media elements (images, embeds, audio, video, inline SVG). */
-function mediaCount(root: HTMLElement): number {
-  return root.querySelectorAll(VISIBLE_MEDIA_SELECTOR).length;
+/**
+ * Counts of visible media per kind. Comparing the total alone would let one
+ * image on the candidate cancel out one video on the incumbent, so the
+ * replacement guard compares kind by kind instead.
+ */
+type MediaCounts = Record<(typeof VISIBLE_MEDIA_KINDS)[number], number>;
+
+function mediaCounts(root: HTMLElement): MediaCounts {
+  const counts = {} as MediaCounts;
+  for (const kind of VISIBLE_MEDIA_KINDS) {
+    counts[kind] = root.querySelectorAll(kind).length;
+  }
+  return counts;
+}
+
+/** Whether `candidate` has at least as much media of every kind as `base`. */
+function preservesMediaKinds(
+  candidate: MediaCounts,
+  base: MediaCounts,
+): boolean {
+  return VISIBLE_MEDIA_KINDS.every((kind) => candidate[kind] >= base[kind]);
 }
 
 /** Collapsed whitespace text length — same normalisation as assessReaderView. */
@@ -310,7 +337,7 @@ export function extractReadableContent(
 
     let purifiedHTML: string | null = null;
     let purifiedTextLength = -1;
-    let purifiedMediaCount = 0;
+    let purifiedMediaCounts: MediaCounts | null = null;
     for (let i = 0; i < extractors.length; i++) {
       const content = extractors[i]();
       if (content === null) {
@@ -323,13 +350,13 @@ export function extractReadableContent(
       }
 
       const textLen = normalizedTextLength(purifyWindow.document.body);
-      const currentMediaCount = mediaCount(purifyWindow.document.body);
+      const currentMediaCounts = mediaCounts(purifyWindow.document.body);
       const isLastExtractor = i === extractors.length - 1;
 
       if (purifiedHTML === null) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
-        purifiedMediaCount = currentMediaCount;
+        purifiedMediaCounts = currentMediaCounts;
         // Accept immediately when the output looks substantive, or when
         // there is nothing else to try.  Otherwise fall through to the
         // next extractor so we can compare.
@@ -341,21 +368,23 @@ export function extractReadableContent(
 
       // A second extractor produced visible content too.  Only accept it
       // if it actually provides more text AND is not link-heavy (nav /
-      // boilerplate) AND has at least as much media as the current candidate.
+      // boilerplate) AND keeps at least as much media of every kind as the
+      // current candidate.
       // The link-density cap reuses the existing high_link_density threshold
-      // from readerViewAssessment.  The media guard applies to every element
-      // hasVisibleContent recognises (images, video, audio, embeds, inline
-      // SVG), so a longer text-only candidate cannot drop an article's video
-      // or audio the way it cannot drop its images.
+      // from readerViewAssessment.  The media guard applies per kind to every
+      // element hasVisibleContent recognises (images, video, audio, embeds,
+      // inline SVG), so extra images on the candidate cannot buy the loss of
+      // the article's video or audio.
       if (
         textLen > purifiedTextLength &&
         linkDensity(purifyWindow.document.body) <=
           READABILITY_LINK_DENSITY_CAP &&
-        currentMediaCount >= purifiedMediaCount
+        purifiedMediaCounts !== null &&
+        preservesMediaKinds(currentMediaCounts, purifiedMediaCounts)
       ) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
-        purifiedMediaCount = currentMediaCount;
+        purifiedMediaCounts = currentMediaCounts;
       }
       break;
     }
