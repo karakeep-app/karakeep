@@ -43,6 +43,7 @@ import {
   waitForPageLoadAndAutoconsent,
 } from "../utils/autoconsent";
 import { waitForChallengeToClear } from "../utils/botChallenge";
+import { waitForContentSettle } from "../utils/contentSettle";
 import {
   CONTEXT_CLOSE_TIMEOUT_MS,
   getBrowserUserAgent,
@@ -466,6 +467,13 @@ export const crawlPage = traced(
           jobId,
           abortSignal,
         ),
+      );
+
+      // Wait for the page's visible text to stop changing (SPAs can still
+      // show a loading skeleton after networkidle). Falls through to
+      // capturePageAssets on budget expiry so the crawl still completes.
+      await span("crawlPage.contentSettle", () =>
+        waitForContentSettle(activePage, jobId, abortSignal),
       );
 
       log.info(`Finished waiting for the page to load.`);

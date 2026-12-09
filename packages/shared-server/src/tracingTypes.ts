@@ -38,6 +38,9 @@ export type TracingAttributeKey =
   | "crawler.cleanup.contextClosed"
   | "crawler.challenge.cleared"
   | "crawler.challenge.waitMs"
+  | "crawler.contentSettle.settled"
+  | "crawler.contentSettle.waitMs"
+  | "crawler.contentSettle.finalLength"
   // Database attributes
   | "db.system"
   | "db.statement"
