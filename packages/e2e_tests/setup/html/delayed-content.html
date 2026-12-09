@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delayed content shell</title>
+  </head>
+  <body>
+    <main id="app"><p>Loading skeleton</p></main>
+    <script>
+      // What the page shows once the network is idle is only a short
+      // placeholder, below the crawler's minimum content length. The real
+      // content appears 8s later, after the crawler's 5s networkidle cap, so a
+      // crawl that captures at networkidle stores the placeholder instead of
+      // the article. The texts are split so that they don't appear verbatim in
+      // the captured HTML: the script tag itself is serialized too.
+      setTimeout(() => {
+        document.title = "Delayed " + "content title";
+        const heading = document.createElement("h1");
+        heading.textContent = "Delayed content " + "is ready";
+        const paragraph = document.createElement("p");
+        paragraph.textContent =
+          "This paragraph is rendered by the page's own timer well after " +
+          "the network went idle, so it only ends up in the bookmark when " +
+          "the crawler waits for the visible text to settle. It is long " +
+          "enough to be treated as real content rather than a placeholder, " +
+          "which keeps the minimum length check happy and lets the crawl " +
+          "finish once the text stops changing.";
+        document.getElementById("app").replaceChildren(heading, paragraph);
+      }, 8000);
+    </script>
+  </body>
+</html>

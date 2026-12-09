@@ -47,14 +47,26 @@ interface Env {
   Bindings: HttpBindings;
 }
 
+/** The abort reason when the worker's job has no time left. */
+const JOB_BUDGET_EXHAUSTED = new DOMException(
+  "The sandbox job budget is already exhausted",
+  "TimeoutError",
+);
+
 /**
  * Aborted when the client disconnects or after timeoutMs, the timeout of the
- * worker's job.
+ * worker's job. A zero budget uses an already-aborted signal:
+ * AbortSignal.timeout(0) only fires on the next timer tick, so work that checks
+ * the signal right away (the guard before loadPage) would run despite the
+ * expired budget.
  */
 function requestSignalMs(c: Context<Env>, timeoutMs: number): AbortSignal {
+  const timeout = Math.max(0, timeoutMs);
   return AbortSignal.any([
     c.req.raw.signal,
-    AbortSignal.timeout(Math.max(0, timeoutMs)),
+    timeout === 0
+      ? AbortSignal.abort(JOB_BUDGET_EXHAUSTED)
+      : AbortSignal.timeout(timeout),
   ]);
 }
 

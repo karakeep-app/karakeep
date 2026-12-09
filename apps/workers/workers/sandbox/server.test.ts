@@ -443,6 +443,23 @@ describe("job deadline forwarding", () => {
     expect(vi.mocked(loadPage)).toHaveBeenCalled();
   });
 
+  it("doesn't start the crawl when the forwarded budget is already gone", async () => {
+    // An expired budget must abort the request synchronously: a
+    // AbortSignal.timeout(0) only fires on the next timer tick and would let
+    // this crawl run.
+    vi.mocked(loadPage).mockClear();
+    const res = await callSandbox("fetch-page", {
+      ctx: { ...ctx, remainingJobMs: 0 },
+      forceStorePdf: false,
+      skipParseOnRetryableStatus: false,
+    });
+    expect(res.status).toBe(200);
+    expect(vi.mocked(loadPage)).not.toHaveBeenCalled();
+    expect(await res.text()).toContain(
+      "The sandbox job budget is already exhausted",
+    );
+  });
+
   it("falls back to its own timeout for a worker that sends no remaining time", async () => {
     const seenCtx = loadPageWithCapturedContext();
     const startedAt = Date.now();
