@@ -286,11 +286,20 @@ export function extractReadableContent(
       () => runDefuddle(sourceDocument, url),
       // Fallback for the rare pages where Defuddle extracts nothing,
       // or where its output is suspiciously short (standfirst-only).
-      () => runReadability(sourceDocument, url),
+      // Wrapped in try/catch: Readability.parse can throw on malformed docs;
+      // we must not lose Defuddle's valid output in that case.
+      () => {
+        try {
+          return runReadability(sourceDocument, url);
+        } catch {
+          return null;
+        }
+      },
     ];
 
     let purifiedHTML: string | null = null;
     let purifiedTextLength = -1;
+    let purifiedImgCount = 0;
     for (let i = 0; i < extractors.length; i++) {
       const content = extractors[i]();
       if (content === null) {
@@ -303,11 +312,14 @@ export function extractReadableContent(
       }
 
       const textLen = normalizedTextLength(purifyWindow.document.body);
+      const imgCount =
+        purifyWindow.document.body.querySelectorAll("img").length;
       const isLastExtractor = i === extractors.length - 1;
 
       if (purifiedHTML === null) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
+        purifiedImgCount = imgCount;
         // Accept immediately when the output looks substantive, or when
         // there is nothing else to try.  Otherwise fall through to the
         // next extractor so we can compare.
@@ -319,14 +331,21 @@ export function extractReadableContent(
 
       // A second extractor produced visible content too.  Only accept it
       // if it actually provides more text AND is not link-heavy (nav /
-      // boilerplate).  The link-density cap reuses the existing
-      // high_link_density threshold from readerViewAssessment.
+      // boilerplate) AND has at least as many images as the current candidate.
+      // The link-density cap reuses the existing high_link_density threshold
+      // from readerViewAssessment.  The media guard prevents losing article
+      // images when Readability picks up a longer text block without images.
+      const currentImgCount =
+        purifyWindow.document.body.querySelectorAll("img").length;
       if (
         textLen > purifiedTextLength &&
-        linkDensity(purifyWindow.document.body) <= READABILITY_LINK_DENSITY_CAP
+        linkDensity(purifyWindow.document.body) <=
+          READABILITY_LINK_DENSITY_CAP &&
+        currentImgCount >= purifiedImgCount
       ) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
+        purifiedImgCount = currentImgCount;
       }
       break;
     }

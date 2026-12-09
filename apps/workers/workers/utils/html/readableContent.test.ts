@@ -160,10 +160,13 @@ describe("extractReadableContent", () => {
     // the page body with no recognizable content container.  Defuddle picks up
     // the standfirst; Readability finds the full article.
     //
-    // The standfirst is 234 characters — the upper bound reported in #3507 —
-    // so the test locks the DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300 threshold.
+    // The standfirst is exactly 234 characters — the upper bound reported in
+    // #3507 — to lock the DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300 threshold.
+    // If the threshold were lowered to 220-233, this test would catch it.
     const standfirst =
-      "A deliberately long standfirst mirroring the IndieWire pattern from the bug report, long enough to sit at the upper bound of what Defuddle returns from schema.org articleBody when no content container is found.";
+      "IndieWire pattern: a standfirst mirroring the bug report, just long enough to sit precisely at the upper bound of what Defuddle returns from schema.org articleBody when no recognizable content container is found on the page body text.";
+    // Lock the exact length so the threshold is regression-proof.
+    expect(standfirst.length).toBe(234);
     const fullParagraphs = Array.from(
       { length: 8 },
       (_, i) =>
@@ -211,44 +214,55 @@ describe("extractReadableContent", () => {
     expect(textLength).toBeGreaterThan(standfirst.length * 5);
   });
 
-  test("does not replace Defuddle article content with link-heavy Readability output from nav", () => {
-    // Source page has a short article paragraph inside <article> and a
-    // navigation block outside it with many links.  Defuddle extracts the
-    // paragraph (below 300 chars); Readability may pick up the nav text
-    // (longer, link-heavy).  The link-density cap must keep the article.
-    const shortArticlePara =
-      "A short article paragraph that Defuddle extracts from the article element. It is long enough to be substantive but below the 300-char threshold.";
-    const navLinks = Array.from(
-      { length: 10 },
-      (_, i) =>
-        `<a href="/section-${i}">Section ${i} link text for padding</a>`,
-    ).join(" · ");
+  test("does not replace Defuddle with longer but link-heavy Readability output", async () => {
+    // Spy on Readability to return content that is longer than Defuddle's
+    // output but has high link density (>0.4). The link-density cap must
+    // prevent replacement.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content: `<p>Short base. <a href="/promo1">This is a very long promotional link text that takes up most of the content</a> <a href="/promo2">Another extremely long promotional link to inflate density</a> <a href="/promo3">Yet one more long promotional link text for good measure</a></p>`,
+      textContent:
+        "Short base. This is a very long promotional link text that takes up most of the content Another extremely long promotional link to inflate density Yet one more long promotional link text for good measure",
+      length: 280,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Promo",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const shortArticlePara =
+        "A short article paragraph that Defuddle extracts. It is below the 300-char threshold so Readability is tried, but the Readability output is link-heavy and must not replace it.";
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>${shortArticlePara}</p>
+            </article>
+          </body>
+        </html>
+      `;
 
-    const html = `
-      <html>
-        <head><meta property="og:type" content="article"></head>
-        <body>
-          <article>
-            <p>${shortArticlePara}</p>
-          </article>
-          <nav>
-            <h2>Site Navigation</h2>
-            ${navLinks}
-            <p>Additional nav description text to make Readability prefer this block due to its total character count exceeding the article paragraph.</p>
-          </nav>
-        </body>
-      </html>
-    `;
+      const result = extractReadableContent(
+        html,
+        "https://example.com/article",
+      );
 
-    const result = extractReadableContent(html, "https://example.com/article");
+      expect(result.readableContent).not.toBeNull();
+      const content = result.readableContent!.content;
 
-    expect(result.readableContent).not.toBeNull();
-    const content = result.readableContent!.content;
+      // Must contain the original article paragraph, not the promo text.
+      expect(content).toContain("short article paragraph");
+      expect(content).not.toContain("promotional link");
+      expect(content).not.toContain("Promo link");
 
-    // The article paragraph must survive; nav text must not replace it.
-    expect(content).toContain("short article paragraph");
-    expect(content).not.toContain("Site Navigation");
-    expect(content).not.toContain("Section 0");
+      // Assessment should be based on the article, not the promo.
+      expect(result.readerViewAssessment.status).not.toBe("unavailable");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("does not call Readability when Defuddle output is substantive", async () => {
@@ -289,25 +303,90 @@ describe("extractReadableContent", () => {
     }
   });
 
-  test("keeps Defuddle output when it is substantive", () => {
-    const html = `
-      <html>
-        <head><meta property="og:type" content="article"></head>
-        <body>
-          <article>
-            <p>${paragraph}</p>
-            <p>${paragraph}</p>
-            <p>${paragraph}</p>
-          </article>
-        </body>
-      </html>
-    `;
+  test("preserves Defuddle output when Readability.parse throws", async () => {
+    // Readability.parse can throw on malformed or unusual documents. When it
+    // does, we must not lose Defuddle's valid output or fail the whole job.
+    const spy = vi
+      .spyOn(Readability.prototype, "parse")
+      .mockImplementation(() => {
+        throw new Error("Readability failed on this document");
+      });
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>A short article that Defuddle extracts successfully.</p>
+            </article>
+          </body>
+        </html>
+      `;
 
-    const result = extractReadableContent(html, "https://example.com/normal");
+      // Should not throw, and should return Defuddle's output.
+      const result = extractReadableContent(
+        html,
+        "https://example.com/article",
+      );
 
-    expect(result.readableContent).not.toBeNull();
-    expect(result.readableContent!.content).toContain("article paragraph");
-    expect(result.readerViewAssessment.status).toBe("readable");
+      expect(result.readableContent).not.toBeNull();
+      expect(result.readableContent!.content).toContain(
+        "short article that Defuddle extracts",
+      );
+      expect(result.readerViewAssessment.status).not.toBe("unavailable");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("does not replace Defuddle article+images with longer text-only Readability output", async () => {
+    // An article with images must not be replaced by longer text that has no
+    // images. The media guard checks that the Readability candidate has at
+    // least as many <img> tags as the Defuddle candidate.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content:
+        "<p>This is a longer block of text without any images at all. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but it lacks the images that the original article contained, so the media guard must prevent replacement.</p>",
+      textContent:
+        "This is a longer block of text without any images at all. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but it lacks the images that the original article contained, so the media guard must prevent replacement.",
+      length: 350,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Text only",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>Short article with two images below.</p>
+              <img src="photo1.jpg" alt="Photo 1">
+              <img src="photo2.jpg" alt="Photo 2">
+            </article>
+          </body>
+        </html>
+      `;
+
+      const result = extractReadableContent(
+        html,
+        "https://example.com/article",
+      );
+
+      expect(result.readableContent).not.toBeNull();
+      const content = result.readableContent!.content;
+
+      // Must preserve the article with images, not replace with text-only block.
+      expect(content).toContain("Short article with two images");
+      expect(content).toContain("photo1.jpg");
+      expect(content).toContain("photo2.jpg");
+      expect(content).not.toContain("longer block of text without any images");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("sanitizes provided HTML and assesses reader view", () => {
