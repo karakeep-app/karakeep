@@ -206,6 +206,13 @@ function runReadability(document: Document, url: string): string | null {
 }
 
 /**
+ * Elements that count as visible non-text content. Shared by
+ * `hasVisibleContent` and the media comparison in the extractor loop so both
+ * agree on what "content" means.
+ */
+const VISIBLE_MEDIA_SELECTOR = "img, picture, video, audio, iframe, svg";
+
+/**
  * Whether sanitized extractor output has anything a reader would see. Defuddle
  * never reports "nothing found": it falls back to serializing an empty
  * `<body>`/`<main>`, and its cleanup can strip everything from very small
@@ -214,9 +221,13 @@ function runReadability(document: Document, url: string): string | null {
  */
 function hasVisibleContent(root: HTMLElement): boolean {
   return (
-    !!root.textContent?.trim() ||
-    !!root.querySelector("img, picture, video, audio, iframe, svg")
+    !!root.textContent?.trim() || !!root.querySelector(VISIBLE_MEDIA_SELECTOR)
   );
+}
+
+/** Number of visible media elements (images, embeds, audio, video, inline SVG). */
+function mediaCount(root: HTMLElement): number {
+  return root.querySelectorAll(VISIBLE_MEDIA_SELECTOR).length;
 }
 
 /** Collapsed whitespace text length — same normalisation as assessReaderView. */
@@ -299,7 +310,7 @@ export function extractReadableContent(
 
     let purifiedHTML: string | null = null;
     let purifiedTextLength = -1;
-    let purifiedImgCount = 0;
+    let purifiedMediaCount = 0;
     for (let i = 0; i < extractors.length; i++) {
       const content = extractors[i]();
       if (content === null) {
@@ -312,14 +323,13 @@ export function extractReadableContent(
       }
 
       const textLen = normalizedTextLength(purifyWindow.document.body);
-      const imgCount =
-        purifyWindow.document.body.querySelectorAll("img").length;
+      const currentMediaCount = mediaCount(purifyWindow.document.body);
       const isLastExtractor = i === extractors.length - 1;
 
       if (purifiedHTML === null) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
-        purifiedImgCount = imgCount;
+        purifiedMediaCount = currentMediaCount;
         // Accept immediately when the output looks substantive, or when
         // there is nothing else to try.  Otherwise fall through to the
         // next extractor so we can compare.
@@ -331,21 +341,21 @@ export function extractReadableContent(
 
       // A second extractor produced visible content too.  Only accept it
       // if it actually provides more text AND is not link-heavy (nav /
-      // boilerplate) AND has at least as many images as the current candidate.
+      // boilerplate) AND has at least as much media as the current candidate.
       // The link-density cap reuses the existing high_link_density threshold
-      // from readerViewAssessment.  The media guard prevents losing article
-      // images when Readability picks up a longer text block without images.
-      const currentImgCount =
-        purifyWindow.document.body.querySelectorAll("img").length;
+      // from readerViewAssessment.  The media guard applies to every element
+      // hasVisibleContent recognises (images, video, audio, embeds, inline
+      // SVG), so a longer text-only candidate cannot drop an article's video
+      // or audio the way it cannot drop its images.
       if (
         textLen > purifiedTextLength &&
         linkDensity(purifyWindow.document.body) <=
           READABILITY_LINK_DENSITY_CAP &&
-        currentImgCount >= purifiedImgCount
+        currentMediaCount >= purifiedMediaCount
       ) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
-        purifiedImgCount = currentImgCount;
+        purifiedMediaCount = currentMediaCount;
       }
       break;
     }

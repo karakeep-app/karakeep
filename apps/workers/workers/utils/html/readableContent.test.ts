@@ -250,6 +250,10 @@ describe("extractReadableContent", () => {
         "https://example.com/article",
       );
 
+      // Readability must actually have been tried; otherwise the assertions
+      // below could pass even if the fallback never ran.
+      expect(spy).toHaveBeenCalledTimes(1);
+
       expect(result.readableContent).not.toBeNull();
       const content = result.readableContent!.content;
 
@@ -258,8 +262,25 @@ describe("extractReadableContent", () => {
       expect(content).not.toContain("promotional link");
       expect(content).not.toContain("Promo link");
 
-      // Assessment should be based on the article, not the promo.
-      expect(result.readerViewAssessment.status).not.toBe("unavailable");
+      // The assessment must describe the retained Defuddle output, not the
+      // rejected link-heavy candidate. Re-run with Readability disabled and
+      // use that Defuddle-only result as the reference for both content and
+      // assessment; if the rejected candidate leaked into either, these
+      // assertions fail.
+      spy.mockImplementation(() => {
+        throw new Error("Readability disabled for reference run");
+      });
+      const defuddleOnly = extractReadableContent(
+        html,
+        "https://example.com/article",
+      );
+      expect(defuddleOnly.readableContent).not.toBeNull();
+      expect(result.readableContent!.content).toBe(
+        defuddleOnly.readableContent!.content,
+      );
+      expect(result.readerViewAssessment).toEqual(
+        defuddleOnly.readerViewAssessment,
+      );
     } finally {
       spy.mockRestore();
     }
@@ -384,6 +405,55 @@ describe("extractReadableContent", () => {
       expect(content).toContain("photo1.jpg");
       expect(content).toContain("photo2.jpg");
       expect(content).not.toContain("longer block of text without any images");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("does not replace a short article with video with longer text-only Readability output", async () => {
+    // The media guard covers every element hasVisibleContent recognises, not
+    // just <img>: a short article whose visible content is an embedded video
+    // must not be replaced by a longer text-only Readability candidate.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content:
+        "<p>This is a longer block of text without any media at all. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but it lacks the video that the original article contained, so the media guard must prevent replacement.</p>",
+      textContent:
+        "This is a longer block of text without any media at all. It is deliberately made much longer than the Defuddle output to trigger the replacement logic, but it lacks the video that the original article contained, so the media guard must prevent replacement.",
+      length: 350,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Text only",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>Short article with an embedded video below.</p>
+              <video src="clip.mp4" poster="poster.jpg" controls></video>
+            </article>
+          </body>
+        </html>
+      `;
+
+      const result = extractReadableContent(
+        html,
+        "https://example.com/video-article",
+      );
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(result.readableContent).not.toBeNull();
+      const content = result.readableContent!.content;
+
+      // Must preserve the article with its video, not replace with text-only.
+      expect(content).toContain("Short article with an embedded video");
+      expect(content).toContain("clip.mp4");
+      expect(content).not.toContain("longer block of text without any media");
     } finally {
       spy.mockRestore();
     }
