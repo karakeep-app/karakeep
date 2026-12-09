@@ -225,16 +225,39 @@ function normalizedTextLength(root: HTMLElement): number {
 }
 
 /**
+ * Link density — same metric as assessReaderView.  Returns the fraction of
+ * visible text that lives inside `<a>` elements.
+ */
+function linkDensity(root: HTMLElement): number {
+  const textLen = normalizedTextLength(root);
+  if (textLen === 0) return 0;
+  const linkTextLen = [...root.querySelectorAll("a")].reduce(
+    (total, link) => total + (link.textContent?.trim().length ?? 0),
+    0,
+  );
+  return linkTextLen / textLen;
+}
+
+/**
  * Defuddle outputs below this many visible-text characters are treated as
  * potentially incomplete (e.g. a standfirst pulled from schema.org
  * articleBody when no content container is found — kepano/defuddle#566).
  *
- * The threshold matches the "short_content" boundary already used by
- * assessReaderView (< 200).  Pages with standfirst-only output (165–234
- * chars per the bug report) fall below this; normal articles are far
- * above it (the 4-paragraph MathJax test has ~400 chars).
+ * 300 is deliberately above the "short_content" threshold (200) used by
+ * assessReaderView: the IndieWire standfirsts from the bug report were
+ * 165–234 characters, so we need to be above 234 to trigger the fallback.
+ * Normal articles are far above this (the 3-paragraph MathJax test has
+ * ~400 chars).
  */
 const DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300;
+
+/**
+ * When Readability is tried as a fallback for a short Defuddle output,
+ * skip the replacement if Readability's output is link-heavy — nav,
+ * sidebar, or boilerplate masquerading as article content.  The 0.4
+ * threshold matches the "high_link_density" signal in readerViewAssessment.
+ */
+const READABILITY_LINK_DENSITY_CAP = 0.4;
 
 export function extractReadableContent(
   htmlContent: string,
@@ -294,10 +317,14 @@ export function extractReadableContent(
         continue;
       }
 
-      // A second extractor produced visible content too — keep whichever
-      // candidate has more text (Readability typically returns far more
-      // when Defuddle only captured a standfirst).
-      if (textLen > purifiedTextLength) {
+      // A second extractor produced visible content too.  Only accept it
+      // if it actually provides more text AND is not link-heavy (nav /
+      // boilerplate).  The link-density cap reuses the existing
+      // high_link_density threshold from readerViewAssessment.
+      if (
+        textLen > purifiedTextLength &&
+        linkDensity(purifyWindow.document.body) <= READABILITY_LINK_DENSITY_CAP
+      ) {
         purifiedHTML = sanitized;
         purifiedTextLength = textLen;
       }
@@ -310,6 +337,11 @@ export function extractReadableContent(
         readerViewAssessment: unavailableReaderViewAssessment(),
       };
     }
+
+    // Ensure the DOM we pass to assessReaderView matches the HTML we
+    // return — the loop above may have left a rejected candidate's DOM
+    // in purifyWindow.document.body.
+    purifyWindow.document.body.innerHTML = purifiedHTML;
 
     return {
       readableContent: { content: purifiedHTML },

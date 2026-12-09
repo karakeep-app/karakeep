@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { Readability } from "@mozilla/readability";
+import { describe, expect, test, vi } from "vitest";
 
 import {
   extractReadableContent,
@@ -156,9 +157,13 @@ describe("extractReadableContent", () => {
   test("prefers Readability over Defuddle when Defuddle returns only a standfirst", () => {
     // Simulates the IndieWire pattern from issue #3507: schema.org articleBody
     // is set to a short standfirst (dek), but the actual article content is in
-    // the page body with no recognizable content container. Defuddle picks up
+    // the page body with no recognizable content container.  Defuddle picks up
     // the standfirst; Readability finds the full article.
-    const standfirst = "This is a short standfirst that Defuddle will extract.";
+    //
+    // The standfirst is 234 characters — the upper bound reported in #3507 —
+    // so the test locks the DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300 threshold.
+    const standfirst =
+      "A deliberately long standfirst mirroring the IndieWire pattern from the bug report, long enough to sit at the upper bound of what Defuddle returns from schema.org articleBody when no content container is found.";
     const fullParagraphs = Array.from(
       { length: 8 },
       (_, i) =>
@@ -192,15 +197,13 @@ describe("extractReadableContent", () => {
 
     const result = extractReadableContent(html, "https://example.com/article");
 
-    // Should extract the full article, not just the standfirst
+    // Should extract the full article, not just the standfirst.
     expect(result.readableContent).not.toBeNull();
     const content = result.readableContent!.content;
 
-    // The content should include multiple article paragraphs, not just the standfirst
     expect(content).toContain("Article paragraph 1");
     expect(content).toContain("Article paragraph 8");
 
-    // The text length should be well above the standfirst length
     const textLength = content
       .replace(/<[^>]+>/g, "")
       .replace(/\s+/g, " ")
@@ -208,9 +211,85 @@ describe("extractReadableContent", () => {
     expect(textLength).toBeGreaterThan(standfirst.length * 5);
   });
 
-  test("keeps Defuddle output when it is substantive even if Readability would return more", () => {
-    // Normal article with clear content container: Defuddle should extract it
-    // and we should NOT fall back to Readability (performance optimization).
+  test("does not replace Defuddle article content with link-heavy Readability output from nav", () => {
+    // Source page has a short article paragraph inside <article> and a
+    // navigation block outside it with many links.  Defuddle extracts the
+    // paragraph (below 300 chars); Readability may pick up the nav text
+    // (longer, link-heavy).  The link-density cap must keep the article.
+    const shortArticlePara =
+      "A short article paragraph that Defuddle extracts from the article element. It is long enough to be substantive but below the 300-char threshold.";
+    const navLinks = Array.from(
+      { length: 10 },
+      (_, i) =>
+        `<a href="/section-${i}">Section ${i} link text for padding</a>`,
+    ).join(" · ");
+
+    const html = `
+      <html>
+        <head><meta property="og:type" content="article"></head>
+        <body>
+          <article>
+            <p>${shortArticlePara}</p>
+          </article>
+          <nav>
+            <h2>Site Navigation</h2>
+            ${navLinks}
+            <p>Additional nav description text to make Readability prefer this block due to its total character count exceeding the article paragraph.</p>
+          </nav>
+        </body>
+      </html>
+    `;
+
+    const result = extractReadableContent(html, "https://example.com/article");
+
+    expect(result.readableContent).not.toBeNull();
+    const content = result.readableContent!.content;
+
+    // The article paragraph must survive; nav text must not replace it.
+    expect(content).toContain("short article paragraph");
+    expect(content).not.toContain("Site Navigation");
+    expect(content).not.toContain("Section 0");
+  });
+
+  test("does not call Readability when Defuddle output is substantive", async () => {
+    // Spy on Readability.prototype.parse to confirm the fast path.
+    const spy = vi.spyOn(Readability.prototype, "parse").mockReturnValue({
+      content: "<p>Readability mock</p>",
+      textContent: "Readability mock",
+      length: 16,
+      excerpt: "",
+      byline: "",
+      dir: "",
+      title: "Mock",
+      siteName: "",
+      lang: "en",
+      publishedTime: null,
+    } as ReturnType<InstanceType<typeof Readability>["parse"]>);
+    try {
+      const html = `
+        <html>
+          <head><meta property="og:type" content="article"></head>
+          <body>
+            <article>
+              <p>${paragraph}</p>
+              <p>${paragraph}</p>
+              <p>${paragraph}</p>
+            </article>
+          </body>
+        </html>
+      `;
+      const result = extractReadableContent(html, "https://example.com/normal");
+
+      expect(result.readableContent).not.toBeNull();
+      expect(result.readableContent!.content).toContain("article paragraph");
+      expect(result.readerViewAssessment.status).toBe("readable");
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("keeps Defuddle output when it is substantive", () => {
     const html = `
       <html>
         <head><meta property="og:type" content="article"></head>
