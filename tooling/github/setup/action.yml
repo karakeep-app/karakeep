@@ -7,7 +7,7 @@ runs:
     - uses: pnpm/action-setup@v6.0.8
     - uses: actions/setup-node@v4.4.0
       with:
-        node-version: 24
+        node-version: 26
         cache: "pnpm"
         registry-url: https://registry.npmjs.org
 
