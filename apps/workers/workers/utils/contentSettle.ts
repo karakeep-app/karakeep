@@ -1,8 +1,8 @@
 // After networkidle, SPA pages may still show only a loading skeleton.
-// waitForContentSettle polls document.body.innerText and waits until the
-// visible text has stopped changing AND meets a minimum length, or until a
-// budget expires. The decision logic is a pure function (evaluateSettle) so
-// it can be unit-tested without a browser.
+// waitForContentSettle polls a signature of document.body.innerText and waits
+// until the visible text has stopped changing AND meets a minimum length, or
+// until a budget expires. The decision logic is a pure function
+// (evaluateSettle) so it can be unit-tested without a browser.
 import type { Page } from "patchright";
 
 import { setSpanAttributes } from "@karakeep/shared-server";
@@ -26,13 +26,26 @@ const POLL_INTERVAL_MS = 400;
 export interface SettleState {
   /** Length of the most recent successful reading, or undefined if no successful read since the last failure. */
   lastLength: number | undefined;
-  /** When the current lastLength first appeared (undefined if no read yet). */
+  /** Content hash of the most recent successful reading (see TextReading.hash). */
+  lastHash: number | undefined;
+  /** When the current lastLength/lastHash pair first appeared (undefined if no read yet). */
   stableSinceMs: number | undefined;
   /**
    * The most recent length ever observed, kept across read failures so that
    * reporting doesn't claim "0 chars" after the content was actually seen.
    */
   lastKnownLength: number | undefined;
+}
+
+/**
+ * A fingerprint of the visible text. Computing a hash inside the page keeps
+ * each poll cheap: only two numbers cross the page boundary instead of the
+ * whole text, yet a same-length content swap (skeleton -> real text) is still
+ * visible as a changed signature.
+ */
+export interface TextReading {
+  length: number;
+  hash: number;
 }
 
 export type SettleOutcome =
@@ -48,6 +61,7 @@ export interface SettleParams {
 /** Initial state before any reading has happened. */
 export const EMPTY_STATE: SettleState = {
   lastLength: undefined,
+  lastHash: undefined,
   stableSinceMs: undefined,
   lastKnownLength: undefined,
 };
@@ -59,9 +73,9 @@ export const EMPTY_STATE: SettleState = {
  *
  * A page settles iff:
  *   - it has a successful reading with length >= minChars, AND
- *   - that length has been unchanged for stableForMs wall-clock ms
- *     (measured from when the current length first appeared, not from
- *     the crawl start).
+ *   - that reading's length AND signature have been unchanged for
+ *     stableForMs wall-clock ms (measured from when the current
+ *     length/signature pair first appeared, not from the crawl start).
  *
  * Any transient read failure resets stability: the next successful read
  * starts the clock fresh, so a navigation gap never lets stale readings
@@ -88,19 +102,24 @@ export function evaluateSettle(
   return { status: "continue" };
 }
 
-/** Apply a successful reading. */
+/**
+ * Apply a successful reading. The stability window restarts when either the
+ * length or the content signature changes: a skeleton being replaced by real
+ * text of the same length is still a change, not a stable page.
+ */
 export function applyReading(
   state: SettleState,
   readingMs: number,
-  length: number,
+  reading: TextReading,
 ): SettleState {
-  if (state.lastLength === length) {
+  if (state.lastLength === reading.length && state.lastHash === reading.hash) {
     return state;
   }
   return {
-    lastLength: length,
+    lastLength: reading.length,
+    lastHash: reading.hash,
     stableSinceMs: readingMs,
-    lastKnownLength: length,
+    lastKnownLength: reading.length,
   };
 }
 
@@ -113,6 +132,7 @@ export function applyReading(
 export function applyFailure(state: SettleState): SettleState {
   return {
     lastLength: undefined,
+    lastHash: undefined,
     stableSinceMs: undefined,
     lastKnownLength: state.lastKnownLength,
   };
@@ -136,10 +156,18 @@ export function settleBudgetFromJobDeadline(
   return Math.max(0, jobDeadlineMs - nowMs - captureReserveMs);
 }
 
-async function readPageTextLength(page: Page): Promise<number | undefined> {
+async function readPageSignature(page: Page): Promise<TextReading | undefined> {
   try {
     return await page.evaluate(() => {
-      return document.body ? document.body.innerText.trim().length : 0;
+      const text = document.body ? document.body.innerText.trim() : "";
+      // FNV-1a 32-bit over the visible text. Computed in the page so each
+      // poll transfers two numbers, not the text itself.
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return { length: text.length, hash: hash >>> 0 };
     });
   } catch {
     // The page may be navigating (e.g. after a challenge reload) or closing.
@@ -148,10 +176,10 @@ async function readPageTextLength(page: Page): Promise<number | undefined> {
 }
 
 /**
- * Takes a text-length reading, raced against the remaining settle budget
+ * Takes a text-signature reading, raced against the remaining settle budget
  * and the job's abort signal.
  *
- * - Returns the length on success.
+ * - Returns the signature on success.
  * - Returns `undefined` when the settle budget expired during the read.
  * - Throws when the job is aborted so the caller propagates the abort.
  */
@@ -159,14 +187,14 @@ async function boundedRead(
   page: Page,
   deadlineMs: number,
   abortSignal: AbortSignal,
-): Promise<number | undefined> {
+): Promise<TextReading | undefined> {
   const remainingMs = Math.max(0, deadlineMs - Date.now());
   if (remainingMs <= 0) {
     return undefined;
   }
-  return await raceWith<number | undefined>(
-    readPageTextLength(page),
-    timeoutRace<number | undefined>(remainingMs, () => undefined),
+  return await raceWith<TextReading | undefined>(
+    readPageSignature(page),
+    timeoutRace<TextReading | undefined>(remainingMs, () => undefined),
     abortRace(abortSignal),
   );
 }
@@ -223,13 +251,13 @@ export async function waitForContentSettle(
   while (true) {
     if (Date.now() >= deadlineMs) break;
 
-    const length = await boundedRead(page, deadlineMs, abortSignal);
-    if (length === undefined) {
+    const reading = await boundedRead(page, deadlineMs, abortSignal);
+    if (reading === undefined) {
       // Transient failure (read timed out or page unavailable): reset
       // stability so the next success starts the clock fresh.
       state = applyFailure(state);
     } else {
-      state = applyReading(state, Date.now(), length);
+      state = applyReading(state, Date.now(), reading);
       const outcome = evaluateSettle(state, Date.now(), deadlineMs, {
         stableForMs: STABLE_FOR_MS,
         minChars: MIN_CONTENT_CHARS,

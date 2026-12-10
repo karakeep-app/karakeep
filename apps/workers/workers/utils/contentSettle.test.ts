@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Page } from "patchright";
+import type { TextReading } from "./contentSettle";
 
 const logCalls = vi.hoisted(() => ({
   info: vi.fn(),
@@ -35,15 +36,24 @@ const DEFAULT_PARAMS = { stableForMs: 1_500, minChars: 300 };
 const JOB_ID = "test-job";
 
 /**
+ * Builds a reading with the given length. Without an explicit hash the hash is
+ * derived from the length, so equal lengths read as identical content by
+ * default; pass a distinct hash to model a same-length content swap.
+ */
+function reading(length: number, hash = length): TextReading {
+  return { length, hash };
+}
+
+/**
  * A page whose evaluate() returns these readings in order, repeating the last
  * one forever. Records each reading it returned so tests can assert on the
  * sampling order instead of wall-clock call counts.
  */
 function mockPage(
-  readings: (number | undefined)[],
+  readings: (TextReading | undefined)[],
   url = "https://example.com/page",
 ) {
-  const samples: (number | undefined)[] = [];
+  const samples: (TextReading | undefined)[] = [];
   return {
     samples,
     page: {
@@ -59,10 +69,10 @@ function mockPage(
 
 /**
  * Like mockPage but some reads reject (a page navigating away), exercising the
- * catch branch in readPageTextLength rather than a resolved undefined.
+ * catch branch in readPageSignature rather than a resolved undefined.
  */
-function mockPageWithSteps(steps: (number | "reject")[]) {
-  const samples: (number | "reject")[] = [];
+function mockPageWithSteps(steps: (TextReading | "reject")[]) {
+  const samples: (TextReading | "reject")[] = [];
   return {
     samples,
     page: {
@@ -111,38 +121,53 @@ async function drive<T>(promise: Promise<T>, stepMs = 100): Promise<T> {
 
 describe("evaluateSettle", () => {
   it("settles when long-enough text has been stable for the required window", () => {
-    let state = applyReading(EMPTY_STATE, 0, 500);
+    let state = applyReading(EMPTY_STATE, 0, reading(500));
     expect(evaluateSettle(state, 0, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
-    state = applyReading(state, 1_000, 500);
+    state = applyReading(state, 1_000, reading(500));
     expect(evaluateSettle(state, 1_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
-    state = applyReading(state, 2_000, 500);
+    state = applyReading(state, 2_000, reading(500));
     expect(evaluateSettle(state, 2_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "settled",
     );
   });
 
   it("does not settle when long-enough text just changed", () => {
-    let state = applyReading(EMPTY_STATE, 0, 100);
-    state = applyReading(state, 1_000, 500);
-    state = applyReading(state, 1_500, 500);
+    let state = applyReading(EMPTY_STATE, 0, reading(100));
+    state = applyReading(state, 1_000, reading(500));
+    state = applyReading(state, 1_500, reading(500));
     expect(evaluateSettle(state, 1_500, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
   });
 
+  it("does not settle when the text changes at the same length", () => {
+    // A skeleton swapped for real content of the exact same length: the
+    // length alone would look stable, the signature must reset the window.
+    let state = applyReading(EMPTY_STATE, 0, reading(500, 1));
+    state = applyReading(state, 1_000, reading(500, 2));
+    state = applyReading(state, 2_000, reading(500, 2));
+    expect(evaluateSettle(state, 2_000, 12_000, DEFAULT_PARAMS).status).toBe(
+      "continue",
+    );
+    state = applyReading(state, 3_000, reading(500, 2));
+    expect(evaluateSettle(state, 3_000, 12_000, DEFAULT_PARAMS).status).toBe(
+      "settled",
+    );
+  });
+
   it("resets the stable window after a read failure", () => {
-    let state = applyReading(EMPTY_STATE, 0, 500);
-    state = applyReading(state, 1_000, 500);
+    let state = applyReading(EMPTY_STATE, 0, reading(500));
+    state = applyReading(state, 1_000, reading(500));
     expect(evaluateSettle(state, 1_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
     state = applyFailure(state);
     expect(state.lastLength).toBeUndefined();
-    state = applyReading(state, 1_500, 500);
+    state = applyReading(state, 1_500, reading(500));
     expect(state.stableSinceMs).toBe(1_500);
     expect(evaluateSettle(state, 2_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
@@ -153,11 +178,11 @@ describe("evaluateSettle", () => {
   });
 
   it("never settles a short page before the budget expires", () => {
-    let state = applyReading(EMPTY_STATE, 0, 80);
-    state = applyReading(state, 1_000, 80);
-    state = applyReading(state, 2_000, 80);
-    state = applyReading(state, 3_000, 80);
-    state = applyReading(state, 5_000, 80);
+    let state = applyReading(EMPTY_STATE, 0, reading(80));
+    state = applyReading(state, 1_000, reading(80));
+    state = applyReading(state, 2_000, reading(80));
+    state = applyReading(state, 3_000, reading(80));
+    state = applyReading(state, 5_000, reading(80));
     expect(evaluateSettle(state, 5_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
@@ -167,7 +192,7 @@ describe("evaluateSettle", () => {
   });
 
   it("returns budget_exhausted when nowMs >= deadlineMs", () => {
-    const state = applyReading(EMPTY_STATE, 0, 500);
+    const state = applyReading(EMPTY_STATE, 0, reading(500));
     expect(evaluateSettle(state, 12_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "budget_exhausted",
     );
@@ -177,7 +202,7 @@ describe("evaluateSettle", () => {
   });
 
   it("returns budget_exhausted even when text would otherwise be settled", () => {
-    const state = applyReading(EMPTY_STATE, 0, 500);
+    const state = applyReading(EMPTY_STATE, 0, reading(500));
     expect(evaluateSettle(state, 12_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "budget_exhausted",
     );
@@ -190,8 +215,8 @@ describe("evaluateSettle", () => {
   });
 
   it("returns continue when below minChars regardless of stability", () => {
-    let state = applyReading(EMPTY_STATE, 0, 100);
-    state = applyReading(state, 10_000, 100);
+    let state = applyReading(EMPTY_STATE, 0, reading(100));
+    state = applyReading(state, 10_000, reading(100));
     expect(evaluateSettle(state, 10_000, 12_000, DEFAULT_PARAMS).status).toBe(
       "continue",
     );
@@ -200,28 +225,38 @@ describe("evaluateSettle", () => {
 
 describe("applyReading / applyFailure", () => {
   it("sets stableSinceMs on the first reading", () => {
-    const state = applyReading(EMPTY_STATE, 1_000, 500);
+    const state = applyReading(EMPTY_STATE, 1_000, reading(500));
     expect(state.lastLength).toBe(500);
     expect(state.stableSinceMs).toBe(1_000);
     expect(state.lastKnownLength).toBe(500);
   });
 
   it("keeps stableSinceMs when length is unchanged", () => {
-    const state = applyReading(EMPTY_STATE, 1_000, 500);
-    const updated = applyReading(state, 2_000, 500);
+    const state = applyReading(EMPTY_STATE, 1_000, reading(500));
+    const updated = applyReading(state, 2_000, reading(500));
     expect(updated).toBe(state);
   });
 
   it("updates stableSinceMs when length changes", () => {
-    const state = applyReading(EMPTY_STATE, 1_000, 100);
-    const updated = applyReading(state, 2_000, 500);
+    const state = applyReading(EMPTY_STATE, 1_000, reading(100));
+    const updated = applyReading(state, 2_000, reading(500));
     expect(updated.stableSinceMs).toBe(2_000);
     expect(updated.lastLength).toBe(500);
     expect(updated.lastKnownLength).toBe(500);
   });
 
+  it("updates stableSinceMs when only the signature changes", () => {
+    const state = applyReading(EMPTY_STATE, 1_000, reading(500, 1));
+    const updated = applyReading(state, 2_000, reading(500, 2));
+    expect(updated).not.toBe(state);
+    expect(updated.stableSinceMs).toBe(2_000);
+    expect(updated.lastLength).toBe(500);
+    expect(updated.lastHash).toBe(2);
+    expect(updated.lastKnownLength).toBe(500);
+  });
+
   it("resets stability on failure but remembers the last observed length", () => {
-    const state = applyReading(EMPTY_STATE, 1_000, 500);
+    const state = applyReading(EMPTY_STATE, 1_000, reading(500));
     const reset = applyFailure(state);
     expect(reset.lastLength).toBeUndefined();
     expect(reset.stableSinceMs).toBeUndefined();
@@ -235,9 +270,9 @@ describe("applyReading / applyFailure", () => {
   });
 
   it("starts the clock fresh after a failure without losing the report length", () => {
-    let state = applyReading(EMPTY_STATE, 0, 500);
+    let state = applyReading(EMPTY_STATE, 0, reading(500));
     state = applyFailure(state);
-    state = applyReading(state, 1_000, 700);
+    state = applyReading(state, 1_000, reading(700));
     expect(state.lastKnownLength).toBe(700);
     expect(state.stableSinceMs).toBe(1_000);
   });
@@ -285,7 +320,7 @@ describe("waitForContentSettle", () => {
 
   it("returns immediately when budgetSec <= 0", async () => {
     setSettleSec(0);
-    const { page } = mockPage([500]);
+    const { page } = mockPage([reading(500)]);
     const controller = new AbortController();
     await waitForContentSettle(page, JOB_ID, controller.signal, {
       statusCode: 200,
@@ -294,7 +329,7 @@ describe("waitForContentSettle", () => {
   });
 
   it("skips settle for non-2xx status codes", async () => {
-    const { page } = mockPage([500]);
+    const { page } = mockPage([reading(500)]);
     const controller = new AbortController();
     await waitForContentSettle(page, JOB_ID, controller.signal, {
       statusCode: 404,
@@ -303,7 +338,7 @@ describe("waitForContentSettle", () => {
   });
 
   it("returns immediately when maxBudgetMs <= 0", async () => {
-    const { page } = mockPage([500]);
+    const { page } = mockPage([reading(500)]);
     const controller = new AbortController();
     await waitForContentSettle(page, JOB_ID, controller.signal, {
       statusCode: 200,
@@ -313,7 +348,7 @@ describe("waitForContentSettle", () => {
   });
 
   it("settles when long-enough text stays stable for >= 1.5s", async () => {
-    const { page, samples } = mockPage([500]);
+    const { page, samples } = mockPage([reading(500)]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
@@ -322,7 +357,11 @@ describe("waitForContentSettle", () => {
     );
     // Sampled repeatedly, and every sample was the same long text.
     expect(samples.length).toBeGreaterThanOrEqual(2);
-    expect(samples.every((s) => s === 500)).toBe(true);
+    expect(
+      samples.every(
+        (s) => s !== undefined && s.length === 500 && s.hash === 500,
+      ),
+    ).toBe(true);
     // Stops polling once settled instead of burning the whole budget.
     const sampledAtSettle = samples.length;
     await vi.advanceTimersByTimeAsync(5_000);
@@ -331,7 +370,7 @@ describe("waitForContentSettle", () => {
 
   it("keeps polling a short page until the budget expires (no early settle)", async () => {
     setSettleSec(0.5);
-    const { page, samples } = mockPage([80]);
+    const { page, samples } = mockPage([reading(80)]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
@@ -339,7 +378,9 @@ describe("waitForContentSettle", () => {
       }),
     );
     expect(samples.length).toBeGreaterThanOrEqual(2);
-    expect(samples.every((s) => s === 80)).toBe(true);
+    expect(
+      samples.every((s) => s !== undefined && s.length === 80 && s.hash === 80),
+    ).toBe(true);
     // Exhausted the budget: no more polling after it ran out.
     const sampledAtEnd = samples.length;
     await vi.advanceTimersByTimeAsync(5_000);
@@ -347,7 +388,7 @@ describe("waitForContentSettle", () => {
   });
 
   it("respects maxBudgetMs clamp", async () => {
-    const { page, samples } = mockPage([500]);
+    const { page, samples } = mockPage([reading(500)]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
@@ -356,11 +397,11 @@ describe("waitForContentSettle", () => {
       }),
     );
     // Short budget: a single sample before the deadline, no settle.
-    expect(samples).toEqual([500]);
+    expect(samples).toEqual([reading(500)]);
   });
 
   it("recovers from a transient first-read failure and then settles", async () => {
-    const { page, samples } = mockPage([undefined, undefined, 500]);
+    const { page, samples } = mockPage([undefined, undefined, reading(500)]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
@@ -369,26 +410,43 @@ describe("waitForContentSettle", () => {
     );
     // First two reads failed; the rest saw the stable long text.
     expect(samples.slice(0, 2)).toEqual([undefined, undefined]);
-    expect(samples.slice(2).every((s) => s === 500)).toBe(true);
+    expect(
+      samples
+        .slice(2)
+        .every((s) => s !== undefined && s.length === 500 && s.hash === 500),
+    ).toBe(true);
     expect(samples.length).toBeGreaterThan(2);
   });
 
   it("recovers when page.evaluate rejects while the page is navigating", async () => {
-    const { page, samples } = mockPageWithSteps(["reject", "reject", 500]);
+    const { page, samples } = mockPageWithSteps([
+      "reject",
+      "reject",
+      reading(500),
+    ]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
         statusCode: 200,
       }),
     );
-    // The rejections reach readPageTextLength's catch branch, which counts
+    // The rejections reach readPageSignature's catch branch, which counts
     // as a failed read and resets stability.
     expect(samples.slice(0, 2)).toEqual(["reject", "reject"]);
-    expect(samples.slice(2).every((s) => s === 500)).toBe(true);
+    expect(
+      samples
+        .slice(2)
+        .every((s) => s !== "reject" && s.length === 500 && s.hash === 500),
+    ).toBe(true);
   });
 
   it("captures skeleton-then-content: settles once content stabilises", async () => {
-    const { page, samples } = mockPage([65, 65, 200, 500]);
+    const { page, samples } = mockPage([
+      reading(65),
+      reading(65),
+      reading(200),
+      reading(500),
+    ]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
@@ -396,8 +454,50 @@ describe("waitForContentSettle", () => {
       }),
     );
     // Skeletons first, then the long content repeatedly.
-    expect(samples.slice(0, 4)).toEqual([65, 65, 200, 500]);
-    expect(samples.slice(4).every((s) => s === 500)).toBe(true);
+    expect(samples.slice(0, 4)).toEqual([
+      reading(65),
+      reading(65),
+      reading(200),
+      reading(500),
+    ]);
+    expect(
+      samples
+        .slice(4)
+        .every((s) => s !== undefined && s.length === 500 && s.hash === 500),
+    ).toBe(true);
+  });
+
+  it("does not settle while the text changes at a constant length", async () => {
+    // Four different contents, all exactly 500 chars (the skeleton -> real
+    // text swap can preserve the length). A length-only settle would stop at
+    // 1.6s; the signature must keep resetting the window until it is stable.
+    const { page, samples } = mockPage([
+      reading(500, 1),
+      reading(500, 2),
+      reading(500, 3),
+      reading(500, 4),
+    ]);
+    const controller = new AbortController();
+    await drive(
+      waitForContentSettle(page, JOB_ID, controller.signal, {
+        statusCode: 200,
+      }),
+    );
+    // Stability starts at the 4th read (t=1.2s), so the earliest settle is
+    // t=2.8s: 8 polls at a 400ms cadence, well past the 5 a length-only
+    // implementation would need.
+    expect(samples.length).toBeGreaterThanOrEqual(8);
+    expect(samples.slice(-4)).toEqual([
+      reading(500, 4),
+      reading(500, 4),
+      reading(500, 4),
+      reading(500, 4),
+    ]);
+    // The final content is still detected and reported, and polling stops.
+    const sampledAtSettle = samples.length;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(samples.length).toBe(sampledAtSettle);
+    expect(logCalls.warn).not.toHaveBeenCalled();
   });
 
   it("gives up when page.evaluate hangs past the settle budget", async () => {
@@ -446,14 +546,14 @@ describe("waitForContentSettle", () => {
 
   it("never reports 0 chars when content was seen before a read failure", async () => {
     setSettleSec(0.5);
-    const { page, samples } = mockPage([200, undefined]);
+    const { page, samples } = mockPage([reading(200), undefined]);
     const controller = new AbortController();
     await drive(
       waitForContentSettle(page, JOB_ID, controller.signal, {
         statusCode: 200,
       }),
     );
-    expect(samples).toContain(200);
+    expect(samples).toContainEqual(reading(200));
     const message = logCalls.warn.mock.calls
       .map((c) => String(c[0]))
       .find((m) => m.includes("Content settle budget"));
@@ -467,7 +567,7 @@ describe("waitForContentSettle", () => {
   it("redacts credentials and query parameters from the logged page URL", async () => {
     setSettleSec(0.5);
     const { page } = mockPage(
-      [10],
+      [reading(10)],
       "https://user:secret@example.com/page?token=abc123&next=//evil",
     );
     const controller = new AbortController();
