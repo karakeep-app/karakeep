@@ -147,6 +147,19 @@ INFERENCE_OUTPUT_SCHEMA=json
 ```
 
 
+### Vuto
+
+[Vuto](https://vuto.ai) provides an OpenAI-compatible API (`vuto-2`) supporting text tagging, image understanding, and structured JSON output across a 524,288-token context window. You can create an API key in the [Vuto Console](https://vuto.ai/console/keys).
+
+```
+OPENAI_BASE_URL=https://vuto.ai/v2
+OPENAI_API_KEY=<your-vuto-api-key>
+INFERENCE_TEXT_MODEL=vuto-2
+INFERENCE_IMAGE_MODEL=vuto-2
+INFERENCE_OUTPUT_SCHEMA=json
+```
+
+
 ## Embedding Models
 
 Karakeep uses embedding models for stuff like semantic search and refining tag suggestions. Typically, when you configure an embedding model, you'll want to configure its default num dimensions and context length. Those are done via:
