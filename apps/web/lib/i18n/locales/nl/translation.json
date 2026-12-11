@@ -111,12 +111,12 @@
     "fetch_now": "Nu ophalen",
     "summarize_with_ai": "Samenvatten met AI",
     "manage_lists": "Lijsten beheren",
+    "move_to_list": "Verplaatsen naar lijst",
     "favorite": "Favoriet",
     "copy_link": "Link kopiëren",
     "save": "Bewaar",
     "recrawl": "Opnieuw doorzoeken",
     "apply_all": "Alles toepassen",
-    "edit_title": "Titel bewerken",
     "sign_out": "Afmelden",
     "close": "Sluiten",
     "merge": "Samenvoegen",
@@ -1302,6 +1302,8 @@
     "manual_list": "Handmatige lijst",
     "new_nested_list": "Nieuwe geneste lijst",
     "merge_list": "Lijst samenvoegen",
+    "move_from": "Uit {{list}}",
+    "already_in": "Al toegevoegd",
     "destination_list": "Bestemmingslijst",
     "delete_after_merge": "Originele lijst verwijderen na samenvoegen",
     "no_destination": "Geen bestemming",
@@ -1553,6 +1555,8 @@
       "updated": "Bladwijzer bijgewerkt",
       "deleted": "Bladwijzer verwijderd",
       "delete_from_list": "Bladwijzer uit lijst verwijderd",
+      "moved_to_list": "Verplaatst naar {{list}}",
+      "moved_back": "Teruggezet naar {{list}}",
       "clipboard_copied": "Link gekopieerd",
       "clipboard_failed": "De link kon niet worden gekopieerd",
       "archived": "Bladwijzer gearchiveerd",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Bekijken op GitHub"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} Overzicht",
     "title": "Jouw {{year}} Overzicht",
-    "subtitle": "Een jaar in Karakeep",
-    "banner": {
-      "title": "Jouw 2025 Overzicht is klaar!",
-      "description": "Bekijk je jaar in bladwijzers",
-      "view_now": "Nu bekijken"
-    },
-    "button": "2025 Overzicht",
-    "loading": "Je overzicht laden...",
-    "failed_to_load": "Kon je overzichtsstatistieken niet laden",
-    "sections": {
-      "total_saves": {
-        "prefix": "Je hebt opgeslagen",
-        "suffix": "items dit jaar",
-        "suffix_singular": "item dit jaar"
-      },
-      "first_bookmark": {
-        "title": "Je reis begon",
-        "description": "Eerste opslag van {{year}}:"
-      },
-      "top_domains": "Je topsites",
-      "top_tags": "Je toptags",
-      "monthly_activity": "Je jaar in opgeslagen items",
-      "most_active_day": "Je drukste dag",
-      "peak_times": {
-        "title": "Wanneer je opslaat",
-        "peak_hour": "Drukste uur",
-        "peak_day": "Drukste dag"
-      },
-      "how_you_save": "Hoe je opslaat",
-      "what_you_saved": "Wat je hebt opgeslagen",
-      "summary": {
-        "favorites": "Favorieten",
-        "tags_created": "Aangemaakte tags",
-        "highlights": "Hoogtepunten"
-      },
-      "types": {
-        "links": "Links",
-        "notes": "Notities",
-        "assets": "Activa"
-      }
-    },
+    "view": "Bekijk je {{year}} Overzicht",
+    "loading": "Je jaar wordt verzameld…",
+    "failed_to_load": "Je {{year}} Overzicht kon niet worden geladen. Probeer het zo opnieuw.",
+    "retry": "Opnieuw proberen",
     "footer": "Gemaakt met Karakeep",
-    "share": "Delen",
-    "download": "Downloaden",
+    "cover": {
+      "title": "Jouw jaar, bewaard.",
+      "hint": "Tik om erdoorheen te bladeren."
+    },
+    "total": {
+      "before": "In {{year}} heb je",
+      "after_one": "ding opgeslagen dat het bewaren waard is.",
+      "after_other": "dingen opgeslagen die het bewaren waard zijn.",
+      "links": "Links",
+      "notes": "Notities",
+      "files": "Bestanden"
+    },
+    "calendar": {
+      "after_one": "dag waarop je iets hebt opgeslagen.",
+      "after_other": "dagen waarop je iets hebt opgeslagen.",
+      "streak_one": "Je langste reeks was {{count}} dag.",
+      "streak_other": "Je langste reeks was {{count}} dagen op rij.",
+      "busiest_one": "Je drukste dag was {{date}}, met {{count}} opgeslagen item.",
+      "busiest_other": "Je drukste dag was {{date}}, met {{count}} opgeslagen items.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "was het uur waarop je het meest opsloeg.",
+      "weekday": "Je drukste dag van de week was {{day}}.",
+      "chart": "Opgeslagen items per uur van de dag"
+    },
+    "sites": {
+      "title": "De sites waar je steeds naar terugkeerde",
+      "count_one": "{{count}} item",
+      "count_other": "{{count}} items"
+    },
+    "tags": {
+      "title": "Waar je mee bezig was"
+    },
+    "sources": {
+      "title": "Hoe alles binnenkwam",
+      "api": "API",
+      "web": "Webapp",
+      "extension": "Browserextensie",
+      "cli": "CLI",
+      "mobile": "Mobiele app",
+      "singlefile": "SingleFile",
+      "rss": "RSS-feeds",
+      "import": "Imports",
+      "unknown": "Overig"
+    },
+    "extras": {
+      "first_save": "Het begon op {{date}} met",
+      "first_save_untitled": "Het begon op {{date}}.",
+      "favourites": "Favorieten",
+      "highlights": "Hoogtepunten",
+      "tags_created": "Nieuwe tags",
+      "lists_created": "Nieuwe lijsten"
+    },
+    "summary": {
+      "saves": "Opgeslagen",
+      "active_days": "Actieve dagen",
+      "streak": "Langste reeks",
+      "streak_value_one": "{{count}} dag",
+      "streak_value_other": "{{count}} dagen",
+      "peak_hour": "Drukste uur",
+      "top_site": "Topsite",
+      "top_tag": "Toptag"
+    },
+    "share": "Deze kaart delen",
+    "download": "Deze kaart als afbeelding opslaan",
+    "share_text": "Mijn {{year}} in Karakeep",
     "close": "Sluiten",
-    "generating": "Bezig met genereren..."
+    "previous": "Vorige kaart",
+    "next": "Volgende kaart",
+    "go_to_card": "Ga naar kaart {{number}} van {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Sneltoetsen",

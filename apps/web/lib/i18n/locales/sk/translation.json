@@ -102,8 +102,8 @@
     "close_bulk_edit": "Zavrieť hromadnú úpravu",
     "bulk_edit": "Hromadná úprava",
     "manage_lists": "Spravovať zoznamy",
+    "move_to_list": "Presunúť do zoznamu",
     "remove_from_list": "Odstrániť zo zoznamu",
-    "edit_title": "Upraviť nadpis",
     "sign_out": "Odhlásiť sa",
     "close": "Zavrieť",
     "apply_all": "Použiť všetko",
@@ -164,6 +164,8 @@
     "no_parent": "Bez nadradeného zoznamu",
     "search_query_help": "Zisti viac o syntaxi vyhľadávacích reťazcov.",
     "merge_list": "Zlúčiť zoznam",
+    "move_from": "Zo zoznamu {{list}}",
+    "already_in": "Už pridané",
     "destination_list": "Cieľový zoznam",
     "delete_after_merge": "Po zlúčení odstrániť pôvodný zoznam",
     "no_destination": "Žiadny cieľ",
@@ -419,7 +421,7 @@
         "local_overrides_description": "Toto zariadenie má nastavenia čítačky, ktoré sa líšia od tvojich globálnych predvolených nastavení:",
         "clear_defaults": "Vymazať všetky predvolené",
         "description": "Vyber, ako vyzerá text v režime čítačky.",
-        "defaults_cleared": "Predvolené nastavenia čítačky boli vymazané",
+        "defaults_cleared": "Predvolené nastavenia čítačky vymazané",
         "save_hint": "Ulož nastavenia iba pre toto zariadenie alebo ich synchronizuj na všetkých zariadeniach.",
         "saved_everywhere_hint": "Uložené na všetkých tvojich zariadeniach",
         "saved_with_device_hint": "Niektoré nastavenia platia len pre toto zariadenie.",
@@ -756,14 +758,14 @@
       "issue_http_hint": "Web vrátil neočakávanú odpoveď.",
       "issue_failed_hint": "Nebola zaznamenaná žiadna úspešná odpoveď.",
       "queued": "Zaradené do frontu",
-      "queued_count_one": "{{count}} odkaz bol zaradený do frontu na opätovné prehľadanie.",
-      "queued_count_other": "{{count}} odkazov bolo zaradených do frontu na opätovné prehľadanie.",
+      "queued_count_one": "{{count}} odkaz zaradený na opätovné prehľadanie.",
+      "queued_count_other": "{{count}} odkazov zaradených na opätovné prehľadanie.",
       "deleted_count_one": "{{count}} záložka bola odstránená.",
       "deleted_count_other": "{{count}} záložiek bolo odstránených.",
       "deleted_count_few": "{{count}} záložky boli odstránené.",
       "deleted_count_many": "{{count}} záložky bolo odstránené.",
-      "queued_count_few": "{{count}} odkazy boli zaradené do frontu na opätovné prehľadanie.",
-      "queued_count_many": "{{count}} odkazu bolo zaradené do frontu na opätovné prehľadanie.",
+      "queued_count_few": "{{count}} odkazy zaradené na opätovné prehľadanie.",
+      "queued_count_many": "{{count}} odkazu zaradeného na opätovné prehľadanie.",
       "action_failed": "{{count}} z {{total}} zlyhalo.",
       "delete_title_one": "Odstrániť {{count}} záložku?",
       "delete_title_other": "Odstrániť {{count}} záložiek?",
@@ -1576,7 +1578,9 @@
       "bulk_added_to_list_few": "{{count}} záložky boli pridané do zoznamu",
       "bulk_added_to_list_many": "{{count}} záložky bolo pridaných do zoznamu",
       "updated": "Záložka bola aktualizovaná",
-      "delete_from_list": "Záložka bola odstránená zo zoznamu",
+      "delete_from_list": "Záložka odstránená zo zoznamu",
+      "moved_to_list": "Presunuté do zoznamu {{list}}",
+      "moved_back": "Vrátené späť do zoznamu {{list}}",
       "deleted": "Záložka bola odstránená",
       "refetch": "Opätovné prehľadanie bolo zaradené do frontu",
       "full_page_archive": "Ukladá sa kópia",
@@ -1711,53 +1715,96 @@
     "view_on_github": "Zobraziť na GitHub"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} Wrapped",
     "title": "Tvoj {{year}} Wrapped",
-    "subtitle": "Rok v Karakeep",
-    "banner": {
-      "title": "Tvoj 2025 Wrapped je pripravený!",
-      "description": "Pozri si svoj rok v záložkách",
-      "view_now": "Zobraziť teraz"
-    },
-    "button": "2025 Wrapped",
-    "loading": "Načítavam tvoj Wrapped...",
-    "failed_to_load": "Nepodarilo sa načítať tvoje Wrapped štatistiky",
-    "sections": {
-      "total_saves": {
-        "prefix": "Uložil(a) si",
-        "suffix": "položiek tento rok",
-        "suffix_singular": "položka tento rok"
-      },
-      "first_bookmark": {
-        "title": "Tvoja cesta sa začala",
-        "description": "Prvé uloženie tento rok: {{year}}"
-      },
-      "top_domains": "Tvoje najčastejšie weby",
-      "top_tags": "Tvoje najčastejšie značky",
-      "monthly_activity": "Tvoj rok v ukladaní",
-      "most_active_day": "Tvoj najaktívnejší deň",
-      "peak_times": {
-        "title": "Kedy ukladáš",
-        "peak_hour": "Hodina špičky",
-        "peak_day": "Deň špičky"
-      },
-      "how_you_save": "Ako ukladáš",
-      "what_you_saved": "Čo si uložil/a",
-      "summary": {
-        "favorites": "Obľúbené",
-        "tags_created": "Vytvorené značky",
-        "highlights": "Najzaujímavejšie"
-      },
-      "types": {
-        "links": "Odkazy",
-        "notes": "Poznámky",
-        "assets": "Aktíva"
-      }
-    },
+    "view": "Pozri si svoj {{year}} Wrapped",
+    "loading": "Zbieram tvoj rok…",
+    "failed_to_load": "Tvoj {{year}} Wrapped sa nepodarilo načítať. Skús to o chvíľu znova.",
+    "retry": "Skúsiť znova",
     "footer": "Vyrobené pomocou Karakeep",
-    "share": "Zdieľať",
-    "download": "Stiahnuť",
+    "cover": {
+      "title": "Tvoj rok, uložený.",
+      "hint": "Ťukni a prelistuj si ho."
+    },
+    "total": {
+      "before": "V roku {{year}} si uložil(a)",
+      "after_one": "vec, ktorú sa oplatí uchovať.",
+      "after_other": "vecí, ktoré sa oplatí uchovať.",
+      "after_few": "veci, ktoré sa oplatí uchovať.",
+      "after_many": "veci, ktoré sa oplatí uchovať.",
+      "links": "Odkazy",
+      "notes": "Poznámky",
+      "files": "Súbory"
+    },
+    "calendar": {
+      "after_one": "deň s aspoň jedným uložením.",
+      "after_other": "dní s aspoň jedným uložením.",
+      "streak_one": "Tvoja najdlhšia séria trvala {{count}} deň.",
+      "streak_other": "Tvoja najdlhšia séria trvala {{count}} dní po sebe.",
+      "busiest_one": "Tvoj najrušnejší deň bol {{date}} s {{count}} uložením.",
+      "busiest_other": "Tvoj najrušnejší deň bol {{date}} s {{count}} uloženiami.",
+      "busiest_few": "Tvoj najrušnejší deň bol {{date}} s {{count}} uloženiami.",
+      "busiest_many": "Tvoj najrušnejší deň bol {{date}} s {{count}} uloženia.",
+      "streak_few": "Tvoja najdlhšia séria trvala {{count}} dni po sebe.",
+      "streak_many": "Tvoja najdlhšia séria trvala {{count}} dňa po sebe.",
+      "after_few": "dni s aspoň jedným uložením.",
+      "after_many": "dňa s aspoň jedným uložením.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "je hodina, keď si ukladal(a) najviac.",
+      "weekday": "Najrušnejší deň v týždni: {{day}}.",
+      "chart": "Uloženia podľa hodiny dňa"
+    },
+    "sites": {
+      "title": "Weby, ku ktorým si sa stále vracal(a)",
+      "count_one": "{{count}} uloženie",
+      "count_other": "{{count}} uložení",
+      "count_few": "{{count}} uloženia",
+      "count_many": "{{count}} uloženia"
+    },
+    "tags": {
+      "title": "Čo ti behalo hlavou"
+    },
+    "sources": {
+      "title": "Ako sa sem veci dostali",
+      "api": "API",
+      "web": "Webová aplikácia",
+      "extension": "Rozšírenie prehliadača",
+      "cli": "CLI",
+      "mobile": "Mobilná aplikácia",
+      "singlefile": "SingleFile",
+      "rss": "RSS kanály",
+      "import": "Importy",
+      "unknown": "Iné"
+    },
+    "extras": {
+      "first_save": "Začalo to {{date}} uložením",
+      "first_save_untitled": "Začalo to {{date}}.",
+      "favourites": "Obľúbené",
+      "highlights": "Zvýraznenia",
+      "tags_created": "Nové značky",
+      "lists_created": "Nové zoznamy"
+    },
+    "summary": {
+      "saves": "Uloženia",
+      "active_days": "Aktívne dni",
+      "streak": "Najdlhšia séria",
+      "streak_value_one": "{{count}} deň",
+      "streak_value_other": "{{count}} dní",
+      "streak_value_few": "{{count}} dni",
+      "streak_value_many": "{{count}} dňa",
+      "peak_hour": "Hodina špičky",
+      "top_site": "Najčastejší web",
+      "top_tag": "Najčastejšia značka"
+    },
+    "share": "Zdieľať túto kartu",
+    "download": "Uložiť túto kartu ako obrázok",
+    "share_text": "Môj rok {{year}} v Karakeep",
     "close": "Zavrieť",
-    "generating": "Vytváram..."
+    "previous": "Predchádzajúca karta",
+    "next": "Ďalšia karta",
+    "go_to_card": "Prejsť na kartu {{number}} z {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Klávesové skratky",

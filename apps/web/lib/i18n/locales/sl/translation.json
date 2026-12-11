@@ -396,7 +396,7 @@
       "issue_missing": "Ni najdeno",
       "issue_server": "Napaka strežnika",
       "issue_http": "Napaka HTTP",
-      "issue_failed": "Pridobivanje ni uspelo",
+      "issue_failed": "Ni bilo mogoče pridobiti",
       "issue_blocked_hint": "Spletno mesto je omejilo to zahtevo.",
       "issue_missing_hint": "Stran je bila morda odstranjena.",
       "issue_server_hint": "Spletno mesto ni moglo dokončati zahteve.",
@@ -1164,10 +1164,10 @@
     "edit_details": "Uredi podrobnosti",
     "edit_note": "Uredi opombo",
     "cancel": "Prekliči",
-    "edit_title": "Uredi naslov",
     "sign_out": "Odjava",
     "delete": "Izbriši",
     "manage_lists": "Upravljaj sezname",
+    "move_to_list": "Premakni na seznam",
     "add_to_list": "Dodaj na seznam",
     "select": "Izberi",
     "archive": "Arhiviraj",
@@ -1226,6 +1226,8 @@
     "no_destination": "Ni cilja",
     "description": "Opis (neobvezno)",
     "merge_list": "Združi seznam",
+    "move_from": "S seznama {{list}}",
+    "already_in": "Že dodano",
     "destination_list": "Ciljni seznam",
     "share_list": "Deli seznam",
     "rss": {
@@ -1464,6 +1466,8 @@
     "bookmarks": {
       "deleted": "Zaznamek je izbrisan",
       "delete_from_list": "Zaznamek je odstranjen s seznama",
+      "moved_to_list": "Premaknjeno na seznam {{list}}",
+      "moved_back": "Vrnjeno na seznam {{list}}",
       "clipboard_copied": "Povezava je kopirana",
       "clipboard_failed": "Povezave ni bilo mogoče kopirati",
       "archived": "Zaznamek je arhiviran",
@@ -1711,53 +1715,96 @@
     "view_on_github": "Poglej si na GitHubu"
   },
   "wrapped": {
+    "sidebar_link": "Zavitek {{year}}",
     "title": "Tvoj zavitek {{year}}",
-    "subtitle": "Leto v Karakeepu",
-    "banner": {
-      "title": "Tvoj zavitek 2025 je pripravljen!",
-      "description": "Oglej si svoje leto v zaznamkih",
-      "view_now": "Poglej zdaj"
-    },
-    "button": "Zavitek 2025",
-    "loading": "Nalaganje tvojega zavitka ...",
-    "failed_to_load": "Ni uspelo naložiti tvoje zavite statistike",
-    "sections": {
-      "total_saves": {
-        "prefix": "Shranil si",
-        "suffix": "število elementov letos",
-        "suffix_singular": "element letos"
-      },
-      "first_bookmark": {
-        "title": "Tvoja pot se je začela",
-        "description": "Tvoj prvi shranek v letu {{year}}:"
-      },
-      "top_domains": "Tvoja najpogostejša spletna mesta",
-      "top_tags": "Tvoje najpogostejše oznake",
-      "monthly_activity": "Tvoje leto v shranjevanjih",
-      "most_active_day": "Tvoj najbolj aktiven dan",
-      "peak_times": {
-        "title": "Kdaj shranjuješ",
-        "peak_hour": "Najbolj aktivna ura",
-        "peak_day": "Najbolj aktiven dan"
-      },
-      "how_you_save": "Kako shranjuješ",
-      "what_you_saved": "Kaj si shranil",
-      "summary": {
-        "favorites": "Priljubljeni",
-        "tags_created": "Ustvarjene oznake",
-        "highlights": "Poudarki"
-      },
-      "types": {
-        "links": "Povezave",
-        "notes": "Opombe",
-        "assets": "Sredstva"
-      }
-    },
+    "view": "Oglej si svoj zavitek {{year}}",
+    "loading": "Zbiram tvoje leto …",
+    "failed_to_load": "Zavitka {{year}} ni bilo mogoče naložiti. Poskusi znova čez trenutek.",
+    "retry": "Poskusi znova",
     "footer": "Izdelano s programom Karakeep",
-    "share": "Deli",
-    "download": "Prenesi",
+    "cover": {
+      "title": "Tvoje leto, shranjeno.",
+      "hint": "Tapni za listanje."
+    },
+    "total": {
+      "before": "Leta {{year}} si shranil",
+      "after_one": "stvar, vredno hranjenja.",
+      "after_other": "stvari, vrednih hranjenja.",
+      "after_two": "stvari, vredni hranjenja.",
+      "after_few": "stvari, vredne hranjenja.",
+      "links": "Povezave",
+      "notes": "Opombe",
+      "files": "Datoteke"
+    },
+    "calendar": {
+      "after_one": "dan z vsaj enim shrankom.",
+      "after_other": "dni z vsaj enim shrankom.",
+      "streak_one": "Tvoj najdaljši niz je trajal {{count}} dan.",
+      "streak_other": "Tvoj najdaljši niz je trajal {{count}} dni zapored.",
+      "busiest_one": "Tvoj najbolj zaseden dan je bil {{date}}: {{count}} shranek.",
+      "busiest_other": "Tvoj najbolj zaseden dan je bil {{date}}: {{count}} shrankov.",
+      "busiest_two": "Tvoj najbolj zaseden dan je bil {{date}}: {{count}} shranka.",
+      "busiest_few": "Tvoj najbolj zaseden dan je bil {{date}}: {{count}} shranki.",
+      "streak_two": "Tvoj najdaljši niz je trajal {{count}} dneva zapored.",
+      "streak_few": "Tvoj najdaljši niz je trajal {{count}} dni zapored.",
+      "after_two": "dneva z vsaj enim shrankom.",
+      "after_few": "dnevi z vsaj enim shrankom.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "je ura, ko si shranil največ.",
+      "weekday": "Najbolj zaseden dan v tednu: {{day}}.",
+      "chart": "Shranki po urah dneva"
+    },
+    "sites": {
+      "title": "Spletna mesta, na katera si se vračal",
+      "count_one": "{{count}} shranek",
+      "count_other": "{{count}} shrankov",
+      "count_two": "{{count}} shranka",
+      "count_few": "{{count}} shranki"
+    },
+    "tags": {
+      "title": "Kaj ti je rojilo po glavi"
+    },
+    "sources": {
+      "title": "Kako so stvari prišle sem",
+      "api": "API",
+      "web": "Spletna aplikacija",
+      "extension": "Razširitev brskalnika",
+      "cli": "CLI",
+      "mobile": "Mobilna aplikacija",
+      "singlefile": "SingleFile",
+      "rss": "Viri RSS",
+      "import": "Uvozi",
+      "unknown": "Drugo"
+    },
+    "extras": {
+      "first_save": "Začelo se je {{date}}:",
+      "first_save_untitled": "Začelo se je {{date}}.",
+      "favourites": "Priljubljeni",
+      "highlights": "Poudarki",
+      "tags_created": "Nove oznake",
+      "lists_created": "Novi seznami"
+    },
+    "summary": {
+      "saves": "Shranki",
+      "active_days": "Aktivni dnevi",
+      "streak": "Najdaljši niz",
+      "streak_value_one": "{{count}} dan",
+      "streak_value_other": "{{count}} dni",
+      "streak_value_two": "{{count}} dneva",
+      "streak_value_few": "{{count}} dnevi",
+      "peak_hour": "Najbolj aktivna ura",
+      "top_site": "Najpogostejše spletno mesto",
+      "top_tag": "Najpogostejša oznaka"
+    },
+    "share": "Deli to kartico",
+    "download": "Shrani to kartico kot sliko",
+    "share_text": "Moje leto {{year}} v Karakeepu",
     "close": "Zapri",
-    "generating": "Ustvarjam ..."
+    "previous": "Prejšnja kartica",
+    "next": "Naslednja kartica",
+    "go_to_card": "Pojdi na kartico {{number}} od {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Bližnjice na tipkovnici",

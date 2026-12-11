@@ -1,9 +1,9 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt, sql } from "drizzle-orm";
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
-import { SqliteError } from "@karakeep/db";
+import { isUniqueConstraintError, sqlInstr } from "@karakeep/db";
 import {
   accounts,
   assets,
@@ -33,6 +33,7 @@ import {
   zWhoAmIResponseSchema,
   zWrappedStatsResponseSchema,
 } from "@karakeep/shared/types/users";
+import { WRAPPED_MIN_BOOKMARKS, WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
 import { AuthedContext, Context } from "..";
 import {
@@ -41,6 +42,11 @@ import {
   hashPassword,
   verifyUserPassword,
 } from "../auth";
+import {
+  longestStreak,
+  makeZonedPartsGetter,
+  startOfYearInTimeZone,
+} from "../lib/wrapped";
 
 export class User {
   constructor(
@@ -127,13 +133,11 @@ export class User {
 
           return result;
         } catch (e) {
-          if (e instanceof SqliteError) {
-            if (e.code === "SQLITE_CONSTRAINT_UNIQUE") {
-              throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Email is already taken",
-              });
-            }
+          if (isUniqueConstraintError(e)) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Email is already taken",
+            });
           }
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
@@ -180,9 +184,12 @@ export class User {
   private static async deleteInternal(db: Context["db"], userId: string) {
     await User.assertNoActiveStripeSubscriptionForUser(db, userId);
 
-    const res = await db.delete(users).where(eq(users.id, userId));
+    const res = await db
+      .delete(users)
+      .where(eq(users.id, userId))
+      .returning({ id: users.id });
 
-    if (res.changes === 0) {
+    if (res.length === 0) {
       throw new TRPCError({ code: "NOT_FOUND" });
     }
 
@@ -437,14 +444,58 @@ export class User {
     }).catch(() => ({}));
   }
 
+  private static buildUrlHostExpr() {
+    const slash = sql`'/'`;
+    const afterHttps = sql`SUBSTR(${bookmarkLinks.url}, 9)`;
+    const afterHttp = sql`SUBSTR(${bookmarkLinks.url}, 8)`;
+    return sql<string>`CASE
+      WHEN lower(${bookmarkLinks.url}) LIKE 'https://%' THEN
+        CASE
+          WHEN ${sqlInstr(afterHttps, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 9, ${sqlInstr(afterHttps, slash)} - 1)
+          ELSE
+            ${afterHttps}
+        END
+      WHEN lower(${bookmarkLinks.url}) LIKE 'http://%' THEN
+        CASE
+          WHEN ${sqlInstr(afterHttp, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 8, ${sqlInstr(afterHttp, slash)} - 1)
+          ELSE
+            ${afterHttp}
+        END
+      ELSE
+        CASE
+          WHEN ${sqlInstr(bookmarkLinks.url, slash)} > 0 THEN
+            SUBSTR(${bookmarkLinks.url}, 1, ${sqlInstr(bookmarkLinks.url, slash)} - 1)
+          ELSE
+            ${bookmarkLinks.url}
+        END
+    END`;
+  }
+
+  // The link's host without a leading "www.", for counting top sites.
+  private static buildDomainExpr() {
+    const hostExpr = User.buildUrlHostExpr();
+    return sql<string>`CASE
+      WHEN lower(${hostExpr}) LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
+      ELSE ${hostExpr}
+    END`;
+  }
+
   async getBookmarkCounts(): Promise<
     z.infer<typeof zUserBookmarkCountsResponseSchema>
   > {
     const [res] = await this.ctx.db
       .select({
         numBookmarks: count(),
-        numFavorites: sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.favourited} THEN 1 ELSE 0 END), 0)`,
-        numArchived: sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.archived} THEN 1 ELSE 0 END), 0)`,
+        numFavorites:
+          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.favourited} THEN 1 ELSE 0 END), 0)`.mapWith(
+            Number,
+          ),
+        numArchived:
+          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.archived} THEN 1 ELSE 0 END), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(bookmarks)
       .where(eq(bookmarks.userId, this.user.id));
@@ -464,33 +515,7 @@ export class User {
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
 
-    const hostExpr = sql<string>`CASE
-            WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 9)
-              END
-            WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 8)
-              END
-            ELSE
-              CASE
-                WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-                ELSE
-                  ${bookmarkLinks.url}
-              END
-          END`;
-    const topDomainExpr = sql<string>`CASE
-      WHEN ${hostExpr} LIKE 'www.%' THEN SUBSTR(${hostExpr}, 5)
-      ELSE ${hostExpr}
-    END`;
+    const topDomainExpr = User.buildDomainExpr();
 
     const [
       [{ numBookmarks }],
@@ -569,7 +594,9 @@ export class User {
       // Total asset size
       this.ctx.db
         .select({
-          totalAssetSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`,
+          totalAssetSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`.mapWith(
+            Number,
+          ),
         })
         .from(assets)
         .where(eq(assets.userId, this.user.id)),
@@ -579,7 +606,9 @@ export class User {
         .select({
           type: assets.assetType,
           count: count(),
-          totalSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`,
+          totalSize: sql<number>`COALESCE(SUM(${assets.size}), 0)`.mapWith(
+            Number,
+          ),
         })
         .from(assets)
         .where(eq(assets.userId, this.user.id))
@@ -659,15 +688,27 @@ export class User {
     const hourCounts = Array.from({ length: 24 }, () => 0);
     const dayCounts = Array.from({ length: 7 }, () => 0);
 
+    // Build the formatter once: creating one per bookmark blocks the event
+    // loop for over a second on large accounts.
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: userTimezone,
+      hour: "numeric",
+      weekday: "short",
+      hourCycle: "h23",
+    });
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
     bookmarkTimestamps.forEach(({ createdAt }) => {
       if (createdAt) {
-        const date = new Date(createdAt);
-        const userDate = new Date(
-          date.toLocaleString("en-US", { timeZone: userTimezone }),
-        );
-
-        const hour = userDate.getHours();
-        const day = userDate.getDay();
+        let hour = 0;
+        let day = 0;
+        for (const part of formatter.formatToParts(createdAt)) {
+          if (part.type === "hour") {
+            hour = Number(part.value) % 24;
+          } else if (part.type === "weekday") {
+            day = weekdays.indexOf(part.value);
+          }
+        }
 
         hourCounts[hour]++;
         dayCounts[day]++;
@@ -707,10 +748,27 @@ export class User {
     };
   }
 
+  private async getTimezone(): Promise<string> {
+    const userObj = await this.ctx.db.query.users.findFirst({
+      where: eq(users.id, this.user.id),
+      columns: {
+        timezone: true,
+      },
+    });
+    return userObj?.timezone || "UTC";
+  }
+
+  // The bounds of `year` in the user's timezone, as [start, end).
+  private yearBounds(year: number, timezone: string) {
+    return {
+      yearStart: startOfYearInTimeZone(year, timezone),
+      yearEnd: startOfYearInTimeZone(year + 1, timezone),
+    };
+  }
+
   async hasWrapped(): Promise<boolean> {
-    // Check for bookmarks created in 2025
-    const yearStart = new Date("2025-01-01T00:00:00Z");
-    const yearEnd = new Date("2025-12-31T23:59:59Z");
+    const timezone = await this.getTimezone();
+    const { yearStart, yearEnd } = this.yearBounds(WRAPPED_YEAR, timezone);
 
     const [{ numBookmarks }] = await this.ctx.db
       .select({
@@ -721,32 +779,23 @@ export class User {
         and(
           eq(bookmarks.userId, this.user.id),
           gte(bookmarks.createdAt, yearStart),
-          lte(bookmarks.createdAt, yearEnd),
+          lt(bookmarks.createdAt, yearEnd),
         ),
       );
 
-    return numBookmarks >= 20;
+    return numBookmarks >= WRAPPED_MIN_BOOKMARKS;
   }
 
   async getWrappedStats(
     year: number,
   ): Promise<z.infer<typeof zWrappedStatsResponseSchema>> {
-    const userObj = await this.ctx.db.query.users.findFirst({
-      where: eq(users.id, this.user.id),
-      columns: {
-        timezone: true,
-      },
-    });
-    const userTimezone = userObj?.timezone || "UTC";
-
-    // Define year range for 2025
-    const yearStart = new Date(`${year}-01-01T00:00:00Z`);
-    const yearEnd = new Date(`${year}-12-31T23:59:59Z`);
+    const userTimezone = await this.getTimezone();
+    const { yearStart, yearEnd } = this.yearBounds(year, userTimezone);
 
     const yearFilter = and(
       eq(bookmarks.userId, this.user.id),
       gte(bookmarks.createdAt, yearStart),
-      lte(bookmarks.createdAt, yearEnd),
+      lt(bookmarks.createdAt, yearEnd),
     );
 
     const [
@@ -789,7 +838,7 @@ export class User {
           and(
             eq(bookmarkTags.userId, this.user.id),
             gte(bookmarkTags.createdAt, yearStart),
-            lte(bookmarkTags.createdAt, yearEnd),
+            lt(bookmarkTags.createdAt, yearEnd),
           ),
         ),
 
@@ -801,7 +850,7 @@ export class User {
           and(
             eq(bookmarkLists.userId, this.user.id),
             gte(bookmarkLists.createdAt, yearStart),
-            lte(bookmarkLists.createdAt, yearEnd),
+            lt(bookmarkLists.createdAt, yearEnd),
           ),
         ),
 
@@ -813,7 +862,7 @@ export class User {
           and(
             eq(highlights.userId, this.user.id),
             gte(highlights.createdAt, yearStart),
-            lte(highlights.createdAt, yearEnd),
+            lt(highlights.createdAt, yearEnd),
           ),
         ),
 
@@ -841,63 +890,20 @@ export class User {
         .groupBy(bookmarks.type),
 
       // Top 5 domains
-      this.ctx.db
-        .select({
-          domain: sql<string>`CASE
-            WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 9)
-              END
-            WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-              CASE
-                WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-                ELSE
-                  SUBSTR(${bookmarkLinks.url}, 8)
-              END
-            ELSE
-              CASE
-                WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                  SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-                ELSE
-                  ${bookmarkLinks.url}
-              END
-          END`,
-          count: count(),
-        })
-        .from(bookmarkLinks)
-        .innerJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
-        .where(yearFilter)
-        .groupBy(
-          sql`CASE
-          WHEN ${bookmarkLinks.url} LIKE 'https://%' THEN
-            CASE
-              WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 9, INSTR(SUBSTR(${bookmarkLinks.url}, 9), '/') - 1)
-              ELSE
-                SUBSTR(${bookmarkLinks.url}, 9)
-            END
-          WHEN ${bookmarkLinks.url} LIKE 'http://%' THEN
-            CASE
-              WHEN INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 8, INSTR(SUBSTR(${bookmarkLinks.url}, 8), '/') - 1)
-              ELSE
-                SUBSTR(${bookmarkLinks.url}, 8)
-            END
-          ELSE
-            CASE
-              WHEN INSTR(${bookmarkLinks.url}, '/') > 0 THEN
-                SUBSTR(${bookmarkLinks.url}, 1, INSTR(${bookmarkLinks.url}, '/') - 1)
-              ELSE
-                ${bookmarkLinks.url}
-            END
-        END`,
-        )
-        .orderBy(desc(count()))
-        .limit(5),
+      (() => {
+        const domainExpr = User.buildDomainExpr();
+        return this.ctx.db
+          .select({
+            domain: domainExpr,
+            count: count(),
+          })
+          .from(bookmarkLinks)
+          .innerJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
+          .where(yearFilter)
+          .groupBy(domainExpr)
+          .orderBy(desc(count()))
+          .limit(5);
+      })(),
 
       // Top 5 tags (used in bookmarks created this year)
       this.ctx.db
@@ -941,54 +947,42 @@ export class User {
       }
     });
 
-    // Process timestamps with user timezone for hourly/daily activity
+    // Bucket the timestamps by the user's wall clock
+    const getParts = makeZonedPartsGetter(userTimezone);
     const hourCounts = Array.from({ length: 24 }, () => 0);
     const dayCounts = Array.from({ length: 7 }, () => 0);
     const monthCounts = Array.from({ length: 12 }, () => 0);
-    const dayCounts_full: Record<string, number> = {};
+    const dateCounts = new Map<string, number>();
 
     bookmarkTimestamps.forEach(({ createdAt }) => {
-      if (createdAt) {
-        const date = new Date(createdAt);
-        const userDate = new Date(
-          date.toLocaleString("en-US", { timeZone: userTimezone }),
-        );
-
-        const hour = userDate.getHours();
-        const day = userDate.getDay();
-        const month = userDate.getMonth();
-        const dateKey = userDate.toISOString().split("T")[0];
-
-        hourCounts[hour]++;
-        dayCounts[day]++;
-        monthCounts[month]++;
-        dayCounts_full[dateKey] = (dayCounts_full[dateKey] || 0) + 1;
-      }
+      if (!createdAt) return;
+      const parts = getParts(new Date(createdAt));
+      hourCounts[parts.hour]++;
+      dayCounts[parts.weekday]++;
+      monthCounts[parts.month - 1]++;
+      dateCounts.set(parts.dateKey, (dateCounts.get(parts.dateKey) ?? 0) + 1);
     });
 
-    // Find peak hour and day
     const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
     const peakDayOfWeek = dayCounts.indexOf(Math.max(...dayCounts));
 
-    // Find most active day
+    const dailyActivity = [...dateCounts.entries()]
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    // The busiest day; the earliest one wins a tie.
     let mostActiveDay: { date: string; count: number } | null = null;
-    if (Object.keys(dayCounts_full).length > 0) {
-      const sortedDays = Object.entries(dayCounts_full).sort(
-        ([, a], [, b]) => b - a,
-      );
-      mostActiveDay = {
-        date: sortedDays[0][0],
-        count: sortedDays[0][1],
-      };
+    for (const day of dailyActivity) {
+      if (!mostActiveDay || day.count > mostActiveDay.count) {
+        mostActiveDay = day;
+      }
     }
 
-    // Monthly activity
     const monthlyActivity = Array.from({ length: 12 }, (_, i) => ({
       month: i + 1,
       count: monthCounts[i],
     }));
 
-    // First bookmark
     const firstBookmark =
       firstBookmarkResult.length > 0
         ? {
@@ -1016,6 +1010,10 @@ export class User {
       monthlyActivity,
       peakHour,
       peakDayOfWeek,
+      hourlyActivity: hourCounts,
+      dailyActivity,
+      activeDays: dailyActivity.length,
+      longestStreak: longestStreak(dailyActivity.map((d) => d.date)),
     };
   }
 

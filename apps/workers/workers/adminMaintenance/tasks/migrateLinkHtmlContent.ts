@@ -1,8 +1,8 @@
-import { and, asc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 
 import type { ZAdminMaintenanceMigrateLargeLinkHtmlTask } from "@karakeep/shared-server";
 import type { DequeuedJob } from "@karakeep/shared/queueing";
-import { db } from "@karakeep/db";
+import { db, sqlByteLength } from "@karakeep/db";
 import { AssetTypes, bookmarkLinks, bookmarks } from "@karakeep/db/schema";
 import {
   ASSET_TYPES,
@@ -40,12 +40,18 @@ async function getBookmarksWithLargeInlineHtml(limit: number, cursor?: string) {
             gt(bookmarkLinks.id, cursor),
             isNotNull(bookmarkLinks.htmlContent),
             isNull(bookmarkLinks.contentAssetId),
-            sql`length(CAST(${bookmarkLinks.htmlContent} AS BLOB)) > ${serverConfig.crawler.htmlContentSizeThreshold}`,
+            gt(
+              sqlByteLength(bookmarkLinks.htmlContent),
+              serverConfig.crawler.htmlContentSizeThreshold,
+            ),
           )
         : and(
             isNotNull(bookmarkLinks.htmlContent),
             isNull(bookmarkLinks.contentAssetId),
-            sql`length(CAST(${bookmarkLinks.htmlContent} AS BLOB)) > ${serverConfig.crawler.htmlContentSizeThreshold}`,
+            gt(
+              sqlByteLength(bookmarkLinks.htmlContent),
+              serverConfig.crawler.htmlContentSizeThreshold,
+            ),
           ),
     )
     .orderBy(asc(bookmarkLinks.id))
@@ -113,9 +119,10 @@ async function migrateBookmarkHtml(
             isNull(bookmarkLinks.contentAssetId),
           ),
         )
-        .run();
+        .returning({ id: bookmarkLinks.id })
+        .all();
 
-      if (res.changes === 0) {
+      if (res.length === 0) {
         throw new Error("Failed to update bookmark");
       }
 

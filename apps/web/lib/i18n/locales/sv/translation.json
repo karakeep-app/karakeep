@@ -96,6 +96,7 @@
     "select": "Markera",
     "select_all": "Markera alla",
     "manage_lists": "Hantera listor",
+    "move_to_list": "Flytta till lista",
     "remove_from_list": "Ta bort från lista",
     "unselect_all": "Avmarkera alla",
     "add": "Lägg till",
@@ -105,7 +106,6 @@
     "edit_note": "Redigera anteckning",
     "sign_out": "Logga ut",
     "close": "Stäng",
-    "edit_title": "Redigera titel",
     "cancel": "Avbryt",
     "ignore": "Ignorera",
     "refresh": "Uppdatera",
@@ -1106,6 +1106,8 @@
     "no_destination": "Inget mål",
     "description": "Beskrivning (valfritt)",
     "merge_list": "Slå samman lista",
+    "move_from": "Från {{list}}",
+    "already_in": "Redan tillagd",
     "destination_list": "Mållista",
     "delete_after_merge": "Ta bort originallistan efter sammanslagning",
     "share_list": "Dela lista",
@@ -1365,6 +1367,8 @@
       "full_page_archive": "Sparar en kopia",
       "deleted": "Bokmärket har raderats",
       "delete_from_list": "Bokmärket har tagits bort från listan",
+      "moved_to_list": "Har flyttats till {{list}}",
+      "moved_back": "Har flyttats tillbaka till {{list}}",
       "clipboard_copied": "Länken har kopierats",
       "clipboard_failed": "Det gick inte att kopiera länken",
       "archived": "Bokmärket har arkiverats",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Visa på GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Sammanfattning för {{year}}",
     "title": "Din sammanfattning för {{year}}",
-    "subtitle": "Ett år i Karakeep",
-    "banner": {
-      "title": "Din sammanfattning för 2025 är klar!",
-      "description": "Se ditt år i bokmärken",
-      "view_now": "Visa nu"
-    },
-    "button": "Sammanfattning för 2025",
-    "loading": "Läser in din sammanfattning...",
-    "failed_to_load": "Det gick inte att läsa in din sammanfattningsstatistik",
-    "sections": {
-      "total_saves": {
-        "prefix": "Du sparade",
-        "suffix": "Saker detta år",
-        "suffix_singular": "Sak detta år"
-      },
-      "first_bookmark": {
-        "title": "Din resa började",
-        "description": "Första sparningen under {{year}}:"
-      },
-      "top_domains": "Dina populäraste webbplatser",
-      "top_tags": "Dina populäraste taggar",
-      "monthly_activity": "Ditt år i sparningar",
-      "most_active_day": "Din mest aktiva dag",
-      "peak_times": {
-        "title": "När du sparar",
-        "peak_hour": "Topptimme",
-        "peak_day": "Toppdag"
-      },
-      "how_you_save": "Så här sparar du",
-      "what_you_saved": "Det här har du sparat",
-      "summary": {
-        "favorites": "Favoriter",
-        "tags_created": "Skapade taggar",
-        "highlights": "Höjdpunkter"
-      },
-      "types": {
-        "links": "Länkar",
-        "notes": "Anteckningar",
-        "assets": "Tillgångar"
-      }
-    },
+    "view": "Se din sammanfattning för {{year}}",
+    "loading": "Samlar ihop ditt år…",
+    "failed_to_load": "Det gick inte att läsa in din sammanfattning för {{year}}. Försök igen om en stund.",
+    "retry": "Försök igen",
     "footer": "Gjord med Karakeep",
-    "share": "Dela",
-    "download": "Ladda ner",
+    "cover": {
+      "title": "Ditt år, sparat.",
+      "hint": "Tryck för att bläddra igenom."
+    },
+    "total": {
+      "before": "Under {{year}} sparade du",
+      "after_one": "sak värd att behålla.",
+      "after_other": "saker värda att behålla.",
+      "links": "Länkar",
+      "notes": "Anteckningar",
+      "files": "Filer"
+    },
+    "calendar": {
+      "after_one": "dag då du sparade något.",
+      "after_other": "dagar då du sparade något.",
+      "streak_one": "Din längsta svit var {{count}} dag.",
+      "streak_other": "Din längsta svit var {{count}} dagar i rad.",
+      "busiest_one": "Din mest aktiva dag var den {{date}}, med {{count}} sparat bokmärke.",
+      "busiest_other": "Din mest aktiva dag var den {{date}}, med {{count}} sparade bokmärken.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "var då du sparade mest.",
+      "weekday": "Din mest aktiva veckodag var {{day}}.",
+      "chart": "Sparade bokmärken per timme"
+    },
+    "sites": {
+      "title": "Webbplatserna du återvände till om och om igen",
+      "count_one": "{{count}} bokmärke",
+      "count_other": "{{count}} bokmärken"
+    },
+    "tags": {
+      "title": "Det här tänkte du på"
+    },
+    "sources": {
+      "title": "Så hittade allt hit",
+      "api": "API",
+      "web": "Webbapp",
+      "extension": "Webbläsartillägg",
+      "cli": "CLI",
+      "mobile": "Mobilapp",
+      "singlefile": "SingleFile",
+      "rss": "RSS-flöden",
+      "import": "Importer",
+      "unknown": "Övrigt"
+    },
+    "extras": {
+      "first_save": "Det började den {{date}} med",
+      "first_save_untitled": "Det började den {{date}}.",
+      "favourites": "Favoriter",
+      "highlights": "Höjdpunkter",
+      "tags_created": "Nya taggar",
+      "lists_created": "Nya listor"
+    },
+    "summary": {
+      "saves": "Sparade",
+      "active_days": "Aktiva dagar",
+      "streak": "Längsta svit",
+      "streak_value_one": "{{count}} dag",
+      "streak_value_other": "{{count}} dagar",
+      "peak_hour": "Topptimme",
+      "top_site": "Toppwebbplats",
+      "top_tag": "Topptagg"
+    },
+    "share": "Dela det här kortet",
+    "download": "Spara det här kortet som bild",
+    "share_text": "Mitt {{year}} i Karakeep",
     "close": "Stäng",
-    "generating": "Genererar..."
+    "previous": "Föregående kort",
+    "next": "Nästa kort",
+    "go_to_card": "Gå till kort {{number}} av {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Kortkommandon",

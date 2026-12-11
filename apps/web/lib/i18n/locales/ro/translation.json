@@ -130,6 +130,7 @@
     "close_bulk_edit": "Închide editarea în masă",
     "bulk_edit": "Editare în masă",
     "manage_lists": "Gestionează listele",
+    "move_to_list": "Mută în listă",
     "remove_from_list": "Elimină din listă",
     "save": "Salvează",
     "add": "Adaugă",
@@ -143,7 +144,6 @@
     "create": "Creează",
     "fetch_now": "Preia acum",
     "summarize_with_ai": "Rezumă cu AI",
-    "edit_title": "Editează titlul",
     "sign_out": "Deconectare",
     "close": "Închide",
     "merge": "Îmbină",
@@ -1146,6 +1146,8 @@
     "share_list": "Partajează lista",
     "new_nested_list": "Listă imbricată nouă",
     "merge_list": "Fuzionează lista",
+    "move_from": "Din {{list}}",
+    "already_in": "Deja în",
     "destination_list": "Listă de destinație",
     "delete_after_merge": "Șterge lista originală după fuzionare",
     "no_destination": "Fără destinație",
@@ -1576,6 +1578,8 @@
     },
     "bookmarks": {
       "delete_from_list": "Semnul de carte a fost eliminat din listă",
+      "moved_to_list": "Mutat în {{list}}",
+      "moved_back": "Mutat înapoi în {{list}}",
       "clipboard_copied": "Link copiat",
       "clipboard_failed": "Linkul nu a putut fi copiat",
       "archived": "Semnul de carte a fost arhivat",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Vezi pe GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Wrapped {{year}}",
     "title": "{{year}} Wrapped",
-    "subtitle": "Un an în Karakeep",
-    "banner": {
-      "title": "Wrapped 2025 este gata!",
-      "description": "Vezi anul tău în semne de carte",
-      "view_now": "Vezi acum"
-    },
-    "button": "Wrapped 2025",
-    "loading": "Se încarcă Wrapped-ul tău...",
-    "failed_to_load": "Eroare la încărcarea statisticilor Wrapped",
-    "sections": {
-      "total_saves": {
-        "prefix": "Ai salvat",
-        "suffix": "elemente anul acesta",
-        "suffix_singular": "element anul acesta"
-      },
-      "first_bookmark": {
-        "title": "Călătoria ta a început",
-        "description": "Prima salvare din {{year}}:"
-      },
-      "top_domains": "Site-urile tale de top",
-      "top_tags": "Etichetele tale de top",
-      "monthly_activity": "Anul tău în salvări",
-      "most_active_day": "Cea mai activă zi a ta",
-      "peak_times": {
-        "title": "Când salvezi",
-        "peak_hour": "Ora de vârf",
-        "peak_day": "Ziua de vârf"
-      },
-      "how_you_save": "Cum salvezi",
-      "what_you_saved": "Ce ai salvat",
-      "summary": {
-        "favorites": "Favorite",
-        "tags_created": "Etichete create",
-        "highlights": "Evidențieri"
-      },
-      "types": {
-        "links": "Linkuri",
-        "notes": "Notițe",
-        "assets": "Resurse"
-      }
-    },
+    "view": "Vezi Wrapped {{year}}",
+    "loading": "Îți adunăm anul…",
+    "failed_to_load": "Wrapped {{year}} nu a putut fi încărcat. Încearcă din nou în câteva momente.",
+    "retry": "Încearcă din nou",
     "footer": "Creat cu Karakeep",
-    "share": "Distribuie",
-    "download": "Descarcă",
+    "cover": {
+      "title": "Anul tău, salvat.",
+      "hint": "Atinge pentru a răsfoi."
+    },
+    "total": {
+      "before": "În {{year}} ai salvat",
+      "after_one": "lucru care merită păstrat.",
+      "after_other": "de lucruri care merită păstrate.",
+      "after_few": "lucruri care merită păstrate.",
+      "links": "Linkuri",
+      "notes": "Notițe",
+      "files": "Fișiere"
+    },
+    "calendar": {
+      "after_one": "zi cu cel puțin o salvare.",
+      "after_other": "de zile cu cel puțin o salvare.",
+      "streak_one": "Cea mai lungă serie a ta a fost de o zi.",
+      "streak_other": "Cea mai lungă serie a ta a fost de {{count}} de zile la rând.",
+      "busiest_one": "Cea mai activă zi a ta a fost {{date}}, cu o salvare.",
+      "busiest_other": "Cea mai activă zi a ta a fost {{date}}, cu {{count}} de salvări.",
+      "busiest_few": "Cea mai activă zi a ta a fost {{date}}, cu {{count}} salvări.",
+      "streak_few": "Cea mai lungă serie a ta a fost de {{count}} zile la rând.",
+      "after_few": "zile cu cel puțin o salvare.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "este ora la care ai salvat cel mai mult.",
+      "weekday": "{{day}} a fost cea mai activă zi a săptămânii.",
+      "chart": "Salvări după ora din zi"
+    },
+    "sites": {
+      "title": "Site-urile la care ai tot revenit",
+      "count_one": "{{count}} salvare",
+      "count_other": "{{count}} de salvări",
+      "count_few": "{{count}} salvări"
+    },
+    "tags": {
+      "title": "Ce ți-a stat pe minte"
+    },
+    "sources": {
+      "title": "Cum au ajuns lucrurile aici",
+      "api": "API",
+      "web": "Aplicația web",
+      "extension": "Extensie de browser",
+      "cli": "CLI",
+      "mobile": "Aplicație mobilă",
+      "singlefile": "SingleFile",
+      "rss": "Fluxuri RSS",
+      "import": "Importuri",
+      "unknown": "Altele"
+    },
+    "extras": {
+      "first_save": "A început pe {{date}} cu",
+      "first_save_untitled": "A început pe {{date}}.",
+      "favourites": "Favorite",
+      "highlights": "Evidențieri",
+      "tags_created": "Etichete noi",
+      "lists_created": "Liste noi"
+    },
+    "summary": {
+      "saves": "Salvări",
+      "active_days": "Zile active",
+      "streak": "Cea mai lungă serie",
+      "streak_value_one": "{{count}} zi",
+      "streak_value_other": "{{count}} de zile",
+      "streak_value_few": "{{count}} zile",
+      "peak_hour": "Ora de vârf",
+      "top_site": "Site-ul de top",
+      "top_tag": "Eticheta de top"
+    },
+    "share": "Distribuie acest card",
+    "download": "Salvează acest card ca imagine",
+    "share_text": "Anul meu {{year}} în Karakeep",
     "close": "Închide",
-    "generating": "Se generează..."
+    "previous": "Cardul anterior",
+    "next": "Cardul următor",
+    "go_to_card": "Mergi la cardul {{number}} din {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Scurtături de tastatură",

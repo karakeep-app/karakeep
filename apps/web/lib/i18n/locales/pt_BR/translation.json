@@ -88,6 +88,7 @@
     "unarchive": "Restaurar",
     "unarchive_hint": "Voltar para o início",
     "manage_lists": "Gerenciar listas",
+    "move_to_list": "Mover para a lista",
     "change_layout": "Mudar layout",
     "archive": "Arquivo",
     "favorite": "Favoritar",
@@ -112,7 +113,6 @@
     "create": "Criar",
     "fetch_now": "Buscar agora",
     "summarize_with_ai": "Resumir com IA",
-    "edit_title": "Editar título",
     "sign_out": "Sair",
     "close": "Fechar",
     "merge": "Mesclar",
@@ -1132,6 +1132,8 @@
     "search_query": "Consulta de busca",
     "search_query_help": "Saiba mais sobre a linguagem de consulta de pesquisa.",
     "merge_list": "Mesclar lista",
+    "move_from": "De {{list}}",
+    "already_in": "Já está em",
     "destination_list": "Lista de destino",
     "delete_after_merge": "Excluir lista original após a mesclagem",
     "no_destination": "Sem destino",
@@ -1586,6 +1588,8 @@
       "refetch": "Novo rastreamento enfileirado",
       "full_page_archive": "Salvando uma cópia",
       "delete_from_list": "Favorito removido da lista",
+      "moved_to_list": "Movido para {{list}}",
+      "moved_back": "Movido de volta para {{list}}",
       "clipboard_copied": "Link copiado",
       "clipboard_failed": "Não foi possível copiar o link",
       "archived": "Favorito arquivado",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Ver no GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Resumo de {{year}}",
     "title": "Seu Resumo de {{year}}",
-    "subtitle": "Um ano no Karakeep",
-    "banner": {
-      "title": "Seu Resumo de 2025 está pronto!",
-      "description": "Veja seu ano em favoritos",
-      "view_now": "Ver agora"
-    },
-    "button": "Resumo de 2025",
-    "loading": "Carregando seu Resumo...",
-    "failed_to_load": "Falha ao carregar suas estatísticas do Resumo",
-    "sections": {
-      "total_saves": {
-        "prefix": "Você salvou",
-        "suffix": "itens este ano",
-        "suffix_singular": "item este ano"
-      },
-      "first_bookmark": {
-        "title": "Sua jornada começou",
-        "description": "Primeiro salvamento de {{year}}:"
-      },
-      "top_domains": "Seus sites favoritos",
-      "top_tags": "Suas principais tags",
-      "monthly_activity": "Seu ano em salvamentos",
-      "most_active_day": "Seu dia mais ativo",
-      "peak_times": {
-        "title": "Quando você salva",
-        "peak_hour": "Horário de pico",
-        "peak_day": "Dia de pico"
-      },
-      "how_you_save": "Como você salva",
-      "what_you_saved": "O que você salvou",
-      "summary": {
-        "favorites": "Favoritos",
-        "tags_created": "Tags criadas",
-        "highlights": "Destaques"
-      },
-      "types": {
-        "links": "Links",
-        "notes": "Notas",
-        "assets": "Ativos"
-      }
-    },
+    "view": "Ver seu Resumo de {{year}}",
+    "loading": "Reunindo seu ano…",
+    "failed_to_load": "Não foi possível carregar seu Resumo de {{year}}. Tente novamente em instantes.",
+    "retry": "Tentar novamente",
     "footer": "Feito com Karakeep",
-    "share": "Compartilhar",
-    "download": "Baixar",
+    "cover": {
+      "title": "Seu ano, salvo.",
+      "hint": "Toque para avançar."
+    },
+    "total": {
+      "before": "Em {{year}} você salvou",
+      "after_one": "coisa que vale a pena guardar.",
+      "after_other": "coisas que valem a pena guardar.",
+      "after_many": "coisas que valem a pena guardar.",
+      "links": "Links",
+      "notes": "Notas",
+      "files": "Arquivos"
+    },
+    "calendar": {
+      "after_one": "dia com pelo menos um salvamento.",
+      "after_other": "dias com pelo menos um salvamento.",
+      "streak_one": "Sua maior sequência foi de {{count}} dia.",
+      "streak_other": "Sua maior sequência foi de {{count}} dias seguidos.",
+      "busiest_one": "Seu dia mais movimentado foi {{date}}, com {{count}} salvamento.",
+      "busiest_other": "Seu dia mais movimentado foi {{date}}, com {{count}} salvamentos.",
+      "busiest_many": "Seu dia mais movimentado foi {{date}}, com {{count}} salvamentos.",
+      "streak_many": "Sua maior sequência foi de {{count}} dias seguidos.",
+      "after_many": "dias com pelo menos um salvamento.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "foi quando você mais salvou.",
+      "weekday": "{{day}} foi seu dia mais movimentado da semana.",
+      "chart": "Salvamentos por hora do dia"
+    },
+    "sites": {
+      "title": "Os sites aos quais você sempre voltava",
+      "count_one": "{{count}} salvamento",
+      "count_other": "{{count}} salvamentos",
+      "count_many": "{{count}} salvamentos"
+    },
+    "tags": {
+      "title": "O que estava na sua cabeça"
+    },
+    "sources": {
+      "title": "Como as coisas chegaram até aqui",
+      "api": "API",
+      "web": "App web",
+      "extension": "Extensão do navegador",
+      "cli": "CLI",
+      "mobile": "App para celular",
+      "singlefile": "SingleFile",
+      "rss": "Feeds RSS",
+      "import": "Importações",
+      "unknown": "Outro"
+    },
+    "extras": {
+      "first_save": "Começou em {{date}} com",
+      "first_save_untitled": "Começou em {{date}}.",
+      "favourites": "Favoritos",
+      "highlights": "Destaques",
+      "tags_created": "Novas tags",
+      "lists_created": "Novas listas"
+    },
+    "summary": {
+      "saves": "Salvamentos",
+      "active_days": "Dias ativos",
+      "streak": "Maior sequência",
+      "streak_value_one": "{{count}} dia",
+      "streak_value_other": "{{count}} dias",
+      "streak_value_many": "{{count}} dias",
+      "peak_hour": "Horário de pico",
+      "top_site": "Site principal",
+      "top_tag": "Tag principal"
+    },
+    "share": "Compartilhar este cartão",
+    "download": "Salvar este cartão como imagem",
+    "share_text": "Meu {{year}} no Karakeep",
     "close": "Fechar",
-    "generating": "Gerando..."
+    "previous": "Cartão anterior",
+    "next": "Próximo cartão",
+    "go_to_card": "Ir para o cartão {{number}} de {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Atalhos de teclado",

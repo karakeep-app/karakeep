@@ -15,6 +15,7 @@
     "go_home": "Về trang chủ",
     "save": "Lưu",
     "manage_lists": "Quản lý danh sách",
+    "move_to_list": "Chuyển sang danh sách",
     "edit": "Sửa",
     "edit_details": "Sửa chi tiết",
     "edit_note": "Sửa ghi chú",
@@ -50,7 +51,6 @@
     "ignore": "Bỏ qua",
     "apply_all": "Áp dụng tất cả",
     "merge": "Hợp nhất",
-    "edit_title": "Sửa tiêu đề",
     "add": "Thêm",
     "fetch_now": "Lấy dữ liệu ngay",
     "open_editor": "Mở trình chỉnh sửa",
@@ -412,7 +412,7 @@
         "local_overrides_description": "Thiết bị này có các cài đặt trình đọc khác với cài đặt mặc định toàn cầu của bạn:",
         "clear_defaults": "Xóa tất cả mặc định",
         "description": "Chọn cách văn bản hiển thị trong chế độ đọc.",
-        "defaults_cleared": "Đã xóa các mặc định của trình đọc",
+        "defaults_cleared": "Đã xóa mặc định của trình đọc",
         "save_hint": "Lưu cài đặt chỉ cho thiết bị này hoặc đồng bộ trên tất cả thiết bị.",
         "saved_everywhere_hint": "Đã lưu vào tất cả thiết bị của bạn",
         "saved_with_device_hint": "Một số cài đặt chỉ áp dụng cho thiết bị này.",
@@ -1102,6 +1102,8 @@
     "new_nested_list": "Danh sách lồng nhau mới",
     "search_query_help": "Tìm hiểu thêm về ngôn ngữ truy vấn tìm kiếm.",
     "merge_list": "Hợp nhất danh sách",
+    "move_from": "Từ {{list}}",
+    "already_in": "Đã có",
     "destination_list": "Danh sách đích",
     "delete_after_merge": "Xóa danh sách gốc sau khi hợp nhất",
     "no_destination": "Không có đích",
@@ -1488,7 +1490,9 @@
       "deleted": "Đã xóa dấu trang",
       "refetch": "Đã đưa yêu cầu quét lại vào hàng đợi",
       "full_page_archive": "Đang lưu bản sao",
-      "delete_from_list": "Đã xóa dấu trang khỏi danh sách",
+      "delete_from_list": "Đã gỡ dấu trang khỏi danh sách",
+      "moved_to_list": "Đã chuyển sang {{list}}",
+      "moved_back": "Đã chuyển lại về {{list}}",
       "clipboard_copied": "Đã sao chép liên kết",
       "clipboard_failed": "Không thể sao chép liên kết",
       "archived": "Đã lưu trữ dấu trang",
@@ -1654,53 +1658,78 @@
     "view_on_github": "Xem trên GitHub nè"
   },
   "wrapped": {
-    "sections": {
-      "total_saves": {
-        "suffix": "mục trong năm nay",
-        "suffix_singular": "mục trong năm nay",
-        "prefix": "Bạn đã lưu"
-      },
-      "first_bookmark": {
-        "title": "Hành trình của bạn bắt đầu",
-        "description": "Lưu đầu tiên của năm {{year}}:"
-      },
-      "top_domains": "Các trang web hàng đầu của bạn",
-      "top_tags": "Các thẻ hàng đầu của bạn",
-      "monthly_activity": "Một năm lưu trữ của bạn",
-      "most_active_day": "Ngày hoạt động tích cực nhất của bạn",
-      "peak_times": {
-        "title": "Khi nào bạn lưu",
-        "peak_hour": "Giờ cao điểm",
-        "peak_day": "Ngày cao điểm"
-      },
-      "how_you_save": "Cách bạn lưu",
-      "what_you_saved": "Những gì bạn đã lưu",
-      "summary": {
-        "favorites": "Ưa thích",
-        "tags_created": "Thẻ đã tạo",
-        "highlights": "Điểm nổi bật"
-      },
-      "types": {
-        "links": "Liên kết",
-        "notes": "Ghi chú",
-        "assets": "Tài sản"
-      }
-    },
+    "sidebar_link": "Tổng Kết Năm {{year}}",
     "footer": "Được tạo bằng Karakeep",
-    "share": "Chia sẻ",
-    "download": "Tải xuống",
-    "close": "Đóng",
-    "generating": "Đang tạo...",
-    "title": "Tổng Kết {{year}} Của Bạn",
-    "subtitle": "Một năm với Karakeep",
-    "banner": {
-      "title": "Tổng Kết Năm 2025 Của Bạn đã sẵn sàng!",
-      "description": "Xem năm của bạn qua các bookmark",
-      "view_now": "Xem ngay"
+    "cover": {
+      "title": "Một năm của bạn, đã được lưu lại.",
+      "hint": "Chạm để lật qua từng thẻ."
     },
-    "button": "Tổng Kết Năm 2025",
-    "loading": "Đang tải Tổng Kết của bạn...",
-    "failed_to_load": "Không tải được thống kê Tổng Kết của bạn"
+    "total": {
+      "before": "Năm {{year}}, bạn đã lưu",
+      "after_other": "thứ đáng giữ lại.",
+      "links": "Liên kết",
+      "notes": "Ghi chú",
+      "files": "Tệp"
+    },
+    "calendar": {
+      "after_other": "ngày có ít nhất một lần lưu.",
+      "streak_other": "Chuỗi dài nhất của bạn là {{count}} ngày liên tiếp.",
+      "busiest_other": "Ngày bận rộn nhất của bạn là {{date}}, với {{count}} lần lưu.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "là lúc bạn lưu nhiều nhất.",
+      "weekday": "{{day}} là ngày bận rộn nhất trong tuần của bạn.",
+      "chart": "Số lần lưu theo giờ trong ngày"
+    },
+    "sites": {
+      "title": "Những trang bạn hay quay lại",
+      "count_other": "{{count}} lần lưu"
+    },
+    "tags": {
+      "title": "Điều bạn quan tâm"
+    },
+    "sources": {
+      "title": "Mọi thứ đến từ đâu",
+      "api": "API",
+      "web": "Ứng dụng web",
+      "extension": "Tiện ích trình duyệt",
+      "cli": "CLI",
+      "mobile": "Ứng dụng di động",
+      "singlefile": "SingleFile",
+      "rss": "Nguồn RSS",
+      "import": "Nhập",
+      "unknown": "Khác"
+    },
+    "extras": {
+      "first_save": "Mọi thứ bắt đầu vào {{date}} với",
+      "first_save_untitled": "Mọi thứ bắt đầu vào {{date}}.",
+      "favourites": "Ưa thích",
+      "highlights": "Đánh dấu",
+      "tags_created": "Thẻ mới",
+      "lists_created": "Danh sách mới"
+    },
+    "summary": {
+      "saves": "Lần lưu",
+      "active_days": "Ngày hoạt động",
+      "streak": "Chuỗi dài nhất",
+      "streak_value_other": "{{count}} ngày",
+      "peak_hour": "Giờ cao điểm",
+      "top_site": "Trang hàng đầu",
+      "top_tag": "Thẻ hàng đầu"
+    },
+    "share": "Chia sẻ thẻ này",
+    "download": "Lưu thẻ này dưới dạng ảnh",
+    "share_text": "Năm {{year}} của tôi trên Karakeep",
+    "close": "Đóng",
+    "previous": "Thẻ trước",
+    "next": "Thẻ tiếp theo",
+    "go_to_card": "Đi tới thẻ {{number}} trên {{total}}",
+    "title": "Tổng Kết {{year}} Của Bạn",
+    "view": "Xem Tổng Kết Năm {{year}} của bạn",
+    "loading": "Đang tổng hợp năm của bạn…",
+    "failed_to_load": "Không tải được Tổng Kết Năm {{year}} của bạn. Hãy thử lại sau giây lát.",
+    "retry": "Thử lại"
   },
   "keyboard_shortcuts": {
     "title": "Phím tắt",

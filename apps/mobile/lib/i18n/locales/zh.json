@@ -46,7 +46,11 @@
     "server_connection": "服务器连接",
     "edit_details": "编辑详情",
     "add_bookmarks": "添加书签",
-    "reader_settings": "阅读器设置"
+    "reader_settings": "阅读器设置",
+    "ai_settings": "AI 设置",
+    "tag_style": "标签样式",
+    "curated_tags": "精选标签",
+    "tagging_rules": "标签规则"
   },
   "auth": {
     "email": "电子邮件",
@@ -118,6 +122,7 @@
     "menu_save_from_clipboard": "从剪贴板保存",
     "menu_new_link_or_note": "新建链接或笔记",
     "menu_add_from_photos": "从照片添加",
+    "menu_save_from_other_apps": "从其他应用保存",
     "empty_title": "还没有保存任何内容",
     "empty_subtitle": "粘贴链接、写一条笔记，或从任意应用分享到 Karakeep。",
     "empty_action": "添加第一个书签",
@@ -302,7 +307,18 @@
     "edit_toolbar_menu": "编辑工具栏…",
     "unarchive_short": "取消归档",
     "delete_permanent_message": "这也会删除它的高亮和笔记。此操作无法撤销。",
-    "delete_this_title": "删除此书签？"
+    "delete_this_title": "删除此书签？",
+    "recrawl": "重新抓取",
+    "recrawl_queued": "重新抓取已加入队列",
+    "remove_from_list": "从列表中移除",
+    "removed_from_list": "已从列表中移除",
+    "saved_copies": "已保存的副本",
+    "save_copy": "保存副本",
+    "save_pdf": "保存为 PDF",
+    "save_video": "保存视频",
+    "saving_copy": "正在保存副本",
+    "saving_pdf": "正在保存 PDF",
+    "video_queued": "视频下载已加入队列"
   },
   "manage_tags": {
     "no_tags_found": "未找到标签",
@@ -449,6 +465,10 @@
     "toolbar_visible_empty": "没有显示的操作。只会显示溢出菜单。",
     "toolbar_overflow": "溢出菜单中的操作",
     "toolbar_overflow_empty": "溢出菜单中没有操作。所有操作都显示在工具栏上。",
+    "toolbar_move_up": "上移",
+    "toolbar_move_down": "下移",
+    "toolbar_add": "添加到工具栏",
+    "toolbar_remove": "从工具栏移除",
     "toolbar_reset": "恢复默认设置",
     "reader_font_family": "字体系列",
     "reader_preview": "预览",
@@ -525,7 +545,23 @@
     "delete_account_confirm_title": "删除你的账号？",
     "delete_account_confirm_message": "这将从此服务器永久删除你所有的书签、列表、标签和高亮。此操作无法撤销。",
     "loading_ellipsis": "正在加载…",
-    "unknown_version": "未知"
+    "unknown_version": "未知",
+    "ai_language_default": "默认（{{language}}）",
+    "ai_tagging_group": "标记",
+    "ai_curated_tags_any": "不限",
+    "ai_curated_tags_count_other": "{{count}} 个标签",
+    "ai_curated_tags_add": "添加标签",
+    "ai_curated_tags_cleared": "精选标签已清除",
+    "ai_rules_footer": "规则会添加到 AI 为书签添加标签或生成摘要时遵循的指令中。",
+    "ai_add_rule": "添加规则",
+    "ai_new_rule": "新建规则",
+    "ai_edit_rule": "编辑规则",
+    "ai_rule_placeholder": "例如：为食谱添加所属菜系的标签",
+    "ai_rule_hint": "用平实的语言描述规则。",
+    "ai_rule_not_found": "此规则已不存在。",
+    "ai_delete_rule": "删除规则",
+    "ai_delete_rule_title": "删除此规则？",
+    "ai_delete_rule_message": "AI 将不再对新书签遵循此规则。"
   },
   "stats": {
     "no_pattern": "暂无规律",
@@ -580,6 +616,29 @@
     "asset_uploads": "上传",
     "asset_backups": "备份"
   },
+  "share_sheet": {
+    "title": "从其他应用保存",
+    "guide_title": "从任意应用保存",
+    "guide_subtitle": "将 Karakeep 添加到分享菜单后，即可从浏览器、YouTube 或其他任何应用保存链接，无需复制。",
+    "steps_header": "设置方法",
+    "ios_step_share_title": "轻点“共享”",
+    "ios_step_share_body": "在 Safari 或其他任何应用中，轻点“共享”按钮。",
+    "ios_step_more_title": "轻点“更多”",
+    "ios_step_more_body": "将应用图标那一行滑到最后，然后轻点“更多”。",
+    "ios_step_favorite_title": "将 Karakeep 添加到个人收藏",
+    "ios_step_favorite_body": "轻点“编辑”，然后轻点 Karakeep 旁边的 +。将它拖到顶部，让它始终排在第一位。",
+    "android_step_share_title": "点按“分享”",
+    "android_step_share_body": "在 Chrome 或其他任何应用中，点按“分享”。",
+    "android_step_find_title": "找到 Karakeep",
+    "android_step_find_body": "滚动应用列表，直到看到 Karakeep。",
+    "android_step_pin_title": "固定它",
+    "android_step_pin_body": "长按 Karakeep，然后点按“固定”，让它保持在顶部。并非所有手机都支持此功能。",
+    "supported_types": "之后，在分享菜单中点按 Karakeep 即可保存。支持链接、文字、照片和 PDF。",
+    "tip_title": "从任意应用保存",
+    "tip_body": "将 Karakeep 添加到分享菜单，无需复制即可保存链接。",
+    "tip_action": "查看方法",
+    "tip_dismiss": "关闭提示"
+  },
   "sharing": {
     "still_saving": "仍在保存…",
     "dismiss": "关闭",
@@ -587,7 +646,27 @@
     "saved_existing": "再次存好！",
     "saved_subtitle": "已保存到您的收藏库",
     "manage": "管理",
-    "error_title": "哎呀！"
+    "error_title": "哎呀！",
+    "queued_title": "已离线保存",
+    "queued_subtitle": "连接到服务器后，它将添加到您的收藏库"
+  },
+  "pending_bookmarks": {
+    "queued_toast": "已保存在此设备上。连接到服务器后将自动同步。",
+    "banner_other": "{{count}} 个书签正在等待保存。",
+    "banner_hint": "显示等待保存的内容",
+    "flushed_other": "已保存 {{count}} 个等待中的书签",
+    "list_title": "等待同步",
+    "list_subtitle": "已保存在此设备上。连接到服务器后，这些内容将添加到您的收藏库。",
+    "list_subtitle_online": "正在发送到您的服务器。",
+    "empty_title": "全部完成",
+    "empty_subtitle": "在无法连接服务器时保存的链接和笔记会在此等待，直到发送完成。",
+    "kind_link": "链接",
+    "kind_note": "笔记",
+    "saved_ago": "{{time}}保存",
+    "sending": "正在发送…",
+    "remove_title": "从队列中移除？",
+    "remove_message": "它不会被添加到您的收藏库。",
+    "remove_label": "从队列中移除 {{title}}"
   },
   "offline_state": {
     "device_offline": "离线",
@@ -621,15 +700,6 @@
     "category_flags": "旗帜",
     "results_other": "{{count}} 个结果",
     "choose_emoji_for": "列表图标：{{icon}}。选择表情符号"
-  },
-  "headers_modal": {
-    "title": "自定义请求头",
-    "description": "添加随每个 API 请求一起发送的自定义 HTTP 请求头。",
-    "empty": "未配置自定义请求头",
-    "add_new": "添加新请求头",
-    "name_placeholder": "请求头名称（例如 X-Custom-Header）",
-    "value_placeholder": "请求头的值",
-    "add": "添加请求头"
   },
   "profile": {
     "open_settings": "打开个人资料设置",

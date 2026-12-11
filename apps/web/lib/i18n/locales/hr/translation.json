@@ -398,7 +398,7 @@
         "local_overrides_description": "Ovaj uređaj ima postavke čitanja koje se razlikuju od tvojih globalnih zadanih postavki:",
         "clear_defaults": "Očisti sve zadane vrijednosti",
         "description": "Odaberi kako tekst izgleda u prikazu čitača.",
-        "defaults_cleared": "Zadane postavke čitača su očišćene",
+        "defaults_cleared": "Zadane postavke čitača očišćene",
         "save_hint": "Spremi postavke samo za ovaj uređaj ili ih sinkroniziraj na svim uređajima.",
         "saved_everywhere_hint": "Spremljeno na svim tvojim uređajima",
         "saved_with_device_hint": "Neke postavke vrijede samo za ovaj uređaj.",
@@ -591,12 +591,12 @@
       "issue_http_hint": "Stranica je vratila neočekivani odgovor.",
       "issue_failed_hint": "Nije zabilježen nijedan uspješan odgovor.",
       "queued": "U redu čekanja",
-      "queued_count_one": "{{count}} veza stavljena je u red za ponovno pregledavanje.",
-      "queued_count_other": "{{count}} veza stavljeno je u red za ponovno pregledavanje.",
+      "queued_count_one": "{{count}} veza stavljena je u red za ponovno indeksiranje.",
+      "queued_count_other": "{{count}} veza stavljeno je u red za ponovno indeksiranje.",
       "deleted_count_one": "{{count}} oznaka je izbrisana.",
       "deleted_count_other": "{{count}} oznaka je izbrisano.",
       "deleted_count_few": "{{count}} oznake su izbrisane.",
-      "queued_count_few": "{{count}} veze stavljene su u red za ponovno pregledavanje.",
+      "queued_count_few": "{{count}} veze stavljene su u red za ponovno indeksiranje.",
       "action_failed": "Neuspješno: {{count}} od {{total}}.",
       "delete_title_one": "Izbrisati {{count}} oznaku?",
       "delete_title_other": "Izbrisati {{count}} oznaka?",
@@ -840,7 +840,7 @@
       "managed_by_app_store": "Tvoja pretplata kupljena je putem App Storea. Možeš njome upravljati u postavkama pretplate svog Apple računa.",
       "managed_by_play_store": "Tvoja pretplata kupljena je putem Google Playa. Možeš njome upravljati u postavkama pretplate u Trgovini Google Play.",
       "managed_by_mobile_app": "Tvoja pretplata kupljena je putem mobilne aplikacije. Možeš njome upravljati u postavkama pretplate na svom uređaju.",
-      "subscription_canceled": "Tvoja pretplata je otkazana i završit će {{date}}. Možeš se ponovno pretplatiti bilo kada.",
+      "subscription_canceled": "Tvoja pretplata je otkazana i istječe {{date}}. Možeš se ponovno pretplatiti u bilo kojem trenutku.",
       "usage_quotas": "Korištenje i kvote",
       "track_usage": "Prati svoje trenutno korištenje u odnosu na ograničenja paketa.",
       "total_bookmarks_saved": "Ukupno spremljenih oznaka",
@@ -1029,6 +1029,7 @@
     "go_back": "Natrag",
     "go_home": "Na početnu",
     "manage_lists": "Upravljaj popisima",
+    "move_to_list": "Premjesti na popis",
     "create": "Kreiraj",
     "ignore": "Ignoriraj",
     "favorite": "Dodaj u omiljene",
@@ -1056,7 +1057,6 @@
     "edit_note": "Uredi bilješku",
     "fetch_now": "Dohvati odmah",
     "summarize_with_ai": "Sažmi pomoću AI-ja",
-    "edit_title": "Uredi naslov",
     "sign_out": "Odjavi se",
     "close": "Zatvori",
     "merge": "Spoji",
@@ -1132,6 +1132,8 @@
     "no_parent": "Bez nadređenog",
     "list_type": "Vrsta popisa",
     "merge_list": "Spoji popis",
+    "move_from": "S popisa {{list}}",
+    "already_in": "Već dodano",
     "destination_list": "Odredišni popis",
     "delete_after_merge": "Izbriši izvornu listu nakon spajanja",
     "no_destination": "Nema odredišta",
@@ -1494,6 +1496,8 @@
       "refetch": "Ponovno pregledavanje je u redu čekanja",
       "full_page_archive": "Spremanje kopije",
       "delete_from_list": "Oznaka je uklonjena s popisa",
+      "moved_to_list": "Premješteno na popis {{list}}",
+      "moved_back": "Vraćeno na popis {{list}}",
       "clipboard_copied": "Veza je kopirana",
       "clipboard_failed": "Kopiranje veze nije uspjelo",
       "archived": "Oznaka je arhivirana",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Pogledaj na GitHubu"
   },
   "wrapped": {
+    "sidebar_link": "Sažetak {{year}}",
     "title": "Tvoj {{year}} sažetak",
-    "subtitle": "Godina u Karakeepu",
-    "banner": {
-      "title": "Tvoj 2025 sažetak je spreman!",
-      "description": "Pogledaj svoju godinu u oznakama",
-      "view_now": "Pogledaj sada"
-    },
-    "button": "2025 Sažetak",
-    "loading": "Učitavanje tvog sažetka...",
-    "failed_to_load": "Nije uspjelo učitavanje statistike tvog sažetka",
-    "sections": {
-      "total_saves": {
-        "prefix": "Spremio si",
-        "suffix": "artikala ove godine",
-        "suffix_singular": "artikl ove godine"
-      },
-      "first_bookmark": {
-        "title": "Tvoje putovanje je počelo",
-        "description": "Prvo spremanje {{year}}.:"
-      },
-      "top_domains": "Tvoje najčešće stranice",
-      "top_tags": "Tvoje najčešće oznake",
-      "monthly_activity": "Tvoja godina spremanja",
-      "most_active_day": "Tvoj najaktivniji dan",
-      "peak_times": {
-        "title": "Kada spremaš",
-        "peak_hour": "Najaktivniji sat",
-        "peak_day": "Najaktivniji dan"
-      },
-      "how_you_save": "Kako spremaš",
-      "what_you_saved": "Što si spremio",
-      "summary": {
-        "favorites": "Omiljeni",
-        "tags_created": "Stvorene oznake",
-        "highlights": "Najbitnije"
-      },
-      "types": {
-        "links": "Linkovi",
-        "notes": "Bilješke",
-        "assets": "Sredstva"
-      }
-    },
+    "view": "Pogledaj svoj sažetak {{year}}",
+    "loading": "Skupljam tvoju godinu…",
+    "failed_to_load": "Nije moguće učitati tvoj sažetak {{year}}. Pokušaj ponovno za trenutak.",
+    "retry": "Pokušaj ponovno",
     "footer": "Napravljeno s Karakeepom",
-    "share": "Podijeli",
-    "download": "Preuzmi",
+    "cover": {
+      "title": "Tvoja godina, spremljena.",
+      "hint": "Dodirni za listanje."
+    },
+    "total": {
+      "before": "U {{year}}. si spremio",
+      "after_one": "stvar vrijednu čuvanja.",
+      "after_other": "stvari vrijednih čuvanja.",
+      "after_few": "stvari vrijedne čuvanja.",
+      "links": "Poveznice",
+      "notes": "Bilješke",
+      "files": "Datoteke"
+    },
+    "calendar": {
+      "after_one": "dan s barem jednim spremanjem.",
+      "after_other": "dana s barem jednim spremanjem.",
+      "streak_one": "Tvoj najduži niz trajao je {{count}} dan.",
+      "streak_other": "Tvoj najduži niz trajao je {{count}} dana zaredom.",
+      "busiest_one": "Tvoj najaktivniji dan bio je {{date}}, s {{count}} spremanjem.",
+      "busiest_other": "Tvoj najaktivniji dan bio je {{date}}, s {{count}} spremanja.",
+      "busiest_few": "Tvoj najaktivniji dan bio je {{date}}, s {{count}} spremanja.",
+      "streak_few": "Tvoj najduži niz trajao je {{count}} dana zaredom.",
+      "after_few": "dana s barem jednim spremanjem.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "je vrijeme kad si najviše spremao.",
+      "weekday": "Najaktivniji dan u tjednu: {{day}}.",
+      "chart": "Spremanja po satu u danu"
+    },
+    "sites": {
+      "title": "Stranice kojima si se stalno vraćao",
+      "count_one": "{{count}} spremanje",
+      "count_other": "{{count}} spremanja",
+      "count_few": "{{count}} spremanja"
+    },
+    "tags": {
+      "title": "Što ti je bilo na umu"
+    },
+    "sources": {
+      "title": "Kako su stvari stigle ovamo",
+      "api": "API",
+      "web": "Web-aplikacija",
+      "extension": "Proširenje preglednika",
+      "cli": "CLI",
+      "mobile": "Mobilna aplikacija",
+      "singlefile": "SingleFile",
+      "rss": "RSS feedovi",
+      "import": "Uvozi",
+      "unknown": "Ostalo"
+    },
+    "extras": {
+      "first_save": "Počelo je {{date}}:",
+      "first_save_untitled": "Počelo je {{date}}.",
+      "favourites": "Omiljeno",
+      "highlights": "Istaknuto",
+      "tags_created": "Nove oznake",
+      "lists_created": "Novi popisi"
+    },
+    "summary": {
+      "saves": "Spremanja",
+      "active_days": "Aktivni dani",
+      "streak": "Najduži niz",
+      "streak_value_one": "{{count}} dan",
+      "streak_value_other": "{{count}} dana",
+      "streak_value_few": "{{count}} dana",
+      "peak_hour": "Najaktivniji sat",
+      "top_site": "Najčešća stranica",
+      "top_tag": "Najčešća oznaka"
+    },
+    "share": "Podijeli ovu karticu",
+    "download": "Spremi ovu karticu kao sliku",
+    "share_text": "Moja godina {{year}}. u Karakeepu",
     "close": "Zatvori",
-    "generating": "Generiram..."
+    "previous": "Prethodna kartica",
+    "next": "Sljedeća kartica",
+    "go_to_card": "Idi na karticu {{number}} od {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Tipkovnički prečaci",

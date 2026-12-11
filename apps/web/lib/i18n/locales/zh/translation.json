@@ -102,6 +102,7 @@
     "close_bulk_edit": "关闭批量编辑",
     "bulk_edit": "批量编辑",
     "manage_lists": "管理列表",
+    "move_to_list": "移动到列表",
     "remove_from_list": "从列表中移除",
     "save": "保存",
     "add": "添加",
@@ -111,7 +112,6 @@
     "create": "创建",
     "fetch_now": "立即获取",
     "summarize_with_ai": "使用 AI 总结",
-    "edit_title": "编辑标题",
     "sign_out": "退出登录",
     "close": "关闭",
     "merge": "合并",
@@ -217,7 +217,7 @@
         "local_overrides_description": "此设备上的阅读器设置与您的全局默认值不同：",
         "clear_defaults": "清除所有默认值",
         "description": "选择阅读器视图中文本的显示方式。",
-        "defaults_cleared": "阅读器默认值已清除",
+        "defaults_cleared": "已清除阅读器默认值",
         "save_hint": "仅保存此设备的设置，或在所有设备间同步。",
         "saved_everywhere_hint": "已保存到您的所有设备",
         "saved_with_device_hint": "部分设置仅适用于此设备。",
@@ -510,7 +510,7 @@
       "issue_http_hint": "该网站返回了意外的响应。",
       "issue_failed_hint": "没有记录到成功的响应。",
       "queued": "已排队",
-      "queued_count_other": "已将 {{count}} 个链接加入重新抓取队列。",
+      "queued_count_other": "已将 {{count}} 个链接排入重新抓取队列。",
       "deleted_count_other": "已删除 {{count}} 个书签。",
       "action_failed": "{{total}} 个中有 {{count}} 个失败。",
       "delete_title_other": "删除 {{count}} 个书签？",
@@ -722,7 +722,7 @@
       "managed_by_app_store": "您的订阅是通过 App Store 购买的。您可以在 Apple 账户的订阅设置中管理它。",
       "managed_by_play_store": "您的订阅是通过 Google Play 购买的。您可以在 Google Play 商店的订阅设置中管理它。",
       "managed_by_mobile_app": "您的订阅是通过移动应用购买的。您可以在设备的订阅设置中管理它。",
-      "subscription_canceled": "您的订阅已取消，将于 {{date}} 结束。您可以随时重新订阅。",
+      "subscription_canceled": "您的订阅已取消，并将于 {{date}} 结束。您可以随时重新订阅。",
       "usage_quotas": "使用情况和配额",
       "track_usage": "查看您当前的使用量与计划限额的对比。",
       "total_bookmarks_saved": "已保存的书签总数",
@@ -1086,6 +1086,8 @@
     "new_list": "新建列表",
     "new_nested_list": "新建嵌套列表",
     "merge_list": "合并列表",
+    "move_from": "从 {{list}}",
+    "already_in": "已在列表中",
     "destination_list": "目标列表",
     "delete_after_merge": "合并后删除源列表",
     "no_destination": "无目标",
@@ -1451,6 +1453,8 @@
       "refetch": "重新抓取已加入队列",
       "full_page_archive": "正在保存副本",
       "delete_from_list": "书签已从列表中移除",
+      "moved_to_list": "已移动到 {{list}}",
+      "moved_back": "已移回 {{list}}",
       "clipboard_copied": "链接已复制",
       "clipboard_failed": "无法复制链接",
       "archived": "书签已归档",
@@ -1654,53 +1658,78 @@
     "view_on_github": "在 GitHub 上查看"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} 年度报告",
     "title": "你的 {{year}} 年终报告",
-    "subtitle": "Karakeep 年度回顾",
-    "banner": {
-      "title": "你的 2025 年度报告已准备就绪！",
-      "description": "查看你一年来的书签",
-      "view_now": "立即查看"
-    },
-    "button": "2025 年度报告",
-    "loading": "正在加载你的年度报告...",
-    "failed_to_load": "加载你的年度报告统计信息失败",
-    "sections": {
-      "total_saves": {
-        "prefix": "你保存了",
-        "suffix": "今年的条目",
-        "suffix_singular": "今年的条目"
-      },
-      "first_bookmark": {
-        "title": "你的旅程从这里开始",
-        "description": "{{year}}年的首次保存："
-      },
-      "top_domains": "你最常访问的站点",
-      "top_tags": "你最常用的标签",
-      "monthly_activity": "你这一年的保存",
-      "most_active_day": "你最活跃的一天",
-      "peak_times": {
-        "title": "你在什么时候保存",
-        "peak_hour": "高峰时段",
-        "peak_day": "高峰日"
-      },
-      "how_you_save": "你如何保存",
-      "what_you_saved": "你保存了什么",
-      "summary": {
-        "favorites": "收藏",
-        "tags_created": "创建的标签",
-        "highlights": "亮点"
-      },
-      "types": {
-        "links": "链接",
-        "notes": "笔记",
-        "assets": "资产"
-      }
-    },
+    "view": "查看你的 {{year}} 年度报告",
+    "loading": "正在整理你的这一年…",
+    "failed_to_load": "无法加载你的 {{year}} 年度报告。请稍后重试。",
+    "retry": "重试",
     "footer": "用 Karakeep 制作",
-    "share": "分享",
-    "download": "下载",
+    "cover": {
+      "title": "你的这一年，已保存。",
+      "hint": "点按即可翻看。"
+    },
+    "total": {
+      "before": "{{year}} 年，你保存了",
+      "after_other": "件值得留下的东西。",
+      "links": "链接",
+      "notes": "笔记",
+      "files": "文件"
+    },
+    "calendar": {
+      "after_other": "天里，你至少保存了一项内容。",
+      "streak_other": "你最长连续保存了 {{count}} 天。",
+      "busiest_other": "你最忙的一天是 {{date}}，保存了 {{count}} 项。",
+      "day": "{{date}}：{{count}} 项"
+    },
+    "rhythm": {
+      "after": "是你保存最多的时段。",
+      "weekday": "{{day}}是你一周中最忙的一天。",
+      "chart": "按小时统计的保存数"
+    },
+    "sites": {
+      "title": "你一再回访的网站",
+      "count_other": "{{count}} 次保存"
+    },
+    "tags": {
+      "title": "你关注的话题"
+    },
+    "sources": {
+      "title": "内容从哪里来",
+      "api": "API",
+      "web": "网页应用",
+      "extension": "浏览器扩展",
+      "cli": "CLI",
+      "mobile": "移动应用",
+      "singlefile": "SingleFile",
+      "rss": "RSS 订阅",
+      "import": "导入",
+      "unknown": "其他"
+    },
+    "extras": {
+      "first_save": "{{date}}，一切从这里开始：",
+      "first_save_untitled": "一切始于 {{date}}。",
+      "favourites": "收藏",
+      "highlights": "高亮",
+      "tags_created": "新标签",
+      "lists_created": "新列表"
+    },
+    "summary": {
+      "saves": "保存数",
+      "active_days": "活跃天数",
+      "streak": "最长连续天数",
+      "streak_value_other": "{{count}} 天",
+      "peak_hour": "高峰时段",
+      "top_site": "热门网站",
+      "top_tag": "热门标签"
+    },
+    "share": "分享此卡片",
+    "download": "将此卡片保存为图片",
+    "share_text": "我在 Karakeep 的 {{year}} 年",
     "close": "关闭",
-    "generating": "正在生成..."
+    "previous": "上一张卡片",
+    "next": "下一张卡片",
+    "go_to_card": "转到第 {{number}} 张卡片，共 {{total}} 张"
   },
   "keyboard_shortcuts": {
     "title": "键盘快捷键",

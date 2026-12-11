@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineDownloadSync } from "@/components/OfflineDownloadSync";
-import { PendingLinksSync } from "@/components/PendingLinksSync";
+import { PendingBookmarksSync } from "@/components/PendingBookmarksSync";
 import FullPageSpinner from "@/components/ui/FullPageSpinner";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { SIDEBAR_WIDTH, useShowSidebar } from "@/lib/responsive";
@@ -66,7 +66,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <I18nProvider>
             <OfflineDownloadSync />
             <ConnectionStatusProvider enabled={!!settings.apiKey}>
-              <PendingLinksSync />
+              <PendingBookmarksSync />
               <ReaderSettingsProvider>
                 {children}
                 <Toaster

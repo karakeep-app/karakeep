@@ -1,8 +1,9 @@
 import type { SQL } from "drizzle-orm";
-import { and, desc, eq, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { DB } from "@karakeep/db";
+import { ciLike } from "@karakeep/db";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -95,8 +96,8 @@ export class HighlightsRepo {
         eq(highlights.userId, userId),
         color ? eq(highlights.color, color) : undefined,
         or(
-          like(highlights.text, searchPattern),
-          like(highlights.note, searchPattern),
+          ciLike(highlights.text, searchPattern),
+          ciLike(highlights.note, searchPattern),
         ),
       ),
       cursor,

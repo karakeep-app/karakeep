@@ -27,7 +27,7 @@ export type BookmarkSearchDocument = z.infer<typeof zBookmarkSearchDocument>;
 export type SortOrder = "asc" | "desc";
 export type SortableAttributes = "createdAt";
 
-export type FilterableAttributes = "userId" | "id";
+export type FilterableAttributes = "id";
 export type FilterQuery =
   | {
       type: "eq";
@@ -42,10 +42,14 @@ export type FilterQuery =
 
 export interface SearchResult {
   id: string;
+  // How well the document matches the query (higher is better). Only
+  // comparable within one response.
   score?: number;
 }
 
 export interface SearchOptions {
+  // Searches are always scoped to one user's bookmarks.
+  userId: string;
   query: string;
   // Diffeernt filters are ANDed together
   filter?: FilterQuery[];
@@ -56,7 +60,8 @@ export interface SearchOptions {
 
 export interface SearchResponse {
   hits: SearchResult[];
-  totalHits: number;
+  // The (estimated) total number of matches, if the index knows it.
+  totalHits?: number;
   processingTimeMs: number;
 }
 
@@ -68,12 +73,24 @@ export interface IndexingOptions {
   batch?: boolean;
 }
 
+export interface DeleteDocumentsOptions extends IndexingOptions {
+  /**
+   * The owner of the documents. Index plugins that partition data per user
+   * need it to route the delete. It's optional because delete jobs enqueued
+   * before it was added don't carry it.
+   */
+  userId?: string;
+}
+
 export interface SearchIndexClient {
   addDocuments(
     documents: BookmarkSearchDocument[],
     options?: IndexingOptions,
   ): Promise<void>;
-  deleteDocuments(ids: string[], options?: IndexingOptions): Promise<void>;
+  deleteDocuments(
+    ids: string[],
+    options?: DeleteDocumentsOptions,
+  ): Promise<void>;
   /**
    * Delete every document belonging to the given user from the index.
    */

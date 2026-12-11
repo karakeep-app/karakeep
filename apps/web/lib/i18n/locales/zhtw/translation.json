@@ -102,6 +102,7 @@
     "close_bulk_edit": "關閉批次編輯",
     "bulk_edit": "批次編輯",
     "manage_lists": "管理清單",
+    "move_to_list": "移至清單",
     "remove_from_list": "從清單移除",
     "save": "儲存",
     "add": "新增",
@@ -111,7 +112,6 @@
     "create": "建立",
     "fetch_now": "立即抓取",
     "summarize_with_ai": "使用 AI 摘要",
-    "edit_title": "編輯標題",
     "sign_out": "登出",
     "close": "關閉",
     "merge": "合併",
@@ -217,7 +217,7 @@
         "local_overrides_description": "此裝置具有與全域預設值不同的閱讀器設定：",
         "clear_defaults": "清除所有預設值",
         "description": "選擇閱讀器檢視中文字的顯示方式。",
-        "defaults_cleared": "閱讀器預設值已清除",
+        "defaults_cleared": "已清除閱讀器預設值",
         "save_hint": "僅為此裝置儲存設定，或在所有裝置間同步。",
         "saved_everywhere_hint": "已儲存至您的所有裝置",
         "saved_with_device_hint": "部分設定僅套用於此裝置。",
@@ -293,7 +293,7 @@
       "name_error": "請為此訂閱輸入名稱",
       "delete_description": "要刪除「{{name}}」嗎？此動作無法復原。",
       "url_error": "請輸入完整的網址，例如 https://example.com/feed.xml",
-      "add_a_subscription": "新增訂閱",
+      "add_a_subscription": "新訂閱",
       "feed_enabled": "已啟用 RSS 訂閱",
       "feed_disabled": "已停用 RSS 訂閱",
       "no_feeds": "尚無 RSS 訂閱",
@@ -520,7 +520,7 @@
       "category_all_hint": "所有無法抓取的連結",
       "category_blocked_hint": "受到限制或速率限制",
       "category_missing_hint": "頁面不存在或已移除",
-      "category_errors_hint": "伺服器錯誤或抓取失敗",
+      "category_errors_hint": "伺服器錯誤或擷取失敗",
       "blocked_hint": "請求遭封鎖不一定代表連結已失效。有些網站會限制自動化存取。刪除前請先開啟原始頁面確認。",
       "search": "依標題或網址篩選",
       "sort_recent": "最近檢查",
@@ -545,7 +545,7 @@
       "issue_http_hint": "該網站傳回了非預期的回應。",
       "issue_failed_hint": "沒有記錄到成功的回應。",
       "queued": "已排入佇列",
-      "queued_count_other": "已將 {{count}} 個連結排入重新抓取佇列。",
+      "queued_count_other": "已將 {{count}} 個連結加入重新抓取佇列。",
       "deleted_count_other": "已刪除 {{count}} 個書籤。",
       "action_failed": "{{total}} 個中有 {{count}} 個失敗。",
       "delete_title_other": "要刪除 {{count}} 個書籤嗎？",
@@ -1095,6 +1095,8 @@
     "parent_list": "上層清單",
     "description": "描述（選填）",
     "merge_list": "合併清單",
+    "move_from": "從 {{list}}",
+    "already_in": "已在清單中",
     "destination_list": "目標清單",
     "delete_after_merge": "合併後刪除原始清單",
     "no_destination": "無目標",
@@ -1450,7 +1452,9 @@
       "deleted": "書籤已刪除",
       "refetch": "重新抓取已排入佇列",
       "full_page_archive": "正在儲存副本",
-      "delete_from_list": "已從清單中移除書籤",
+      "delete_from_list": "書籤已從清單中移除",
+      "moved_to_list": "已移至 {{list}}",
+      "moved_back": "已移回 {{list}}",
       "clipboard_copied": "連結已複製",
       "clipboard_failed": "無法複製連結",
       "archived": "書籤已封存",
@@ -1654,53 +1658,78 @@
     "view_on_github": "在 GitHub 上檢視"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} 年度回顧",
     "title": "您的 {{year}} 年度回顧",
-    "subtitle": "Karakeep 年度回顧",
-    "banner": {
-      "title": "您的 2025 年度回顧已準備就緒！",
-      "description": "看看你這年的書籤",
-      "view_now": "立即檢視"
-    },
-    "button": "2025 年度回顧",
-    "loading": "正在載入您的年度回顧...",
-    "failed_to_load": "載入您的年度回顧資料失敗",
-    "sections": {
-      "total_saves": {
-        "prefix": "您已儲存",
-        "suffix": "今年儲存的項目數",
-        "suffix_singular": "今年儲存的項目"
-      },
-      "first_bookmark": {
-        "title": "你的旅程從這裡開始",
-        "description": "{{year}} 年首次儲存："
-      },
-      "top_domains": "你的熱門網站",
-      "top_tags": "你的熱門標籤",
-      "monthly_activity": "你這一年的儲存紀錄",
-      "most_active_day": "你最活躍的一天",
-      "peak_times": {
-        "title": "你何時儲存",
-        "peak_hour": "尖峰時段",
-        "peak_day": "尖峰日"
-      },
-      "how_you_save": "你如何儲存",
-      "what_you_saved": "你儲存了什麼",
-      "summary": {
-        "favorites": "最愛",
-        "tags_created": "已建立的標籤",
-        "highlights": "精選"
-      },
-      "types": {
-        "links": "連結",
-        "notes": "筆記",
-        "assets": "資產"
-      }
-    },
+    "view": "檢視您的 {{year}} 年度回顧",
+    "loading": "正在整理您的這一年…",
+    "failed_to_load": "無法載入您的 {{year}} 年度回顧，請稍後再試。",
+    "retry": "重試",
     "footer": "使用 Karakeep 製作",
-    "share": "分享",
-    "download": "下載",
+    "cover": {
+      "title": "你的這一年，已儲存。",
+      "hint": "點一下即可翻閱。"
+    },
+    "total": {
+      "before": "{{year}} 年，你儲存了",
+      "after_other": "件值得留下的東西。",
+      "links": "連結",
+      "notes": "筆記",
+      "files": "檔案"
+    },
+    "calendar": {
+      "after_other": "天裡，你至少儲存了一個項目。",
+      "streak_other": "你最長連續儲存了 {{count}} 天。",
+      "busiest_other": "你最忙的一天是 {{date}}，儲存了 {{count}} 個項目。",
+      "day": "{{date}}：{{count}} 個"
+    },
+    "rhythm": {
+      "after": "是你儲存最多的時段。",
+      "weekday": "{{day}}是你一週中最忙的一天。",
+      "chart": "各時段的儲存數"
+    },
+    "sites": {
+      "title": "你一再回訪的網站",
+      "count_other": "{{count}} 次儲存"
+    },
+    "tags": {
+      "title": "你關注的話題"
+    },
+    "sources": {
+      "title": "內容從哪裡來",
+      "api": "API",
+      "web": "網頁應用程式",
+      "extension": "瀏覽器擴充功能",
+      "cli": "CLI",
+      "mobile": "行動應用程式",
+      "singlefile": "SingleFile",
+      "rss": "RSS 訂閱",
+      "import": "匯入",
+      "unknown": "其他"
+    },
+    "extras": {
+      "first_save": "{{date}}，一切從這裡開始：",
+      "first_save_untitled": "一切始於 {{date}}。",
+      "favourites": "最愛",
+      "highlights": "醒目提示",
+      "tags_created": "新標籤",
+      "lists_created": "新清單"
+    },
+    "summary": {
+      "saves": "儲存數",
+      "active_days": "活躍天數",
+      "streak": "最長連續天數",
+      "streak_value_other": "{{count}} 天",
+      "peak_hour": "尖峰時段",
+      "top_site": "熱門網站",
+      "top_tag": "熱門標籤"
+    },
+    "share": "分享這張卡片",
+    "download": "將這張卡片儲存為圖片",
+    "share_text": "我在 Karakeep 的 {{year}} 年",
     "close": "關閉",
-    "generating": "正在產生..."
+    "previous": "上一張卡片",
+    "next": "下一張卡片",
+    "go_to_card": "前往第 {{number}} 張卡片，共 {{total}} 張"
   },
   "keyboard_shortcuts": {
     "title": "鍵盤快捷鍵",

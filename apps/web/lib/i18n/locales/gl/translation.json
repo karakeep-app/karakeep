@@ -103,13 +103,13 @@
     "create": "Crear",
     "fetch_now": "Obter agora",
     "summarize_with_ai": "Resumir con IA",
-    "edit_title": "Editar título",
     "sign_out": "Pechar sesión",
     "close": "Cerrar",
     "merge": "Unir",
     "close_bulk_edit": "Pechar a edición en masa",
     "bulk_edit": "Edición en masa",
     "manage_lists": "Xestionar listas",
+    "move_to_list": "Mover a unha lista",
     "remove_from_list": "Quitar da lista",
     "cancel": "Cancelar",
     "apply_all": "Aplicar todo",
@@ -197,6 +197,8 @@
       "refetch": "Novo rastrexo en cola",
       "full_page_archive": "Gardando unha copia",
       "delete_from_list": "Marcador quitado da lista",
+      "moved_to_list": "Movido a {{list}}",
+      "moved_back": "Devolto a {{list}}",
       "clipboard_copied": "Ligazón copiada",
       "clipboard_failed": "Non se puido copiar a ligazón",
       "archived": "Marcador arquivado",
@@ -364,7 +366,7 @@
         "local_overrides_description": "Este dispositivo ten parámetros de lector que difieren dos teus predeterminados globais:",
         "clear_defaults": "Borrar todos os predeterminados",
         "description": "Escolle como se ve o texto na vista de lectura.",
-        "defaults_cleared": "Elimináronse os valores predeterminados do lector",
+        "defaults_cleared": "Valores predeterminados do lector eliminados",
         "save_hint": "Garda os axustes só para este dispositivo ou sincronízaos en todos os dispositivos.",
         "saved_everywhere_hint": "Gardado en todos os teus dispositivos",
         "saved_with_device_hint": "Algúns axustes aplícanse só a este dispositivo.",
@@ -1232,6 +1234,8 @@
     "search_query_help": "Aprende máis sobre a linguaxe de consulta de busca.",
     "edit_list": "Editar lista",
     "merge_list": "Combinar lista",
+    "move_from": "Desde {{list}}",
+    "already_in": "Xa incluído",
     "destination_list": "Lista de destino",
     "delete_after_merge": "Eliminar a lista orixinal despois da combinación",
     "no_destination": "Sen destino",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Ver en GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Resumo de {{year}}",
     "title": "O teu {{year}} resumido",
-    "subtitle": "Un ano en Karakeep",
-    "banner": {
-      "title": "Xa está listo o teu resumo de 2025!",
-      "description": "Consulta o teu ano en marcadores",
-      "view_now": "Ver agora"
-    },
-    "button": "Resumo de 2025",
-    "loading": "Cargando o teu resumo...",
-    "failed_to_load": "Non se puideron cargar as estatísticas do teu resumo",
-    "sections": {
-      "total_saves": {
-        "prefix": "Gardaches",
-        "suffix": "elementos este ano",
-        "suffix_singular": "elemento este ano"
-      },
-      "first_bookmark": {
-        "title": "Comezou a túa viaxe",
-        "description": "Primeiro gardado de {{year}}:"
-      },
-      "top_domains": "Os teus sitios principais",
-      "top_tags": "As túas etiquetas principais",
-      "monthly_activity": "O teu ano en gardados",
-      "most_active_day": "O teu día de maior actividade",
-      "peak_times": {
-        "title": "Cando gardas",
-        "peak_hour": "Hora de maior actividade",
-        "peak_day": "Día de maior actividade"
-      },
-      "how_you_save": "Como gardas",
-      "what_you_saved": "Que gardaches",
-      "summary": {
-        "favorites": "Favoritos",
-        "tags_created": "Etiquetas creadas",
-        "highlights": "Momentos salientables"
-      },
-      "types": {
-        "links": "Ligazóns",
-        "notes": "Notas",
-        "assets": "Activos"
-      }
-    },
+    "view": "Ver o teu resumo de {{year}}",
+    "loading": "Reunindo o teu ano…",
+    "failed_to_load": "Non se puido cargar o teu resumo de {{year}}. Téntao de novo nun momento.",
+    "retry": "Tentar de novo",
     "footer": "Feito con Karakeep",
-    "share": "Compartir",
-    "download": "Descargar",
+    "cover": {
+      "title": "O teu ano, gardado.",
+      "hint": "Toca para percorrelo."
+    },
+    "total": {
+      "before": "En {{year}} gardaches",
+      "after_one": "cousa que pagaba a pena conservar.",
+      "after_other": "cousas que pagaba a pena conservar.",
+      "links": "Ligazóns",
+      "notes": "Notas",
+      "files": "Ficheiros"
+    },
+    "calendar": {
+      "after_one": "día con polo menos un gardado.",
+      "after_other": "días con polo menos un gardado.",
+      "streak_one": "A túa racha máis longa foi de {{count}} día.",
+      "streak_other": "A túa racha máis longa foi de {{count}} días seguidos.",
+      "busiest_one": "O teu día máis activo foi o {{date}}, con {{count}} gardado.",
+      "busiest_other": "O teu día máis activo foi o {{date}}, con {{count}} gardados.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "é a hora á que máis gardaches.",
+      "weekday": "O {{day}} foi o teu día máis activo da semana.",
+      "chart": "Gardados por hora do día"
+    },
+    "sites": {
+      "title": "Os sitios aos que sempre volvías",
+      "count_one": "{{count}} gardado",
+      "count_other": "{{count}} gardados"
+    },
+    "tags": {
+      "title": "O que tiñas na cabeza"
+    },
+    "sources": {
+      "title": "Como chegou todo",
+      "api": "API",
+      "web": "Aplicación web",
+      "extension": "Extensión do navegador",
+      "cli": "CLI",
+      "mobile": "Aplicación móbil",
+      "singlefile": "SingleFile",
+      "rss": "Fontes RSS",
+      "import": "Importacións",
+      "unknown": "Outros"
+    },
+    "extras": {
+      "first_save": "Todo comezou o {{date}} con",
+      "first_save_untitled": "Todo comezou o {{date}}.",
+      "favourites": "Favoritos",
+      "highlights": "Destacados",
+      "tags_created": "Etiquetas novas",
+      "lists_created": "Listas novas"
+    },
+    "summary": {
+      "saves": "Gardados",
+      "active_days": "Días activos",
+      "streak": "Racha máis longa",
+      "streak_value_one": "{{count}} día",
+      "streak_value_other": "{{count}} días",
+      "peak_hour": "Hora de maior actividade",
+      "top_site": "Sitio principal",
+      "top_tag": "Etiqueta principal"
+    },
+    "share": "Compartir esta tarxeta",
+    "download": "Gardar esta tarxeta como imaxe",
+    "share_text": "O meu {{year}} en Karakeep",
     "close": "Pechar",
-    "generating": "Xerando..."
+    "previous": "Tarxeta anterior",
+    "next": "Tarxeta seguinte",
+    "go_to_card": "Ir á tarxeta {{number}} de {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Atallos de teclado",

@@ -106,6 +106,7 @@
     "close_bulk_edit": "Sulje joukkomuokkaus",
     "bulk_edit": "Joukkomuokkaus",
     "manage_lists": "Hallitse listoja",
+    "move_to_list": "Siirrä listaan",
     "remove_from_list": "Poista listalta",
     "save": "Tallenna",
     "add": "Lisää",
@@ -116,7 +117,6 @@
     "create": "Luo",
     "fetch_now": "Hae nyt",
     "summarize_with_ai": "Tee yhteenveto tekoälyllä",
-    "edit_title": "Muokkaa otsikkoa",
     "sign_out": "Kirjaudu ulos",
     "close": "Sulje",
     "merge": "Yhdistä",
@@ -750,7 +750,7 @@
       "managed_by_app_store": "Tilauksesi on ostettu App Storen kautta. Voit hallita sitä Apple-tilisi tilausasetuksissa.",
       "managed_by_play_store": "Tilauksesi on ostettu Google Playn kautta. Voit hallita sitä Google Play Kaupan tilausasetuksissa.",
       "managed_by_mobile_app": "Tilauksesi on ostettu mobiilisovelluksen kautta. Voit hallita sitä laitteesi tilausasetuksissa.",
-      "subscription_canceled": "Tilauksesi on peruttu ja päättyy {{date}}. Voit tilata uudelleen milloin tahansa.",
+      "subscription_canceled": "Tilauksesi on peruutettu ja päättyy {{date}}. Voit tilata uudelleen milloin tahansa.",
       "usage_quotas": "Käyttö ja kiintiöt",
       "track_usage": "Seuraa nykyistä käyttöäsi suunnitelmasi rajoihin verrattuna.",
       "total_bookmarks_saved": "Tallennettujen kirjanmerkkien kokonaismäärä",
@@ -1007,7 +1007,7 @@
         "clean_assets": "Siivoa irralliset liitteet ja synkronoi metatiedot uudelleen",
         "reprocess_assets_fix_mode": "Käsittele käsittelemättömät liitteet uudelleen",
         "migrate_large_link_html_content": "Siirrä suuri upotettu HTML-sisältö liitteisiin",
-        "recrawl_pending_links_only": "Indeksoi odottavat linkit uudelleen",
+        "recrawl_pending_links_only": "Uudelleenindeksoi odottavat linkit",
         "regenerate_ai_tags_for_pending_bookmarks_only": "Luo tekoälytunnisteet uudelleen odottaville kirjanmerkeille",
         "regenerate_ai_summaries_for_pending_bookmarks_only": "Luo tekoälyn yhteenvedot uudelleen odottaville kirjanmerkeille",
         "regenerate_embeddings_for_pending_bookmarks_only": "Luo upotukset uudelleen odottaville kirjanmerkeille",
@@ -1123,6 +1123,8 @@
     "search_query_help": "Lue lisää hakukielen syntaksista.",
     "description": "Kuvaus (valinnainen)",
     "merge_list": "Yhdistä lista",
+    "move_from": "Listalta {{list}}",
+    "already_in": "Jo listalla",
     "destination_list": "Kohdelista",
     "delete_after_merge": "Poista alkuperäinen luettelo yhdistämisen jälkeen",
     "no_destination": "Ei kohdetta",
@@ -1167,7 +1169,7 @@
       "no_collaborators": "Ei vielä yhteistyökumppaneita. Lisää joku aloittaaksesi yhteistyön.",
       "no_collaborators_readonly": "Ei tällä listalla ole muita tekijöitä.",
       "people_with_access": "Henkilöt, joilla on pääsy tähän listaan",
-      "add_or_remove": "Lisää tai poista henkilöitä, joilla on pääsy tähän listaan.",
+      "add_or_remove": "Lisää tai poista ihmisiä, joilla on pääsy tähän listaan.",
       "invitation_sent": "Kutsu lähetetty onnistuneesti",
       "invitation_revoked": "Kutsu peruttu",
       "failed_to_revoke": "Kutsun peruminen epäonnistui",
@@ -1571,6 +1573,8 @@
       "refetch": "Uudelleenindeksointi lisätty jonoon",
       "full_page_archive": "Tallennetaan kopiota",
       "delete_from_list": "Kirjanmerkki poistettu listalta",
+      "moved_to_list": "Siirretty listaan {{list}}",
+      "moved_back": "Siirretty takaisin listaan {{list}}",
       "clipboard_copied": "Linkki kopioitu",
       "clipboard_failed": "Linkin kopiointi epäonnistui",
       "archived": "Kirjanmerkki arkistoitu",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Näytä GitHubissa"
   },
   "wrapped": {
+    "sidebar_link": "{{year}}-kooste",
     "title": "Sinun {{year}}-koosteesi",
-    "subtitle": "Vuosi Karakeepissä",
-    "banner": {
-      "title": "Sinun 2025 -koosteesi on valmis!",
-      "description": "Katso vuotesi kirjanmerkeissä",
-      "view_now": "Katso nyt"
-    },
-    "button": "2025 -kooste",
-    "loading": "Ladataan koostettasi...",
-    "failed_to_load": "Koosteen tilastojen lataaminen epäonnistui",
-    "sections": {
-      "total_saves": {
-        "prefix": "Olet tallentanut",
-        "suffix": "kohdetta tänä vuonna",
-        "suffix_singular": "kohteen tänä vuonna"
-      },
-      "first_bookmark": {
-        "title": "Matkasi alkoi",
-        "description": "Ensimmäinen tallennus vuonna {{year}}:"
-      },
-      "top_domains": "Suosikkisivustosi",
-      "top_tags": "Suosituimmat tunnisteesi",
-      "monthly_activity": "Tallennusvuotesi",
-      "most_active_day": "Aktiivisin päiväsi",
-      "peak_times": {
-        "title": "Milloin tallennat",
-        "peak_hour": "Vilkkain tunti",
-        "peak_day": "Vilkkain päivä"
-      },
-      "how_you_save": "Miten tallennat",
-      "what_you_saved": "Mitä tallensit",
-      "summary": {
-        "favorites": "Suosikit",
-        "tags_created": "Luodut tunnisteet",
-        "highlights": "Kohokohdat"
-      },
-      "types": {
-        "links": "Linkit",
-        "notes": "Muistiinpanot",
-        "assets": "Resurssit"
-      }
-    },
+    "view": "Katso {{year}}-koosteesi",
+    "loading": "Kootaan vuottasi…",
+    "failed_to_load": "{{year}}-koosteen lataaminen epäonnistui. Yritä hetken päästä uudelleen.",
+    "retry": "Yritä uudelleen",
     "footer": "Tehty Karakeepillä",
-    "share": "Jaa",
-    "download": "Lataa",
+    "cover": {
+      "title": "Vuotesi, tallennettuna.",
+      "hint": "Selaa napauttamalla."
+    },
+    "total": {
+      "before": "Vuonna {{year}} tallensit",
+      "after_one": "säilyttämisen arvoisen asian.",
+      "after_other": "säilyttämisen arvoista asiaa.",
+      "links": "Linkit",
+      "notes": "Muistiinpanot",
+      "files": "Tiedostot"
+    },
+    "calendar": {
+      "after_one": "päivä, jolloin tallensit vähintään kerran.",
+      "after_other": "päivää, jolloin tallensit vähintään kerran.",
+      "streak_one": "Pisin putkesi oli {{count}} päivä.",
+      "streak_other": "Pisin putkesi oli {{count}} päivää peräkkäin.",
+      "busiest_one": "Vilkkain päiväsi oli {{date}}: {{count}} tallennus.",
+      "busiest_other": "Vilkkain päiväsi oli {{date}}: {{count}} tallennusta.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "oli kellonaika, jolloin tallensit eniten.",
+      "weekday": "Vilkkain viikonpäiväsi oli {{day}}.",
+      "chart": "Tallennukset kellonajan mukaan"
+    },
+    "sites": {
+      "title": "Sivustot, joille palasit yhä uudelleen",
+      "count_one": "{{count}} tallennus",
+      "count_other": "{{count}} tallennusta"
+    },
+    "tags": {
+      "title": "Mitä sinulla oli mielessä"
+    },
+    "sources": {
+      "title": "Miten asiat löysivät tiensä tänne",
+      "api": "API",
+      "web": "Verkkosovellus",
+      "extension": "Selainlaajennus",
+      "cli": "CLI",
+      "mobile": "Mobiilisovellus",
+      "singlefile": "SingleFile",
+      "rss": "RSS-syötteet",
+      "import": "Tuonnit",
+      "unknown": "Muu"
+    },
+    "extras": {
+      "first_save": "Kaikki alkoi {{date}} tästä:",
+      "first_save_untitled": "Kaikki alkoi {{date}}.",
+      "favourites": "Suosikit",
+      "highlights": "Kohokohdat",
+      "tags_created": "Uudet tunnisteet",
+      "lists_created": "Uudet listat"
+    },
+    "summary": {
+      "saves": "Tallennukset",
+      "active_days": "Aktiiviset päivät",
+      "streak": "Pisin putki",
+      "streak_value_one": "{{count}} päivä",
+      "streak_value_other": "{{count}} päivää",
+      "peak_hour": "Vilkkain tunti",
+      "top_site": "Suosituin sivusto",
+      "top_tag": "Suosituin tunniste"
+    },
+    "share": "Jaa tämä kortti",
+    "download": "Tallenna tämä kortti kuvana",
+    "share_text": "Vuoteni {{year}} Karakeepissä",
     "close": "Sulje",
-    "generating": "Luodaan..."
+    "previous": "Edellinen kortti",
+    "next": "Seuraava kortti",
+    "go_to_card": "Siirry korttiin {{number}}/{{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Pikanäppäimet",

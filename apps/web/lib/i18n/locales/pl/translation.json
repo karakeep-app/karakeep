@@ -110,6 +110,7 @@
     "close_bulk_edit": "Zamknij masową edycję",
     "bulk_edit": "Masowa edycja",
     "manage_lists": "Zarządzaj listami",
+    "move_to_list": "Przenieś do listy",
     "save": "Zapisz",
     "add": "Dodaj",
     "edit": "Edytuj",
@@ -117,7 +118,6 @@
     "edit_note": "Edytuj notatkę",
     "create": "Utwórz",
     "fetch_now": "Pobierz teraz",
-    "edit_title": "Edytuj tytuł",
     "sign_out": "Wyloguj się",
     "merge": "Scal",
     "cancel": "Anuluj",
@@ -519,14 +519,14 @@
       "issue_http_hint": "Strona zwróciła nieoczekiwaną odpowiedź.",
       "issue_failed_hint": "Nie zarejestrowano żadnej udanej odpowiedzi.",
       "queued": "W kolejce",
-      "queued_count_one": "{{count}} link dodano do kolejki ponownego skanowania.",
-      "queued_count_other": "{{count}} linku dodano do kolejki ponownego skanowania.",
+      "queued_count_one": "Dodano {{count}} link do kolejki ponownego skanowania.",
+      "queued_count_other": "Dodano {{count}} linku do kolejki ponownego skanowania.",
       "deleted_count_one": "Usunięto {{count}} zakładkę.",
       "deleted_count_other": "Usunięto {{count}} zakładki.",
       "deleted_count_few": "Usunięto {{count}} zakładki.",
       "deleted_count_many": "Usunięto {{count}} zakładek.",
-      "queued_count_few": "{{count}} linki dodano do kolejki ponownego skanowania.",
-      "queued_count_many": "{{count}} linków dodano do kolejki ponownego skanowania.",
+      "queued_count_few": "Dodano {{count}} linki do kolejki ponownego skanowania.",
+      "queued_count_many": "Dodano {{count}} linków do kolejki ponownego skanowania.",
       "action_failed": "Niepowodzenie: {{count}} z {{total}}.",
       "delete_title_one": "Usunąć {{count}} zakładkę?",
       "delete_title_other": "Usunąć {{count}} zakładki?",
@@ -746,7 +746,7 @@
       "managed_by_app_store": "Twoja subskrypcja została kupiona przez App Store. Możesz nią zarządzać w ustawieniach subskrypcji swojego konta Apple.",
       "managed_by_play_store": "Twoja subskrypcja została kupiona przez Google Play. Możesz nią zarządzać w ustawieniach subskrypcji Sklepu Google Play.",
       "managed_by_mobile_app": "Twoja subskrypcja została kupiona przez aplikację mobilną. Możesz nią zarządzać w ustawieniach subskrypcji swojego urządzenia.",
-      "subscription_canceled": "Twoja subskrypcja została anulowana i zakończy się {{date}}. Możesz ją wznowić w dowolnym momencie.",
+      "subscription_canceled": "Twoja subskrypcja jest anulowana i wygaśnie {{date}}. Możesz ją wznowić w dowolnym momencie.",
       "usage_quotas": "Wykorzystanie i limity",
       "track_usage": "Śledź bieżące wykorzystanie w porównaniu z limitami planu.",
       "total_bookmarks_saved": "Całkowita liczba zapisanych zakładek",
@@ -1251,6 +1251,8 @@
       "refetch": "Ponowne skanowanie dodane do kolejki",
       "full_page_archive": "Zapisywanie kopii",
       "delete_from_list": "Usunięto zakładkę z listy",
+      "moved_to_list": "Przeniesiono do listy {{list}}",
+      "moved_back": "Przeniesiono z powrotem do listy {{list}}",
       "clipboard_copied": "Skopiowano link",
       "clipboard_failed": "Nie udało się skopiować linku",
       "archived": "Zarchiwizowano zakładkę",
@@ -1310,6 +1312,8 @@
     "no_parent": "Brak listy nadrzędnej",
     "list_type": "Typ listy",
     "merge_list": "Scal listę",
+    "move_from": "Z listy {{list}}",
+    "already_in": "Już na liście",
     "destination_list": "Lista docelowa",
     "delete_after_merge": "Usuń oryginalną listę po scaleniu",
     "no_destination": "Brak listy docelowej",
@@ -1711,53 +1715,96 @@
     "view_on_github": "Wyświetl na GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Podsumowanie {{year}}",
     "title": "Podsumowanie {{year}}",
-    "subtitle": "Rok w Karakeep",
-    "banner": {
-      "title": "Twoje podsumowanie 2025 jest gotowe!",
-      "description": "Zobacz swój rok w zakładkach",
-      "view_now": "Zobacz teraz"
-    },
-    "button": "Podsumowanie 2025",
-    "loading": "Ładowanie twojego podsumowania...",
-    "failed_to_load": "Nie udało się załadować statystyk podsumowania",
-    "sections": {
-      "total_saves": {
-        "prefix": "Zapisałeś",
-        "suffix": "rzeczy w tym roku",
-        "suffix_singular": "rzecz w tym roku"
-      },
-      "first_bookmark": {
-        "title": "Twoja podróż się zaczęła",
-        "description": "Pierwszy zapis w roku {{year}}:"
-      },
-      "top_domains": "Twoje ulubione strony",
-      "top_tags": "Twoje najpopularniejsze tagi",
-      "monthly_activity": "Twój rok w zapisach",
-      "most_active_day": "Twój najbardziej aktywny dzień",
-      "peak_times": {
-        "title": "Kiedy zapisujesz",
-        "peak_hour": "Godzina szczytu",
-        "peak_day": "Dzień szczytu"
-      },
-      "how_you_save": "Jak zapisujesz",
-      "what_you_saved": "Co zapisujesz",
-      "summary": {
-        "favorites": "Ulubione",
-        "tags_created": "Utworzone tagi",
-        "highlights": "Najważniejsze informacje"
-      },
-      "types": {
-        "links": "Linki",
-        "notes": "Notatki",
-        "assets": "Zasoby"
-      }
-    },
+    "view": "Zobacz swoje podsumowanie {{year}}",
+    "loading": "Zbieramy twój rok…",
+    "failed_to_load": "Nie udało się załadować podsumowania {{year}}. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
     "footer": "Stworzone z Karakeep",
-    "share": "Udostępnij",
-    "download": "Pobierz",
+    "cover": {
+      "title": "Twój rok w zakładkach.",
+      "hint": "Dotknij, aby przeglądać."
+    },
+    "total": {
+      "before": "W {{year}} roku zapisałeś",
+      "after_one": "rzecz wartą zachowania.",
+      "after_other": "rzeczy wartej zachowania.",
+      "after_few": "rzeczy warte zachowania.",
+      "after_many": "rzeczy wartych zachowania.",
+      "links": "Linki",
+      "notes": "Notatki",
+      "files": "Pliki"
+    },
+    "calendar": {
+      "after_one": "dzień z co najmniej jednym zapisem.",
+      "after_other": "dnia z co najmniej jednym zapisem.",
+      "streak_one": "Twoja najdłuższa seria trwała {{count}} dzień.",
+      "streak_other": "Twoja najdłuższa seria trwała {{count}} dnia z rzędu.",
+      "busiest_one": "Twój najaktywniejszy dzień to {{date}}: {{count}} zapis.",
+      "busiest_other": "Twój najaktywniejszy dzień to {{date}}: {{count}} zapisu.",
+      "busiest_few": "Twój najaktywniejszy dzień to {{date}}: {{count}} zapisy.",
+      "busiest_many": "Twój najaktywniejszy dzień to {{date}}: {{count}} zapisów.",
+      "streak_few": "Twoja najdłuższa seria trwała {{count}} dni z rzędu.",
+      "streak_many": "Twoja najdłuższa seria trwała {{count}} dni z rzędu.",
+      "after_few": "dni z co najmniej jednym zapisem.",
+      "after_many": "dni z co najmniej jednym zapisem.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "— wtedy zapisywałeś najwięcej.",
+      "weekday": "Twój najaktywniejszy dzień tygodnia to {{day}}.",
+      "chart": "Zapisy według godziny"
+    },
+    "sites": {
+      "title": "Strony, do których wracałeś",
+      "count_one": "{{count}} zapis",
+      "count_other": "{{count}} zapisu",
+      "count_few": "{{count}} zapisy",
+      "count_many": "{{count}} zapisów"
+    },
+    "tags": {
+      "title": "Co cię zajmowało"
+    },
+    "sources": {
+      "title": "Jak wszystko tu trafiło",
+      "api": "API",
+      "web": "Aplikacja webowa",
+      "extension": "Rozszerzenie przeglądarki",
+      "cli": "CLI",
+      "mobile": "Aplikacja mobilna",
+      "singlefile": "SingleFile",
+      "rss": "Kanały RSS",
+      "import": "Importy",
+      "unknown": "Inne"
+    },
+    "extras": {
+      "first_save": "Wszystko zaczęło się {{date}} od zakładki",
+      "first_save_untitled": "Wszystko zaczęło się {{date}}.",
+      "favourites": "Ulubione",
+      "highlights": "Wyróżnienia",
+      "tags_created": "Nowe tagi",
+      "lists_created": "Nowe listy"
+    },
+    "summary": {
+      "saves": "Zapisy",
+      "active_days": "Aktywne dni",
+      "streak": "Najdłuższa seria",
+      "streak_value_one": "{{count}} dzień",
+      "streak_value_other": "{{count}} dnia",
+      "streak_value_few": "{{count}} dni",
+      "streak_value_many": "{{count}} dni",
+      "peak_hour": "Godzina szczytu",
+      "top_site": "Najczęstsza strona",
+      "top_tag": "Najczęstszy tag"
+    },
+    "share": "Udostępnij tę kartę",
+    "download": "Zapisz kartę jako obraz",
+    "share_text": "Mój rok {{year}} w Karakeep",
     "close": "Zamknij",
-    "generating": "Generowanie..."
+    "previous": "Poprzednia karta",
+    "next": "Następna karta",
+    "go_to_card": "Przejdź do karty {{number}} z {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Skróty klawiszowe",

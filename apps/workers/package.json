@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@duckduckgo/autoconsent": "^16.6.0",
+    "@duckduckgo/autoconsent": "^18.18.0",
     "@ghostery/adblocker-playwright": "^2.5.1",
     "@hono/node-server": "^2.1.6",
     "@hono/prometheus": "^1.0.2",
@@ -25,7 +25,7 @@
     "cheerio": "^1.2.0",
     "data-uri-to-buffer": "^4.0.1",
     "defuddle": "0.19.13",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "dotenv": "^16.4.1",
     "drizzle-orm": "^0.45.4",
     "execa": "9.3.1",

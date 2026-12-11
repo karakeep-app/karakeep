@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Input } from "@/components/ui/Input";
 import { SheetHeader, useDiscardGuard } from "@/components/ui/SheetHeader";
@@ -10,8 +12,9 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import {
   isKnownUnreachable,
   isUnreachableError,
-  queuePendingLink,
-} from "@/lib/pendingLinks";
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
+import type { PendingBookmarkInput } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { toast as sonnerToast } from "sonner-native";
@@ -45,9 +48,9 @@ const NoteEditorPage = () => {
   const { settings } = useAppSettings();
   const connectionStatus = useConnectionStatus();
 
-  const queueLink = (url: string) => {
-    queuePendingLink(settings, url);
-    sonnerToast(t("pending_links.queued_toast"));
+  const queue = (input: PendingBookmarkInput) => {
+    queuePendingBookmark(settings, input);
+    sonnerToast(t("pending_bookmarks.queued_toast"));
     allowLeave();
     dismiss();
   };
@@ -64,9 +67,15 @@ const NoteEditorPage = () => {
       dismiss();
     },
     onError: (e, variables) => {
-      if (variables.type === BookmarkTypes.LINK && isUnreachableError(e)) {
-        queueLink(variables.url);
-        return;
+      if (isUnreachableError(e)) {
+        if (variables.type === BookmarkTypes.LINK) {
+          queue({ type: "link", url: variables.url });
+          return;
+        }
+        if (variables.type === BookmarkTypes.TEXT) {
+          queue({ type: "text", text: variables.text });
+          return;
+        }
       }
       setError(
         e.data?.zodError
@@ -87,8 +96,12 @@ const NoteEditorPage = () => {
     if (!trimmed) {
       return;
     }
-    if (parsedUrl && isKnownUnreachable(connectionStatus)) {
-      queueLink(parsedUrl.toString());
+    if (isKnownUnreachable(connectionStatus)) {
+      queue(
+        parsedUrl
+          ? { type: "link", url: parsedUrl.toString() }
+          : { type: "text", text: trimmed },
+      );
     } else if (parsedUrl) {
       createBookmark({
         type: BookmarkTypes.LINK,
@@ -105,44 +118,55 @@ const NoteEditorPage = () => {
   };
 
   const HintIcon = isLink ? LinkIcon : NotepadText;
+  const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerClassName="gap-2 px-4 pt-2"
+    // Shrink above the keyboard so the field and the hint below it stay
+    // visible. `automaticOffset` accounts for the header and the sheet.
+    <KeyboardAvoidingView
+      behavior="padding"
+      automaticOffset
+      style={{ flex: 1 }}
     >
-      <SheetHeader
-        onCancel={dismiss}
-        onSave={onSubmit}
-        saveDisabled={!trimmed}
-        isSaving={isPending}
-      />
-      <Input
-        onChangeText={(value) => {
-          setText(value);
-          setError(undefined);
-        }}
-        multiline
-        placeholder={t("bookmarks.new_placeholder")}
-        autoFocus
-        autoCapitalize="sentences"
-        textAlignVertical="top"
-      />
-      {error ? (
-        <Text variant="footnote" className="px-4 text-destructive">
-          {error}
-        </Text>
-      ) : trimmed ? (
-        <View className="flex-row items-center gap-1.5 px-4">
-          <HintIcon size={13} color={colors.grey} />
-          <Text variant="footnote" color="tertiary">
-            {isLink
-              ? t("bookmarks.saves_as_link")
-              : t("bookmarks.saves_as_note")}
+      <View
+        className="flex-1 gap-2 px-4 pt-2"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
+        <SheetHeader
+          onCancel={dismiss}
+          onSave={onSubmit}
+          saveDisabled={!trimmed}
+          isSaving={isPending}
+        />
+        <Input
+          onChangeText={(value) => {
+            setText(value);
+            setError(undefined);
+          }}
+          className="flex-1"
+          inputClasses="flex-1"
+          multiline
+          placeholder={t("bookmarks.new_placeholder")}
+          autoFocus
+          autoCapitalize="sentences"
+          textAlignVertical="top"
+        />
+        {error ? (
+          <Text variant="footnote" className="px-4 text-destructive">
+            {error}
           </Text>
-        </View>
-      ) : null}
-    </ScrollView>
+        ) : trimmed ? (
+          <View className="flex-row items-center gap-1.5 px-4">
+            <HintIcon size={13} color={colors.grey} />
+            <Text variant="footnote" color="tertiary">
+              {isLink
+                ? t("bookmarks.saves_as_link")
+                : t("bookmarks.saves_as_note")}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
   );
 };
 

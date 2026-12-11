@@ -864,7 +864,6 @@
     "create": "Crear",
     "fetch_now": "Actualizar ahora",
     "summarize_with_ai": "Resumir con IA",
-    "edit_title": "Editar título",
     "sign_out": "Cerrar sesión",
     "close": "Cerrar",
     "merge": "Unir",
@@ -882,6 +881,7 @@
     "close_bulk_edit": "Cerrar edición en masa",
     "bulk_edit": "Editar en masa",
     "manage_lists": "Administrar listas",
+    "move_to_list": "Mover a una lista",
     "sort": {
       "title": "Ordenar",
       "newest_first": "Más recientes primero",
@@ -1114,6 +1114,8 @@
     "search_query": "Consulta de búsqueda",
     "search_query_help": "Más información sobre el lenguaje de consulta de búsqueda.",
     "merge_list": "Fusionar lista",
+    "move_from": "Desde {{list}}",
+    "already_in": "Ya incluido",
     "destination_list": "Lista de destino",
     "no_destination": "Sin destino",
     "description": "Descripción (opcional)",
@@ -1476,6 +1478,8 @@
       "deleted": "Marcador eliminado",
       "full_page_archive": "Guardando una copia",
       "delete_from_list": "Marcador quitado de la lista",
+      "moved_to_list": "Movido a {{list}}",
+      "moved_back": "Devuelto a {{list}}",
       "clipboard_copied": "Enlace copiado",
       "clipboard_failed": "No se pudo copiar el enlace",
       "archived": "Marcador archivado",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Ver en GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Resumen de {{year}}",
     "title": "Tu resumen de {{year}}",
-    "subtitle": "Un año en Karakeep",
-    "banner": {
-      "title": "¡Tu resumen de 2025 está listo!",
-      "description": "Mira tu año en marcadores",
-      "view_now": "Ver ahora"
-    },
-    "button": "Resumen de 2025",
-    "loading": "Cargando tu resumen...",
-    "failed_to_load": "No se pudieron cargar tus estadísticas del resumen",
-    "sections": {
-      "total_saves": {
-        "prefix": "Guardaste",
-        "suffix": "artículos este año",
-        "suffix_singular": "artículo este año"
-      },
-      "first_bookmark": {
-        "title": "Así empezó tu aventura",
-        "description": "Primer guardado de {{year}}:"
-      },
-      "top_domains": "Tus sitios principales",
-      "top_tags": "Tus etiquetas principales",
-      "monthly_activity": "Tu año en guardados",
-      "most_active_day": "Tu día más activo",
-      "peak_times": {
-        "title": "Cuándo guardas",
-        "peak_hour": "Hora de mayor actividad",
-        "peak_day": "Día de mayor actividad"
-      },
-      "how_you_save": "Cómo guardas",
-      "what_you_saved": "Qué has guardado",
-      "summary": {
-        "favorites": "Favoritos",
-        "tags_created": "Etiquetas creadas",
-        "highlights": "Puntos destacados"
-      },
-      "types": {
-        "links": "Enlaces",
-        "notes": "Notas",
-        "assets": "Activos"
-      }
-    },
+    "view": "Ver tu resumen de {{year}}",
+    "loading": "Reuniendo tu año…",
+    "failed_to_load": "No se pudo cargar tu resumen de {{year}}. Inténtalo de nuevo en un momento.",
+    "retry": "Intentar de nuevo",
     "footer": "Hecho con Karakeep",
-    "share": "Compartir",
-    "download": "Descargar",
+    "cover": {
+      "title": "Tu año, guardado.",
+      "hint": "Toca para recorrerlo."
+    },
+    "total": {
+      "before": "En {{year}} guardaste",
+      "after_one": "cosa que merecía la pena.",
+      "after_other": "cosas que merecían la pena.",
+      "after_many": "cosas que merecían la pena.",
+      "links": "Enlaces",
+      "notes": "Notas",
+      "files": "Archivos"
+    },
+    "calendar": {
+      "after_one": "día con al menos un guardado.",
+      "after_other": "días con al menos un guardado.",
+      "streak_one": "Tu racha más larga fue de {{count}} día.",
+      "streak_other": "Tu racha más larga fue de {{count}} días seguidos.",
+      "busiest_one": "Tu día más activo fue el {{date}}, con {{count}} guardado.",
+      "busiest_other": "Tu día más activo fue el {{date}}, con {{count}} guardados.",
+      "busiest_many": "Tu día más activo fue el {{date}}, con {{count}} guardados.",
+      "streak_many": "Tu racha más larga fue de {{count}} días seguidos.",
+      "after_many": "días con al menos un guardado.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "es la hora a la que más guardaste.",
+      "weekday": "El {{day}} fue tu día más activo de la semana.",
+      "chart": "Guardados por hora del día"
+    },
+    "sites": {
+      "title": "Los sitios a los que siempre volvías",
+      "count_one": "{{count}} guardado",
+      "count_other": "{{count}} guardados",
+      "count_many": "{{count}} guardados"
+    },
+    "tags": {
+      "title": "Lo que tenías en mente"
+    },
+    "sources": {
+      "title": "Cómo llegó todo",
+      "api": "API",
+      "web": "Aplicación web",
+      "extension": "Extensión del navegador",
+      "cli": "CLI",
+      "mobile": "Aplicación móvil",
+      "singlefile": "SingleFile",
+      "rss": "Feeds RSS",
+      "import": "Importaciones",
+      "unknown": "Otros"
+    },
+    "extras": {
+      "first_save": "Todo empezó el {{date}} con",
+      "first_save_untitled": "Todo empezó el {{date}}.",
+      "favourites": "Favoritos",
+      "highlights": "Destacados",
+      "tags_created": "Etiquetas nuevas",
+      "lists_created": "Listas nuevas"
+    },
+    "summary": {
+      "saves": "Guardados",
+      "active_days": "Días activos",
+      "streak": "Racha más larga",
+      "streak_value_one": "{{count}} día",
+      "streak_value_other": "{{count}} días",
+      "streak_value_many": "{{count}} días",
+      "peak_hour": "Hora de mayor actividad",
+      "top_site": "Sitio principal",
+      "top_tag": "Etiqueta principal"
+    },
+    "share": "Compartir esta tarjeta",
+    "download": "Guardar esta tarjeta como imagen",
+    "share_text": "Mi {{year}} en Karakeep",
     "close": "Cerrar",
-    "generating": "Generando..."
+    "previous": "Tarjeta anterior",
+    "next": "Tarjeta siguiente",
+    "go_to_card": "Ir a la tarjeta {{number}} de {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Atajos de teclado",

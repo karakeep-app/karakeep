@@ -102,6 +102,7 @@
     "remove_from_list": "حذف از فهرست",
     "bulk_edit": "ویرایش گروهی",
     "manage_lists": "مدیریت فهرست‌ها",
+    "move_to_list": "انتقال به فهرست",
     "unfavorite": "حذف از علاقه‌مندی‌ها",
     "copy_link": "کپی لینک",
     "save": "ذخیره",
@@ -118,7 +119,6 @@
     "fetch_now": "دریافت اکنون",
     "add": "افزودن",
     "open_editor": "باز کردن ویرایشگر",
-    "edit_title": "ویرایش عنوان",
     "sign_out": "خروج",
     "regenerate": "تولید مجدد",
     "merge": "ادغام",
@@ -279,11 +279,11 @@
         "not_set": "تنظیم نشده",
         "clear_local_overrides": "پاک کردن تنظیمات دستگاه",
         "preview_text": "روباه قهوه‌ای زرنگ از روی سگ تنبل می‌پرد. متن بخش خواننده به این شکل نمایش داده می‌شود.",
-        "local_overrides_cleared": "تنظیمات دستگاه پاک شدند",
+        "local_overrides_cleared": "تنظیمات دستگاه پاک شد",
         "local_overrides_description": "این دستگاه تنظیمات خواننده‌ای دارد که با تنظیمات پیش‌فرض سراسری شما متفاوت هستند:",
         "clear_defaults": "پاک کردن همه پیش‌فرض‌ها",
         "description": "نحوهٔ نمایش متن در نمای خواننده را انتخاب کنید.",
-        "defaults_cleared": "پیش‌فرض‌های بخش خواننده پاک شدند",
+        "defaults_cleared": "پیش‌فرض‌های خواننده پاک شد",
         "save_hint": "تنظیمات را فقط برای این دستگاه ذخیره کنید یا بین همهٔ دستگاه‌ها همگام‌سازی کنید.",
         "saved_everywhere_hint": "در همهٔ دستگاه‌های شما ذخیره شد",
         "saved_with_device_hint": "برخی تنظیمات فقط برای این دستگاه اعمال می‌شوند.",
@@ -614,8 +614,8 @@
       "issue_http_hint": "سایت پاسخ غیرمنتظره‌ای برگرداند.",
       "issue_failed_hint": "هیچ پاسخ موفقی ثبت نشد.",
       "queued": "در صف",
-      "queued_count_one": "{{count}} لینک برای خزیدن دوباره در صف قرار گرفت.",
-      "queued_count_other": "{{count}} لینک برای خزیدن دوباره در صف قرار گرفتند.",
+      "queued_count_one": "{{count}} لینک برای بازخزش در صف قرار گرفت.",
+      "queued_count_other": "{{count}} لینک برای بازخزش در صف قرار گرفتند.",
       "deleted_count_one": "{{count}} نشانک حذف شد.",
       "deleted_count_other": "{{count}} نشانک حذف شدند.",
       "action_failed": "{{count}} از {{total}} ناموفق بود.",
@@ -718,7 +718,7 @@
       "manage_subscription": "اشتراک و اطلاعات صورتحساب خود را مدیریت کنید.",
       "billing_period": "دورهٔ صورتحساب",
       "current_plan": "طرح فعلی",
-      "subscription_canceled": "اشتراک شما لغو شده و در تاریخ {{date}} پایان می‌یابد. هر زمان می‌توانید دوباره مشترک شوید.",
+      "subscription_canceled": "اشتراک شما لغو شده است و در {{date}} به پایان می‌رسد. هر زمان بخواهید می‌توانید دوباره مشترک شوید.",
       "paid_plan": "طرح پولی",
       "unlock_bigger_quota": "سهمیهٔ بیشتر را فعال و از پروژه حمایت کنید.",
       "usage_quotas": "مصرف و سهمیه‌ها",
@@ -1116,6 +1116,8 @@
     "share_list": "اشتراک‌گذاری فهرست",
     "new_nested_list": "فهرست تودرتوی جدید",
     "merge_list": "ادغام فهرست",
+    "move_from": "از {{list}}",
+    "already_in": "از قبل در فهرست",
     "destination_list": "فهرست مقصد",
     "delete_after_merge": "حذف فهرست اصلی پس از ادغام",
     "no_destination": "بدون مقصد",
@@ -1570,7 +1572,9 @@
       "deleted": "نشانک حذف شد",
       "refetch": "بازخزش در صف قرار گرفت",
       "full_page_archive": "در حال ذخیرهٔ یک نسخه",
-      "delete_from_list": "نشانک از فهرست حذف شد",
+      "delete_from_list": "نشانک از فهرست برداشته شد",
+      "moved_to_list": "به {{list}} منتقل شد",
+      "moved_back": "به {{list}} برگردانده شد",
       "clipboard_copied": "لینک کپی شد",
       "clipboard_failed": "کپی لینک ممکن نشد",
       "archived": "نشانک بایگانی شد",
@@ -1671,53 +1675,84 @@
     "view_on_github": "مشاهده در گیت‌هاب"
   },
   "wrapped": {
+    "sidebar_link": "رپ‌شده‌ی {{year}}",
     "title": "رپ‌شده‌ی {{year}} شما",
-    "subtitle": "یک سال در Karakeep",
-    "banner": {
-      "title": "رپ‌شده‌ی سال ۲۰۲۵ شما آماده است!",
-      "description": "سال خود را در نشانک‌ها ببینید",
-      "view_now": "همین حالا ببینید"
-    },
-    "button": "رپ‌شده ۲۰۲۵",
-    "loading": "درحال بارگذاری رپ‌شده‌ی شما...",
-    "failed_to_load": "بارگیری آمار رپ‌شده‌ی شما با مشکل مواجه شد",
-    "sections": {
-      "total_saves": {
-        "prefix": "ذخیره کردید",
-        "suffix": "اقلام امسال",
-        "suffix_singular": "قلم امسال"
-      },
-      "first_bookmark": {
-        "title": "سفر شما آغاز شد",
-        "description": "اولین ذخیره از {{year}}:"
-      },
-      "top_domains": "سایت‌های برتر شما",
-      "top_tags": "برچسب‌های برتر شما",
-      "monthly_activity": "سال شما در ذخیره‌ها",
-      "most_active_day": "فعال‌ترین روز شما",
-      "peak_times": {
-        "title": "چه زمانی ذخیره می‌کنید",
-        "peak_hour": "ساعت اوج",
-        "peak_day": "روز اوج"
-      },
-      "how_you_save": "نحوه ذخیره شما",
-      "what_you_saved": "آنچه شما ذخیره کردید",
-      "summary": {
-        "favorites": "علاقه‌مندی‌ها",
-        "tags_created": "برچسب‌های ایجادشده",
-        "highlights": "نکات برجسته"
-      },
-      "types": {
-        "links": "لینک‌ها",
-        "notes": "یادداشت‌ها",
-        "assets": "دارایی‌ها"
-      }
-    },
+    "view": "رپ‌شده‌ی {{year}} خود را ببینید",
+    "loading": "در حال گردآوری سال شما…",
+    "failed_to_load": "رپ‌شده‌ی {{year}} شما بارگیری نشد. کمی بعد دوباره امتحان کنید.",
+    "retry": "دوباره امتحان کنید",
     "footer": "ساخته شده با Karakeep",
-    "share": "اشتراک‌گذاری",
-    "download": "بارگیری",
+    "cover": {
+      "title": "سال شما، ذخیره‌شده.",
+      "hint": "برای ورق زدن ضربه بزنید."
+    },
+    "total": {
+      "before": "در سال {{year}}",
+      "after_one": "چیز ارزشمند ذخیره کردید.",
+      "after_other": "چیز ارزشمند ذخیره کردید.",
+      "links": "لینک‌ها",
+      "notes": "یادداشت‌ها",
+      "files": "فایل‌ها"
+    },
+    "calendar": {
+      "after_one": "روز دست‌کم یک ذخیره داشتید.",
+      "after_other": "روز دست‌کم یک ذخیره داشتید.",
+      "streak_one": "طولانی‌ترین زنجیره‌ی شما {{count}} روز بود.",
+      "streak_other": "طولانی‌ترین زنجیره‌ی شما {{count}} روز پشت‌سرهم بود.",
+      "busiest_one": "پرکارترین روز شما {{date}} بود، با {{count}} ذخیره.",
+      "busiest_other": "پرکارترین روز شما {{date}} بود، با {{count}} ذخیره.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "زمانی است که بیشترین ذخیره را داشتید.",
+      "weekday": "{{day}} پرکارترین روز هفته‌ی شما بود.",
+      "chart": "ذخیره‌ها بر اساس ساعت روز"
+    },
+    "sites": {
+      "title": "سایت‌هایی که بارها به آن‌ها برگشتید",
+      "count_one": "{{count}} ذخیره",
+      "count_other": "{{count}} ذخیره"
+    },
+    "tags": {
+      "title": "آنچه در ذهنتان بود"
+    },
+    "sources": {
+      "title": "چیزها از کجا آمدند",
+      "api": "API",
+      "web": "برنامه‌ی وب",
+      "extension": "افزونه‌ی مرورگر",
+      "cli": "CLI",
+      "mobile": "برنامه‌ی موبایل",
+      "singlefile": "SingleFile",
+      "rss": "خوراک‌های RSS",
+      "import": "درون‌ریزی‌ها",
+      "unknown": "سایر"
+    },
+    "extras": {
+      "first_save": "همه‌چیز در {{date}} با این آغاز شد:",
+      "first_save_untitled": "همه‌چیز در {{date}} آغاز شد.",
+      "favourites": "علاقه‌مندی‌ها",
+      "highlights": "هایلایت‌ها",
+      "tags_created": "برچسب‌های جدید",
+      "lists_created": "فهرست‌های جدید"
+    },
+    "summary": {
+      "saves": "ذخیره‌ها",
+      "active_days": "روزهای فعال",
+      "streak": "طولانی‌ترین زنجیره",
+      "streak_value_one": "{{count}} روز",
+      "streak_value_other": "{{count}} روز",
+      "peak_hour": "ساعت اوج",
+      "top_site": "سایت برتر",
+      "top_tag": "برچسب برتر"
+    },
+    "share": "اشتراک‌گذاری این کارت",
+    "download": "ذخیره‌ی این کارت به‌صورت تصویر",
+    "share_text": "سال {{year}} من در Karakeep",
     "close": "بستن",
-    "generating": "درحال تولید..."
+    "previous": "کارت قبلی",
+    "next": "کارت بعدی",
+    "go_to_card": "رفتن به کارت {{number}} از {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "میان‌برهای صفحه‌کلید",

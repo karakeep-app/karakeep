@@ -105,6 +105,7 @@
     "close_bulk_edit": "Massenbearbeitung schließen",
     "bulk_edit": "Massenbearbeitung",
     "manage_lists": "Listen verwalten",
+    "move_to_list": "In Liste verschieben",
     "remove_from_list": "Aus Liste entfernen",
     "save": "Speichern",
     "add": "Hinzufügen",
@@ -114,7 +115,6 @@
     "create": "Erstellen",
     "fetch_now": "Jetzt abrufen",
     "summarize_with_ai": "Mit KI zusammenfassen",
-    "edit_title": "Titel bearbeiten",
     "sign_out": "Abmelden",
     "close": "Schließen",
     "merge": "Zusammenführen",
@@ -137,7 +137,7 @@
     "copied": "Kopiert",
     "expand": "Ausklappen",
     "edit_notes": "Notizen bearbeiten",
-    "preserve_as_pdf": "Als PDF speichern",
+    "preserve_as_pdf": "PDF speichern",
     "preserve_video": "Video speichern",
     "offline_copies": "Gespeicherte Kopien",
     "preserve_offline_archive": "Kopie speichern",
@@ -1104,6 +1104,8 @@
     "no_parent": "Keine übergeordnete Liste",
     "search_query_help": "Lerne mehr über die Suchanfragen.",
     "merge_list": "Liste zusammenführen",
+    "move_from": "Aus {{list}}",
+    "already_in": "Bereits enthalten",
     "destination_list": "Zielliste",
     "delete_after_merge": "Original-Liste nach dem Zusammenführen löschen",
     "no_destination": "Kein Ziel",
@@ -1462,6 +1464,8 @@
       "refetch": "Erneuter Abruf in die Warteschlange gestellt",
       "full_page_archive": "Kopie wird gespeichert",
       "delete_from_list": "Lesezeichen aus der Liste entfernt",
+      "moved_to_list": "Nach {{list}} verschoben",
+      "moved_back": "Zurück nach {{list}} verschoben",
       "clipboard_copied": "Link kopiert",
       "clipboard_failed": "Der Link konnte nicht kopiert werden",
       "archived": "Lesezeichen archiviert",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Auf GitHub ansehen"
   },
   "wrapped": {
+    "sidebar_link": "Jahresrückblick {{year}}",
     "title": "Dein {{year}} Jahresrückblick",
-    "subtitle": "Ein Jahr in Karakeep",
-    "banner": {
-      "title": "Dein Jahresrückblick 2025 ist fertig!",
-      "description": "Dein Jahr in Lesezeichen ansehen",
-      "view_now": "Jetzt ansehen"
-    },
-    "button": "Jahresrückblick 2025",
-    "loading": "Dein Jahresrückblick wird geladen ...",
-    "failed_to_load": "Das Laden deiner Jahresrückblick-Statistiken ist fehlgeschlagen",
-    "sections": {
-      "total_saves": {
-        "prefix": "Du hast gespeichert",
-        "suffix": "Dinge dieses Jahr",
-        "suffix_singular": "Ding dieses Jahr"
-      },
-      "first_bookmark": {
-        "title": "Deine Reise hat begonnen",
-        "description": "Erste Speicherung von {{year}}:"
-      },
-      "top_domains": "Deine Top-Websites",
-      "top_tags": "Deine Top-Tags",
-      "monthly_activity": "Dein Jahr in Lesezeichen",
-      "most_active_day": "Dein aktivster Tag",
-      "peak_times": {
-        "title": "Wann du speicherst",
-        "peak_hour": "Aktivste Stunde",
-        "peak_day": "Aktivster Tag"
-      },
-      "how_you_save": "Wie du speicherst",
-      "what_you_saved": "Was du gespeichert hast",
-      "summary": {
-        "favorites": "Favoriten",
-        "tags_created": "Erstellte Tags",
-        "highlights": "Highlights"
-      },
-      "types": {
-        "links": "Links",
-        "notes": "Notizen",
-        "assets": "Assets"
-      }
-    },
+    "view": "Deinen Jahresrückblick {{year}} ansehen",
+    "loading": "Dein Jahr wird zusammengestellt…",
+    "failed_to_load": "Dein Jahresrückblick {{year}} konnte nicht geladen werden. Versuch es gleich noch einmal.",
+    "retry": "Erneut versuchen",
     "footer": "Gemacht mit Karakeep",
-    "share": "Teilen",
-    "download": "Herunterladen",
+    "cover": {
+      "title": "Dein Jahr, gespeichert.",
+      "hint": "Tippe, um durchzublättern."
+    },
+    "total": {
+      "before": "{{year}} hast du",
+      "after_one": "behaltenswertes Ding gespeichert.",
+      "after_other": "behaltenswerte Dinge gespeichert.",
+      "links": "Links",
+      "notes": "Notizen",
+      "files": "Dateien"
+    },
+    "calendar": {
+      "after_one": "Tag, an dem du etwas gespeichert hast.",
+      "after_other": "Tage, an denen du etwas gespeichert hast.",
+      "streak_one": "Deine längste Serie dauerte {{count}} Tag.",
+      "streak_other": "Deine längste Serie dauerte {{count}} Tage am Stück.",
+      "busiest_one": "Dein aktivster Tag war der {{date}} mit {{count}} Lesezeichen.",
+      "busiest_other": "Dein aktivster Tag war der {{date}} mit {{count}} Lesezeichen.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "war deine aktivste Uhrzeit.",
+      "weekday": "{{day}} war dein aktivster Wochentag.",
+      "chart": "Gespeicherte Lesezeichen nach Uhrzeit"
+    },
+    "sites": {
+      "title": "Die Websites, zu denen du immer wieder zurückgekehrt bist",
+      "count_one": "{{count}} Lesezeichen",
+      "count_other": "{{count}} Lesezeichen"
+    },
+    "tags": {
+      "title": "Was dich beschäftigt hat"
+    },
+    "sources": {
+      "title": "Wie alles zu dir gefunden hat",
+      "api": "API",
+      "web": "Web-App",
+      "extension": "Browsererweiterung",
+      "cli": "CLI",
+      "mobile": "Mobile App",
+      "singlefile": "SingleFile",
+      "rss": "RSS-Feeds",
+      "import": "Importe",
+      "unknown": "Sonstige"
+    },
+    "extras": {
+      "first_save": "Es begann am {{date}} mit",
+      "first_save_untitled": "Es begann am {{date}}.",
+      "favourites": "Favoriten",
+      "highlights": "Markierungen",
+      "tags_created": "Neue Tags",
+      "lists_created": "Neue Listen"
+    },
+    "summary": {
+      "saves": "Lesezeichen",
+      "active_days": "Aktive Tage",
+      "streak": "Längste Serie",
+      "streak_value_one": "{{count}} Tag",
+      "streak_value_other": "{{count}} Tage",
+      "peak_hour": "Aktivste Stunde",
+      "top_site": "Top-Website",
+      "top_tag": "Top-Tag"
+    },
+    "share": "Diese Karte teilen",
+    "download": "Diese Karte als Bild speichern",
+    "share_text": "Mein {{year}} in Karakeep",
     "close": "Schließen",
-    "generating": "Wird erstellt …"
+    "previous": "Vorherige Karte",
+    "next": "Nächste Karte",
+    "go_to_card": "Zu Karte {{number}} von {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Tastenkombinationen",

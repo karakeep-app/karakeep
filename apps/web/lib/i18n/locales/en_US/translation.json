@@ -115,6 +115,7 @@
     "close_bulk_edit": "Close bulk edit",
     "bulk_edit": "Bulk edit",
     "manage_lists": "Manage lists",
+    "move_to_list": "Move to list",
     "remove_from_list": "Remove from list",
     "save": "Save",
     "add": "Add",
@@ -125,7 +126,6 @@
     "create": "Create",
     "fetch_now": "Fetch now",
     "summarize_with_ai": "Summarize with AI",
-    "edit_title": "Edit title",
     "sign_out": "Sign out",
     "close": "Close",
     "merge": "Merge",
@@ -1230,6 +1230,8 @@
     "edit_list": "Edit list",
     "new_nested_list": "New nested list",
     "merge_list": "Merge list",
+    "move_from": "From {{list}}",
+    "already_in": "Already in",
     "destination_list": "Destination list",
     "delete_after_merge": "Delete original list after merge",
     "no_destination": "No destination",
@@ -1567,6 +1569,8 @@
       "preserve_pdf": "Saving a PDF",
       "preserve_video": "Video download queued",
       "delete_from_list": "Bookmark removed from list",
+      "moved_to_list": "Moved to {{list}}",
+      "moved_back": "Moved back to {{list}}",
       "clipboard_copied": "Link copied",
       "clipboard_failed": "Couldn't copy the link",
       "archived": "Bookmark archived",
@@ -1671,53 +1675,84 @@
     "view_on_github": "View on GitHub"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} Wrapped",
     "title": "Your {{year}} Wrapped",
-    "subtitle": "A year in Karakeep",
-    "banner": {
-      "title": "Your 2025 Wrapped is ready!",
-      "description": "See your year in bookmarks",
-      "view_now": "View now"
-    },
-    "button": "2025 Wrapped",
-    "loading": "Loading your Wrapped...",
-    "failed_to_load": "Failed to load your Wrapped stats",
-    "sections": {
-      "total_saves": {
-        "prefix": "You saved",
-        "suffix": "items this year",
-        "suffix_singular": "item this year"
-      },
-      "first_bookmark": {
-        "title": "Your journey started",
-        "description": "First save of {{year}}:"
-      },
-      "top_domains": "Your top sites",
-      "top_tags": "Your top tags",
-      "monthly_activity": "Your year in saves",
-      "most_active_day": "Your most active day",
-      "peak_times": {
-        "title": "When you save",
-        "peak_hour": "Peak hour",
-        "peak_day": "Peak day"
-      },
-      "how_you_save": "How you save",
-      "types": {
-        "notes": "Notes",
-        "assets": "Assets",
-        "links": "Links"
-      },
-      "what_you_saved": "What you saved",
-      "summary": {
-        "favorites": "Favorites",
-        "tags_created": "Tags created",
-        "highlights": "Highlights"
-      }
-    },
+    "view": "See your {{year}} Wrapped",
+    "loading": "Gathering your year…",
+    "failed_to_load": "Couldn't load your {{year}} Wrapped. Try again in a moment.",
+    "retry": "Try again",
     "footer": "Made with Karakeep",
-    "share": "Share",
-    "download": "Download",
+    "cover": {
+      "title": "Your year, saved.",
+      "hint": "Tap to flip through it."
+    },
+    "total": {
+      "before": "In {{year}} you saved",
+      "after_one": "thing worth keeping.",
+      "after_other": "things worth keeping.",
+      "links": "Links",
+      "notes": "Notes",
+      "files": "Files"
+    },
+    "calendar": {
+      "after_one": "day with at least one save.",
+      "after_other": "days with at least one save.",
+      "streak_one": "Your longest streak was {{count}} day.",
+      "streak_other": "Your longest streak was {{count}} days in a row.",
+      "busiest_one": "Your busiest day was {{date}}, with {{count}} save.",
+      "busiest_other": "Your busiest day was {{date}}, with {{count}} saves.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "is when you saved the most.",
+      "weekday": "{{day}} was your busiest day of the week.",
+      "chart": "Saves by hour of the day"
+    },
+    "sites": {
+      "title": "The sites you kept coming back to",
+      "count_one": "{{count}} save",
+      "count_other": "{{count}} saves"
+    },
+    "tags": {
+      "title": "What was on your mind"
+    },
+    "sources": {
+      "title": "How things found their way in",
+      "api": "API",
+      "web": "Web app",
+      "extension": "Browser extension",
+      "cli": "CLI",
+      "mobile": "Mobile app",
+      "singlefile": "SingleFile",
+      "rss": "RSS feeds",
+      "import": "Imports",
+      "unknown": "Other"
+    },
+    "extras": {
+      "first_save": "It started on {{date}} with",
+      "first_save_untitled": "It started on {{date}}.",
+      "favourites": "Favorites",
+      "highlights": "Highlights",
+      "tags_created": "New tags",
+      "lists_created": "New lists"
+    },
+    "summary": {
+      "saves": "Saves",
+      "active_days": "Days active",
+      "streak": "Longest streak",
+      "streak_value_one": "{{count}} day",
+      "streak_value_other": "{{count}} days",
+      "peak_hour": "Peak hour",
+      "top_site": "Top site",
+      "top_tag": "Top tag"
+    },
+    "share": "Share this card",
+    "download": "Save this card as an image",
+    "share_text": "My {{year}} in Karakeep",
     "close": "Close",
-    "generating": "Generating..."
+    "previous": "Previous card",
+    "next": "Next card",
+    "go_to_card": "Go to card {{number}} of {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Keyboard shortcuts",

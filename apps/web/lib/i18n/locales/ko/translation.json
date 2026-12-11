@@ -103,6 +103,7 @@
     "close_bulk_edit": "다건 수정 닫기",
     "bulk_edit": "다건 수정",
     "manage_lists": "목록 관리",
+    "move_to_list": "목록으로 이동",
     "remove_from_list": "목록에서 제거",
     "save": "저장",
     "add": "추가",
@@ -112,7 +113,6 @@
     "create": "생성",
     "fetch_now": "지금 가져오기",
     "summarize_with_ai": "AI로 요약하기",
-    "edit_title": "제목 수정",
     "sign_out": "로그아웃",
     "close": "닫기",
     "merge": "병합",
@@ -452,6 +452,8 @@
       "refetch": "다시 크롤링이 대기열에 추가되었습니다",
       "full_page_archive": "사본을 저장하는 중",
       "delete_from_list": "북마크가 목록에서 제거되었습니다",
+      "moved_to_list": "{{list}} 목록으로 이동했습니다",
+      "moved_back": "{{list}} 목록으로 되돌렸습니다",
       "clipboard_copied": "링크가 복사되었습니다",
       "clipboard_failed": "링크를 복사하지 못했습니다",
       "archived": "북마크가 보관되었습니다",
@@ -877,7 +879,7 @@
       "category_all_hint": "가져오지 못한 모든 링크",
       "category_blocked_hint": "제한되었거나 요청 한도 초과",
       "category_missing_hint": "페이지가 없거나 삭제됨",
-      "category_errors_hint": "서버 오류 또는 가져오기 실패",
+      "category_errors_hint": "서버 오류나 가져오기 실패",
       "blocked_hint": "요청이 차단되었다고 해서 항상 링크가 손상된 것은 아닙니다. 일부 사이트는 자동화된 접근을 제한합니다. 삭제하기 전에 원본 페이지를 열어 확인하세요.",
       "search": "제목 또는 URL로 필터링",
       "sort_recent": "최근 확인 순",
@@ -1079,7 +1081,7 @@
       "managed_by_app_store": "구독이 App Store를 통해 구매되었습니다. Apple 계정의 구독 설정에서 관리할 수 있습니다.",
       "managed_by_play_store": "구독이 Google Play를 통해 구매되었습니다. Google Play 스토어의 구독 설정에서 관리할 수 있습니다.",
       "managed_by_mobile_app": "구독이 모바일 앱을 통해 구매되었습니다. 기기의 구독 설정에서 관리할 수 있습니다.",
-      "subscription_canceled": "구독이 취소되었으며 {{date}}에 종료됩니다. 언제든지 다시 구독할 수 있습니다.",
+      "subscription_canceled": "구독이 취소되어 {{date}}에 종료됩니다. 언제든지 다시 구독할 수 있습니다.",
       "usage_quotas": "사용량 및 할당량",
       "track_usage": "현재 사용량을 플랜 한도와 비교하여 확인하세요.",
       "total_bookmarks_saved": "총 저장된 북마크 수",
@@ -1441,6 +1443,8 @@
     "manual_list": "수동 목록",
     "search_query": "검색 쿼리",
     "merge_list": "목록 병합",
+    "move_from": "{{list}}에서",
+    "already_in": "이미 포함됨",
     "destination_list": "대상 목록",
     "delete_after_merge": "병합 후 원본 목록 삭제",
     "no_destination": "대상 없음",
@@ -1654,53 +1658,78 @@
     "view_on_github": "GitHub에서 보기"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} 랩",
     "title": "나만의 {{year}} 랩",
-    "subtitle": "Karakeep에서 보낸 1년",
-    "banner": {
-      "title": "나만의 2025 랩이 준비되었습니다!",
-      "description": "나만의 책갈피 한 해 보기",
-      "view_now": "지금 보기"
-    },
-    "button": "2025 랩",
-    "loading": "나만의 랩 로드 중...",
-    "failed_to_load": "랩 통계 로드 실패",
-    "sections": {
-      "total_saves": {
-        "prefix": "저장한 항목",
-        "suffix": "올해의 아이템",
-        "suffix_singular": "올해의 아이템"
-      },
-      "first_bookmark": {
-        "title": "여정의 시작",
-        "description": "{{year}}년 첫 번째 저장:"
-      },
-      "top_domains": "가장 많이 찾은 사이트",
-      "top_tags": "가장 많이 쓴 태그",
-      "monthly_activity": "한 해 동안의 저장 기록",
-      "most_active_day": "가장 활발했던 날",
-      "peak_times": {
-        "title": "저장하는 시간",
-        "peak_hour": "가장 활발한 시간",
-        "peak_day": "가장 활발한 요일"
-      },
-      "how_you_save": "저장 방법",
-      "what_you_saved": "저장한 항목",
-      "summary": {
-        "favorites": "즐겨찾기",
-        "tags_created": "생성된 태그",
-        "highlights": "하이라이트"
-      },
-      "types": {
-        "links": "링크",
-        "notes": "노트",
-        "assets": "자산"
-      }
-    },
+    "view": "나만의 {{year}} 랩 보기",
+    "loading": "나의 한 해를 모으는 중…",
+    "failed_to_load": "나만의 {{year}} 랩을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+    "retry": "다시 시도",
     "footer": "Karakeep으로 만들었습니다",
-    "share": "공유",
-    "download": "다운로드",
+    "cover": {
+      "title": "저장된 나의 한 해.",
+      "hint": "탭하여 넘겨 보세요."
+    },
+    "total": {
+      "before": "{{year}}년에 저장한",
+      "after_other": "개의 간직할 만한 것들.",
+      "links": "링크",
+      "notes": "노트",
+      "files": "파일"
+    },
+    "calendar": {
+      "after_other": "일 동안 하루에 하나 이상 저장했습니다.",
+      "streak_other": "최장 {{count}}일 연속으로 저장했습니다.",
+      "busiest_other": "가장 바빴던 날은 {{date}}로, {{count}}개를 저장했습니다.",
+      "day": "{{date}}: {{count}}개"
+    },
+    "rhythm": {
+      "after": "에 가장 많이 저장했습니다.",
+      "weekday": "가장 많이 저장한 요일은 {{day}}이었습니다.",
+      "chart": "시간대별 저장 수"
+    },
+    "sites": {
+      "title": "자꾸 다시 찾은 사이트",
+      "count_other": "{{count}}개 저장"
+    },
+    "tags": {
+      "title": "머릿속을 채운 것들"
+    },
+    "sources": {
+      "title": "저장 경로",
+      "api": "API",
+      "web": "웹 앱",
+      "extension": "브라우저 확장 프로그램",
+      "cli": "CLI",
+      "mobile": "모바일 앱",
+      "singlefile": "SingleFile",
+      "rss": "RSS 피드",
+      "import": "가져오기",
+      "unknown": "기타"
+    },
+    "extras": {
+      "first_save": "{{date}}, 첫 저장은",
+      "first_save_untitled": "{{date}}에 시작되었습니다.",
+      "favourites": "즐겨찾기",
+      "highlights": "하이라이트",
+      "tags_created": "새 태그",
+      "lists_created": "새 목록"
+    },
+    "summary": {
+      "saves": "저장 수",
+      "active_days": "활동한 날",
+      "streak": "최장 연속 기록",
+      "streak_value_other": "{{count}}일",
+      "peak_hour": "가장 활발한 시간",
+      "top_site": "인기 사이트",
+      "top_tag": "인기 태그"
+    },
+    "share": "이 카드 공유",
+    "download": "이 카드를 이미지로 저장",
+    "share_text": "Karakeep으로 본 나의 {{year}}년",
     "close": "닫기",
-    "generating": "생성 중..."
+    "previous": "이전 카드",
+    "next": "다음 카드",
+    "go_to_card": "{{total}}개 중 {{number}}번째 카드로 이동"
   },
   "keyboard_shortcuts": {
     "title": "키보드 단축키",

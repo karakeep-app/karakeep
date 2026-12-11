@@ -5,8 +5,9 @@ import { ZodError } from "zod";
 
 import type { ZFeedRequestSchema } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
-import { rssFeedImportsTable, rssFeedsTable } from "@karakeep/db/schema";
+import { rssFeedImportsTable, rssFeedsTable, users } from "@karakeep/db/schema";
 import { addLogFields, FeedQueue, QuotaService } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -62,13 +63,15 @@ export const FeedRefreshingWorker = cron.schedule(
   async () => {
     logger.info("[feed] Scheduling feed refreshing jobs ...");
     try {
-      const feeds = await db.query.rssFeedsTable.findMany({
-        columns: {
-          id: true,
-          userId: true,
-        },
-        where: eq(rssFeedsTable.enabled, true),
-      });
+      const feeds = await db
+        .select({
+          id: rssFeedsTable.id,
+          userId: rssFeedsTable.userId,
+          bookmarkQuota: users.bookmarkQuota,
+        })
+        .from(rssFeedsTable)
+        .innerJoin(users, eq(users.id, rssFeedsTable.userId))
+        .where(eq(rssFeedsTable.enabled, true));
 
       const currentHour = new Date();
       currentHour.setMinutes(0, 0, 0);
@@ -76,7 +79,24 @@ export const FeedRefreshingWorker = cron.schedule(
       const now = new Date();
       const currentMinute = now.getMinutes();
 
+      // Skip the feeds of users who can't create more bookmarks anyway. Only
+      // users with a bookmark quota need the check, and only once per run.
+      const userHasQuota = new Map<string, boolean>();
       for (const feed of feeds) {
+        let hasQuota =
+          feed.bookmarkQuota === null ? true : userHasQuota.get(feed.userId);
+        if (hasQuota === undefined) {
+          hasQuota = (await QuotaService.canCreateBookmark(db, feed.userId))
+            .result;
+          userHasQuota.set(feed.userId, hasQuota);
+        }
+        if (!hasQuota) {
+          logger.debug(
+            `[feed] User ${feed.userId} is out of bookmark quota. Not scheduling feed ${feed.id}.`,
+          );
+          continue;
+        }
+
         const idempotencyKey = `${feed.id}-${hourlyWindow}`;
         const targetMinute = getFeedMinuteOffset(feed.id);
 
@@ -202,6 +222,7 @@ async function run(
   try {
     response = await fetchWithProxy(feed.url, {
       signal: AbortSignal.timeout(5000),
+      size: serverConfig.maxAssetSizeMb * 1024 * 1024,
       headers: {
         "User-Agent": "Karakeep-RSS/1.0 (+https://karakeep.com)",
         Accept: "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8",

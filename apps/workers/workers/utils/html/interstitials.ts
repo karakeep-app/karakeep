@@ -3,19 +3,31 @@
 // listed here; site-specific walls live in each site's adapter (`./sites`).
 import { decode as decodeHtmlEntities } from "html-entities";
 
+import { findCloseTag, findStartTagEnd } from "./htmlPreprocess";
 import { SITE_HUMAN_ONLY_BODY_MARKERS, SITE_HUMAN_ONLY_TITLES } from "./sites";
 
 /**
- * Challenge or consent interstitial titles that require human interaction and
- * never clear on their own by waiting in the browser or retrying.
+ * Challenge, error or consent interstitial titles that require human
+ * interaction (or are static block pages) and never clear on their own by
+ * waiting in the browser.
  */
-const NON_WAITABLE_CHALLENGE_TITLES = new Set(SITE_HUMAN_ONLY_TITLES);
+const NON_WAITABLE_CHALLENGE_TITLES = new Set([
+  // Bloomberg / PerimeterX interactive captcha
+  "bloomberg - are you a robot?",
+  // eBay / Akamai static block page
+  "error page | ebay",
+  ...SITE_HUMAN_ONLY_TITLES,
+]);
 
 /**
  * Body markers for human-solved verification interstitials that will not
- * clear by waiting or retrying.
+ * clear by waiting in the browser.
  */
-const NON_WAITABLE_BODY_MARKERS = SITE_HUMAN_ONLY_BODY_MARKERS;
+const NON_WAITABLE_BODY_MARKERS = [
+  // PerimeterX interactive "Press & Hold" captcha block page
+  "px-captcha",
+  ...SITE_HUMAN_ONLY_BODY_MARKERS,
+];
 
 /**
  * Exact (lowercased, trimmed) page titles used by common bot-protection
@@ -71,33 +83,194 @@ const CHALLENGE_PAGE_BODY_MARKERS = [
   "checking your browser before accessing",
   "enable javascript and cookies to continue",
   "verifying you are human",
-  // PerimeterX captcha block page
-  "px-captcha",
   // DataDome captcha host (only referenced from its block page)
   "captcha-delivery.com",
   // Akamai / Apache-style forbidden pages
   "you don't have permission to access",
+  // Reddit auto-submitting JS challenge form (served on plain-HTTP probes)
+  'name="js_challenge"',
+  'name="jsc_token"',
   ...NON_WAITABLE_BODY_MARKERS,
 ];
 
-/**
- * Challenge and block pages are tiny; real articles are not. Body markers are
- * only searched in small documents so an article merely *quoting* interstitial
- * copy (e.g. a post about bot protection) isn't misclassified.
- */
-const CHALLENGE_PAGE_MAX_HTML_LENGTH = 100_000;
-
-/**
- * The text of the document's <title>, for when the page isn't parsed. A regex
- * is enough here: it's only used to match the short, plain titles of
- * challenge pages.
- */
-export function extractHtmlTitle(htmlContent: string): string | null {
-  const match = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(htmlContent);
-  if (!match) {
+function buildMarkerPattern(markers: readonly string[]): RegExp | null {
+  if (markers.length === 0) {
     return null;
   }
-  return decodeHtmlEntities(match[1]).replace(/\s+/g, " ").trim();
+  const escaped = markers.map((marker) =>
+    marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return new RegExp(escaped.join("|"), "i");
+}
+
+const CHALLENGE_PAGE_BODY_PATTERN = buildMarkerPattern(
+  CHALLENGE_PAGE_BODY_MARKERS,
+);
+const NON_WAITABLE_BODY_PATTERN = buildMarkerPattern(NON_WAITABLE_BODY_MARKERS);
+
+/**
+ * Challenge and block pages have very little markup; real articles and large
+ * JS-hydrated SPAs do not. Body markers are only searched when the HTML
+ * excluding visual bloat (`<style>` — including Ghostery's ~37KB injected
+ * stylesheet — and inline `<svg>` illustrations) fits within this cap.
+ * `<script>` blocks remain counted so large hydration payloads (`__NEXT_DATA__`,
+ * `self.__next_f`, etc.) naturally exceed the gate without special-casing.
+ */
+const CHALLENGE_PAGE_MAX_HTML_LENGTH = 115_000;
+const SKIPPED_VISUAL_TAGS = ["style", "svg"];
+
+function isAsciiWhitespace(code: number): boolean {
+  return (
+    code === 32 /* space */ ||
+    code === 9 /* \t */ ||
+    code === 10 /* \n */ ||
+    code === 13 /* \r */ ||
+    code === 12 /* \f */
+  );
+}
+
+function isOpenTagBoundary(code: number): boolean {
+  return code === 62 /* > */ || code === 47 /* / */ || isAsciiWhitespace(code);
+}
+
+function matchesTagNameAt(html: string, start: number, tag: string): boolean {
+  for (let i = 0; i < tag.length; i++) {
+    let code = html.charCodeAt(start + i);
+    if (code >= 65 && code <= 90) {
+      code += 32;
+    }
+    if (code !== tag.charCodeAt(i)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Single-pass scanner that strips `<style>` and `<svg>` blocks and checks
+ * whether the remaining HTML fits within `CHALLENGE_PAGE_MAX_HTML_LENGTH`.
+ * Exits early with `null` (and zero string allocations) as soon as the limit
+ * is exceeded.
+ */
+function stripVisualBloatIfSmall(html: string): string | null {
+  const len = html.length;
+  let keptLen = 0;
+  let copyFrom = 0;
+  let pos = 0;
+  const keptRanges: number[] = [];
+
+  while (pos < len) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) {
+      keptLen += len - pos;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
+      }
+      break;
+    }
+    keptLen += lt - pos;
+    if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+      return null;
+    }
+
+    let matchedTag: string | null = null;
+    const nameStart = lt + 1;
+    for (const tag of SKIPPED_VISUAL_TAGS) {
+      const afterName = nameStart + tag.length;
+      if (
+        afterName < len &&
+        isOpenTagBoundary(html.charCodeAt(afterName)) &&
+        matchesTagNameAt(html, nameStart, tag)
+      ) {
+        matchedTag = tag;
+        break;
+      }
+    }
+
+    if (!matchedTag) {
+      keptLen += 1;
+      pos = nameStart;
+      continue;
+    }
+
+    const nameEnd = nameStart + matchedTag.length;
+    const openEnd = findStartTagEnd(html, nameEnd);
+    if (openEnd === -1) {
+      keptLen += len - lt;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
+      }
+      break;
+    }
+    // Self-closing tag (e.g. `<svg .../>`).
+    if (html.charCodeAt(openEnd - 1) === 47 /* / */) {
+      if (lt > copyFrom) {
+        keptRanges.push(copyFrom, lt);
+      }
+      copyFrom = openEnd + 1;
+      pos = openEnd + 1;
+      continue;
+    }
+
+    const closeTag = findCloseTag(html, matchedTag, openEnd + 1);
+    if (!closeTag) {
+      // Unclosed tag: stop skipping and count the remainder so an unclosed tag
+      // cannot shrink a large trailing document.
+      keptLen += len - lt;
+      if (keptLen > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+        return null;
+      }
+      break;
+    }
+
+    if (lt > copyFrom) {
+      keptRanges.push(copyFrom, lt);
+    }
+    copyFrom = closeTag.end;
+    pos = closeTag.end;
+  }
+
+  if (copyFrom === 0) {
+    return html;
+  }
+  if (copyFrom < len) {
+    keptRanges.push(copyFrom, len);
+  }
+  if (keptRanges.length === 0) {
+    return "";
+  }
+  if (keptRanges.length === 2) {
+    return html.slice(keptRanges[0], keptRanges[1]);
+  }
+  const parts: string[] = [];
+  for (let i = 0; i < keptRanges.length; i += 2) {
+    parts.push(html.slice(keptRanges[i], keptRanges[i + 1]));
+  }
+  return parts.join("");
+}
+
+/**
+ * The text of the document's first `<title>` element, for when the page isn't
+ * parsed (or to inspect the raw title separately from metascraper output).
+ * Uses a single linear pass so pages with unclosed `<title>` tokens cannot
+ * backtrack quadratically.
+ */
+export function extractHtmlTitle(htmlContent: string): string | null {
+  const openMatch = /<title(?=[\s/>])/i.exec(htmlContent);
+  if (!openMatch) {
+    return null;
+  }
+  const startTagEnd = findStartTagEnd(htmlContent, openMatch.index + 6);
+  if (startTagEnd === -1) {
+    return null;
+  }
+  const closeTag = findCloseTag(htmlContent, "title", startTagEnd + 1);
+  if (!closeTag) {
+    return null;
+  }
+  return decodeHtmlEntities(htmlContent.slice(startTagEnd + 1, closeTag.start))
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -116,11 +289,14 @@ export function isLikelyChallengePage({
   if (title && CHALLENGE_PAGE_TITLES.has(title.trim().toLowerCase())) {
     return true;
   }
-  if (!htmlContent || htmlContent.length > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+  if (!htmlContent || !CHALLENGE_PAGE_BODY_PATTERN) {
     return false;
   }
-  const lowered = htmlContent.toLowerCase();
-  return CHALLENGE_PAGE_BODY_MARKERS.some((marker) => lowered.includes(marker));
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (!searchable) {
+    return false;
+  }
+  return CHALLENGE_PAGE_BODY_PATTERN.test(searchable);
 }
 
 // DataDome's captcha page (as opposed to its self-clearing device check) needs
@@ -139,11 +315,14 @@ export function isHumanOnlyInterstitial(
   if (title && NON_WAITABLE_CHALLENGE_TITLES.has(title.trim().toLowerCase())) {
     return true;
   }
-  if (!htmlContent || htmlContent.length > CHALLENGE_PAGE_MAX_HTML_LENGTH) {
+  if (!htmlContent || !NON_WAITABLE_BODY_PATTERN) {
     return false;
   }
-  const lowered = htmlContent.toLowerCase();
-  return NON_WAITABLE_BODY_MARKERS.some((marker) => lowered.includes(marker));
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (!searchable) {
+    return false;
+  }
+  return NON_WAITABLE_BODY_PATTERN.test(searchable);
 }
 
 /**
@@ -154,11 +333,21 @@ export function isWaitableChallenge(
   title: string,
   htmlContent: string,
 ): boolean {
-  if (isHumanOnlyInterstitial(title, htmlContent)) {
+  const normalizedTitle = title.trim().toLowerCase();
+  if (normalizedTitle && NON_WAITABLE_CHALLENGE_TITLES.has(normalizedTitle)) {
     return false;
   }
-  return (
-    isLikelyChallengePage({ title, htmlContent }) &&
-    !DATADOME_HARD_CAPTCHA.test(htmlContent)
-  );
+  const titleMatched =
+    !!normalizedTitle && CHALLENGE_PAGE_TITLES.has(normalizedTitle);
+  if (!htmlContent) {
+    return titleMatched;
+  }
+  const searchable = stripVisualBloatIfSmall(htmlContent);
+  if (searchable && NON_WAITABLE_BODY_PATTERN?.test(searchable)) {
+    return false;
+  }
+  const isChallenge =
+    titleMatched ||
+    (!!searchable && !!CHALLENGE_PAGE_BODY_PATTERN?.test(searchable));
+  return isChallenge && !DATADOME_HARD_CAPTCHA.test(htmlContent);
 }

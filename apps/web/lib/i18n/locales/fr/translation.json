@@ -108,6 +108,7 @@
     "close_bulk_edit": "Fermer la modification en masse",
     "bulk_edit": "Modification en masse",
     "manage_lists": "Gérer les listes",
+    "move_to_list": "Déplacer vers une liste",
     "remove_from_list": "Retirer de la liste",
     "save": "Enregistrer",
     "add": "Ajouter",
@@ -117,7 +118,6 @@
     "create": "Créer",
     "fetch_now": "Récupérer maintenant",
     "summarize_with_ai": "Résumer avec l'IA",
-    "edit_title": "Modifier le titre",
     "sign_out": "Se déconnecter",
     "close": "Fermer",
     "merge": "Fusionner",
@@ -554,8 +554,8 @@
       "issue_http_hint": "Le site a renvoyé une réponse inattendue.",
       "issue_failed_hint": "Aucune réponse réussie n'a été enregistrée.",
       "queued": "En file d'attente",
-      "queued_count_one": "{{count}} lien mis en file d'attente pour une nouvelle exploration.",
-      "queued_count_other": "{{count}} liens mis en file d'attente pour une nouvelle exploration.",
+      "queued_count_one": "{{count}} lien mis en file d'attente pour réexploration.",
+      "queued_count_other": "{{count}} liens mis en file d'attente pour réexploration.",
       "deleted_count_one": "{{count}} marque-page supprimé.",
       "deleted_count_other": "{{count}} marque-pages supprimés.",
       "deleted_count_many": "{{count}} marque-pages supprimés.",
@@ -1114,6 +1114,8 @@
     "no_parent": "Aucun parent",
     "list_type": "Type de liste",
     "merge_list": "Fusionner la liste",
+    "move_from": "Depuis {{list}}",
+    "already_in": "Déjà présent",
     "destination_list": "Liste de destination",
     "delete_after_merge": "Supprimer la liste originale après la fusion",
     "no_destination": "Aucune destination",
@@ -1476,6 +1478,8 @@
       "refetch": "Réexploration mise en file d'attente",
       "full_page_archive": "Enregistrement d'une copie en cours",
       "delete_from_list": "Marque-page retiré de la liste",
+      "moved_to_list": "Déplacé vers {{list}}",
+      "moved_back": "Replacé dans {{list}}",
       "clipboard_copied": "Lien copié",
       "clipboard_failed": "Impossible de copier le lien",
       "archived": "Marque-page archivé",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Voir sur GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Récap {{year}}",
     "title": "Votre récap de {{year}}",
-    "subtitle": "Une année dans Karakeep",
-    "banner": {
-      "title": "Votre récap 2025 est prêt !",
-      "description": "Consultez votre année en signets",
-      "view_now": "Voir maintenant"
-    },
-    "button": "Récap 2025",
-    "loading": "Chargement de votre récapitulatif…",
-    "failed_to_load": "Échec du chargement de vos infos récapitulatives",
-    "sections": {
-      "total_saves": {
-        "prefix": "Vous avez enregistré",
-        "suffix": "éléments cette année",
-        "suffix_singular": "élément cette année"
-      },
-      "first_bookmark": {
-        "title": "Votre aventure a commencé",
-        "description": "Premier enregistrement de {{year}}:"
-      },
-      "top_domains": "Vos sites préférés",
-      "top_tags": "Vos tags préférés",
-      "monthly_activity": "Votre année d'enregistrements",
-      "most_active_day": "Votre jour le plus actif",
-      "peak_times": {
-        "title": "Quand vous enregistrez",
-        "peak_hour": "Heure de pointe",
-        "peak_day": "Jour de pointe"
-      },
-      "how_you_save": "Comment vous enregistrez",
-      "what_you_saved": "Ce que vous avez enregistré",
-      "summary": {
-        "favorites": "Favoris",
-        "tags_created": "Tags créés",
-        "highlights": "Points forts"
-      },
-      "types": {
-        "links": "Liens",
-        "notes": "Remarques",
-        "assets": "Ressources"
-      }
-    },
+    "view": "Voir votre récap de {{year}}",
+    "loading": "Rassemblement de votre année…",
+    "failed_to_load": "Impossible de charger votre récap de {{year}}. Réessayez dans un instant.",
+    "retry": "Réessayer",
     "footer": "Fait avec Karakeep",
-    "share": "Partager",
-    "download": "Télécharger",
+    "cover": {
+      "title": "Votre année, enregistrée.",
+      "hint": "Appuyez pour la parcourir."
+    },
+    "total": {
+      "before": "En {{year}}, vous avez enregistré",
+      "after_one": "trouvaille à garder.",
+      "after_other": "trouvailles à garder.",
+      "after_many": "trouvailles à garder.",
+      "links": "Liens",
+      "notes": "Notes",
+      "files": "Fichiers"
+    },
+    "calendar": {
+      "after_one": "jour avec au moins un enregistrement.",
+      "after_other": "jours avec au moins un enregistrement.",
+      "streak_one": "Votre plus longue série a été de {{count}} jour.",
+      "streak_other": "Votre plus longue série a été de {{count}} jours d'affilée.",
+      "busiest_one": "Votre jour le plus actif a été le {{date}}, avec {{count}} enregistrement.",
+      "busiest_other": "Votre jour le plus actif a été le {{date}}, avec {{count}} enregistrements.",
+      "busiest_many": "Votre jour le plus actif a été le {{date}}, avec {{count}} enregistrements.",
+      "streak_many": "Votre plus longue série a été de {{count}} jours d'affilée.",
+      "after_many": "jours avec au moins un enregistrement.",
+      "day": "{{date}} : {{count}}"
+    },
+    "rhythm": {
+      "after": "c'est l'heure où vous avez le plus enregistré.",
+      "weekday": "Le {{day}} était votre jour le plus actif de la semaine.",
+      "chart": "Enregistrements par heure de la journée"
+    },
+    "sites": {
+      "title": "Les sites qui revenaient sans cesse",
+      "count_one": "{{count}} enregistrement",
+      "count_other": "{{count}} enregistrements",
+      "count_many": "{{count}} enregistrements"
+    },
+    "tags": {
+      "title": "Ce qui vous occupait l'esprit"
+    },
+    "sources": {
+      "title": "Par où tout est arrivé",
+      "api": "API",
+      "web": "Application web",
+      "extension": "Extension de navigateur",
+      "cli": "CLI",
+      "mobile": "Application mobile",
+      "singlefile": "SingleFile",
+      "rss": "Flux RSS",
+      "import": "Importations",
+      "unknown": "Autre"
+    },
+    "extras": {
+      "first_save": "Tout a commencé le {{date}} avec",
+      "first_save_untitled": "Tout a commencé le {{date}}.",
+      "favourites": "Favoris",
+      "highlights": "Surlignages",
+      "tags_created": "Nouveaux tags",
+      "lists_created": "Nouvelles listes"
+    },
+    "summary": {
+      "saves": "Enregistrements",
+      "active_days": "Jours actifs",
+      "streak": "Plus longue série",
+      "streak_value_one": "{{count}} jour",
+      "streak_value_other": "{{count}} jours",
+      "streak_value_many": "{{count}} jours",
+      "peak_hour": "Heure de pointe",
+      "top_site": "Site principal",
+      "top_tag": "Tag principal"
+    },
+    "share": "Partager cette carte",
+    "download": "Enregistrer cette carte en image",
+    "share_text": "Mon année {{year}} dans Karakeep",
     "close": "Fermer",
-    "generating": "Génération en cours..."
+    "previous": "Carte précédente",
+    "next": "Carte suivante",
+    "go_to_card": "Aller à la carte {{number}} sur {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Raccourcis clavier",

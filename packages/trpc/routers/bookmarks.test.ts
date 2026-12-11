@@ -217,6 +217,11 @@ describe("Bookmark Routes", () => {
     // It should exist
     await api.getBookmark({ bookmarkId: bookmark.id });
 
+    const { searchIndexingEnqueue: searchEnqueue, embeddingsEnqueue } =
+      getTestQueueMocks();
+    searchEnqueue.mockClear();
+    embeddingsEnqueue.mockClear();
+
     // Delete it
     await api.deleteBookmark({ bookmarkId: bookmark.id });
 
@@ -224,6 +229,16 @@ describe("Bookmark Routes", () => {
     await expect(() =>
       api.getBookmark({ bookmarkId: bookmark.id }),
     ).rejects.toThrow(/Bookmark not found/);
+
+    // The delete jobs carry the owner, so that per-user indexes can route
+    // them.
+    const { id: userId } = await apiCallers[0].users.whoami();
+    const expectedJob = { bookmarkId: bookmark.id, type: "delete", userId };
+    expect(searchEnqueue).toHaveBeenCalledWith(expectedJob, expect.anything());
+    expect(embeddingsEnqueue).toHaveBeenCalledWith(
+      expectedJob,
+      expect.anything(),
+    );
   });
 
   test<CustomTestContext>("deletes a bookmark whose asset files cannot be removed", async ({
@@ -778,7 +793,7 @@ describe("Bookmark Routes", () => {
       type: BookmarkTypes.TEXT,
     });
 
-    await api.updateBookmarkText({
+    await api.updateBookmark({
       bookmarkId: createdBookmark.id,
       text: "WORLD HELLO",
     });

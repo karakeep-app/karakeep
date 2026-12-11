@@ -101,7 +101,10 @@ import {
   isDeepPathRedirectedToRoot,
   resolveMetadata,
 } from "./utils/html/metadataResolver";
-import { applyChallengePageAssessment } from "./utils/html/readerViewAssessment";
+import {
+  applyChallengePageAssessment,
+  unavailableReaderViewAssessment,
+} from "./utils/html/readerViewAssessment";
 
 const crawler: Crawler = serverConfig.sandbox.url
   ? remoteCrawler
@@ -400,6 +403,7 @@ async function runCrawler(
         contentAssetId: oldContentAssetId,
       },
       precrawledArchiveAssetId,
+      previouslyCrawled: crawledAt !== null,
       forceStorePdf: storePdf ?? false,
       numRetriesLeft,
       probeMetadataPromise,
@@ -407,9 +411,12 @@ async function runCrawler(
 
     await enqueuePostCrawlJobs(ctx, job);
 
-    // Do the archival as a separate last step as it has the potential for failure
+    // Do the archival as a separate last step as it has the potential for failure.
+    // Skip archiving blocked/challenge pages so we don't store a bot wall (or
+    // overwrite a good archive from an earlier crawl).
     if (
       !precrawledArchiveAssetId &&
+      !page.renderBlocked &&
       (serverConfig.crawler.fullPageArchive || archiveFullPage)
     ) {
       await storeFullPageArchive(
@@ -663,6 +670,7 @@ interface CrawlAndParseUrlArgs {
     contentAssetId: string | undefined;
   };
   precrawledArchiveAssetId: string | undefined;
+  previouslyCrawled: boolean;
   forceStorePdf: boolean;
   numRetriesLeft: number;
   probeMetadataPromise: Promise<ParseSubprocessOutput["metadata"] | null>;
@@ -678,11 +686,12 @@ const crawlAndParseUrl = traced(
   async (
     ctx: CrawlContext,
     args: CrawlAndParseUrlArgs,
-  ): Promise<{ htmlContent: string; url: string }> => {
+  ): Promise<{ htmlContent: string; url: string; renderBlocked: boolean }> => {
     const { userId, jobId, bookmarkId, abortSignal, runProxy, log } = ctx;
     const {
       oldAssets,
       precrawledArchiveAssetId,
+      previouslyCrawled,
       forceStorePdf,
       numRetriesLeft,
       probeMetadataPromise,
@@ -778,6 +787,7 @@ const crawlAndParseUrl = traced(
     const {
       metadata: renderMeta,
       readableContent: parsedReadableContent,
+      contentProvidedByAdapter,
       readerViewAssessment,
     } = parsed;
 
@@ -789,14 +799,20 @@ const crawlAndParseUrl = traced(
 
     // On the last retry attempt the crawl proceeds despite a blocked status
     // code, and some bot walls serve their challenge page with a 200; in
-    // both cases don't let that page's metadata override clean values from
-    // the preflight probe.
-    const renderIsChallengePage = isLikelyChallengePage({
-      title: renderMeta.title,
-      htmlContent,
-    });
+    // both cases discard browser captures (screenshot, PDF, full-page archive)
+    // and avoid clearing existing metadata. When no site adapter supplied real
+    // content via API, also discard the challenge page's metadata and text.
+    const renderIsChallengePage =
+      isLikelyChallengePage({
+        title: renderMeta.title,
+        htmlContent,
+      }) ||
+      isLikelyChallengePage({
+        title: extractHtmlTitle(htmlContent),
+      });
     const renderBlocked =
       shouldRetryCrawlStatusCode(statusCode) || renderIsChallengePage;
+    const discardBlockedContent = renderBlocked && !contentProvidedByAdapter;
     const renderRedirectedToRoot = isDeepPathRedirectedToRoot(
       ctx.url,
       browserUrl,
@@ -804,9 +820,17 @@ const crawlAndParseUrl = traced(
     addLogFields<"crawlerWorker.run">({
       "crawler.render_blocked": renderBlocked,
     });
-    if (renderBlocked && probeMetadata) {
+    if (renderBlocked && contentProvidedByAdapter) {
       log.info(
-        `The rendered page looks blocked (status ${statusCode}); preferring preflight probe metadata.`,
+        `The rendered page looks blocked (status ${statusCode}), but a site adapter provided content; keeping adapter content and discarding blocked browser captures.`,
+      );
+    } else if (discardBlockedContent && probeMetadata) {
+      log.info(
+        `The rendered page looks blocked (status ${statusCode}); using preflight probe metadata and discarding blocked render content.`,
+      );
+    } else if (discardBlockedContent) {
+      log.info(
+        `The rendered page looks blocked (status ${statusCode}) with no clean probe metadata; discarding blocked render metadata and content.`,
       );
     } else if (renderRedirectedToRoot && probeMetadata) {
       log.info(
@@ -817,11 +841,11 @@ const crawlAndParseUrl = traced(
       renderMeta,
       probeMetadata,
       renderBlocked || renderRedirectedToRoot,
+      { discardRender: discardBlockedContent },
     );
-    const finalReaderViewAssessment = applyChallengePageAssessment(
-      readerViewAssessment,
-      renderIsChallengePage,
-    );
+    const finalReaderViewAssessment = discardBlockedContent
+      ? applyChallengePageAssessment(unavailableReaderViewAssessment(), true)
+      : readerViewAssessment;
 
     const parseDate = (date: string | null | undefined) => {
       if (!date) {
@@ -831,36 +855,58 @@ const crawlAndParseUrl = traced(
       return isNaN(parsed.getTime()) ? null : parsed;
     };
 
+    const imageUrl = meta.image?.startsWith("data:") ? null : meta.image;
+    const datePublished = parseDate(meta.datePublished);
+    const dateModified = parseDate(meta.dateModified);
+
     // Phase 1: Write metadata immediately for fast user feedback.
     // Content and asset storage happen later and can be slow (banner
     // image download, screenshot/pdf upload, etc.).
+    // On a blocked render, only write non-null fields so we never clobber
+    // existing/imported metadata with nulls or challenge copy.
     await db
       .update(bookmarkLinks)
-      .set({
-        title: meta.title,
-        description: meta.description,
-        // Don't store data URIs as they're not valid URLs and are usually quite large
-        imageUrl: meta.image?.startsWith("data:") ? null : meta.image,
-        favicon: meta.logo,
-        crawlStatusCode: statusCode,
-        author: meta.author,
-        publisher: meta.publisher,
-        datePublished: parseDate(meta.datePublished),
-        dateModified: parseDate(meta.dateModified),
-      })
+      .set(
+        renderBlocked
+          ? {
+              ...(meta.title ? { title: meta.title } : {}),
+              ...(meta.description ? { description: meta.description } : {}),
+              ...(imageUrl ? { imageUrl } : {}),
+              ...(meta.logo ? { favicon: meta.logo } : {}),
+              crawlStatusCode: statusCode,
+              ...(meta.author ? { author: meta.author } : {}),
+              ...(meta.publisher ? { publisher: meta.publisher } : {}),
+              ...(datePublished ? { datePublished } : {}),
+              ...(dateModified ? { dateModified } : {}),
+            }
+          : {
+              title: meta.title,
+              description: meta.description,
+              // Don't store data URIs as they're not valid URLs and are usually quite large
+              imageUrl,
+              favicon: meta.logo,
+              crawlStatusCode: statusCode,
+              author: meta.author,
+              publisher: meta.publisher,
+              datePublished,
+              dateModified,
+            },
+      )
       .where(eq(bookmarkLinks.id, bookmarkId));
 
-    let readableContent = parsedReadableContent;
+    let readableContent = discardBlockedContent ? null : parsedReadableContent;
 
     const [screenshotAssetInfo, pdfAssetInfo, htmlContentAssetInfo, banner] =
       await raceWith(
         Promise.all([
           screenshotStored,
           pdfStored,
-          deleteUnlessCommitted(
-            storeHtmlContent(ctx, readableContent?.content),
-            (html) => (html.result === "stored" ? html.assetId : undefined),
-          ),
+          discardBlockedContent
+            ? Promise.resolve({ result: "store_inline" as const })
+            : deleteUnlessCommitted(
+                storeHtmlContent(ctx, readableContent?.content),
+                (html) => (html.result === "stored" ? html.assetId : undefined),
+              ),
           meta.image && serverConfig.crawler.downloadBannerImage
             ? deleteUnlessCommitted(
                 downloadAndStoreBanner(ctx, meta.image),
@@ -891,79 +937,117 @@ const crawlAndParseUrl = traced(
         : null;
     readableContent = null;
     await db.transaction((txn) => {
-      txn
-        .update(bookmarkLinks)
-        .set({
-          crawledAt: new Date(),
-          htmlContent: inlineHtmlContent,
-          contentAssetId:
-            htmlContentAssetInfo.result === "stored"
-              ? htmlContentAssetInfo.assetId
-              : null,
-          readerViewStatus: finalReaderViewAssessment?.status ?? null,
-          readerViewScore: finalReaderViewAssessment?.score ?? null,
-          readerViewReasons: finalReaderViewAssessment?.reasons ?? null,
-          readerViewClassifierVersion:
-            finalReaderViewAssessment?.classifierVersion ?? null,
-        })
-        .where(eq(bookmarkLinks.id, bookmarkId))
-        .run();
+      if (discardBlockedContent) {
+        // On a recrawl that hits a block wall with no adapter content, keep
+        // previously extracted content/reader-view intact; on a first-time
+        // crawl, record the unavailable/challenge_page reader assessment.
+        txn
+          .update(bookmarkLinks)
+          .set(
+            previouslyCrawled
+              ? { crawledAt: new Date() }
+              : {
+                  crawledAt: new Date(),
+                  htmlContent: null,
+                  contentAssetId: null,
+                  readerViewStatus: finalReaderViewAssessment?.status ?? null,
+                  readerViewScore: finalReaderViewAssessment?.score ?? null,
+                  readerViewReasons: finalReaderViewAssessment?.reasons ?? null,
+                  readerViewClassifierVersion:
+                    finalReaderViewAssessment?.classifierVersion ?? null,
+                },
+          )
+          .where(eq(bookmarkLinks.id, bookmarkId))
+          .run();
+      } else {
+        txn
+          .update(bookmarkLinks)
+          .set({
+            crawledAt: new Date(),
+            htmlContent: inlineHtmlContent,
+            contentAssetId:
+              htmlContentAssetInfo.result === "stored"
+                ? htmlContentAssetInfo.assetId
+                : null,
+            readerViewStatus: finalReaderViewAssessment?.status ?? null,
+            readerViewScore: finalReaderViewAssessment?.score ?? null,
+            readerViewReasons: finalReaderViewAssessment?.reasons ?? null,
+            readerViewClassifierVersion:
+              finalReaderViewAssessment?.classifierVersion ?? null,
+          })
+          .where(eq(bookmarkLinks.id, bookmarkId))
+          .run();
 
-      if (screenshotAssetInfo) {
-        updateAsset(
-          oldAssets.screenshotAssetId,
-          {
-            id: screenshotAssetInfo.assetId,
-            bookmarkId,
-            userId,
-            assetType: AssetTypes.LINK_SCREENSHOT,
-            contentType: screenshotAssetInfo.contentType,
-            size: screenshotAssetInfo.size,
-            fileName: screenshotAssetInfo.fileName,
-          },
-          txn,
-        );
-        assetIdsToDelete.push(oldAssets.screenshotAssetId);
+        if (htmlContentAssetInfo.result === "stored") {
+          updateAsset(
+            oldAssets.contentAssetId,
+            {
+              id: htmlContentAssetInfo.assetId,
+              bookmarkId,
+              userId,
+              assetType: AssetTypes.LINK_HTML_CONTENT,
+              contentType: ASSET_TYPES.TEXT_HTML,
+              size: htmlContentAssetInfo.size,
+              fileName: null,
+            },
+            txn,
+          );
+          assetIdsToDelete.push(oldAssets.contentAssetId);
+        } else if (oldAssets.contentAssetId) {
+          // Unlink the old content asset
+          txn
+            .delete(assets)
+            .where(eq(assets.id, oldAssets.contentAssetId))
+            .run();
+          assetIdsToDelete.push(oldAssets.contentAssetId);
+        }
       }
-      if (pdfAssetInfo) {
-        updateAsset(
-          oldAssets.pdfAssetId,
-          {
-            id: pdfAssetInfo.assetId,
-            bookmarkId,
-            userId,
-            assetType: AssetTypes.LINK_PDF,
-            contentType: pdfAssetInfo.contentType,
-            size: pdfAssetInfo.size,
-            fileName: pdfAssetInfo.fileName,
-          },
-          txn,
+
+      if (renderBlocked) {
+        // Discard eagerly captured blocked screenshot/pdf assets without
+        // replacing any good captures from an earlier crawl.
+        assetIdsToDelete.push(
+          screenshotAssetInfo?.assetId,
+          pdfAssetInfo?.assetId,
         );
-        assetIdsToDelete.push(oldAssets.pdfAssetId);
+      } else {
+        if (screenshotAssetInfo) {
+          updateAsset(
+            oldAssets.screenshotAssetId,
+            {
+              id: screenshotAssetInfo.assetId,
+              bookmarkId,
+              userId,
+              assetType: AssetTypes.LINK_SCREENSHOT,
+              contentType: screenshotAssetInfo.contentType,
+              size: screenshotAssetInfo.size,
+              fileName: screenshotAssetInfo.fileName,
+            },
+            txn,
+          );
+          assetIdsToDelete.push(oldAssets.screenshotAssetId);
+        }
+        if (pdfAssetInfo) {
+          updateAsset(
+            oldAssets.pdfAssetId,
+            {
+              id: pdfAssetInfo.assetId,
+              bookmarkId,
+              userId,
+              assetType: AssetTypes.LINK_PDF,
+              contentType: pdfAssetInfo.contentType,
+              size: pdfAssetInfo.size,
+              fileName: pdfAssetInfo.fileName,
+            },
+            txn,
+          );
+          assetIdsToDelete.push(oldAssets.pdfAssetId);
+        }
       }
+
       if (imageAssetInfo) {
         updateAsset(oldAssets.imageAssetId, imageAssetInfo, txn);
         assetIdsToDelete.push(oldAssets.imageAssetId);
-      }
-      if (htmlContentAssetInfo.result === "stored") {
-        updateAsset(
-          oldAssets.contentAssetId,
-          {
-            id: htmlContentAssetInfo.assetId,
-            bookmarkId,
-            userId,
-            assetType: AssetTypes.LINK_HTML_CONTENT,
-            contentType: ASSET_TYPES.TEXT_HTML,
-            size: htmlContentAssetInfo.size,
-            fileName: null,
-          },
-          txn,
-        );
-        assetIdsToDelete.push(oldAssets.contentAssetId);
-      } else if (oldAssets.contentAssetId) {
-        // Unlink the old content asset
-        txn.delete(assets).where(eq(assets.id, oldAssets.contentAssetId)).run();
-        assetIdsToDelete.push(oldAssets.contentAssetId);
       }
     });
     // Committed: keep the new assets.
@@ -974,7 +1058,11 @@ const crawlAndParseUrl = traced(
       assetIdsToDelete.map((assetId) => silentDeleteAsset(userId, assetId)),
     );
 
-    return { htmlContent, url: browserUrl };
+    return {
+      htmlContent,
+      url: browserUrl,
+      renderBlocked,
+    };
   },
 );
 
@@ -1335,14 +1423,15 @@ async function fetchImage(ctx: CrawlContext, url: string) {
   const bytes = new Uint8Array(buffer);
   for await (const chunk of body) {
     ctx.abortSignal.throwIfAborted();
+    const data = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
     const offset = buffer.byteLength;
-    if (offset + chunk.length > maxBytes) {
+    if (offset + data.length > maxBytes) {
       throw new Error(
         `Content length exceeds maximum allowed size: ${serverConfig.maxAssetSizeMb}MB`,
       );
     }
-    buffer.resize(offset + chunk.length);
-    bytes.set(Buffer.from(chunk), offset);
+    buffer.resize(offset + data.length);
+    bytes.set(data, offset);
   }
   return { image: Buffer.from(buffer, 0, buffer.byteLength), contentType };
 }

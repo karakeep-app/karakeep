@@ -104,7 +104,9 @@ describe("Problem reports router", () => {
     expect(sendProblemReportEmail).not.toHaveBeenCalled();
   });
 
-  test<CustomTestContext>("rejects API key auth", async ({ db }) => {
+  test<CustomTestContext>("accepts API keys regardless of their scopes", async ({
+    db,
+  }) => {
     const user = await createTestUser(db, {
       name: "Reporter",
       email: "reporter@test.com",
@@ -113,16 +115,16 @@ describe("Problem reports router", () => {
     const caller = getApiCaller(db, user.id, user.email, "user", {
       type: "apiKey",
       keyId: "key",
-      scopes: [],
+      scopes: ["bookmarks:read"],
     });
 
-    await expect(
-      caller.problemReports.submit({
-        category: "bug",
-        description: "Sent from a script using an API key.",
-      }),
-    ).rejects.toThrow();
-    expect(sendProblemReportEmail).not.toHaveBeenCalled();
+    const res = await caller.problemReports.submit({
+      category: "bug",
+      description: "Sent from the MCP server using an API key.",
+    });
+
+    expect(res.reportId).toBeDefined();
+    expect(sendProblemReportEmail).toHaveBeenCalledOnce();
   });
 
   test<CustomTestContext>("rejects too short descriptions", async ({ db }) => {

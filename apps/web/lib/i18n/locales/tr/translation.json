@@ -106,6 +106,7 @@
     "close_bulk_edit": "Toplu düzenlemeyi kapat",
     "bulk_edit": "Toplu düzenleme",
     "manage_lists": "Listeleri yönet",
+    "move_to_list": "Listeye taşı",
     "remove_from_list": "Listeden kaldır",
     "save": "Kaydet",
     "add": "Ekle",
@@ -115,7 +116,6 @@
     "create": "Oluştur",
     "fetch_now": "Şimdi getir",
     "summarize_with_ai": "Yapay zeka ile özetle",
-    "edit_title": "Başlığı düzenle",
     "sign_out": "Oturumu kapat",
     "close": "Kapat",
     "merge": "Birleştir",
@@ -238,7 +238,7 @@
         "local_overrides_description": "Bu cihaz, genel varsayılanlarınızdan farklı okuyucu ayarlarına sahiptir:",
         "clear_defaults": "Tüm varsayılanları temizle",
         "description": "Okuyucu görünümünde metnin nasıl görüneceğini seç.",
-        "defaults_cleared": "Okuyucu varsayılanları temizlendi",
+        "defaults_cleared": "Okuyucu varsayılanları sıfırlandı",
         "save_hint": "Ayarları yalnızca bu cihaz için kaydet veya tüm cihazlarda senkronize et.",
         "saved_everywhere_hint": "Tüm cihazlarına kaydedildi",
         "saved_with_device_hint": "Bazı ayarlar yalnızca bu cihazda geçerlidir.",
@@ -533,8 +533,8 @@
       "issue_http_hint": "Site beklenmeyen bir yanıt döndürdü.",
       "issue_failed_hint": "Başarılı bir yanıt kaydedilmedi.",
       "queued": "Sıraya alındı",
-      "queued_count_one": "{{count}} bağlantı yeniden tarama için sıraya alındı.",
-      "queued_count_other": "{{count}} bağlantı yeniden tarama için sıraya alındı.",
+      "queued_count_one": "{{count}} bağlantı yeniden taranmak üzere sıraya alındı.",
+      "queued_count_other": "{{count}} bağlantı yeniden taranmak üzere sıraya alındı.",
       "deleted_count_one": "{{count}} yer imi silindi.",
       "deleted_count_other": "{{count}} yer imi silindi.",
       "action_failed": "{{total}} işlemden {{count}} tanesi başarısız oldu.",
@@ -1122,6 +1122,8 @@
     "parent_list": "Üst liste",
     "edit_list": "Listeyi düzenle",
     "merge_list": "Listeyi birleştir",
+    "move_from": "{{list}} listesinden",
+    "already_in": "Zaten ekli",
     "destination_list": "Hedef liste",
     "delete_after_merge": "Birleştirmeden sonra orijinal listeyi sil",
     "no_destination": "Hedef yok",
@@ -1480,6 +1482,8 @@
       "refetch": "Yeniden tarama sıraya alındı",
       "full_page_archive": "Bir kopya kaydediliyor",
       "delete_from_list": "Yer işareti listeden kaldırıldı",
+      "moved_to_list": "{{list}} listesine taşındı",
+      "moved_back": "{{list}} listesine geri taşındı",
       "clipboard_copied": "Bağlantı kopyalandı",
       "clipboard_failed": "Bağlantı kopyalanamadı",
       "archived": "Yer işareti arşivlendi",
@@ -1671,53 +1675,84 @@
     "view_on_github": "GitHub'da görüntüle"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} Özeti",
     "title": "{{year}} Özetin",
-    "subtitle": "Karakeep'te bir yıl",
-    "banner": {
-      "title": "2025 Özetin hazır!",
-      "description": "Yılını yer işaretlerinde gör",
-      "view_now": "Şimdi görüntüle"
-    },
-    "button": "2025 Özeti",
-    "loading": "Özetin yükleniyor...",
-    "failed_to_load": "Özet istatistiklerini yükleme başarısız oldu",
-    "sections": {
-      "total_saves": {
-        "prefix": "Kaydettiğin",
-        "suffix": "bu yılki öğeler",
-        "suffix_singular": "bu yılki öğe"
-      },
-      "first_bookmark": {
-        "title": "Yolculuğun başladı",
-        "description": "{{year}} yılının ilk kaydı:"
-      },
-      "top_domains": "En çok kaydettiğin siteler",
-      "top_tags": "En çok kullandığın etiketler",
-      "monthly_activity": "Kaydettiklerinle geçen yılın",
-      "most_active_day": "En aktif günün",
-      "peak_times": {
-        "title": "Ne zaman kaydediyorsun",
-        "peak_hour": "En yoğun saat",
-        "peak_day": "En yoğun gün"
-      },
-      "how_you_save": "Nasıl kaydediyorsun",
-      "what_you_saved": "Neler kaydettin",
-      "summary": {
-        "favorites": "Favoriler",
-        "tags_created": "Oluşturulan etiketler",
-        "highlights": "Öne Çıkanlar"
-      },
-      "types": {
-        "links": "Bağlantılar",
-        "notes": "Notlar",
-        "assets": "Varlıklar"
-      }
-    },
+    "view": "{{year}} Özetini gör",
+    "loading": "Yılın derleniyor…",
+    "failed_to_load": "{{year}} Özetin yüklenemedi. Birazdan tekrar dene.",
+    "retry": "Tekrar dene",
     "footer": "Karakeep ile yapıldı",
-    "share": "Paylaş",
-    "download": "İndir",
+    "cover": {
+      "title": "Yılın, kaydedildi.",
+      "hint": "Göz atmak için dokun."
+    },
+    "total": {
+      "before": "{{year}} yılında",
+      "after_one": "saklamaya değer şey kaydettin.",
+      "after_other": "saklamaya değer şey kaydettin.",
+      "links": "Bağlantılar",
+      "notes": "Notlar",
+      "files": "Dosyalar"
+    },
+    "calendar": {
+      "after_one": "gün en az bir şey kaydettin.",
+      "after_other": "gün en az bir şey kaydettin.",
+      "streak_one": "En uzun serin {{count}} gündü.",
+      "streak_other": "En uzun serin art arda {{count}} gündü.",
+      "busiest_one": "En yoğun günün {{count}} kayıtla {{date}} oldu.",
+      "busiest_other": "En yoğun günün {{count}} kayıtla {{date}} oldu.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "en çok kaydettiğin saatti.",
+      "weekday": "{{day}}, haftanın en yoğun günündü.",
+      "chart": "Günün saatine göre kayıtlar"
+    },
+    "sites": {
+      "title": "Dönüp dolaşıp geldiğin siteler",
+      "count_one": "{{count}} kayıt",
+      "count_other": "{{count}} kayıt"
+    },
+    "tags": {
+      "title": "Aklını meşgul edenler"
+    },
+    "sources": {
+      "title": "Neler nereden geldi",
+      "api": "API",
+      "web": "Web uygulaması",
+      "extension": "Tarayıcı uzantısı",
+      "cli": "CLI",
+      "mobile": "Mobil uygulama",
+      "singlefile": "SingleFile",
+      "rss": "RSS akışları",
+      "import": "İçe aktarmalar",
+      "unknown": "Diğer"
+    },
+    "extras": {
+      "first_save": "Her şey {{date}} tarihinde şununla başladı:",
+      "first_save_untitled": "Her şey {{date}} tarihinde başladı.",
+      "favourites": "Favoriler",
+      "highlights": "Öne Çıkanlar",
+      "tags_created": "Yeni etiketler",
+      "lists_created": "Yeni listeler"
+    },
+    "summary": {
+      "saves": "Kayıtlar",
+      "active_days": "Aktif günler",
+      "streak": "En uzun seri",
+      "streak_value_one": "{{count}} gün",
+      "streak_value_other": "{{count}} gün",
+      "peak_hour": "En yoğun saat",
+      "top_site": "Zirvedeki site",
+      "top_tag": "Zirvedeki etiket"
+    },
+    "share": "Bu kartı paylaş",
+    "download": "Bu kartı görsel olarak kaydet",
+    "share_text": "Karakeep'te {{year}} yılım",
     "close": "Kapat",
-    "generating": "Oluşturuluyor..."
+    "previous": "Önceki kart",
+    "next": "Sonraki kart",
+    "go_to_card": "{{total}} karttan {{number}}. karta git"
   },
   "keyboard_shortcuts": {
     "title": "Klavye kısayolları",

@@ -14,7 +14,9 @@
     "./ratelimit-memory": "./ratelimit-memory/index.ts",
     "./ratelimit-redis": "./ratelimit-redis/index.ts",
     "./search-meilisearch": "./search-meilisearch/index.ts",
-    "./vectorstore-meilisearch": "./vectorstore-meilisearch/index.ts"
+    "./search-turbopuffer": "./search-turbopuffer/index.ts",
+    "./vectorstore-meilisearch": "./vectorstore-meilisearch/index.ts",
+    "./vectorstore-turbopuffer": "./vectorstore-turbopuffer/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -29,6 +31,7 @@
     "@karakeep/shared": "workspace:*",
     "@restatedev/restate-sdk": "^1.18.4",
     "@restatedev/restate-sdk-clients": "^1.18.4",
+    "@turbopuffer/turbopuffer": "^2.14.0",
     "async-mutex": "^0.4.1",
     "liteque": "^0.10.0",
     "meilisearch": "^0.58.0",

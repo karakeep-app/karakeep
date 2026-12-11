@@ -115,6 +115,7 @@
     "delete": "Eliminar",
     "bulk_edit": "Edição em massa",
     "manage_lists": "Gerir listas",
+    "move_to_list": "Mover para a lista",
     "remove_from_list": "Remover da lista",
     "save": "Guardar",
     "add": "Adicionar",
@@ -123,7 +124,6 @@
     "edit_note": "Editar nota",
     "fetch_now": "Obter agora",
     "summarize_with_ai": "Resumir com IA",
-    "edit_title": "Editar título",
     "sign_out": "Terminar sessão",
     "open_editor": "Abrir editor",
     "toggle_show_archived": "Mostrar arquivados",
@@ -520,12 +520,12 @@
       "issue_http_hint": "O site devolveu uma resposta inesperada.",
       "issue_failed_hint": "Não foi registada nenhuma resposta bem-sucedida.",
       "queued": "Na fila",
-      "queued_count_one": "{{count}} link colocado na fila para um novo rastreamento.",
-      "queued_count_other": "{{count}} links colocados na fila para um novo rastreamento.",
+      "queued_count_one": "{{count}} link na fila para novo rastreamento.",
+      "queued_count_other": "{{count}} links na fila para novo rastreamento.",
       "deleted_count_one": "{{count}} marcador eliminado.",
       "deleted_count_other": "{{count}} marcadores eliminados.",
       "deleted_count_many": "{{count}} marcadores eliminados.",
-      "queued_count_many": "{{count}} links colocados na fila para um novo rastreamento.",
+      "queued_count_many": "{{count}} links na fila para novo rastreamento.",
       "action_failed": "{{count}} de {{total}} falharam.",
       "delete_title_one": "Eliminar {{count}} marcador?",
       "delete_title_other": "Eliminar {{count}} marcadores?",
@@ -736,7 +736,7 @@
       "managed_by_app_store": "A sua subscrição foi adquirida através da App Store. Pode geri-la nas definições de subscrição da sua conta Apple.",
       "managed_by_play_store": "A sua subscrição foi adquirida através do Google Play. Pode geri-la nas definições de subscrição da Google Play Store.",
       "managed_by_mobile_app": "A sua subscrição foi adquirida através da aplicação móvel. Pode geri-la nas definições de subscrição do seu dispositivo.",
-      "subscription_canceled": "A sua subscrição foi cancelada e terminará a {{date}}. Pode voltar a subscrever a qualquer momento.",
+      "subscription_canceled": "A sua subscrição está cancelada e termina a {{date}}. Pode voltar a subscrever a qualquer momento.",
       "usage_quotas": "Utilização e quotas",
       "track_usage": "Acompanhe a sua utilização atual em relação aos limites do seu plano.",
       "total_bookmarks_saved": "Total de marcadores guardados",
@@ -1108,6 +1108,8 @@
     "search_query": "Consulta de pesquisa",
     "search_query_help": "Saiba mais sobre a linguagem de consulta de pesquisa.",
     "merge_list": "Unir lista",
+    "move_from": "De {{list}}",
+    "already_in": "Já está em",
     "destination_list": "Lista de destino",
     "delete_after_merge": "Eliminar a lista original após a união",
     "no_destination": "Sem destino",
@@ -1540,6 +1542,8 @@
     "bookmarks": {
       "full_page_archive": "A guardar uma cópia",
       "delete_from_list": "Marcador removido da lista",
+      "moved_to_list": "Movido para {{list}}",
+      "moved_back": "Movido de volta para {{list}}",
       "clipboard_copied": "Link copiado",
       "clipboard_failed": "Não foi possível copiar o link",
       "archived": "Marcador arquivado",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Ver no GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Resumo de {{year}}",
     "title": "O seu resumo de {{year}}",
-    "subtitle": "Um ano no Karakeep",
-    "banner": {
-      "title": "O seu resumo de 2025 está pronto!",
-      "description": "Veja o seu ano em marcadores",
-      "view_now": "Ver agora"
-    },
-    "button": "Resumo de 2025",
-    "loading": "A carregar o seu resumo...",
-    "failed_to_load": "Falha ao carregar as estatísticas do seu resumo",
-    "sections": {
-      "total_saves": {
-        "prefix": "Guardou",
-        "suffix": "itens este ano",
-        "suffix_singular": "item este ano"
-      },
-      "first_bookmark": {
-        "title": "O seu percurso começou",
-        "description": "Primeiro item guardado de {{year}}:"
-      },
-      "top_domains": "Os seus principais sites",
-      "top_tags": "As suas principais etiquetas",
-      "monthly_activity": "O seu ano em itens guardados",
-      "most_active_day": "O seu dia mais ativo",
-      "peak_times": {
-        "title": "Quando guarda",
-        "peak_hour": "Hora de pico",
-        "peak_day": "Dia de pico"
-      },
-      "how_you_save": "Como guarda",
-      "what_you_saved": "O que guardou",
-      "summary": {
-        "favorites": "Favoritos",
-        "tags_created": "Etiquetas criadas",
-        "highlights": "Destaques"
-      },
-      "types": {
-        "links": "Links",
-        "notes": "Notas",
-        "assets": "Ativos"
-      }
-    },
+    "view": "Ver o seu resumo de {{year}}",
+    "loading": "A reunir o seu ano…",
+    "failed_to_load": "Não foi possível carregar o seu resumo de {{year}}. Tente novamente daqui a pouco.",
+    "retry": "Tentar novamente",
     "footer": "Feito com Karakeep",
-    "share": "Partilhar",
-    "download": "Transferir",
+    "cover": {
+      "title": "O seu ano, guardado.",
+      "hint": "Toque para avançar."
+    },
+    "total": {
+      "before": "Em {{year}} guardou",
+      "after_one": "coisa que valia a pena manter.",
+      "after_other": "coisas que valia a pena manter.",
+      "after_many": "coisas que valia a pena manter.",
+      "links": "Links",
+      "notes": "Notas",
+      "files": "Ficheiros"
+    },
+    "calendar": {
+      "after_one": "dia com pelo menos um item guardado.",
+      "after_other": "dias com pelo menos um item guardado.",
+      "streak_one": "A sua maior sequência foi de {{count}} dia.",
+      "streak_other": "A sua maior sequência foi de {{count}} dias seguidos.",
+      "busiest_one": "O seu dia mais ativo foi {{date}}, com {{count}} item guardado.",
+      "busiest_other": "O seu dia mais ativo foi {{date}}, com {{count}} itens guardados.",
+      "busiest_many": "O seu dia mais ativo foi {{date}}, com {{count}} itens guardados.",
+      "streak_many": "A sua maior sequência foi de {{count}} dias seguidos.",
+      "after_many": "dias com pelo menos um item guardado.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "foi quando mais guardou.",
+      "weekday": "{{day}} foi o seu dia mais ativo da semana.",
+      "chart": "Itens guardados por hora do dia"
+    },
+    "sites": {
+      "title": "Os sites a que mais voltou",
+      "count_one": "{{count}} item guardado",
+      "count_other": "{{count}} itens guardados",
+      "count_many": "{{count}} itens guardados"
+    },
+    "tags": {
+      "title": "Em que andou a pensar"
+    },
+    "sources": {
+      "title": "Como as coisas chegaram até aqui",
+      "api": "API",
+      "web": "Aplicação web",
+      "extension": "Extensão do navegador",
+      "cli": "CLI",
+      "mobile": "Aplicação móvel",
+      "singlefile": "SingleFile",
+      "rss": "Feeds RSS",
+      "import": "Importações",
+      "unknown": "Outra"
+    },
+    "extras": {
+      "first_save": "Começou a {{date}} com",
+      "first_save_untitled": "Começou a {{date}}.",
+      "favourites": "Favoritos",
+      "highlights": "Destaques",
+      "tags_created": "Novas etiquetas",
+      "lists_created": "Novas listas"
+    },
+    "summary": {
+      "saves": "Itens guardados",
+      "active_days": "Dias ativos",
+      "streak": "Maior sequência",
+      "streak_value_one": "{{count}} dia",
+      "streak_value_other": "{{count}} dias",
+      "streak_value_many": "{{count}} dias",
+      "peak_hour": "Hora de pico",
+      "top_site": "Site principal",
+      "top_tag": "Etiqueta principal"
+    },
+    "share": "Partilhar este cartão",
+    "download": "Guardar este cartão como imagem",
+    "share_text": "O meu {{year}} no Karakeep",
     "close": "Fechar",
-    "generating": "A gerar..."
+    "previous": "Cartão anterior",
+    "next": "Cartão seguinte",
+    "go_to_card": "Ir para o cartão {{number}} de {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Atalhos de teclado",
