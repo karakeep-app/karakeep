@@ -546,7 +546,8 @@ const RELEVANT_TAG_SCORE_THRESHOLD = 0.75;
  * search({vector}) — which does not require the bookmark to be indexed yet — so
  * tagging does not have to wait for the (slow) vector index build. Otherwise it
  * falls back to findSimilar({id}), which requires the bookmark to already be
- * indexed (e.g. a manual re-tag).
+ * indexed (e.g. a manual re-tag). With auto-indexing off, nothing gets indexed,
+ * so that fallback is skipped.
  */
 async function getPotentiallyRelevantTags(
   jobId: string,
@@ -554,6 +555,9 @@ async function getPotentiallyRelevantTags(
   userId: string,
   embedding?: number[],
 ): Promise<string[] | null> {
+  if (!embedding?.length && !serverConfig.embedding.enableAutoIndexing) {
+    return null;
+  }
   const client = await getVectorStoreClient();
   if (!client) {
     return null;
