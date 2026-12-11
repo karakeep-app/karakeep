@@ -85,14 +85,14 @@ type EventLogInternal =
     }
   | {
       ["event.name"]: "searchWorker.run";
-      "search.op"?: "index" | "delete";
+      "search.op"?: "index" | "delete" | "delete_user";
       "bookmark.id"?: string;
       "search.document_size"?: number;
     }
   | {
       ["event.name"]: "embeddingsWorker.run";
       "bookmark.id"?: string;
-      "embedding.mode"?: "embed" | "index" | "delete";
+      "embedding.mode"?: "embed" | "index" | "delete" | "delete_user";
       "embedding.text_size"?: number;
       "embedding.prompt_tokens"?: number;
       "embedding.total_tokens"?: number;
@@ -197,12 +197,29 @@ type EventLogInternal =
         | "renewed"
         | "scheduled_cancellation"
         | "resubscribe"
+        | "payment_failed"
         | "no_change";
     }
   | {
       ["event.name"]: "subscription.webhook_received";
       "stripe.event_type": string;
       "stripe.customer_id"?: string;
+    }
+  | {
+      ["event.name"]: "subscription.in_app_synced";
+      "revenuecat.store"?: string;
+      "revenuecat.product_id"?: string;
+      "subscription.status"?: string;
+      "subscription.prev_status"?: string;
+      "subscription.tier"?: "paid" | "free" | "manual";
+      "subscription.cancel_at_period_end"?: boolean;
+      "subscription.is_sandbox"?: boolean;
+      "subscription.sync_skipped_reason"?: "no_entitlement";
+    }
+  | {
+      ["event.name"]: "subscription.in_app_webhook_received";
+      "revenuecat.event_type"?: string;
+      "revenuecat.synced_users_count"?: number;
     };
 
 interface CommonEventLogFields {

@@ -20,7 +20,7 @@ const DEBOUNCE_MS = 10;
 
 export function useBookmarkSearchState(rawSearch: string) {
   const query = useDebounce(rawSearch, DEBOUNCE_MS);
-  const { semanticSearchEnabled } = useClientConfig().search;
+  const { semanticSearchEnabled, warmOnFocus } = useClientConfig().search;
   const [searchMode, setSearchMode] = useState<ZBookmarkSearchMode>("fts");
   const parsedQuery = useMemo(() => parseSearchQuery(query), [query]);
   const effectiveSearchMode =
@@ -36,6 +36,20 @@ export function useBookmarkSearchState(rawSearch: string) {
 
   const api = useTRPC();
   const queryClient = useQueryClient();
+
+  const warmSearch = () => {
+    if (!warmOnFocus) {
+      return;
+    }
+    // Fire an empty search so the search backend is warm by the time the
+    // user types. The result isn't used, so drop it once it arrives.
+    void queryClient.prefetchQuery(
+      api.bookmarks.searchBookmarks.queryOptions(
+        { text: "", searchMode: "fts", limit: 1 },
+        { gcTime: 0, retry: false },
+      ),
+    );
+  };
 
   const onRefresh = () => {
     queryClient.invalidateQueries(api.bookmarks.searchBookmarks.pathFilter());
@@ -55,6 +69,10 @@ export function useBookmarkSearchState(rawSearch: string) {
       { text: query, searchMode: effectiveSearchMode },
       {
         enabled: query.trim().length > 0,
+        // Retrying a server with no search set up only delays telling people.
+        retry: (failureCount, error) =>
+          !error.message.toLowerCase().includes("not configured") &&
+          failureCount < 3,
         placeholderData: keepPreviousData,
         gcTime: 0,
         initialCursor: null,
@@ -81,7 +99,7 @@ export function useBookmarkSearchState(rawSearch: string) {
 
   const commitTerm = (term: string) => {
     const normalized = term.trim();
-    if (normalized.length > 0) {
+    if (normalized.length > 0 && !error) {
       addTerm(normalized);
     }
   };
@@ -103,6 +121,7 @@ export function useBookmarkSearchState(rawSearch: string) {
     onEndReached,
     isFetchingNextPage,
     onRefresh,
+    warmSearch,
   };
 }
 

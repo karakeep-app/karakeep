@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import UploadDropzone from "@/components/dashboard/UploadDropzone";
-import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
+import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
+import {
+  useBookmarkDisplaySettings,
+  useSortOrder,
+} from "@/lib/userLocalSettings/bookmarksLayout";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import type {
@@ -19,19 +23,31 @@ export default function UpdatableBookmarksGrid({
   bookmarks: initialBookmarks,
   showEditorCard = false,
 }: {
-  query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order is handled by the store
+  query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order comes from user local settings
   bookmarks: ZGetBookmarksResponse;
   showEditorCard?: boolean;
   itemsPerPage?: number;
 }) {
   const api = useTRPC();
-  let sortOrder = useSortOrderStore((state) => state.sortOrder);
-  if (sortOrder === "relevance") {
-    // Relevance is not supported in the `getBookmarks` endpoint.
-    sortOrder = "desc";
-  }
+  const { showNewItemCard } = useBookmarkDisplaySettings();
+  const sortOrder = useSortOrder();
 
-  const finalQuery = { ...query, sortOrder, includeContent: false };
+  const finalQuery = useMemo(
+    () => ({ ...query, sortOrder, includeContent: false }),
+    [query, sortOrder],
+  );
+
+  // When the new item card isn't shown inline, the header shows a button that
+  // opens the editor instead. Tell it which grid new bookmarks belong to.
+  const setNewItemTarget = useNewItemTargetStore((state) => state.setQuery);
+  const clearNewItemTarget = useNewItemTargetStore((state) => state.clearQuery);
+  useEffect(() => {
+    if (!showEditorCard) {
+      return;
+    }
+    setNewItemTarget(finalQuery);
+    return () => clearNewItemTarget(finalQuery);
+  }, [showEditorCard, finalQuery, setNewItemTarget, clearNewItemTarget]);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
     useInfiniteQuery(
@@ -49,7 +65,13 @@ export default function UpdatableBookmarksGrid({
       ),
     );
 
+  // The server rendered the first page in this order already.
+  const renderedSortOrder = useRef(sortOrder);
   useEffect(() => {
+    if (renderedSortOrder.current === sortOrder) {
+      return;
+    }
+    renderedSortOrder.current = sortOrder;
     refetch();
   }, [sortOrder, refetch]);
 
@@ -59,7 +81,7 @@ export default function UpdatableBookmarksGrid({
       hasNextPage={hasNextPage}
       fetchNextPage={fetchNextPage}
       isFetchingNextPage={isFetchingNextPage}
-      showEditorCard={showEditorCard}
+      showEditorCard={showEditorCard && showNewItemCard}
     />
   );
 

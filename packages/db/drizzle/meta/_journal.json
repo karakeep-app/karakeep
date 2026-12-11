@@ -659,6 +659,41 @@
       "when": 1785586065846,
       "tag": "0093_reader_view_assessment",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "6",
+      "when": 1785711744217,
+      "tag": "0094_migrate_to_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "6",
+      "when": 1791654223159,
+      "tag": "0095_add_in_app_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "6",
+      "when": 1793657481574,
+      "tag": "0096_add_highlight_text_anchors",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "6",
+      "when": 1794141285242,
+      "tag": "0097_assets_highlights_pagination_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "6",
+      "when": 1795962523563,
+      "tag": "0098_import_staging_session_status_created_at_idx",
+      "breakpoints": true
     }
   ]
 }

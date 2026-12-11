@@ -6,22 +6,23 @@
   "type": "module",
   "dependencies": {
     "cheerio": "^1.2.0",
+    "csv-parse": "^7.0.2",
+    "domhandler": "^5.0.3",
     "html-to-text": "^9.0.5",
-    "js-tiktoken": "^1.0.20",
-    "nodemailer": "^7.0.13",
     "ollama": "^0.5.14",
     "openai": "^6.34.0",
+    "tiktoken": "^1.0.22",
     "typescript-parsec": "^0.3.4",
-    "undici": "^6.28.0",
+    "undici": "^6.28.1",
     "winston": "^3.11.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "@types/html-to-text": "^9.0.4",
-    "@types/nodemailer": "^6.4.17",
+    "typescript": "^7.0.2",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

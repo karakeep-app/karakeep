@@ -1,179 +1,25 @@
-import { Readability } from "@mozilla/readability";
-import DOMPurify from "dompurify";
-import { HttpProxyAgent } from "http-proxy-agent";
-import { HttpsProxyAgent } from "https-proxy-agent";
-import { JSDOM, VirtualConsole } from "jsdom";
-import metascraper from "metascraper";
-import metascraperAmazon from "metascraper-amazon";
-import metascraperAuthor from "metascraper-author";
-import metascraperDate from "metascraper-date";
-import metascraperDescription from "metascraper-description";
-import metascraperImage from "metascraper-image";
-import metascraperPublisher from "metascraper-publisher";
-import metascraperTitle from "metascraper-title";
-import metascraperUrl from "metascraper-url";
-import metascraperX from "metascraper-x";
-import metascraperYoutube from "metascraper-youtube";
-import { getRandomProxy } from "network";
+import { readFile } from "node:fs/promises";
 import winston from "winston";
 
-import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import metascraperAmazonImproved from "../metascraper-plugins/metascraper-amazon-improved";
-import metascraperReddit from "../metascraper-plugins/metascraper-reddit";
-import metascraperSafeFavicon from "../metascraper-plugins/metascraper-safe-favicon";
+import {
+  isValidMetadataValue,
+  normalizeMetadata,
+} from "../workers/utils/html/htmlMetadata";
+import { preprocessHtmlForMetadata } from "../workers/utils/html/htmlPreprocess";
+import { buildMetascraperParser } from "../workers/utils/html/metascraperParser";
 import {
   parseSubprocessErrorSchema,
   parseSubprocessInputSchema,
   parseSubprocessOutputSchema,
-} from "../workers/utils/parseHtmlSubprocessIpc";
-import {
-  assessReaderView,
-  ReaderViewAssessment,
-  unavailableReaderViewAssessment,
-} from "../workers/utils/readerViewAssessment";
+} from "../workers/utils/html/parseHtmlSubprocessIpc";
+import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
+import { getSiteAdapters } from "../workers/utils/html/sites";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
 logger.add(new winston.transports.Stream({ stream: process.stderr }));
-
-const metascraperParser = metascraper([
-  metascraperDate({
-    dateModified: true,
-    datePublished: true,
-  }),
-  metascraperAmazonImproved(),
-  metascraperAmazon(),
-  metascraperYoutube({
-    gotOpts: {
-      agent: {
-        http: serverConfig.proxy.httpProxy
-          ? new HttpProxyAgent(getRandomProxy(serverConfig.proxy.httpProxy))
-          : undefined,
-        https: serverConfig.proxy.httpsProxy
-          ? new HttpsProxyAgent(getRandomProxy(serverConfig.proxy.httpsProxy))
-          : undefined,
-      },
-    },
-  }),
-  metascraperReddit(),
-  metascraperAuthor(),
-  metascraperPublisher(),
-  metascraperTitle(),
-  metascraperDescription(),
-  metascraperX(),
-  metascraperImage(),
-  metascraperSafeFavicon(),
-  metascraperUrl(),
-]);
-
-/**
- * Many sites use custom data-* attributes for lazy loading images instead of the
- * standard `src` attribute (e.g. WeChat's data-src, data-actualsrc, data-srv, or
- * the common data-original / data-lazy patterns used by jQuery plugins).
- *
- * Readability and DOMPurify both operate on the DOM, so images with no `src` are
- * either ignored or their placeholders are stripped.  We normalise these attributes
- * to `src` *before* passing the document to Readability so that the extracted
- * article retains the actual image URLs.
- */
-const LAZY_SRC_ATTRS = [
-  "data-src",
-  "data-actualsrc",
-  "data-srv",
-  "data-original",
-  "data-lazy",
-  "data-lazyload",
-  "data-img-src",
-  "data-url",
-];
-
-function isPlaceholderDataImage(src: string): boolean {
-  // Tiny data-URI images are commonly used as lazy-load placeholders. Do not
-  // treat every data:image/gif as a placeholder: SingleFile and some sites
-  // inline real GIF assets as data URIs, and replacing those with a lazy
-  // attribute URL makes the saved reader content depend on the remote image.
-  // 200 chars is a deliberately generous cutoff: a 1x1 transparent GIF/PNG
-  // placeholder is only ~60-100 chars, while a real inlined image is many KB,
-  // so anything under this limit is safely a placeholder rather than an asset.
-  const PLACEHOLDER_MAX_LENGTH = 200;
-  const normalizedSrc = src.replace(/\s/g, "").toLowerCase();
-  return (
-    normalizedSrc.length <= PLACEHOLDER_MAX_LENGTH &&
-    (normalizedSrc.startsWith("data:image/gif") ||
-      normalizedSrc.startsWith("data:image/png"))
-  );
-}
-
-function normalizeLazyLoadImages(document: Document): void {
-  const images = document.querySelectorAll("img");
-  for (const img of images) {
-    // Only fill in src if it is absent or a known tiny placeholder. Real
-    // inlined GIF/PNG data URIs must be preserved so archived content keeps
-    // the saved image rather than falling back to a remote lazy-load URL.
-    const currentSrc = img.getAttribute("src") ?? "";
-    const needsSrc =
-      !currentSrc || currentSrc === "#" || isPlaceholderDataImage(currentSrc);
-
-    if (!needsSrc) {
-      continue;
-    }
-
-    for (const attr of LAZY_SRC_ATTRS) {
-      const value = img.getAttribute(attr);
-      if (value && value.trim() && !value.startsWith("data:")) {
-        img.setAttribute("src", value.trim());
-        break;
-      }
-    }
-  }
-}
-
-function extractReadableContent(
-  htmlContent: string,
-  url: string,
-): {
-  readableContent: { content: string } | null;
-  readerViewAssessment: ReaderViewAssessment;
-} {
-  const virtualConsole = new VirtualConsole();
-  const dom = new JSDOM(htmlContent, { url, virtualConsole });
-  try {
-    normalizeLazyLoadImages(dom.window.document);
-    const documentClone = dom.window.document.cloneNode(true) as Document;
-    const readableContent = new Readability(documentClone).parse();
-    if (!readableContent || typeof readableContent.content !== "string") {
-      return {
-        readableContent: null,
-        readerViewAssessment: unavailableReaderViewAssessment(),
-      };
-    }
-
-    const purifyWindow = new JSDOM("").window;
-    try {
-      const purify = DOMPurify(purifyWindow);
-      const purifiedHTML = purify.sanitize(readableContent.content);
-      const extractedDom = new JSDOM(purifiedHTML, { url, virtualConsole });
-      try {
-        return {
-          readableContent: { content: purifiedHTML },
-          readerViewAssessment: assessReaderView(
-            dom.window.document,
-            extractedDom.window.document,
-            url,
-          ),
-        };
-      } finally {
-        extractedDom.window.close();
-      }
-    } finally {
-      purifyWindow.close();
-    }
-  } finally {
-    dom.window.close();
-  }
-}
 
 async function main() {
   // Read all of stdin
@@ -184,65 +30,89 @@ async function main() {
   const input = parseSubprocessInputSchema.parse(
     JSON.parse(Buffer.concat(chunks).toString()),
   );
-  const { htmlContent, url, jobId, metadataOnly } = input;
+  const { htmlPath, url, jobId, metadataOnly } = input;
+  const siteAdapters = getSiteAdapters(url);
+  const [{ htmlContent, replacementCount, replacedBytes }, metascraperParser] =
+    await Promise.all([
+      readFile(htmlPath, "utf8").then((rawHtml) =>
+        preprocessHtmlForMetadata(rawHtml),
+      ),
+      buildMetascraperParser(siteAdapters),
+    ]);
+  if (replacementCount > 0) {
+    logger.info(
+      `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
+    );
+  }
 
   logger.info(
     `[Crawler][${jobId}] Will attempt to extract metadata from page ...`,
   );
 
   // Run metascraper
-  const meta = await metascraperParser({
+  const rawMeta = await metascraperParser({
     url,
     html: htmlContent,
     validateUrl: false,
+    validate: isValidMetadataValue,
   });
+  const meta = normalizeMetadata(rawMeta);
 
   logger.info(`[Crawler][${jobId}] Done extracting metadata from the page.`);
 
-  // Conditionally run readability (skip if metascraper already provided readable content, e.g. Reddit plugin)
   let readableContent: { content: string } | null = null;
+  let contentProvidedByAdapter = false;
   let readerViewAssessment: ReaderViewAssessment | null = null;
-  if (!metadataOnly && meta.readableContentHtml) {
-    // Sanitize plugin-provided HTML through DOMPurify (the extractReadableContent
-    // path already does this, but the direct-content path was missing it).
-    const purifyWindow = new JSDOM("").window;
-    try {
-      const purify = DOMPurify(purifyWindow);
-      const purifiedHTML = purify.sanitize(meta.readableContentHtml);
-      readableContent = { content: purifiedHTML };
-      const sourceDom = new JSDOM(htmlContent, { url });
-      const extractedDom = new JSDOM(purifiedHTML, { url });
-      try {
-        readerViewAssessment = assessReaderView(
-          sourceDom.window.document,
-          extractedDom.window.document,
-          url,
-        );
-      } finally {
-        sourceDom.window.close();
-        extractedDom.window.close();
-      }
-    } finally {
-      purifyWindow.close();
-    }
-  }
+  if (!metadataOnly) {
+    // Loaded on demand: jsdom and Defuddle are slow to load, and metadata-only
+    // runs don't need them.
+    const { extractReadableContent, sanitizeProvidedContent } =
+      await import("../workers/utils/html/readableContent");
 
-  if (!metadataOnly && !readableContent) {
-    logger.info(
-      `[Crawler][${jobId}] Will attempt to extract readable content ...`,
-    );
-    const extractionResult = extractReadableContent(
-      meta.contentHtml ?? htmlContent,
-      url,
-    );
-    readableContent = extractionResult.readableContent;
-    readerViewAssessment = extractionResult.readerViewAssessment;
-    logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
+    // A site adapter can provide the content itself (e.g. Reddit, from its
+    // API), which skips extraction. A failing adapter falls back to
+    // extraction.
+    let providedContent: string | null = null;
+    for (const adapter of siteAdapters) {
+      if (!adapter.provideContent) {
+        continue;
+      }
+      try {
+        providedContent = await adapter.provideContent(url);
+      } catch (e) {
+        logger.warn(
+          `[Crawler][${jobId}] The ${adapter.id} site adapter failed to provide content, falling back to extraction: ${e}`,
+        );
+      }
+      if (providedContent) {
+        break;
+      }
+    }
+    if (providedContent) {
+      contentProvidedByAdapter = true;
+      ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
+        providedContent,
+        htmlContent,
+        url,
+        { alreadyPreprocessed: true },
+      ));
+    } else {
+      logger.info(
+        `[Crawler][${jobId}] Will attempt to extract readable content ...`,
+      );
+      ({ readableContent, readerViewAssessment } = extractReadableContent(
+        htmlContent,
+        url,
+        { alreadyPreprocessed: true },
+      ));
+      logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
+    }
   }
 
   const output = parseSubprocessOutputSchema.parse({
     metadata: meta,
     readableContent,
+    contentProvidedByAdapter,
     readerViewAssessment,
   });
 

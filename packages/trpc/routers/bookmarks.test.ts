@@ -1,7 +1,16 @@
 import { eq } from "drizzle-orm";
-import { assert, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 
 import {
+  bookmarkAssets,
   bookmarkLinks,
   bookmarks,
   rssFeedImportsTable,
@@ -9,6 +18,9 @@ import {
   users,
 } from "@karakeep/db/schema";
 import * as sharedServer from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
+import type { InferenceClient } from "@karakeep/shared/inference";
+import { InferenceClientFactory } from "@karakeep/shared/inference";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import { WebhooksService } from "../models/webhooks.service";
@@ -24,6 +36,9 @@ vi.mock("@karakeep/shared-server", async (original) => {
   return {
     ...mod,
     LinkCrawlerQueue: {
+      enqueue: vi.fn(),
+    },
+    LowPriorityCrawlerQueue: {
       enqueue: vi.fn(),
     },
     OpenAIQueue: {
@@ -200,6 +215,11 @@ describe("Bookmark Routes", () => {
     // It should exist
     await api.getBookmark({ bookmarkId: bookmark.id });
 
+    const { searchIndexingEnqueue: searchEnqueue, embeddingsEnqueue } =
+      getTestQueueMocks();
+    searchEnqueue.mockClear();
+    embeddingsEnqueue.mockClear();
+
     // Delete it
     await api.deleteBookmark({ bookmarkId: bookmark.id });
 
@@ -207,6 +227,16 @@ describe("Bookmark Routes", () => {
     await expect(() =>
       api.getBookmark({ bookmarkId: bookmark.id }),
     ).rejects.toThrow(/Bookmark not found/);
+
+    // The delete jobs carry the owner, so that per-user indexes can route
+    // them.
+    const { id: userId } = await apiCallers[0].users.whoami();
+    const expectedJob = { bookmarkId: bookmark.id, type: "delete", userId };
+    expect(searchEnqueue).toHaveBeenCalledWith(expectedJob, expect.anything());
+    expect(embeddingsEnqueue).toHaveBeenCalledWith(
+      expectedJob,
+      expect.anything(),
+    );
   });
 
   test<CustomTestContext>("update bookmark", async ({ apiCallers }) => {
@@ -717,7 +747,7 @@ describe("Bookmark Routes", () => {
       type: BookmarkTypes.TEXT,
     });
 
-    await api.updateBookmarkText({
+    await api.updateBookmark({
       bookmarkId: createdBookmark.id,
       text: "WORLD HELLO",
     });
@@ -1098,6 +1128,7 @@ describe("Bookmark Routes", () => {
     const brokenBookmark = await api.createBookmark({
       url: "https://broken-link.com",
       type: BookmarkTypes.LINK,
+      title: "Broken page",
     });
     await db
       .update(bookmarkLinks)
@@ -1111,14 +1142,298 @@ describe("Bookmark Routes", () => {
     ).toBeTruthy();
     expect(result.bookmarks[0].url).toEqual("https://broken-link.com");
     expect(result.bookmarks[0].isCrawlingFailure).toBeTruthy();
+    expect(result.bookmarks[0].title).toBe("Broken page");
+    expect(result.bookmarks[0].isCrawling).toBe(false);
+    expect((await apiCallers[1].bookmarks.getBrokenLinks()).bookmarks).toEqual(
+      [],
+    );
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "failure", crawlStatusCode: 403 })
+      .where(eq(bookmarkLinks.id, brokenBookmark.id));
+    const longAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    await db
+      .update(bookmarks)
+      .set({ modifiedAt: longAgo })
+      .where(eq(bookmarks.id, brokenBookmark.id));
+    await api.recrawlBookmark({ bookmarkId: brokenBookmark.id });
+    // Clients poll a loading bookmark based on when it last changed.
+    const recrawled = await api.getBookmark({ bookmarkId: brokenBookmark.id });
+    expect(recrawled.modifiedAt!.getTime()).toBeGreaterThan(longAgo.getTime());
+    expect((await api.getBrokenLinks()).bookmarks[0]).toMatchObject({
+      isCrawling: true,
+      isCrawlingFailure: false,
+      statusCode: 403,
+    });
 
     // Test with no broken links
     await db
       .update(bookmarkLinks)
-      .set({ crawlStatus: "success" })
+      .set({ crawlStatus: "success", crawlStatusCode: 200 })
       .where(eq(bookmarkLinks.id, brokenBookmark.id));
     const emptyResult = await api.getBrokenLinks();
     expect(emptyResult.bookmarks.length).toEqual(0);
+  });
+
+  describe("summarizeBookmark", () => {
+    const inferFromText = vi.fn<InferenceClient["inferFromText"]>();
+
+    beforeEach(() => {
+      inferFromText.mockReset();
+      vi.spyOn(InferenceClientFactory, "build").mockReturnValue({
+        inferFromText,
+        inferFromImage: vi.fn(),
+        generateEmbeddingFromText: vi.fn(),
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    async function createBookmarkWithFailedSummary({
+      apiCallers,
+      db,
+    }: CustomTestContext) {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://example.com/article",
+        type: BookmarkTypes.LINK,
+      });
+      await db
+        .update(bookmarkLinks)
+        .set({ htmlContent: "<p>Article content to summarize.</p>" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+      await db
+        .update(bookmarks)
+        .set({ summary: "Previous summary", summarizationStatus: "failure" })
+        .where(eq(bookmarks.id, bookmark.id));
+      return bookmark;
+    }
+
+    test<CustomTestContext>("marks a previously failed summary as successful", async (context) => {
+      const api = context.apiCallers[0].bookmarks;
+      const bookmark = await createBookmarkWithFailedSummary(context);
+      inferFromText.mockResolvedValue({
+        response: "New summary",
+        totalTokens: 12,
+      });
+
+      await expect(
+        api.summarizeBookmark({ bookmarkId: bookmark.id }),
+      ).resolves.toEqual({ summary: "New summary" });
+
+      expect(inferFromText).toHaveBeenCalledOnce();
+      expect(await api.getBookmark({ bookmarkId: bookmark.id })).toMatchObject({
+        summary: "New summary",
+        summarizationStatus: "success",
+      });
+    });
+
+    test<CustomTestContext>("preserves the previous summary and status when inference fails", async (context) => {
+      const api = context.apiCallers[0].bookmarks;
+      const bookmark = await createBookmarkWithFailedSummary(context);
+      inferFromText.mockRejectedValue(new Error("Inference unavailable"));
+
+      await expect(
+        api.summarizeBookmark({ bookmarkId: bookmark.id }),
+      ).rejects.toThrow("Inference unavailable");
+
+      expect(await api.getBookmark({ bookmarkId: bookmark.id })).toMatchObject({
+        summary: "Previous summary",
+        summarizationStatus: "failure",
+      });
+    });
+
+    test<CustomTestContext>("preserves the previous summary and status when inference returns no summary", async (context) => {
+      const api = context.apiCallers[0].bookmarks;
+      const bookmark = await createBookmarkWithFailedSummary(context);
+      inferFromText.mockResolvedValue({ response: "", totalTokens: 0 });
+
+      await expect(
+        api.summarizeBookmark({ bookmarkId: bookmark.id }),
+      ).rejects.toMatchObject({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to summarize bookmark",
+      });
+
+      expect(await api.getBookmark({ bookmarkId: bookmark.id })).toMatchObject({
+        summary: "Previous summary",
+        summarizationStatus: "failure",
+      });
+    });
+
+    test<CustomTestContext>("rejects another user's bookmark without invoking inference", async (context) => {
+      const bookmark = await createBookmarkWithFailedSummary(context);
+      vi.mocked(InferenceClientFactory.build).mockClear();
+
+      await expect(
+        context.apiCallers[1].bookmarks.summarizeBookmark({
+          bookmarkId: bookmark.id,
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+      expect(InferenceClientFactory.build).not.toHaveBeenCalled();
+      expect(inferFromText).not.toHaveBeenCalled();
+      expect(
+        await context.apiCallers[0].bookmarks.getBookmark({
+          bookmarkId: bookmark.id,
+        }),
+      ).toMatchObject({
+        summary: "Previous summary",
+        summarizationStatus: "failure",
+      });
+    });
+
+    test<CustomTestContext>("summarizes a text bookmark", async ({
+      apiCallers,
+    }) => {
+      inferFromText.mockResolvedValue({
+        response: "A note summary",
+        totalTokens: 10,
+      });
+
+      const created = await apiCallers[0].bookmarks.createBookmark({
+        type: BookmarkTypes.TEXT,
+        text: "A note that is worth summarizing",
+      });
+
+      const result = await apiCallers[0].bookmarks.summarizeBookmark({
+        bookmarkId: created.id,
+      });
+
+      expect(result.summary).toBe("A note summary");
+      const [prompt] = inferFromText.mock.calls[0];
+      expect(prompt).toContain("A note that is worth summarizing");
+    });
+
+    test<CustomTestContext>("summarizes an asset bookmark with extracted content", async ({
+      apiCallers,
+      db,
+    }) => {
+      inferFromText.mockResolvedValue({
+        response: "A pdf summary",
+        totalTokens: 10,
+      });
+
+      // Asset bookmarks in `createBookmark` require a pre-uploaded asset, so
+      // this inserts the bookmark and its (already-extracted) asset content
+      // directly, the same way the asset preprocessing worker would have
+      // left them.
+      const userId = (await apiCallers[0].users.whoami()).id;
+      const [created] = await db
+        .insert(bookmarks)
+        .values({ userId, type: BookmarkTypes.ASSET })
+        .returning();
+      await db.insert(bookmarkAssets).values({
+        id: created.id,
+        assetId: "test-asset-id",
+        assetType: "pdf",
+        fileName: "paper.pdf",
+        content: "The extracted pdf text",
+      });
+
+      const result = await apiCallers[0].bookmarks.summarizeBookmark({
+        bookmarkId: created.id,
+      });
+
+      expect(result.summary).toBe("A pdf summary");
+      const [prompt] = inferFromText.mock.calls[0];
+      expect(prompt).toContain("The extracted pdf text");
+    });
+
+    test<CustomTestContext>("fails with a clear error when there's nothing to summarize yet", async ({
+      apiCallers,
+      db,
+    }) => {
+      // An asset bookmark whose text hasn't been extracted yet (the asset
+      // preprocessing worker hasn't run, or extraction failed).
+      const userId = (await apiCallers[0].users.whoami()).id;
+      const [created] = await db
+        .insert(bookmarks)
+        .values({ userId, type: BookmarkTypes.ASSET })
+        .returning();
+      await db.insert(bookmarkAssets).values({
+        id: created.id,
+        assetId: "test-asset-id-2",
+        assetType: "pdf",
+        fileName: "not-yet-processed.pdf",
+      });
+
+      await expect(
+        apiCallers[0].bookmarks.summarizeBookmark({
+          bookmarkId: created.id,
+        }),
+      ).rejects.toThrow("Nothing to summarize for this bookmark");
+      expect(inferFromText).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("preserveVideo", () => {
+    test<CustomTestContext>("is rejected when on-demand video downloads are disabled", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://youtube.com/watch?v=abc",
+        type: BookmarkTypes.LINK,
+      });
+      const enqueueMock = getTestQueueMocks().videoWorkerEnqueue;
+      enqueueMock.mockClear();
+
+      const originalValue = serverConfig.crawler.downloadVideoOnDemand;
+      serverConfig.crawler.downloadVideoOnDemand = false;
+      try {
+        await expect(
+          api.preserveVideo({ bookmarkId: bookmark.id }),
+        ).rejects.toThrow(/disabled/);
+      } finally {
+        serverConfig.crawler.downloadVideoOnDemand = originalValue;
+      }
+      expect(enqueueMock).not.toHaveBeenCalled();
+    });
+
+    test<CustomTestContext>("enqueues an on-demand video download for links", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://youtube.com/watch?v=abc",
+        type: BookmarkTypes.LINK,
+      });
+      const textBookmark = await api.createBookmark({
+        text: "hello",
+        type: BookmarkTypes.TEXT,
+      });
+      const enqueueMock = getTestQueueMocks().videoWorkerEnqueue;
+      enqueueMock.mockClear();
+
+      const originalValue = serverConfig.crawler.downloadVideoOnDemand;
+      serverConfig.crawler.downloadVideoOnDemand = true;
+      try {
+        await api.preserveVideo({ bookmarkId: bookmark.id });
+        expect(enqueueMock).toHaveBeenCalledWith(
+          {
+            bookmarkId: bookmark.id,
+            url: "https://youtube.com/watch?v=abc",
+            onDemand: true,
+          },
+          expect.objectContaining({ groupId: expect.any(String) }),
+        );
+
+        await expect(
+          api.preserveVideo({ bookmarkId: textBookmark.id }),
+        ).rejects.toThrow(/link bookmarks/);
+
+        // Users can't trigger downloads for bookmarks they don't own
+        await expect(
+          apiCallers[1].bookmarks.preserveVideo({ bookmarkId: bookmark.id }),
+        ).rejects.toThrow();
+      } finally {
+        serverConfig.crawler.downloadVideoOnDemand = originalValue;
+      }
+      expect(enqueueMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("Bookmark Quotas", () => {

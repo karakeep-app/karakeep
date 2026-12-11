@@ -7,6 +7,33 @@ packages:
 
 nodeLinker: hoisted
 
+# Refuse to install a version whose publish trust (trusted publisher or
+# provenance) is weaker than an earlier version of the same package, which is
+# what a takeover with a stolen publish token looks like.
+trustPolicy: no-downgrade
+# Exact versions only, so later releases of these packages are still checked.
+# Each was hand-published by the package's long-time maintainer (without CI
+# provenance) after other releases had started shipping with it. Review the
+# publisher and release history on npm before adding an entry here.
+trustPolicyExclude:
+  # paulmillr, after 3.6.0 shipped with provenance.
+  - chokidar@4.0.3
+  # lukastaegert, a 2.x backport after 4.x moved to trusted publishing.
+  - rollup@2.80.0
+  # lukekarrys (npm team), a 6.x backport after 7.5.1 shipped with provenance.
+  - semver@6.3.1
+  # faisalman (the author), 1.x maintenance after 2.0 prereleases had provenance.
+  - ua-parser-js@1.0.41
+# Only direct dependencies may come from git repos or tarball URLs. This is
+# already pnpm 11's default; it's set explicitly so a future default change
+# can't silently turn it off.
+blockExoticSubdeps: true
+
+# pdfjs-dist only needs its native canvas to render pages; the workers use it to
+# extract text.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
+
 allowBuilds:
   "@sentry/cli": true
   "@swc/core": true
@@ -24,48 +51,71 @@ allowBuilds:
 
 patchedDependencies:
   react-tweet@3.2.2: "patches/react-tweet@3.2.2.patch"
-  xcode@3.0.1: "patches/xcode@3.0.1.patch"
-  playwright-extra@4.3.6: "patches/playwright-extra@4.3.6.patch"
-  # Swift 6.2 / Xcode 26 rejects `weak let`; rewrite to `nonisolated(unsafe) weak var`.
-  expo-modules-jsi@56.0.12: patches/expo-modules-jsi@56.0.12.patch
-  # Disables React 19.2's dev "component performance track" prop serialization,
-  # which crashes when a changed prop is a tRPC proxy (RN 0.85 + new arch).
-  react-native@0.85.3: patches/react-native@0.85.3.patch
+  # Disables React 19's dev "component performance track" prop serialization,
+  # which crashes when a changed prop is a tRPC proxy (RN 0.88 + new arch).
+  react-native@0.88.1: patches/react-native@0.88.1.patch
+  # Android: don't drop shares that arrive while the app is being recreated after
+  # process death, and don't replay the task's launch share on reopen (#513).
+  # JS: don't truncate shared URLs at parentheses and other valid URL chars (#2219).
+  expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
+  # Detach service worker targets that Chrome reports without a browserContextId
+  # instead of failing an assertion that crashes connectOverCDP().
+  # Close shared workers started in our contexts: request routing doesn't cover
+  # them, so they could reach internal addresses.
+  # Keep non-UTF-8 pages' bytes intact when injecting init scripts into the
+  # document (autoconsent garbled ISO-8859-1/Shift_JIS pages, #3250).
+  patchright-core@1.59.4: patches/patchright-core@1.59.4.patch
+  # React Native's prebuilt core (Expo SDK 58) only exposes <React/...> headers,
+  # so the quoted "RCTBridge.h" import no longer resolves.
+  "@react-native-menu/menu@2.0.0": patches/@react-native-menu__menu@2.0.0.patch
+  # Android Gradle Plugin 9 (Expo SDK 58) rejects proguard-android.txt. Fixed
+  # upstream in 0.24.12; drop this when upgrading.
+  react-native-blob-util@0.21.2: patches/react-native-blob-util@0.21.2.patch
 
 # Docker builds can prune packages that use one of the root patches.
 allowUnusedPatches: true
 
-minimumReleaseAgeExclude:
-  [
-    "@next/bundle-analyzer@16.3.3",
-    "@next/env@16.3.3",
-    "@next/swc-darwin-arm64@16.3.3",
-    "@next/swc-darwin-x64@16.3.3",
-    "@next/swc-linux-arm64-gnu@16.3.3",
-    "@next/swc-linux-arm64-musl@16.3.3",
-    "@next/swc-linux-x64-gnu@16.3.3",
-    "@next/swc-linux-x64-musl@16.3.3",
-    "@next/swc-win32-arm64-msvc@16.3.3",
-    "@next/swc-win32-x64-msvc@16.3.3",
-    next@16.3.3,
-    liteque@0.9.1,
+minimumReleaseAgeExclude: [
+    liteque@0.10.0,
+    "@astrojs/react@6.0.6",
+    # Better Auth's Nov 3, 2026 security release.
+    "@better-auth/core@1.7.16",
+    "@better-auth/drizzle-adapter@1.7.16",
+    "@better-auth/kysely-adapter@1.7.16",
+    "@better-auth/memory-adapter@1.7.16",
+    "@better-auth/mongo-adapter@1.7.16",
+    "@better-auth/prisma-adapter@1.7.16",
+    "@better-auth/telemetry@1.7.16",
+    better-auth@1.7.16,
+    better-call@1.4.5,
   ]
 
-# Pin vite so adding vitest as a direct devDep to apps/mcp doesn't hoist
-# vite 7.3.x, which surfaces a nested-vite peer mismatch inside
-# apps/browser-extension via @vitejs/plugin-react-swc. Both 7.0.6 and
-# 7.3.x were already in the lockfile before this PR; this just makes
-# 7.0.6 the workspace-wide resolution.
 overrides:
+  # 6.1.3's CVE fix breaks Tailwind 3's `:merge(.group)` variant transform.
+  "tailwindcss@3.4.1>postcss-selector-parser": 6.1.4
+  # OpenAPI's Postman converter pins both YAML parsers to vulnerable releases.
+  "openapi-to-postmanv2@6>js-yaml": 4.3.2
+  "openapi-to-postmanv2@6>yaml": 1.10.3
+  # The current OpenTelemetry exporters pin older 2.x core versions exactly.
+  "@opentelemetry/core@>=2.0.0 <2.8.0": 2.8.0
+  # refractor 3 restricts prismjs to ~1.27.0.
+  "refractor@3>prismjs": 1.30.0
+  # Docusaurus's webpack plugins require v6. v7 keeps the API and needs Node 20+.
+  "serialize-javascript@>=6.0.0 <7.1.3": 7.1.4
+  # Docusaurus restricts tinypool to 1.x, which has no patched release. The
+  # options it uses are unchanged in 2.x.
+  "@docusaurus/core@3>tinypool": 2.2.0
+  # Unmaintained, and pins a markdown-it whose parsing can be made quadratic by
+  # bookmark text, which freezes the mobile app.
+  "react-native-markdown-display@7>markdown-it": 14.3.3
   i18next-fs-backend: 2.6.6
-  shell-quote: 1.8.4
-  vite: 7.0.6
+  shell-quote: 1.11.0
   # React Native vendors a renderer built against one exact React version and
   # asserts on it at runtime, so the whole workspace has to agree. React's
   # experimental types also contain unique symbols, so separate @types/react
   # versions are not structurally compatible. Keep these in sync with the
   # versions used by the apps when bumping Expo or React.
-  react: 19.2.3
-  react-dom: 19.2.3
-  "@types/react": 19.2.15
-  "@types/react-dom": 19.2.3
+  react: 19.3.0
+  react-dom: 19.3.0
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0

@@ -1,4 +1,8 @@
-# Kubernetes
+---
+sidebar_label: "Kubernetes"
+---
+
+# Deploy Karakeep on Kubernetes
 
 ### Requirements
 
@@ -91,10 +95,12 @@ If the secret is successfully created you can now configure the Ingress to use T
 
 ### [Optional] 6. Setup quick sharing extensions
 
-Go to the [quick sharing page](../04-using-karakeep/quick-sharing.md) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
+Go to the [quick sharing page](/help/quick-sharing) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
 
 ## Updating
 
 Edit the `KARAKEEP_VERSION` variable in the `kustomization.yaml` file and run `make clean deploy`.
 
 If you have chosen `release` as the image tag you can also destroy the web pod, since the deployment has an ImagePullPolicy set to always the pod always pulls the image from the registry, this way we can ensure that the newest release image is pulled.
+
+If an update changes the Meilisearch image in `meilisearch-deployment.yaml`, Meilisearch needs a one-time database upgrade before it starts again. Follow the [Meilisearch upgrade guide](../06-administration/10-meilisearch-upgrade.md).

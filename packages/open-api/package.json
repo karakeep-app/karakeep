@@ -11,12 +11,13 @@
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "tsx": "^4.8.1"
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check": "tsx index.ts check",
-    "generate": "tsx index.ts",
+    "check": "node --import tsx index.ts check",
+    "generate": "node --import tsx index.ts",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
     "lint": "oxlint --ignore-path=../../.gitignore .",

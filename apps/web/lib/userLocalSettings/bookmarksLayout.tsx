@@ -17,7 +17,9 @@ export const UserLocalSettingsCtx = createContext<
   showNotes: false,
   showTags: true,
   showTitle: true,
+  showNewItemCard: true,
   imageFit: "cover",
+  sortOrder: "desc",
 });
 
 function useUserLocalSettings() {
@@ -30,6 +32,7 @@ export function useBookmarkDisplaySettings() {
     showNotes: settings.showNotes,
     showTags: settings.showTags,
     showTitle: settings.showTitle,
+    showNewItemCard: settings.showNewItemCard,
     imageFit: settings.imageFit,
   };
 }
@@ -47,6 +50,11 @@ export function useInterfaceLang() {
 export function useGridColumns() {
   const settings = useUserLocalSettings();
   return settings.gridColumns;
+}
+
+export function useSortOrder() {
+  const settings = useUserLocalSettings();
+  return settings.sortOrder;
 }
 
 export function bookmarkLayoutSwitch<T>(

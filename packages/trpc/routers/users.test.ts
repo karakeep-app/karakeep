@@ -1,27 +1,54 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { eq } from "drizzle-orm";
-import { assert, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 
 import {
+  accounts,
   assets,
   AssetTypes,
   bookmarks,
-  passwordResetTokens,
   subscriptions,
   users,
 } from "@karakeep/db/schema";
+import serverConfig from "@karakeep/shared/config";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
-import * as emailModule from "../email";
-import { defaultBeforeEach, getApiCaller } from "../testUtils";
+import { WRAPPED_MIN_BOOKMARKS, WRAPPED_YEAR } from "@karakeep/shared/wrapped";
+import {
+  CREDENTIAL_PROVIDER_ID,
+  setUserPassword,
+  verifyPasswordHash,
+} from "../auth";
+import {
+  createTestUser,
+  defaultBeforeEach,
+  getApiCaller,
+  getTestQueueMocks,
+} from "../testUtils";
 
 // Mock server config with email settings
 vi.mock("@karakeep/shared/config", async (original) => {
   const mod = (await original()) as typeof import("@karakeep/shared/config");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
   return {
     ...mod,
     default: {
       ...mod.default,
+      assetsDir: fs.mkdtempSync(
+        path.join(os.tmpdir(), "karakeep-users-test-assets-"),
+      ),
       auth: {
         ...mod.default.auth,
         emailVerificationRequired: true,
@@ -40,109 +67,141 @@ vi.mock("@karakeep/shared/config", async (original) => {
   };
 });
 
-// Mock email functions
-vi.mock("../email", () => ({
-  sendPasswordResetEmail: vi.fn().mockResolvedValue(undefined),
-  sendVerificationEmail: vi.fn().mockResolvedValue(undefined),
-}));
-
 beforeEach<CustomTestContext>(defaultBeforeEach(false));
+afterAll(async () => {
+  await fs.promises.rm(serverConfig.assetsDir, {
+    recursive: true,
+    force: true,
+  });
+});
+
+async function writeAssetFile(userId: string, assetId: string) {
+  const assetDir = path.join(serverConfig.assetsDir, userId, assetId);
+  await fs.promises.mkdir(assetDir, { recursive: true });
+  await fs.promises.writeFile(path.join(assetDir, "asset.bin"), "asset");
+}
+
+async function assetExists(userId: string, assetId: string) {
+  return fs.promises
+    .access(path.join(serverConfig.assetsDir, userId, assetId, "asset.bin"))
+    .then(() => true)
+    .catch(() => false);
+}
 
 describe("User Routes", () => {
-  test<CustomTestContext>("create user", async ({ unauthedAPICaller }) => {
-    const user = await unauthedAPICaller.users.create({
+  test<CustomTestContext>("create user", async ({ db }) => {
+    const user = await createTestUser(db, {
       name: "Test User",
-      email: "test123@test.com",
+      email: "Test123@Test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
 
     expect(user.name).toEqual("Test User");
+    // Emails are stored lowercased
     expect(user.email).toEqual("test123@test.com");
+
+    const dbUser = await db.query.users.findFirst({
+      where: eq(users.id, user.id),
+    });
+    expect(dbUser?.emailVerified).toBe(false);
+    expect(dbUser?.bookmarkClickAction).toBe("expand_bookmark_preview");
+
+    // The password lives in a credential account, hashed
+    const userAccounts = await db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.userId, user.id));
+    expect(userAccounts).toHaveLength(1);
+    expect(userAccounts[0].providerId).toBe(CREDENTIAL_PROVIDER_ID);
+    expect(userAccounts[0].accountId).toBe(user.id);
+    expect(userAccounts[0].password).not.toBe("pass1234");
+    assert(userAccounts[0].password);
+    expect(await verifyPasswordHash(userAccounts[0].password, "pass1234")).toBe(
+      true,
+    );
   });
 
-  test<CustomTestContext>("create user trims surrounding whitespace in name", async ({
-    unauthedAPICaller,
+  test<CustomTestContext>("create user without password has no credential account", async ({
+    db,
   }) => {
-    const user = await unauthedAPICaller.users.create({
-      name: "  Test \n User  ",
-      email: "sanitized@test.com",
-      password: "pass1234",
-      confirmPassword: "pass1234",
+    const user = await createTestUser(db, {
+      name: "No Password User",
+      email: "nopass@test.com",
     });
 
-    expect(user.name).toEqual("Test \n User");
+    const userAccounts = await db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.userId, user.id));
+    expect(userAccounts).toHaveLength(0);
   });
 
-  test<CustomTestContext>("create user rejects raw html in name", async ({
-    unauthedAPICaller,
-  }) => {
-    await expect(() =>
-      unauthedAPICaller.users.create({
-        name: "<script>alert('xss')</script>",
-        email: "html-only@test.com",
-        password: "pass1234",
-        confirmPassword: "pass1234",
-      }),
-    ).rejects.toThrow(/Name contains invalid characters/);
-  });
-
-  test<CustomTestContext>("first user is admin", async ({
-    unauthedAPICaller,
-  }) => {
-    const user1 = await unauthedAPICaller.users.create({
+  test<CustomTestContext>("first user is admin", async ({ db }) => {
+    const user1 = await createTestUser(db, {
       name: "Test User",
       email: "test123@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
 
-    const user2 = await unauthedAPICaller.users.create({
+    const user2 = await createTestUser(db, {
       name: "Test User",
       email: "test124@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
+    });
+
+    // An explicit role wins over the first-user rule
+    const user3 = await createTestUser(db, {
+      name: "Test User",
+      email: "test125@test.com",
+      role: "admin",
     });
 
     expect(user1.role).toEqual("admin");
     expect(user2.role).toEqual("user");
+    expect(user3.role).toEqual("admin");
   });
 
-  test<CustomTestContext>("unique emails", async ({ unauthedAPICaller }) => {
-    await unauthedAPICaller.users.create({
+  test<CustomTestContext>("unique emails", async ({ db }) => {
+    await createTestUser(db, {
       name: "Test User",
       email: "test123@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
 
     await expect(() =>
-      unauthedAPICaller.users.create({
+      createTestUser(db, {
         name: "Test User",
         email: "test123@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       }),
     ).rejects.toThrow(/Email is already taken/);
+
+    // Uniqueness is case-insensitive since emails are stored lowercased
+    await expect(() =>
+      createTestUser(db, {
+        name: "Test User",
+        email: "TEST123@test.com",
+        password: "pass1234",
+      }),
+    ).rejects.toThrow(/Email is already taken/);
+
+    // The failed attempts must not leave credential accounts behind
+    const allAccounts = await db.select().from(accounts);
+    expect(allAccounts).toHaveLength(1);
   });
 
-  test<CustomTestContext>("privacy checks", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
-    const adminUser = await unauthedAPICaller.users.create({
+  test<CustomTestContext>("privacy checks", async ({ db }) => {
+    const adminUser = await createTestUser(db, {
       name: "Test User",
       email: "test123@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
     const [user1, user2] = await Promise.all(
       ["test1234@test.com", "test12345@test.com"].map((e) =>
-        unauthedAPICaller.users.create({
+        createTestUser(db, {
           name: "Test User",
           email: e,
           password: "pass1234",
-          confirmPassword: "pass1234",
         }),
       ),
     );
@@ -164,22 +223,44 @@ describe("User Routes", () => {
     await expect(() => user2Caller.users.list()).rejects.toThrow(/FORBIDDEN/);
   });
 
-  test<CustomTestContext>("get/update user settings", async ({
+  test<CustomTestContext>("admins can't delete their own account", async ({
     db,
-    unauthedAPICaller,
   }) => {
-    const user = await unauthedAPICaller.users.create({
+    const adminUser = await createTestUser(db, {
+      name: "Test User",
+      email: "test123@test.com",
+      password: "pass1234",
+    });
+    assert(adminUser.role == "admin");
+
+    const adminCaller = getApiCaller(
+      db,
+      adminUser.id,
+      adminUser.email,
+      "admin",
+    );
+    await expect(() =>
+      adminCaller.users.delete({ userId: adminUser.id }),
+    ).rejects.toThrow(/Cannot delete own account/);
+
+    const remaining = await db.query.users.findFirst({
+      where: eq(users.id, adminUser.id),
+    });
+    expect(remaining).toBeDefined();
+  });
+
+  test<CustomTestContext>("get/update user settings", async ({ db }) => {
+    const user = await createTestUser(db, {
       name: "Test User",
       email: "testupdate@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
     const caller = getApiCaller(db, user.id);
 
     const settings = await caller.users.settings();
     // The default settings
     expect(settings).toEqual({
-      bookmarkClickAction: "open_original_link",
+      bookmarkClickAction: "expand_bookmark_preview",
       archiveDisplayBehaviour: "show",
       timezone: "UTC",
       backupsEnabled: false,
@@ -247,15 +328,32 @@ describe("User Routes", () => {
     );
   });
 
-  test<CustomTestContext>("user stats - empty user", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
-    const user = await unauthedAPICaller.users.create({
+  test<CustomTestContext>("update profile name", async ({ db }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "testprofile@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+
+    await caller.users.updateProfile({ name: "  New Name  " });
+    const whoami = await caller.users.whoami();
+    expect(whoami.name).toEqual("New Name");
+    expect(whoami.email).toEqual("testprofile@test.com");
+
+    await expect(() =>
+      caller.users.updateProfile({ name: "   " }),
+    ).rejects.toThrow(/Name can't be empty/);
+    await expect(() =>
+      caller.users.updateProfile({ name: "<script>hi</script>" }),
+    ).rejects.toThrow(/invalid characters/);
+  });
+
+  test<CustomTestContext>("user stats - empty user", async ({ db }) => {
+    const user = await createTestUser(db, {
       name: "Test User",
       email: "stats@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
     const caller = getApiCaller(db, user.id);
 
@@ -290,15 +388,11 @@ describe("User Routes", () => {
     });
   });
 
-  test<CustomTestContext>("user stats - with data", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
-    const user = await unauthedAPICaller.users.create({
+  test<CustomTestContext>("user stats - with data", async ({ db }) => {
+    const user = await createTestUser(db, {
       name: "Test User",
       email: "statsdata@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
     const caller = getApiCaller(db, user.id);
 
@@ -440,23 +534,18 @@ describe("User Routes", () => {
     expect(stats.bookmarkingActivity.byDayOfWeek).toHaveLength(7);
   });
 
-  test<CustomTestContext>("user stats - privacy isolation", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
+  test<CustomTestContext>("user stats - privacy isolation", async ({ db }) => {
     // Create two users
-    const user1 = await unauthedAPICaller.users.create({
+    const user1 = await createTestUser(db, {
       name: "User 1",
       email: "user1@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
 
-    const user2 = await unauthedAPICaller.users.create({
+    const user2 = await createTestUser(db, {
       name: "User 2",
       email: "user2@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
 
     const caller1 = getApiCaller(db, user1.id);
@@ -514,13 +603,11 @@ describe("User Routes", () => {
 
   test<CustomTestContext>("user stats - activity time patterns", async ({
     db,
-    unauthedAPICaller,
   }) => {
-    const user = await unauthedAPICaller.users.create({
+    const user = await createTestUser(db, {
       name: "Test User",
       email: "timepatterns@test.com",
       password: "pass1234",
-      confirmPassword: "pass1234",
     });
     const caller = getApiCaller(db, user.id);
 
@@ -586,336 +673,111 @@ describe("User Routes", () => {
     ).toBe(true);
   });
 
-  describe("Password Reset", () => {
-    test<CustomTestContext>("forgotPassword - successful email sending", async ({
-      unauthedAPICaller,
-    }) => {
-      // Create a user first
-      await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "reset@test.com",
-        password: "pass1234",
-        confirmPassword: "pass1234",
-      });
-
-      // With mocked email service, this should succeed
-      const result = await unauthedAPICaller.users.forgotPassword({
-        email: "reset@test.com",
-      });
-
-      expect(result.success).toBe(true);
-
-      // Verify that the email function was called with correct parameters
-      expect(emailModule.sendPasswordResetEmail).toHaveBeenCalledWith(
-        "reset@test.com",
-        "Test User",
-        expect.any(String), // token
-      );
+  test<CustomTestContext>("user stats - activity in the user's timezone", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "statstz@test.com",
+      password: "pass1234",
     });
+    const caller = getApiCaller(db, user.id);
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
 
-    test<CustomTestContext>("forgotPassword - non-existing user", async ({
-      unauthedAPICaller,
-    }) => {
-      // Should not reveal if user exists or not
-      const result = await unauthedAPICaller.users.forgotPassword({
-        email: "nonexistent@test.com",
-      });
-
-      expect(result.success).toBe(true);
-    });
-
-    test<CustomTestContext>("forgotPassword - OAuth user (no password)", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user without password (OAuth user)
-      await db.insert(users).values({
-        name: "OAuth User",
-        email: "oauth@test.com",
-        password: null,
-      });
-
-      // Should not send reset email for OAuth users
-      const result = await unauthedAPICaller.users.forgotPassword({
-        email: "oauth@test.com",
-      });
-
-      expect(result.success).toBe(true);
-    });
-
-    test<CustomTestContext>("resetPassword - valid token", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "validreset@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-
-      // Create a password reset token directly in the database
-      const token = "valid-reset-token";
-      const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
-
-      await db.insert(passwordResetTokens).values({
+    await db.insert(bookmarks).values(
+      [
+        // Sunday Mar 1 at 23:00 in Tokyo.
+        "2026-03-01T14:00:00Z",
+        // Monday Mar 2 at 00:30 in Tokyo.
+        "2026-03-01T15:30:00Z",
+        // Saturday Mar 7 at 12:00 in Tokyo.
+        "2026-03-07T03:00:00Z",
+      ].map((ts) => ({
         userId: user.id,
-        token,
-        expires,
-      });
+        type: BookmarkTypes.TEXT as const,
+        createdAt: new Date(ts),
+      })),
+    );
 
-      // Reset the password
-      const result = await unauthedAPICaller.users.resetPassword({
-        token,
-        newPassword: "newpass123",
-      });
+    const { byHour, byDayOfWeek } = (await caller.users.stats())
+      .bookmarkingActivity;
 
-      expect(result.success).toBe(true);
-
-      // Verify the token was consumed (deleted)
-      const remainingTokens = await db
-        .select()
-        .from(passwordResetTokens)
-        .where(eq(passwordResetTokens.token, token));
-
-      expect(remainingTokens).toHaveLength(0);
-
-      // The password reset was successful if we got here without errors
-    });
-
-    test<CustomTestContext>("resetPassword - invalid token", async ({
-      unauthedAPICaller,
-    }) => {
-      await expect(
-        unauthedAPICaller.users.resetPassword({
-          token: "invalid-token",
-          newPassword: "newpass123",
-        }),
-      ).rejects.toThrow(/Invalid or expired reset token/);
-    });
-
-    test<CustomTestContext>("resetPassword - expired token", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "expiredtoken@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-
-      // Create an expired password reset token
-      const token = "expired-reset-token";
-      const expires = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago (expired)
-
-      await db.insert(passwordResetTokens).values({
-        userId: user.id,
-        token,
-        expires,
-      });
-
-      await expect(
-        unauthedAPICaller.users.resetPassword({
-          token,
-          newPassword: "newpass123",
-        }),
-      ).rejects.toThrow(/Invalid or expired reset token/);
-
-      // Verify the expired token was cleaned up
-      const remainingTokens = await db
-        .select()
-        .from(passwordResetTokens)
-        .where(eq(passwordResetTokens.token, token));
-
-      expect(remainingTokens).toHaveLength(0);
-    });
-
-    test<CustomTestContext>("resetPassword - user not found", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user first, then delete them to create an orphaned token
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "orphaned@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-
-      // Create a password reset token
-      const token = "orphaned-token";
-      const expires = new Date(Date.now() + 60 * 60 * 1000);
-
-      await db.insert(passwordResetTokens).values({
-        userId: user.id,
-        token,
-        expires,
-      });
-
-      // Delete the user to make the token orphaned
-      // Due to foreign key cascade, this will also delete the token
-      // So we expect "Invalid or expired reset token" instead of "User not found"
-      await db.delete(users).where(eq(users.id, user.id));
-
-      await expect(
-        unauthedAPICaller.users.resetPassword({
-          token,
-          newPassword: "newpass123",
-        }),
-      ).rejects.toThrow(/Invalid or expired reset token/);
-    });
-    test<CustomTestContext>("resetPassword - password validation", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "validation@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-
-      // Create a password reset token
-      const token = "validation-token";
-      const expires = new Date(Date.now() + 60 * 60 * 1000);
-
-      await db.insert(passwordResetTokens).values({
-        userId: user.id,
-        token,
-        expires,
-      });
-
-      // Try to reset with a password that's too short
-      await expect(
-        unauthedAPICaller.users.resetPassword({
-          token,
-          newPassword: "123", // Too short
-        }),
-      ).rejects.toThrow();
-    });
-
-    test<CustomTestContext>("resetPassword - token reuse prevention", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Create a user
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "reuse@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-
-      // Create a password reset token
-      const token = "reuse-token";
-      const expires = new Date(Date.now() + 60 * 60 * 1000);
-
-      await db.insert(passwordResetTokens).values({
-        userId: user.id,
-        token,
-        expires,
-      });
-
-      // Use the token once
-      await unauthedAPICaller.users.resetPassword({
-        token,
-        newPassword: "newpass123",
-      });
-
-      // Try to use the same token again
-      await expect(
-        unauthedAPICaller.users.resetPassword({
-          token,
-          newPassword: "anotherpass123",
-        }),
-      ).rejects.toThrow(/Invalid or expired reset token/);
-    });
+    expect(byHour.filter((h) => h.count > 0)).toEqual([
+      { hour: 0, count: 1 },
+      { hour: 12, count: 1 },
+      { hour: 23, count: 1 },
+    ]);
+    expect(byDayOfWeek.filter((d) => d.count > 0)).toEqual([
+      { day: 0, count: 1 },
+      { day: 1, count: 1 },
+      { day: 6, count: 1 },
+    ]);
   });
 
-  describe("Change Password", () => {
-    test<CustomTestContext>("changePassword - successful change", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "changepass@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+  test<CustomTestContext>("bookmark counts", async ({ db }) => {
+    const user1 = await createTestUser(db, {
+      name: "User 1",
+      email: "counts1@test.com",
+      password: "pass1234",
+    });
+    const user2 = await createTestUser(db, {
+      name: "User 2",
+      email: "counts2@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user1.id);
 
-      await caller.users.changePassword({
-        currentPassword: "oldpass123",
-        newPassword: "newpass456",
-      });
-
-      // Password change should succeed without throwing
+    expect(await caller.users.bookmarkCounts()).toEqual({
+      numBookmarks: 0,
+      numFavorites: 0,
+      numArchived: 0,
     });
 
-    test<CustomTestContext>("changePassword - wrong current password", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      const user = await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "wrongpass@test.com",
-        password: "oldpass123",
-        confirmPassword: "oldpass123",
-      });
-      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+    await db.insert(bookmarks).values([
+      {
+        userId: user1.id,
+        type: BookmarkTypes.LINK,
+        archived: false,
+        favourited: true,
+      },
+      {
+        userId: user1.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
+        favourited: true,
+      },
+      {
+        userId: user1.id,
+        type: BookmarkTypes.LINK,
+        archived: false,
+        favourited: false,
+      },
+      {
+        userId: user2.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
+        favourited: true,
+      },
+    ]);
 
-      await expect(() =>
-        caller.users.changePassword({
-          currentPassword: "wrongpassword",
-          newPassword: "newpass456",
-        }),
-      ).rejects.toThrow();
-    });
-
-    test<CustomTestContext>("changePassword - OAuth user (no password)", async ({
-      db,
-    }) => {
-      // Create OAuth user without password
-      await db.insert(users).values({
-        name: "OAuth User",
-        email: "oauth@test.com",
-        password: null,
-      });
-
-      const oauthUser = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, "oauth@test.com"))
-        .then((rows) => rows[0]);
-
-      const caller = getApiCaller(db, oauthUser.id, oauthUser.email, "user");
-
-      await expect(() =>
-        caller.users.changePassword({
-          currentPassword: "anypassword",
-          newPassword: "newpass456",
-        }),
-      ).rejects.toThrow();
+    expect(await caller.users.bookmarkCounts()).toEqual({
+      numBookmarks: 3,
+      numFavorites: 2,
+      numArchived: 1,
     });
   });
 
   describe("Delete Account", () => {
-    test<CustomTestContext>("deleteAccount - with password", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      const user = await unauthedAPICaller.users.create({
+    test<CustomTestContext>("deleteAccount - with password", async ({ db }) => {
+      const user = await createTestUser(db, {
         name: "Test User",
         email: "deleteaccount@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+      const { searchIndexingEnqueue, embeddingsEnqueue } = getTestQueueMocks();
+      searchIndexingEnqueue.mockClear();
+      embeddingsEnqueue.mockClear();
 
       await caller.users.deleteAccount({
         password: "pass1234",
@@ -927,17 +789,26 @@ describe("User Routes", () => {
         .from(users)
         .where(eq(users.id, user.id));
       expect(deletedUser).toHaveLength(0);
+
+      // Verify the user's documents get purged from the search index and
+      // the vector store
+      expect(searchIndexingEnqueue).toHaveBeenCalledWith(
+        { userId: user.id, type: "delete_user" },
+        expect.anything(),
+      );
+      expect(embeddingsEnqueue).toHaveBeenCalledWith(
+        { userId: user.id, type: "delete_user" },
+        expect.anything(),
+      );
     });
 
     test<CustomTestContext>("deleteAccount refuses active Stripe subscription", async ({
       db,
-      unauthedAPICaller,
     }) => {
-      const user = await unauthedAPICaller.users.create({
+      const user = await createTestUser(db, {
         name: "Test User",
         email: "deletepaidaccount@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
 
@@ -964,15 +835,46 @@ describe("User Routes", () => {
       expect(deletedUser).toHaveLength(1);
     });
 
+    test<CustomTestContext>("deleteAccount refuses past_due Stripe subscription", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Test User",
+        email: "deletepastdueaccount@test.com",
+        password: "pass1234",
+      });
+      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+
+      await db.insert(subscriptions).values({
+        userId: user.id,
+        stripeCustomerId: "cus_123",
+        stripeSubscriptionId: "sub_123",
+        status: "past_due",
+        tier: "paid",
+      });
+
+      await expect(() =>
+        caller.users.deleteAccount({
+          password: "pass1234",
+        }),
+      ).rejects.toThrow(
+        /Can't delete user while subscription is active. Please cancel your subscription first and try again./,
+      );
+
+      const deletedUser = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+      expect(deletedUser).toHaveLength(1);
+    });
+
     test<CustomTestContext>("deleteAccount - wrong password", async ({
       db,
-      unauthedAPICaller,
     }) => {
-      const user = await unauthedAPICaller.users.create({
+      const user = await createTestUser(db, {
         name: "Test User",
         email: "wrongdeletepass@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
 
@@ -986,11 +888,10 @@ describe("User Routes", () => {
     test<CustomTestContext>("deleteAccount - OAuth user (no password)", async ({
       db,
     }) => {
-      // Create OAuth user without password
+      // OAuth users have no credential account
       await db.insert(users).values({
         name: "OAuth User",
         email: "oauthdelete@test.com",
-        password: null,
       });
 
       const oauthUser = await db
@@ -1015,13 +916,11 @@ describe("User Routes", () => {
   describe("Update Avatar", () => {
     test<CustomTestContext>("updateAvatar - promotes unknown asset", async ({
       db,
-      unauthedAPICaller,
     }) => {
-      const user = await unauthedAPICaller.users.create({
+      const user = await createTestUser(db, {
         name: "Avatar Reject",
         email: "avatar-reject@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
 
@@ -1048,13 +947,11 @@ describe("User Routes", () => {
 
     test<CustomTestContext>("updateAvatar - deletes avatar asset", async ({
       db,
-      unauthedAPICaller,
     }) => {
-      const user = await unauthedAPICaller.users.create({
+      const user = await createTestUser(db, {
         name: "Avatar Delete",
         email: "avatar-delete@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
 
@@ -1067,6 +964,7 @@ describe("User Routes", () => {
         fileName: "avatar.png",
         bookmarkId: null,
       });
+      await writeAssetFile(user.id, "avatar-asset-3");
 
       await caller.users.updateAvatar({ assetId: "avatar-asset-3" });
       await caller.users.updateAvatar({ assetId: null });
@@ -1084,19 +982,54 @@ describe("User Routes", () => {
 
       expect(updatedUser?.image).toBeNull();
       expect(remainingAsset).toBeUndefined();
+      expect(await assetExists(user.id, "avatar-asset-3")).toBe(false);
+    });
+
+    test<CustomTestContext>("updateAvatar - does not delete files referenced by an untrusted image", async ({
+      db,
+    }) => {
+      const victim = await createTestUser(db, {
+        name: "Avatar Victim",
+        email: "avatar-victim@test.com",
+        password: "pass1234",
+      });
+      const attacker = await createTestUser(db, {
+        name: "Avatar Attacker",
+        email: "avatar-attacker@test.com",
+        password: "pass1234",
+      });
+      await writeAssetFile(victim.id, "victim-asset");
+      // e.g. set through a client-supplied `image` at sign up
+      await db
+        .update(users)
+        .set({ image: `../${victim.id}/victim-asset` })
+        .where(eq(users.id, attacker.id));
+      const caller = getApiCaller(
+        db,
+        attacker.id,
+        attacker.email,
+        attacker.role || "user",
+      );
+
+      await caller.users.updateAvatar({ assetId: null });
+
+      const updatedUser = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, attacker.id))
+        .then((rows) => rows[0]);
+
+      expect(updatedUser?.image).toBeNull();
+      expect(await assetExists(victim.id, "victim-asset")).toBe(true);
     });
   });
 
   describe("Who Am I", () => {
-    test<CustomTestContext>("whoami - returns user info", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      const user = await unauthedAPICaller.users.create({
+    test<CustomTestContext>("whoami - returns user info", async ({ db }) => {
+      const user = await createTestUser(db, {
         name: "Test User",
         email: "whoami@test.com",
         password: "pass1234",
-        confirmPassword: "pass1234",
       });
       const caller = getApiCaller(db, user.id, user.email, user.role || "user");
 
@@ -1109,11 +1042,10 @@ describe("User Routes", () => {
     });
 
     test<CustomTestContext>("whoami - OAuth user", async ({ db }) => {
-      // Create OAuth user
+      // OAuth users only have a non-credential account
       await db.insert(users).values({
         name: "OAuth User",
         email: "oauthwhoami@test.com",
-        password: null,
       });
 
       const oauthUser = await db
@@ -1121,6 +1053,12 @@ describe("User Routes", () => {
         .from(users)
         .where(eq(users.email, "oauthwhoami@test.com"))
         .then((rows) => rows[0]);
+
+      await db.insert(accounts).values({
+        userId: oauthUser.id,
+        providerId: "custom",
+        accountId: "oauth-account-id",
+      });
 
       const caller = getApiCaller(db, oauthUser.id, oauthUser.email, "user");
 
@@ -1131,77 +1069,136 @@ describe("User Routes", () => {
       expect(whoami.email).toBe("oauthwhoami@test.com");
       expect(whoami.localUser).toBe(false);
     });
+
+    test<CustomTestContext>("whoami - becomes local once a password is set", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Late Password",
+        email: "latepassword@test.com",
+      });
+      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+
+      expect((await caller.users.whoami()).localUser).toBe(false);
+
+      await setUserPassword(db, user.id, "pass1234");
+
+      expect((await caller.users.whoami()).localUser).toBe(true);
+    });
+
+    test<CustomTestContext>("whoami - credential account without password is not local", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Empty Credential",
+        email: "emptycredential@test.com",
+      });
+      await db.insert(accounts).values({
+        userId: user.id,
+        providerId: CREDENTIAL_PROVIDER_ID,
+        accountId: user.id,
+        password: null,
+      });
+      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+
+      expect((await caller.users.whoami()).localUser).toBe(false);
+    });
+  });
+});
+
+describe("Wrapped", () => {
+  async function insertBookmarksAt(
+    db: CustomTestContext["db"],
+    userId: string,
+    timestamps: string[],
+  ) {
+    await db.insert(bookmarks).values(
+      timestamps.map((ts) => ({
+        userId,
+        type: BookmarkTypes.TEXT as const,
+        createdAt: new Date(ts),
+        archived: false,
+        favourited: false,
+      })),
+    );
+  }
+
+  test<CustomTestContext>("is only offered above the threshold", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-window@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+
+    await insertBookmarksAt(
+      db,
+      user.id,
+      Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS - 1 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-03-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
+
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    await insertBookmarksAt(db, user.id, [`${WRAPPED_YEAR}-04-01T12:00:00Z`]);
+    expect(await caller.users.hasWrapped()).toBe(true);
   });
 
-  describe("Email Verification", () => {
-    test<CustomTestContext>("verifyEmail - invalid token", async ({
-      unauthedAPICaller,
-    }) => {
-      await expect(() =>
-        unauthedAPICaller.users.verifyEmail({
-          email: "nonexistent@test.com",
-          token: "invalid-token",
-        }),
-      ).rejects.toThrow();
+  test<CustomTestContext>("buckets saves by the user's timezone", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-tz@test.com",
+      password: "pass1234",
     });
+    const caller = getApiCaller(db, user.id);
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
 
-    test<CustomTestContext>("verifyEmail - invalid email format", async ({
-      unauthedAPICaller,
-    }) => {
-      await expect(() =>
-        unauthedAPICaller.users.verifyEmail({
-          email: "invalid-email",
-          token: "some-token",
-        }),
-      ).rejects.toThrow();
-    });
-  });
+    const Y = WRAPPED_YEAR;
+    await insertBookmarksAt(db, user.id, [
+      // Dec 31 at 20:00 in Tokyo of the previous year: not in the recap.
+      `${Y - 1}-12-31T11:00:00Z`,
+      // Jan 1 at 01:00 in Tokyo: the first save of the year.
+      `${Y - 1}-12-31T16:00:00Z`,
+      // A three day streak: Mar 1-3 in Tokyo, two saves on Mar 2.
+      `${Y}-02-28T23:30:00Z`,
+      `${Y}-03-01T22:00:00Z`,
+      `${Y}-03-02T01:00:00Z`,
+      `${Y}-03-02T16:00:00Z`,
+      // Jan 1 at 08:00 in Tokyo of the next year: not in the recap.
+      `${Y}-12-31T23:00:00Z`,
+    ]);
 
-  describe("Resend Verification Email", () => {
-    test<CustomTestContext>("resendVerificationEmail - existing user", async ({
-      unauthedAPICaller,
-    }) => {
-      // Create user first
-      await unauthedAPICaller.users.create({
-        name: "Test User",
-        email: "resend@test.com",
-        password: "pass1234",
-        confirmPassword: "pass1234",
-      });
+    const stats = await caller.users.wrapped();
 
-      const result = await unauthedAPICaller.users.resendVerificationEmail({
-        email: "resend@test.com",
-      });
-
-      expect(result.success).toBe(true);
-
-      // Verify that the email function was called
-      expect(emailModule.sendVerificationEmail).toHaveBeenCalledWith(
-        "resend@test.com",
-        "Test User",
-        expect.any(String), // token
-        undefined, // redirectUrl
-      );
-    });
-
-    test<CustomTestContext>("resendVerificationEmail - non-existing user", async ({
-      unauthedAPICaller,
-    }) => {
-      // Should not reveal if user exists or not
-      const result = await unauthedAPICaller.users.resendVerificationEmail({
-        email: "nonexistent@test.com",
-      });
-      expect(result.success).toBe(true);
-    });
-
-    test<CustomTestContext>("resendVerificationEmail - invalid email format", async ({
-      unauthedAPICaller,
-    }) => {
-      await expect(() =>
-        unauthedAPICaller.users.resendVerificationEmail({
-          email: "invalid-email",
-        }),
-      ).rejects.toThrow();
-    });
+    expect(stats.year).toBe(Y);
+    expect(stats.totalBookmarks).toBe(5);
+    expect(stats.firstBookmark?.createdAt).toEqual(
+      new Date(`${Y - 1}-12-31T16:00:00Z`),
+    );
+    expect(stats.dailyActivity).toEqual([
+      { date: `${Y}-01-01`, count: 1 },
+      { date: `${Y}-03-01`, count: 1 },
+      { date: `${Y}-03-02`, count: 2 },
+      { date: `${Y}-03-03`, count: 1 },
+    ]);
+    expect(stats.mostActiveDay).toEqual({ date: `${Y}-03-02`, count: 2 });
+    expect(stats.activeDays).toBe(4);
+    expect(stats.longestStreak).toBe(3);
+    expect(stats.monthlyActivity[0].count).toBe(1);
+    expect(stats.monthlyActivity[2].count).toBe(4);
+    expect(stats.hourlyActivity).toHaveLength(24);
+    // Tokyo wall clock: 01:00, 08:30, 07:00, 10:00, 01:00.
+    expect(stats.hourlyActivity[1]).toBe(2);
+    expect(stats.hourlyActivity[7]).toBe(1);
+    expect(stats.hourlyActivity[8]).toBe(1);
+    expect(stats.hourlyActivity[10]).toBe(1);
+    expect(stats.peakHour).toBe(1);
   });
 });
