@@ -259,6 +259,11 @@ export function createPinnedLookup(addresses: string[]): LookupFunction {
       ? lookupAddresses.filter(({ family }) => family === requestedFamily)
       : lookupAddresses;
 
+    // net.connect assumes dns.lookup calls back asynchronously. Calling the
+    // callback synchronously lets connect() throw while the socket is still
+    // being built (e.g. ENETUNREACH for a pinned IPv6 address on a host
+    // without IPv6), before the socket has an error listener, which crashes
+    // the worker. Defer every path to the next microtask to match dns.lookup.
     if (matchingAddresses.length === 0) {
       const error = new Error(
         requestedFamily
@@ -266,15 +271,17 @@ export function createPinnedLookup(addresses: string[]): LookupFunction {
           : "Validated DNS lookup returned no allowed addresses",
       ) as NodeJS.ErrnoException;
       error.code = "ENOTFOUND";
-      callback(error, "", requestedFamily);
+      queueMicrotask(() => callback(error, "", requestedFamily));
       return;
     }
 
     if (options.all) {
-      callback(null, matchingAddresses);
+      queueMicrotask(() => callback(null, matchingAddresses));
     } else {
       const selectedAddress = matchingAddresses[0];
-      callback(null, selectedAddress.address, selectedAddress.family);
+      queueMicrotask(() =>
+        callback(null, selectedAddress.address, selectedAddress.family),
+      );
     }
   };
 }
