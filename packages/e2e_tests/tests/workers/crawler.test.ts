@@ -130,6 +130,26 @@ describe.each([
     ).toBeDefined();
   });
 
+  // The skeleton this page serves at networkidle is below the minimum content
+  // length; the article only appears 8s later, past the crawler's networkidle
+  // cap. Both crawler modes must wait for it, otherwise the bookmark stores
+  // the skeleton.
+  it("should crawl content that appears after network idle", async () => {
+    const created = await createLinkBookmark(
+      "http://nginx:80/delayed-content.html",
+    );
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Delayed-content bookmark is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.htmlContent).toContain("Delayed content is ready");
+    expect(bookmark.content.htmlContent).not.toContain("Loading skeleton");
+    expect(bookmark.content.title).toContain("Delayed content title");
+    expect(bookmark.content.url).toBe("http://nginx:80/delayed-content.html");
+  });
+
   const nonUtf8Pages = [
     {
       page: "charset-iso-8859-1.html",

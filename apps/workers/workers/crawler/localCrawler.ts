@@ -44,6 +44,10 @@ import {
 } from "../utils/autoconsent";
 import { waitForChallengeToClear } from "../utils/botChallenge";
 import {
+  settleBudgetFromJobDeadline,
+  waitForContentSettle,
+} from "../utils/contentSettle";
+import {
   CONTEXT_CLOSE_TIMEOUT_MS,
   getBrowserUserAgent,
   getGlobalBlocker,
@@ -466,6 +470,26 @@ export const crawlPage = traced(
           jobId,
           abortSignal,
         ),
+      );
+
+      // Wait for the page's visible text to stop changing (SPAs can still
+      // show a loading skeleton after networkidle). Falls through to
+      // capturePageAssets on budget expiry so the crawl still completes.
+      // The settle budget is clamped to the remaining job time minus a
+      // reserve for screenshot/PDF/HTML capture so a slow SPA at the end
+      // of a tight job doesn't steal time from the capture phase.
+      const captureReserveMs =
+        (serverConfig.crawler.screenshotTimeoutSec + 5) * 1000;
+      const remainingJobMs = settleBudgetFromJobDeadline(
+        ctx.jobDeadlineMs,
+        Date.now(),
+        captureReserveMs,
+      );
+      await span("crawlPage.contentSettle", () =>
+        waitForContentSettle(activePage, jobId, abortSignal, {
+          statusCode: mainDocumentStatus ?? response?.status() ?? 0,
+          maxBudgetMs: remainingJobMs,
+        }),
       );
 
       log.info(`Finished waiting for the page to load.`);

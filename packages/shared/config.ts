@@ -176,6 +176,7 @@ const allEnv = z.object({
   CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC: z.coerce.number().default(1),
   CRAWLER_DOMAIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().min(1).optional(),
   CRAWLER_DOMAIN_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().min(1).optional(),
+  CRAWLER_CONTENT_SETTLE_SEC: z.coerce.number().min(0).default(12),
   CRAWLER_PREFLIGHT_USER_AGENT: z.string().optional(),
   SANDBOX_REMOTE_SERVER_ENABLED: stringBool("false"),
   SANDBOX_REMOTE_URL: z.string().url().optional(),
@@ -529,6 +530,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
             }
           : null,
       preflightUserAgent: val.CRAWLER_PREFLIGHT_USER_AGENT,
+      contentSettleSec: val.CRAWLER_CONTENT_SETTLE_SEC,
     },
     sandbox: {
       serverEnabled: val.SANDBOX_REMOTE_SERVER_ENABLED,

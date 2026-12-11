@@ -46,6 +46,12 @@ export interface CrawlContext {
    * are fetched over plain HTTP instead of with the browser.
    */
   browserCrawlingEnabled: boolean;
+  /**
+   * Wall-clock deadline (ms since epoch) after which the overall job will
+   * be aborted. Optional for backward compatibility; when absent, callers
+   * should rely on the abortSignal alone.
+   */
+  jobDeadlineMs?: number;
   log: CrawlLogger;
 }
 

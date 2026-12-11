@@ -259,6 +259,11 @@ async function runCrawler(
   const jobId = `${job.id}:${job.runNumber}`;
   const log = crawlLogger(jobId);
   const numRetriesLeft = Math.max(maxRetries - job.runNumber, 0);
+  // The job's overall deadline starts when the attempt starts, before any
+  // database or network work, so the settle budget accounts for the time
+  // spent before the page loads. Forwarded (relative to now) to a remote
+  // sandbox so it uses the same deadline despite clock skew.
+  const jobDeadlineMs = Date.now() + serverConfig.crawler.jobTimeoutSec * 1000;
 
   const request = zCrawlLinkRequestSchema.safeParse(job.data);
   if (!request.success) {
@@ -306,6 +311,7 @@ async function runCrawler(
     runProxy,
     // null means the user has no explicit setting, which defaults to enabled.
     browserCrawlingEnabled: userData.browserCrawlingEnabled !== false,
+    jobDeadlineMs,
     log,
   };
 

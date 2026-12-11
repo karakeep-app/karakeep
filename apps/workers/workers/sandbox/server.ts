@@ -47,15 +47,31 @@ interface Env {
   Bindings: HttpBindings;
 }
 
+/** The abort reason when the worker's job has no time left. */
+const JOB_BUDGET_EXHAUSTED = new DOMException(
+  "The sandbox job budget is already exhausted",
+  "TimeoutError",
+);
+
 /**
- * Aborted when the client disconnects or after timeoutSec, the timeout of the
- * worker's job.
+ * Aborted when the client disconnects or after timeoutMs, the timeout of the
+ * worker's job. A zero budget uses an already-aborted signal:
+ * AbortSignal.timeout(0) only fires on the next timer tick, so work that checks
+ * the signal right away (the guard before loadPage) would run despite the
+ * expired budget.
  */
-function requestSignal(c: Context<Env>, timeoutSec: number): AbortSignal {
+function requestSignalMs(c: Context<Env>, timeoutMs: number): AbortSignal {
+  const timeout = Math.max(0, timeoutMs);
   return AbortSignal.any([
     c.req.raw.signal,
-    AbortSignal.timeout(timeoutSec * 1000),
+    timeout === 0
+      ? AbortSignal.abort(JOB_BUDGET_EXHAUSTED)
+      : AbortSignal.timeout(timeout),
   ]);
+}
+
+function requestSignal(c: Context<Env>, timeoutSec: number): AbortSignal {
+  return requestSignalMs(c, timeoutSec * 1000);
 }
 
 function malformedRequest(c: Context<Env>) {
@@ -64,7 +80,10 @@ function malformedRequest(c: Context<Env>) {
 
 /**
  * Validates the request and builds its CrawlContext. The crawl is aborted
- * when the client disconnects or after CRAWLER_JOB_TIMEOUT_SEC.
+ * when the client disconnects or after its job deadline. When the worker
+ * forwards how much of its job is left, the earlier of that and
+ * CRAWLER_JOB_TIMEOUT_SEC wins, so the sandbox never runs past the worker's
+ * deadline (hosts may have skewed clocks, hence the relative budget).
  */
 async function parseRequest<T extends { ctx: SerializedCrawlContext }>(
   c: Context<Env>,
@@ -74,9 +93,16 @@ async function parseRequest<T extends { ctx: SerializedCrawlContext }>(
   if (!request) {
     return null;
   }
+  const { remainingJobMs, ...serializedCtx } = request.ctx;
+  const jobTimeoutMs = serverConfig.crawler.jobTimeoutSec * 1000;
+  const budgetMs =
+    remainingJobMs !== undefined
+      ? Math.max(0, Math.min(jobTimeoutMs, remainingJobMs))
+      : jobTimeoutMs;
   const ctx: CrawlContext = {
-    ...request.ctx,
-    abortSignal: requestSignal(c, serverConfig.crawler.jobTimeoutSec),
+    ...serializedCtx,
+    abortSignal: requestSignalMs(c, budgetMs),
+    jobDeadlineMs: Date.now() + budgetMs,
     log: crawlLogger(request.ctx.jobId),
   };
   return { request, ctx };

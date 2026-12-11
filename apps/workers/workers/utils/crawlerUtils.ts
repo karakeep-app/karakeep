@@ -24,6 +24,21 @@ export function redactUrlCredentials(url: string): string {
 }
 
 /**
+ * Redact a URL for logging: drops the query string and fragment (which can
+ * carry tokens, redirect parameters and credentials) and any userinfo,
+ * keeping only the origin and path. Returns a placeholder for unparseable
+ * input rather than echoing it.
+ */
+export function redactUrlForLogging(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return "<invalid url>";
+  }
+}
+
+/**
  * Normalize a Content-Type header by stripping parameters (e.g., charset)
  * and lowercasing the media type, so comparisons against supported types work.
  */
