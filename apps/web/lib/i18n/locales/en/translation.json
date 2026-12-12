@@ -1164,7 +1164,9 @@
     "public_list": {
       "title": "Public list",
       "description": "Allow others to view this list.",
-      "share_link": "Share link"
+      "share_link": "Share link",
+      "apply_to_children": "Also apply to sub-lists ({{count}})",
+      "apply_to_children_description": "Changing the visibility also updates all sub-lists (recursively)."
     },
     "collaborators": {
       "manage": "Manage collaborators",

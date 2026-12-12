@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { CARD_META_CLASS } from "@/components/dashboard/bookmarks/icons";
 import KarakeepLogo from "@/components/KarakeepIcon";
+import { badgeVariants } from "@/components/ui/badge";
 import { ButtonWithTooltip } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
-import { RssIcon } from "lucide-react";
+import { ChevronRight, RssIcon } from "lucide-react";
+
+interface PublicListNavItem {
+  id: string;
+  name: string;
+  icon: string;
+}
 
 export default function PublicListHeader({
   list,
+  navigation,
 }: {
   list: {
     id: string;
@@ -18,6 +26,10 @@ export default function PublicListHeader({
     icon: string;
     ownerName: string;
     numItems: number;
+  };
+  navigation: {
+    parents: PublicListNavItem[];
+    children: PublicListNavItem[];
   };
 }) {
   const { t } = useTranslation();
@@ -30,11 +42,42 @@ export default function PublicListHeader({
           {list.icon}
         </span>
         <div className="min-w-0 flex-1">
+          {navigation.parents.length > 0 && (
+            <nav
+              aria-label="Parent lists"
+              className="mb-1 flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+            >
+              {navigation.parents.map((parent) => (
+                <span key={parent.id} className="flex items-center gap-1">
+                  <Link
+                    href={`/public/lists/${parent.id}`}
+                    className="hover:text-foreground hover:underline"
+                  >
+                    {parent.icon} {parent.name}
+                  </Link>
+                  <ChevronRight className="size-3" />
+                </span>
+              ))}
+            </nav>
+          )}
           <h1 className="break-words text-2xl font-semibold leading-tight text-foreground">
             {list.name}
           </h1>
           {list.description && list.description.length > 0 && (
             <p className="mt-1 text-muted-foreground">{list.description}</p>
+          )}
+          {navigation.children.length > 0 && (
+            <nav aria-label="Sub-lists" className="mt-3 flex flex-wrap gap-2">
+              {navigation.children.map((child) => (
+                <Link
+                  key={child.id}
+                  href={`/public/lists/${child.id}`}
+                  className={badgeVariants({ variant: "outline" })}
+                >
+                  {child.icon} {child.name}
+                </Link>
+              ))}
+            </nav>
           )}
         </div>
       </div>
