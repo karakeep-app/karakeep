@@ -177,6 +177,8 @@ const allEnv = z.object({
   CRAWLER_DOMAIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().min(1).optional(),
   CRAWLER_DOMAIN_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().min(1).optional(),
   CRAWLER_PREFLIGHT_USER_AGENT: z.string().optional(),
+  CRAWLER_NCBI_API_KEY: z.string().optional(),
+  CRAWLER_NCBI_EMAIL: z.string().optional(),
   SANDBOX_REMOTE_SERVER_ENABLED: stringBool("false"),
   SANDBOX_REMOTE_URL: z.string().url().optional(),
   SANDBOX_REMOTE_TOKEN: z
@@ -529,6 +531,10 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
             }
           : null,
       preflightUserAgent: val.CRAWLER_PREFLIGHT_USER_AGENT,
+      ncbi: {
+        apiKey: val.CRAWLER_NCBI_API_KEY,
+        email: val.CRAWLER_NCBI_EMAIL,
+      },
     },
     sandbox: {
       serverEnabled: val.SANDBOX_REMOTE_SERVER_ENABLED,

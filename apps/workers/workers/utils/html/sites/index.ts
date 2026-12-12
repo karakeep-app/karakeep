@@ -6,6 +6,7 @@ import { getHostname } from "../url";
 import { amazon } from "./amazon";
 import { google } from "./google";
 import { facebook, threads } from "./meta";
+import { pubmed } from "./pubmed";
 import { reddit } from "./reddit";
 import { wechat } from "./wechat";
 import { x } from "./x";
@@ -28,6 +29,7 @@ export const SITE_ADAPTERS: readonly SiteAdapter[] = [
   google,
   zhihu,
   wechat,
+  pubmed,
 ];
 
 export function getSiteAdapters(url: string): SiteAdapter[] {
