@@ -50,6 +50,10 @@ describe.each([
     });
   });
 
+  // The video worker downloads one video at a time, so this job queues behind
+  // the crawls of the tests running in parallel. The timeout is longer than the
+  // wait below, so a slow download fails there with a clear message instead of
+  // hitting vitest's default 60s timeout.
   it("downloads a video attachment using yt-dlp", async () => {
     let { data: bookmark } = await client.POST("/bookmarks", {
       body: {
@@ -82,5 +86,5 @@ describe.each([
     expect(response.status).toBe(200);
     const video = Buffer.from(await response.arrayBuffer());
     expect(Buffer.compare(video, videoFixture)).toBe(0);
-  });
+  }, 180000);
 });
