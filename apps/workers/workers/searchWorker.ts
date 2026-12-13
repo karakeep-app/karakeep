@@ -174,6 +174,12 @@ async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
     );
     return;
   }
+  if (searchClient.skipsIndexing) {
+    logger.debug(
+      `[search][${jobId}] Search backend doesn't need indexing, nothing to do now`,
+    );
+    return;
+  }
 
   addLogFields<"searchWorker.run">({
     "search.op": request.data.type,
