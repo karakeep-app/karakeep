@@ -42,16 +42,10 @@ $ node --version
 v26.0.0
 ```
 
-Karakeep also makes use of `corepack`[^2]. Node 25 and later no longer ship it, so install it with npm:
+Install `pnpm` with npm. It switches itself to the version the repository pins in `package.json`:
 
 ```
-$ npm install -g corepack
-```
-
-To enable `corepack` run the following command:
-
-```
-$ corepack enable
+$ npm install -g pnpm
 ```
 
 Then, from the root of the repository, install the packages and dependencies using:
@@ -238,6 +232,3 @@ You can override the default `/data` mount by editing `DATA_DIR` in `.env` and b
 
 [^1]: [nvm](https://github.com/nvm-sh/nvm) is a node version manager. You can install it following [these
 instructions](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
-
-[^2]: [corepack](https://nodejs.org/api/corepack.html) is an experimental tool to help with managing versions of your
-package managers.

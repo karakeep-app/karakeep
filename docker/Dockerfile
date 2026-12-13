@@ -27,9 +27,8 @@ WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
-# Keep Corepack current enough to verify modern pnpm release signatures.
-# Pinned so the build doesn't pick up whatever corepack was published last.
-RUN npm install -g corepack@0.36.0 && corepack enable pnpm
+# pnpm switches itself to the version pinned in package.json's packageManager.
+RUN npm install -g pnpm@11
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
