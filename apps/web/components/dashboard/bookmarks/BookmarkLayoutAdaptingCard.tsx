@@ -20,7 +20,7 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkDisplaySettings,
   useBookmarkLayout,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {

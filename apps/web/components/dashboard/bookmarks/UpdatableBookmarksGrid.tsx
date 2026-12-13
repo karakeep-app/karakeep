@@ -6,7 +6,7 @@ import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
 import {
   useBookmarkDisplaySettings,
   useSortOrder,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import type {

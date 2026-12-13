@@ -13,7 +13,7 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkLayout,
   useGridColumns,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn } from "@/lib/utils";
 import { Slot } from "@radix-ui/react-slot";
 import { ErrorBoundary } from "react-error-boundary";

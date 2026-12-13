@@ -7,7 +7,7 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkLayout,
   useGridColumns,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn } from "@/lib/utils";
 import Masonry from "react-masonry-css";
 
