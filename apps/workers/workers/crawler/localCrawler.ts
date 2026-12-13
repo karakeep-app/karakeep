@@ -164,8 +164,7 @@ async function archivePage(
     // Report failures through the result instead of throwing, so that the
     // caller can handle them and clean up the temp file.
     reject: false,
-    extendEnv: false,
-    env: subprocessEnv({
+    ...subprocessEnv({
       https_proxy: runProxy.httpsProxy,
       http_proxy: runProxy.httpProxy,
       no_proxy: runProxy.noProxy?.join(","),

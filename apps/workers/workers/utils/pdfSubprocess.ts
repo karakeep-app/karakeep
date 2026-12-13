@@ -32,8 +32,7 @@ export async function runPdfParseSubprocess(
       cancelSignal: abortSignal,
       timeout: serverConfig.assetPreprocessing.jobTimeoutSec * 1000,
       reject: false,
-      extendEnv: false,
-      env: subprocessEnv(),
+      ...subprocessEnv(),
       // The result comes back through `outputPath`; nobody reads stdout.
       stdout: "ignore",
       // pdf.js warns on every load that the canvas it only needs for rendering

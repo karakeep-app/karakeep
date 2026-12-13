@@ -15,15 +15,15 @@ const BASE_ENV_VARS = [
   "NODE_EXTRA_CA_CERTS",
   "SSL_CERT_FILE",
   "SSL_CERT_DIR",
+  "NODE_USE_SYSTEM_CA",
 ];
 
-/** Use with execa's `extendEnv: false`. */
-export function subprocessEnv(
-  extra: Record<string, string | undefined> = {},
-): Record<string, string | undefined> {
+/** The env options to spread into execa's options. */
+export function subprocessEnv(extra: Record<string, string | undefined> = {}) {
   const env: Record<string, string | undefined> = {};
   for (const name of BASE_ENV_VARS) {
     env[name] = process.env[name];
   }
-  return { ...env, ...extra };
+  // Without extendEnv: false, execa would merge process.env back in.
+  return { extendEnv: false, env: { ...env, ...extra } } as const;
 }

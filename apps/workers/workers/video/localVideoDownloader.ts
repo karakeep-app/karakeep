@@ -73,8 +73,7 @@ export const localVideoDownloader: VideoDownloader = {
       await execa("yt-dlp", ytDlpArguments, {
         cancelSignal: abortSignal,
         // The proxy, if any, is passed in the arguments.
-        extendEnv: false,
-        env: subprocessEnv(),
+        ...subprocessEnv(),
       });
     } catch (e) {
       const err = e as Error;

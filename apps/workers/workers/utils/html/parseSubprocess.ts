@@ -77,8 +77,7 @@ export async function runParseSubprocess(
             timeout: timeoutMs,
             reject: false,
             stderr: "inherit",
-            extendEnv: false,
-            env: subprocessEnv({
+            ...subprocessEnv({
               // The config the subprocess reads: logging, and the network
               // settings for the URLs it fetches itself (e.g. Reddit's JSON
               // API), which go through the crawl's proxy too.
