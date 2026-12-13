@@ -69,6 +69,9 @@ const nextConfig = {
   allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(","),
 
   agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default withBundleAnalyzer(nextConfig);
