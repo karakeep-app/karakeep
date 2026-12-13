@@ -177,6 +177,16 @@ jobs:
       - name: Wait for Playwright and the E2E images
         wait: [playwright, e2e-web-image, e2e-pulled-images]
 
+      # Vitest starts the slowest test files first when it has their timings
+      # from earlier runs, and the largest files first otherwise. Each run
+      # restores the latest timings and saves its own when the job succeeds.
+      - name: Restore E2E test timings
+        uses: actions/cache@v6.1.0
+        with:
+          path: packages/e2e_tests/node_modules/.vite/vitest
+          key: vitest-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vitest-e2e-
+
       - name: E2E Tests
         working-directory: packages/e2e_tests
         run: pnpm test
