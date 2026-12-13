@@ -11,6 +11,7 @@ import serverConfig from "@karakeep/shared/config";
 import { tryCatch } from "@karakeep/shared/tryCatch";
 
 import { parsePdfSubprocessOutputSchema } from "./parsePdfSubprocessIpc";
+import { subprocessEnv } from "./subprocessEnv";
 import { getScriptCommand } from "./subprocessScript";
 
 export async function runPdfParseSubprocess(
@@ -31,11 +32,8 @@ export async function runPdfParseSubprocess(
       cancelSignal: abortSignal,
       timeout: serverConfig.assetPreprocessing.jobTimeoutSec * 1000,
       reject: false,
-      // The subprocess parses untrusted files and needs nothing from the
-      // environment, so it doesn't get the worker's secrets (API keys, storage
-      // credentials, ...). PATH is only there for dev mode to find tsx.
       extendEnv: false,
-      env: { PATH: process.env.PATH },
+      env: subprocessEnv(),
       // The result comes back through `outputPath`; nobody reads stdout.
       stdout: "ignore",
       // pdf.js warns on every load that the canvas it only needs for rendering

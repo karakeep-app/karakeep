@@ -65,6 +65,7 @@ import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
 import { installRedirectGuard } from "../utils/redirectGuard";
+import { subprocessEnv } from "../utils/subprocessEnv";
 import { CAPTURED_ASSETS, span, traced } from "./common";
 
 let initPromise: Promise<void> | null = null;
@@ -163,11 +164,12 @@ async function archivePage(
     // Report failures through the result instead of throwing, so that the
     // caller can handle them and clean up the temp file.
     reject: false,
-    env: {
+    extendEnv: false,
+    env: subprocessEnv({
       https_proxy: runProxy.httpsProxy,
       http_proxy: runProxy.httpProxy,
       no_proxy: runProxy.noProxy?.join(","),
-    },
+    }),
   })("monolith", [
     "-",
     "-Ije",
