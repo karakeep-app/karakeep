@@ -1,5 +1,5 @@
 // The sandbox's routes, through the clients that call them. The routes' work
-// (yt-dlp, the asset parsing) is mocked.
+// (yt-dlp, the asset parsing, the feed fetching) is mocked.
 //
 // How failures cross the sandbox matters most: the work failing on its input
 // (which isn't retried, or is a skipped step) must stay distinguishable from
@@ -22,6 +22,9 @@ vi.mock("../crawler/localCrawler", () => ({
 vi.mock("../video/localVideoDownloader", () => ({
   localVideoDownloader: { download: vi.fn() },
 }));
+vi.mock("../feed/localFeedFetcher", () => ({
+  localFeedFetcher: { fetch: vi.fn() },
+}));
 vi.mock("../assetPreprocessing/localAssetProcessor", () => ({
   localAssetProcessor: {
     processPdf: vi.fn(),
@@ -35,6 +38,8 @@ import type { AssetJob, PdfStepResult } from "../assetPreprocessing/common";
 import { AssetProcessorUnavailableError } from "../assetPreprocessing/common";
 import { localAssetProcessor } from "../assetPreprocessing/localAssetProcessor";
 import { localCrawler } from "../crawler/localCrawler";
+import { localFeedFetcher } from "../feed/localFeedFetcher";
+import { remoteFeedFetcher } from "../feed/remoteFeedFetcher";
 import { remoteAssetProcessor } from "../assetPreprocessing/remoteAssetProcessor";
 import { localVideoDownloader } from "../video/localVideoDownloader";
 import { remoteVideoDownloader } from "../video/remoteVideoDownloader";
@@ -378,5 +383,75 @@ describe("/process-pdf", () => {
     await expect(collect()).rejects.toBeInstanceOf(
       AssetProcessorUnavailableError,
     );
+  });
+});
+
+describe("/fetch-feed", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const fetchFeed = () =>
+    remoteFeedFetcher.fetch({
+      jobId: "1",
+      url: "https://example.com/feed.xml",
+      abortSignal: new AbortController().signal,
+    });
+
+  beforeEach(() => {
+    // The client talks to the real routes.
+    fetchMock.mockImplementation((url, init) =>
+      Promise.resolve(
+        routes.request(String(url).replace(/^.*\/sandbox\/v1/, ""), init),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the feed's items", async () => {
+    const items = [
+      {
+        guid: "1",
+        link: "https://example.com/1",
+        title: "First",
+        categories: ["tech"],
+      },
+      { guid: "2", link: "https://example.com/2" },
+    ];
+    vi.mocked(localFeedFetcher.fetch).mockResolvedValueOnce({
+      status: "fetched",
+      items,
+    });
+    await expect(fetchFeed()).resolves.toEqual({ status: "fetched", items });
+    expect(vi.mocked(localFeedFetcher.fetch)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        jobId: "1",
+        url: "https://example.com/feed.xml",
+      }),
+    );
+  });
+
+  it("reports a feed that failed to fetch without retrying", async () => {
+    const failed = {
+      status: "failed" as const,
+      reason: "The feed returned a non-success status: 404",
+      statusCode: 404,
+    };
+    vi.mocked(localFeedFetcher.fetch).mockResolvedValueOnce(failed);
+    await expect(fetchFeed()).resolves.toEqual(failed);
+  });
+
+  it("retries when the sandbox fails to do the work", async () => {
+    vi.mocked(localFeedFetcher.fetch).mockRejectedValueOnce(
+      new Error("ENOMEM"),
+    );
+    await expect(fetchFeed()).rejects.toBeInstanceOf(SandboxError);
+  });
+
+  it("retries when the sandbox is unreachable", async () => {
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(fetchFeed()).rejects.toThrow("fetch failed");
   });
 });
