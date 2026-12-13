@@ -56,7 +56,7 @@ When using S3 storage, make sure the bucket exists and the provided credentials 
 
 Set `ASSET_STORE_S3_PRESIGNED_URLS=true` on the web server only if clients can reach the configured S3 endpoint. Keep the bucket private and use a separate HTTPS origin. Browser clients that read the bytes with JavaScript need a bucket CORS rule allowing `GET` from their origin.
 
-Karakeep checks access, then redirects downloads to S3. The `/api/v1/assets/{assetId}/signed-url` endpoint returns the S3 URL directly. HTML and assets without a known content type still go through Karakeep for sandboxing.
+Karakeep checks access, then redirects downloads to S3. The `/api/v1/assets/{assetId}/signed-url` endpoint returns the S3 URL directly. HTML and assets without a known content type still go through Karakeep for sandboxing. Inline video playback also stays on Karakeep so seeking still works after a signed URL would expire. Explicit video downloads (`?download=1`) go directly to S3.
 
 Anyone with the S3 URL can use it until it expires, even if access changes. URLs rotate hourly and expire in 15–75 minutes, or sooner if the original public link expires first. Browsers can privately cache the redirect until one minute before expiry. Once the signed URL changes, the browser may need to download the asset again.
 

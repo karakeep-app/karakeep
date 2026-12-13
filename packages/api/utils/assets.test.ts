@@ -1,6 +1,9 @@
+import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AssetTypes } from "@karakeep/db/schema";
+import * as assetStore from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 
 import { getAssetDownloadUrl, serveAsset } from "./assets";
@@ -19,6 +22,7 @@ vi.hoisted(() => {
 const asset = {
   id: "asset",
   userId: "owner",
+  assetType: AssetTypes.LINK_BANNER_IMAGE,
   contentType: "image/png",
   fileName: "my image (1).png",
 };
@@ -26,6 +30,7 @@ const asset = {
 describe("presigned asset delivery", () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("keeps the URL stable and caches redirects only within its lifetime", async () => {
@@ -75,6 +80,57 @@ describe("presigned asset delivery", () => {
     expect(url.searchParams.get("response-content-disposition")).toBe(
       "attachment; filename*=UTF-8''my%20image%20%281%29.png",
     );
+  });
+
+  it("gives unnamed banner downloads a readable name and extension", async () => {
+    const { url } = await getAssetDownloadUrl(
+      { ...asset, fileName: null, contentType: "image/webp" },
+      { download: true },
+    );
+    expect(new URL(url!).searchParams.get("response-content-disposition")).toBe(
+      "attachment; filename*=UTF-8''Banner%20Image.webp",
+    );
+  });
+
+  it("also honors explicit downloads when streaming through Karakeep", async () => {
+    const html = { ...asset, contentType: "text/html", fileName: "page.html" };
+    vi.spyOn(assetStore, "readAssetMetadata").mockResolvedValue(html);
+    vi.spyOn(assetStore, "getAssetSize").mockResolvedValue(4);
+    vi.spyOn(assetStore, "createAssetReadStream").mockImplementation(async () =>
+      Readable.from([Buffer.from("page")]),
+    );
+    const app = new Hono().get("/", (c) => serveAsset(c, html));
+    const response = await app.request("/?download=1");
+    expect(response.headers.get("Content-Disposition")).toBe(
+      "attachment; filename*=UTF-8''page.html",
+    );
+    expect(await response.text()).toBe("page");
+    const inline = await app.request("/");
+    expect(inline.headers.has("Content-Disposition")).toBe(false);
+    expect(await inline.text()).toBe("page");
+  });
+
+  it("keeps video seeks on Karakeep while allowing direct downloads", async () => {
+    const video = {
+      ...asset,
+      assetType: AssetTypes.LINK_VIDEO,
+      contentType: "video/mp4",
+      fileName: "video.mp4",
+    };
+    vi.spyOn(assetStore, "readAssetMetadata").mockResolvedValue(video);
+    vi.spyOn(assetStore, "getAssetSize").mockResolvedValue(10);
+    vi.spyOn(assetStore, "createAssetReadStream").mockResolvedValue(
+      Readable.from([Buffer.from("data")]),
+    );
+    const app = new Hono().get("/", (c) => serveAsset(c, video));
+    const response = await app.request("/", {
+      headers: { Range: "bytes=6-9" },
+    });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("Content-Range")).toBe("bytes 6-9/10");
+    expect(await response.text()).toBe("data");
+    expect((await app.request("/?download=1")).status).toBe(307);
+    expect((await getAssetDownloadUrl(video)).url).toBeDefined();
   });
 
   it.each(["text/html", null, "image/svg+xml"])(

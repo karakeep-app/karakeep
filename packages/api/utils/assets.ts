@@ -1,5 +1,6 @@
 import { Context } from "hono";
 import { stream } from "hono/streaming";
+import { getExtension } from "hono/utils/mime";
 
 import type { assets } from "@karakeep/db/schema";
 import {
@@ -9,15 +10,20 @@ import {
   getPresignedAssetUrl,
   readAssetMetadata,
   SUPPORTED_ASSET_TYPES,
+  VIDEO_ASSET_TYPES,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
+import {
+  humanFriendlyNameForAssertType,
+  mapDBAssetTypeToUserType,
+} from "@karakeep/trpc/lib/attachments";
 
 import { toWebReadableStream } from "./upload";
 
 type AssetRecord = Pick<
   typeof assets.$inferSelect,
-  "id" | "userId" | "contentType" | "fileName"
+  "id" | "userId" | "assetType" | "contentType" | "fileName"
 >;
 
 const ASSET_CACHE_CONTROL = "private, max-age=31536000, immutable";
@@ -26,8 +32,15 @@ const URL_GRACE_SECONDS = 900;
 const REDIRECT_MARGIN_SECONDS = 60;
 
 // Browsers ignore the download attribute after a cross-origin redirect.
-function attachmentDisposition(fileName: string | null) {
-  if (!fileName) return "attachment";
+function attachmentDisposition(asset: AssetRecord) {
+  let fileName = asset.fileName;
+  if (!fileName) {
+    fileName = humanFriendlyNameForAssertType(
+      mapDBAssetTypeToUserType(asset.assetType),
+    );
+    const extension = asset.contentType && getExtension(asset.contentType);
+    if (extension) fileName += `.${extension}`;
+  }
   const encoded = encodeURIComponent(fileName).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16)}`,
@@ -68,9 +81,7 @@ export async function getAssetDownloadUrl(
     signingDate: new Date(start),
     expiresIn: Math.floor((expiresAt - start) / 1000),
     cacheControl: ASSET_CACHE_CONTROL,
-    contentDisposition: download
-      ? attachmentDisposition(asset.fileName)
-      : undefined,
+    contentDisposition: download ? attachmentDisposition(asset) : undefined,
   });
   return { url, expiresAt };
 }
@@ -81,10 +92,14 @@ export async function serveAsset(
   tokenExpiresAt?: number,
 ) {
   const { id: assetId, userId } = asset;
-  if (c.req.method === "GET") {
+  const download = c.req.query("download") === "1";
+  // Players reuse the redirect target for later seeks, even after it expires.
+  const inlineVideo =
+    !download && asset.contentType && VIDEO_ASSET_TYPES.has(asset.contentType);
+  if (c.req.method === "GET" && !inlineVideo) {
     const { url, expiresAt } = await getAssetDownloadUrl(asset, {
       tokenExpiresAt,
-      download: c.req.query("download") === "1",
+      download,
     });
     if (url) {
       const maxAge =
@@ -112,6 +127,9 @@ export async function serveAsset(
 
   // Default Headers
   c.header("Content-type", metadata.contentType);
+  if (download) {
+    c.header("Content-Disposition", attachmentDisposition(asset));
+  }
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Cache-Control", ASSET_CACHE_CONTROL);
   c.header(
