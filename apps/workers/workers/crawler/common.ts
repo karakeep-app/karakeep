@@ -1,8 +1,9 @@
 // What the crawler worker shares with the two Crawler implementations: the
 // local one (localCrawler.ts) and the client of a remote sandbox
 // (remoteCrawler.ts). A Crawler does everything that talks to the crawled
-// website (probing, fetching the page, parsing it, downloading assets and
-// archiving), and nothing that touches the database or the asset store.
+// website or handles what it sent (probing, fetching the page, parsing it,
+// downloading assets, downscaling the banner and archiving), and nothing that
+// touches the database or the asset store.
 
 import type { RunProxyConfig } from "../../network";
 
@@ -126,6 +127,11 @@ export interface FetchedPage extends CrawlPageResult {
   parsed: Promise<ParseSubprocessOutput | null>;
 }
 
+export interface Banner {
+  image: Buffer;
+  contentType: string;
+}
+
 export interface Crawler {
   /** Prepares the crawler (e.g. connects to the browser). */
   init(): Promise<void>;
@@ -144,6 +150,12 @@ export interface Crawler {
     url: string,
     fileType: string,
   ): Promise<{ contentType: string; body: NodeJS.ReadableStream }>;
+  /**
+   * Downloads the banner image (or decodes its data URI) and downscales it to
+   * webp when that makes it smaller. Returns null if it isn't a usable image.
+   * Throws if the download fails.
+   */
+  fetchBanner(ctx: CrawlContext, url: string): Promise<Banner | null>;
   /**
    * Archives the page with monolith into assetPath. Like execa with
    * `reject: false`, failures are reported through the result rather than

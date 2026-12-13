@@ -15,6 +15,8 @@
 //                     capturesEnd, parsed (capturesEnd follows the last of the
 //                     captures, the html, screenshot and pdf parts)
 //   /fetch-asset:     the file
+//   /fetch-banner:    the banner image (downscaled when that makes it
+//                     smaller), or 204 No Content when it isn't a usable image
 //   /archive-page:    the archived page
 //   /download-video:  the video, or 204 No Content when there's nothing to
 //                     download, with the reason in the X-Skip-Reason header
@@ -111,6 +113,12 @@ export const zFetchAssetRequestSchema = z.object({
   ctx: zCrawlContextSchema,
   url: z.string(),
   fileType: z.string(),
+});
+
+// "url" can also be a data URI.
+export const zFetchBannerRequestSchema = z.object({
+  ctx: zCrawlContextSchema,
+  url: z.string(),
 });
 
 export const zArchivePageRequestSchema = z.object({
