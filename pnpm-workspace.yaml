@@ -78,16 +78,6 @@ allowUnusedPatches: true
 minimumReleaseAgeExclude: [
     liteque@0.10.0,
     "@astrojs/react@6.0.6",
-    # Better Auth's Nov 3, 2026 security release.
-    "@better-auth/core@1.7.16",
-    "@better-auth/drizzle-adapter@1.7.16",
-    "@better-auth/kysely-adapter@1.7.16",
-    "@better-auth/memory-adapter@1.7.16",
-    "@better-auth/mongo-adapter@1.7.16",
-    "@better-auth/prisma-adapter@1.7.16",
-    "@better-auth/telemetry@1.7.16",
-    better-auth@1.7.16,
-    better-call@1.4.5,
   ]
 
 overrides:
