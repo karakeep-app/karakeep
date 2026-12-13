@@ -28,6 +28,10 @@ import {
   PASSWORD_MIN_LENGTH,
   zUserNameSchema,
 } from "@karakeep/shared/types/users";
+import {
+  normalizeReferralCode,
+  REFERRAL_COOKIE_NAME,
+} from "@karakeep/shared/types/referrals";
 import { validateRedirectUrl } from "@karakeep/shared/utils/redirectUrl";
 import {
   containsUnsafeUserNameMarkup,
@@ -43,6 +47,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@karakeep/trpc/email";
+import { attributeReferralSignup } from "@karakeep/trpc/lib/referrals";
 import { verifyTurnstileToken } from "@karakeep/trpc/lib/turnstile";
 
 const CUSTOM_OAUTH_PROVIDER_ID = "custom";
@@ -219,6 +224,37 @@ function getTrustedOrigins(request: Request | undefined): string[] {
     }
   }
   return origins;
+}
+
+function getRawCookieValue(
+  cookieHeader: string | null | undefined,
+  name: string,
+): string | null {
+  if (!cookieHeader) {
+    return null;
+  }
+  for (const part of cookieHeader.split(";")) {
+    const eqIndex = part.indexOf("=");
+    if (eqIndex === -1) {
+      continue;
+    }
+    const rawKey = part.slice(0, eqIndex).trim();
+    if (rawKey === name) {
+      return part.slice(eqIndex + 1).trim();
+    }
+  }
+  return null;
+}
+
+function extractReferralCodeFromHeaders(
+  requestHeaders: Headers | undefined,
+): string | null {
+  if (!requestHeaders) {
+    return null;
+  }
+  return normalizeReferralCode(
+    getRawCookieValue(requestHeaders.get("cookie"), REFERRAL_COOKIE_NAME),
+  );
 }
 
 function getRequestEmail(body: unknown) {
@@ -563,6 +599,21 @@ export const auth = betterAuth({
             "auth.provider":
               context?.path === "/sign-up/email" ? "credentials" : "oauth",
           });
+
+          if (serverConfig.referrals.enabled) {
+            try {
+              const code = extractReferralCodeFromHeaders(context?.headers);
+              if (code) {
+                await attributeReferralSignup(db, {
+                  referredUserId: user.id,
+                  referredEmail: user.email,
+                  code,
+                });
+              }
+            } catch (error) {
+              console.error("Failed to attribute referral signup:", error);
+            }
+          }
         },
       },
     },
@@ -604,6 +655,21 @@ export const auth = betterAuth({
       logSignInFailure(ctx.path, ctx.body, returned);
       if (ctx.path === "/change-password" && !isAPIError(returned)) {
         logEvent({ "event.name": "user.password_change" });
+      }
+      if (
+        serverConfig.referrals.enabled &&
+        (ctx.path === "/sign-up/email" || ctx.path.startsWith("/callback/")) &&
+        !isAPIError(returned) &&
+        getRawCookieValue(ctx.headers?.get("cookie"), REFERRAL_COOKIE_NAME) !==
+          null
+      ) {
+        ctx.setCookie(REFERRAL_COOKIE_NAME, "", {
+          path: "/",
+          maxAge: 0,
+          httpOnly: true,
+          sameSite: "lax",
+          secure: serverConfig.publicUrl.startsWith("https://"),
+        });
       }
     }),
   },

@@ -1002,6 +1002,70 @@ export const inAppSubscriptions = sqliteTable("inAppSubscriptions", {
   modifiedAt: modifiedAtField(),
 });
 
+export const referralCodes = sqliteTable("referralCodes", {
+  id: text("id")
+    .notNull()
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  userId: text("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" })
+    .unique(),
+  code: text("code").notNull().unique(),
+  createdAt: createdAtField(),
+});
+
+export const referrals = sqliteTable(
+  "referrals",
+  {
+    id: text("id")
+      .notNull()
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    referrerUserId: text("referrerUserId").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    referredUserId: text("referredUserId")
+      .references(() => users.id, { onDelete: "set null" })
+      .unique(),
+    // Server-keyed HMAC-SHA256 of canonicalized email so deleting &
+    // re-registering cannot re-trigger referral rewards without storing raw
+    // email addresses or unsalted hashes.
+    referredEmailHmac: text("referredEmailHmac").notNull(),
+    status: text("status", {
+      enum: [
+        "signed_up",
+        "pending_hold",
+        "applying",
+        "rewarded",
+        "voided",
+        "failed",
+        "expired",
+      ],
+    })
+      .notNull()
+      .default("signed_up"),
+    voidReason: text("voidReason"),
+    qualifyingInvoiceId: text("qualifyingInvoiceId"),
+    qualifiedAt: integer("qualifiedAt", { mode: "timestamp" }),
+    eligibleAt: integer("eligibleAt", { mode: "timestamp" }),
+    // Persisted before calling Stripe so retries resend the exact same target
+    // subscription and absolute `trial_end` with the same idempotency key.
+    targetSubscriptionId: text("targetSubscriptionId"),
+    targetPeriodEnd: integer("targetPeriodEnd", { mode: "timestamp" }),
+    attemptCount: integer("attemptCount").notNull().default(0),
+    nextRetryAt: integer("nextRetryAt", { mode: "timestamp" }),
+    rewardedAt: integer("rewardedAt", { mode: "timestamp" }),
+    createdAt: createdAtField(),
+    modifiedAt: modifiedAtField(),
+  },
+  (r) => [
+    index("referrals_referrerUserId_status_idx").on(r.referrerUserId, r.status),
+    index("referrals_status_eligibleAt_idx").on(r.status, r.eligibleAt),
+    index("referrals_referredEmailHmac_idx").on(r.referredEmailHmac),
+  ],
+);
+
 export const importSessions = sqliteTable(
   "importSessions",
   {
@@ -1142,6 +1206,7 @@ export const userRelations = relations(users, ({ many, one }) => ({
   invites: many(invites),
   subscription: one(subscriptions),
   inAppSubscription: one(inAppSubscriptions),
+  referralCode: one(referralCodes),
   importSessions: many(importSessions),
   listCollaborations: many(listCollaborators),
   backups: many(backupsTable),
@@ -1343,6 +1408,26 @@ export const inAppSubscriptionsRelations = relations(
     }),
   }),
 );
+
+export const referralCodesRelations = relations(referralCodes, ({ one }) => ({
+  user: one(users, {
+    fields: [referralCodes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const referralsRelations = relations(referrals, ({ one }) => ({
+  referrer: one(users, {
+    fields: [referrals.referrerUserId],
+    references: [users.id],
+    relationName: "referralsMade",
+  }),
+  referred: one(users, {
+    fields: [referrals.referredUserId],
+    references: [users.id],
+    relationName: "referredBy",
+  }),
+}));
 
 export const chatSessionsRelations = relations(
   chatSessions,

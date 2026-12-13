@@ -53,6 +53,8 @@ const allowedEvents: Stripe.Event.Type[] = [
   "payment_intent.succeeded",
   "payment_intent.payment_failed",
   "payment_intent.canceled",
+  "charge.refunded",
+  "charge.dispute.created",
 ];
 
 type SubscriptionTransition =
@@ -274,19 +276,109 @@ export async function syncStripeDataToDatabase(
   });
 }
 
+export function extractStripeId(
+  val: string | { id?: string } | null | undefined,
+): string | null {
+  return typeof val === "string"
+    ? val
+    : val && typeof val.id === "string"
+      ? val.id
+      : null;
+}
+
+export function isPaidSubscriptionInvoice(event: Stripe.Event): boolean {
+  if (event.type !== "invoice.paid") {
+    return false;
+  }
+  const invoice = event.data.object as Stripe.Invoice & {
+    subscription?: string | { id?: string } | null;
+  };
+  const hasSubscription = Boolean(
+    invoice.subscription || invoice.parent?.subscription_details?.subscription,
+  );
+  return hasSubscription && (invoice.amount_paid ?? 0) > 0;
+}
+
+async function resolveStripeEventIds(event: Stripe.Event): Promise<{
+  customerId: string | null;
+  invoiceId: string | null;
+  paymentIntentId: string | null;
+}> {
+  if (event.type === "charge.dispute.created") {
+    const dispute = event.data.object;
+    let customerId: string | null = null;
+    let paymentIntentId = extractStripeId(dispute.payment_intent);
+
+    if (typeof dispute.charge === "object") {
+      customerId = extractStripeId(dispute.charge.customer);
+      paymentIntentId =
+        paymentIntentId ?? extractStripeId(dispute.charge.payment_intent);
+    } else if (typeof dispute.charge === "string" && stripe) {
+      const charge = await stripe.charges.retrieve(dispute.charge);
+      customerId = extractStripeId(charge.customer);
+      paymentIntentId =
+        paymentIntentId ?? extractStripeId(charge.payment_intent);
+    }
+
+    return { customerId, invoiceId: null, paymentIntentId };
+  }
+
+  if (event.type === "charge.refunded") {
+    const charge = event.data.object;
+    return {
+      customerId: extractStripeId(charge.customer),
+      invoiceId: null,
+      paymentIntentId: extractStripeId(charge.payment_intent),
+    };
+  }
+
+  const obj = event.data.object as {
+    id?: string;
+    customer?: string | { id?: string } | null;
+  };
+  return {
+    customerId: extractStripeId(obj.customer),
+    invoiceId:
+      event.type === "invoice.paid" && typeof obj.id === "string"
+        ? obj.id
+        : null,
+    paymentIntentId: null,
+  };
+}
+
 export async function processStripeWebhookEvent(
   event: Stripe.Event,
   db: Context["db"],
+  hooks?: {
+    onEventProcessed?: (info: {
+      customerId: string;
+      invoiceId: string | null;
+      paymentIntentId: string | null;
+    }) => Promise<void>;
+  },
 ) {
   if (!allowedEvents.includes(event.type)) {
     return;
   }
 
-  const { customer: customerId } = event.data.object as {
-    customer: string;
-  };
+  if (
+    !serverConfig.referrals.enabled &&
+    (event.type === "charge.refunded" ||
+      event.type === "charge.dispute.created")
+  ) {
+    return;
+  }
+
+  const { customerId, invoiceId, paymentIntentId } =
+    await resolveStripeEventIds(event);
 
   if (typeof customerId !== "string") {
+    if (
+      event.type === "charge.refunded" ||
+      event.type === "charge.dispute.created"
+    ) {
+      return;
+    }
     throw new Error(
       `[STRIPE HOOK] Customer ID isn't string. Event type: ${event.type}`,
     );
@@ -296,5 +388,13 @@ export async function processStripeWebhookEvent(
     "stripe.customer_id": customerId,
   });
 
-  return await syncStripeDataToDatabase(customerId, db);
+  const result = await syncStripeDataToDatabase(customerId, db);
+
+  await hooks?.onEventProcessed?.({
+    customerId,
+    invoiceId,
+    paymentIntentId,
+  });
+
+  return result;
 }

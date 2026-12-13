@@ -13,6 +13,7 @@ import { listsAppRouter } from "./lists";
 import { promptsAppRouter } from "./prompts";
 import { problemReportsAppRouter } from "./problemReports";
 import { publicBookmarks } from "./publicBookmarks";
+import { referralsAppRouter } from "./referrals";
 import { rulesAppRouter } from "./rules";
 import { subscriptionsRouter } from "./subscriptions";
 import { tagsAppRouter } from "./tags";
@@ -37,6 +38,7 @@ export const appRouter = router({
   invites: invitesAppRouter,
   publicBookmarks: publicBookmarks,
   subscriptions: subscriptionsRouter,
+  referrals: referralsAppRouter,
   config: configAppRouter,
   problemReports: problemReportsAppRouter,
 });

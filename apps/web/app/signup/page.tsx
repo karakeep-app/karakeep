@@ -1,8 +1,14 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/dist/client/components/navigation";
 import KarakeepLogo from "@/components/KarakeepIcon";
 import SignUpForm from "@/components/signup/SignUpForm";
 import { getServerAuthSession } from "@/server/auth";
 
+import serverConfig from "@karakeep/shared/config";
+import {
+  normalizeReferralCode,
+  REFERRAL_COOKIE_NAME,
+} from "@karakeep/shared/types/referrals";
 import {
   isMobileAppRedirect,
   validateRedirectUrl,
@@ -24,13 +30,22 @@ export default async function SignUpPage({
     redirect(redirectUrl);
   }
 
+  const cookieStore = await cookies();
+  const hasReferralCookie =
+    serverConfig.referrals.enabled &&
+    normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE_NAME)?.value) !==
+      null;
+
   return (
     <div className="flex min-h-screen justify-center bg-background px-4 py-12 sm:px-6 sm:pt-[12vh] lg:px-8">
       <div className="w-full max-w-md space-y-8">
         <div className="flex items-center justify-center">
           <KarakeepLogo height={80} />
         </div>
-        <SignUpForm redirectUrl={redirectUrl} />
+        <SignUpForm
+          redirectUrl={redirectUrl}
+          hasReferralCookie={hasReferralCookie}
+        />
       </div>
     </div>
   );

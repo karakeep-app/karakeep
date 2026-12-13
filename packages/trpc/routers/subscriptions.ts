@@ -28,6 +28,12 @@ import {
   zRevenueCatWebhookBody,
 } from "../lib/revenueCat";
 import {
+  qualifyReferralOnPayment,
+  voidPendingReferral,
+} from "../lib/referrals";
+import {
+  extractStripeId,
+  isPaidSubscriptionInvoice,
   processStripeWebhookEvent,
   requireStripeConfig,
   stripe,
@@ -566,7 +572,60 @@ export const subscriptionsRouter = router({
       });
 
       try {
-        await processStripeWebhookEvent(event, ctx.db);
+        await processStripeWebhookEvent(event, ctx.db, {
+          onEventProcessed: async ({
+            customerId,
+            invoiceId,
+            paymentIntentId,
+          }) => {
+            if (
+              !serverConfig.referrals.enabled ||
+              (!isPaidSubscriptionInvoice(event) &&
+                event.type !== "charge.refunded" &&
+                event.type !== "charge.dispute.created")
+            ) {
+              return;
+            }
+
+            const subRow = await ctx.db.query.subscriptions.findFirst({
+              where: eq(subscriptions.stripeCustomerId, customerId),
+              columns: { userId: true },
+            });
+            if (!subRow) {
+              return;
+            }
+
+            if (isPaidSubscriptionInvoice(event) && invoiceId) {
+              await qualifyReferralOnPayment(ctx.db, {
+                referredUserId: subRow.userId,
+                invoiceId,
+              });
+            } else if (
+              event.type === "charge.refunded" ||
+              event.type === "charge.dispute.created"
+            ) {
+              let resolvedInvoiceId = invoiceId;
+              if (!resolvedInvoiceId && paymentIntentId && stripe) {
+                const payments = await stripe.invoicePayments.list({
+                  payment: {
+                    type: "payment_intent",
+                    payment_intent: paymentIntentId,
+                  },
+                  limit: 1,
+                });
+                resolvedInvoiceId = extractStripeId(payments.data[0]?.invoice);
+              }
+              if (resolvedInvoiceId) {
+                await voidPendingReferral(ctx.db, {
+                  referredUserId: subRow.userId,
+                  reason:
+                    event.type === "charge.refunded" ? "refunded" : "disputed",
+                  invoiceId: resolvedInvoiceId,
+                });
+              }
+            }
+          },
+        });
         return { received: true };
       } catch (error) {
         console.error("Error processing webhook:", error);

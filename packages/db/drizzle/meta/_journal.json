@@ -701,6 +701,13 @@
       "when": 1797945112389,
       "tag": "0099_tags_on_bookmarks_covering_index",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "6",
+      "when": 1797975219344,
+      "tag": "0100_add_referrals",
+      "breakpoints": true
     }
   ]
 }
