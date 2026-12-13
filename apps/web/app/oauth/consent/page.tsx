@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslation } from "@/lib/i18n/server";
 import { auth, getServerAuthSession } from "@/server/auth";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 
@@ -34,14 +35,17 @@ async function getClient(clientId: string) {
   }
 }
 
-function InvalidRequest() {
+async function InvalidRequest() {
+  // oxlint-disable-next-line rules-of-hooks
+  const { t } = await useTranslation();
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-bold">Invalid Request</CardTitle>
+        <CardTitle className="text-2xl font-bold">
+          {t("oauth.invalid_request")}
+        </CardTitle>
         <CardDescription>
-          This authorization request is invalid or has expired. Start over from
-          the application that sent you here.
+          {t("oauth.invalid_request_description")}
         </CardDescription>
       </CardHeader>
     </Card>
@@ -55,12 +59,13 @@ export default async function OAuthConsentPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const query = toSearchParams(await searchParams);
   const session = await getServerAuthSession();
   if (!session) {
-    redirect("/signin");
+    // Signing in with the signed query continues this authorization.
+    redirect(`/signin?${query.toString()}`);
   }
 
-  const query = toSearchParams(await searchParams);
   const clientId = query.get("client_id");
   const redirectUri = query.get("redirect_uri");
   const { secret } = await auth.$context;
