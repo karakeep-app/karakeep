@@ -437,18 +437,19 @@ export function buildSandboxRoutes(token: string) {
       if (!request) {
         return malformedRequest(c);
       }
+      const abortSignal = requestSignal(c, FEED_JOB_TIMEOUT_SEC);
       try {
         return c.json(
-          await localFeedFetcher.fetch({
-            ...request,
-            abortSignal: requestSignal(c, FEED_JOB_TIMEOUT_SEC),
-          }),
+          await localFeedFetcher.fetch({ ...request, abortSignal }),
         );
       } catch (e) {
         // A feed that fails to fetch or parse is a "failed" result, so this is
         // something else, which the worker retries.
         logger.error(`[feed][${request.jobId}] Sandbox request failed: ${e}`);
-        return c.json({ error: errorMessage(e) }, 500);
+        return c.json(
+          { error: errorMessage(e) },
+          abortSignal.aborted ? 504 : 500,
+        );
       }
     });
 }

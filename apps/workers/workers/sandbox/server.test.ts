@@ -22,6 +22,8 @@ vi.mock("../crawler/localCrawler", () => ({
 vi.mock("../video/localVideoDownloader", () => ({
   localVideoDownloader: { download: vi.fn() },
 }));
+// The feed route's timeout, short so that it can pass.
+vi.mock("../feed/common", () => ({ FEED_JOB_TIMEOUT_SEC: 0.05 }));
 vi.mock("../feed/localFeedFetcher", () => ({
   localFeedFetcher: { fetch: vi.fn() },
 }));
@@ -148,6 +150,17 @@ describe("the sandbox's error statuses", () => {
         },
         url: "https://example.com/image.png",
         fileType: "image",
+      });
+      expect(res.status).toBe(504);
+    });
+
+    it("answers a feed fetch that it stopped with a 504", async () => {
+      vi.mocked(localFeedFetcher.fetch).mockImplementationOnce(
+        ({ abortSignal }) => untilAborted(abortSignal),
+      );
+      const res = await callSandbox("fetch-feed", {
+        jobId: "1",
+        url: "https://example.com/feed.xml",
       });
       expect(res.status).toBe(504);
     });

@@ -25,6 +25,8 @@ export const localFeedFetcher: FeedFetcher = {
         },
       });
     } catch (e) {
+      // Stopped with the job, which says nothing about the feed.
+      abortSignal.throwIfAborted();
       return {
         status: "failed",
         reason: `Failed to fetch the feed: ${errorMessage(e)}`,
@@ -51,6 +53,7 @@ export const localFeedFetcher: FeedFetcher = {
     try {
       xmlData = await response.text();
     } catch (e) {
+      abortSignal.throwIfAborted();
       return {
         status: "failed",
         reason: `Failed to read the feed: ${errorMessage(e)}`,
