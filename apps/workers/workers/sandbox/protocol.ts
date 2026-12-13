@@ -1,8 +1,9 @@
 // The protocol between the workers and a remote sandbox (a worker started
 // with SANDBOX_REMOTE_SERVER_ENABLED=true). The remote sandbox does the work
 // that handles untrusted content: the crawler worker's (one endpoint per
-// Crawler method), the video worker's yt-dlp downloads, and the asset
-// preprocessing worker's PDF parsing, PDF screenshots and OCR.
+// Crawler method), the video worker's yt-dlp downloads, the asset
+// preprocessing worker's PDF parsing, PDF screenshots and OCR, and the feed
+// worker's fetching and parsing of RSS feeds.
 //
 // The workers POST a multipart request: a "request" part with the JSON
 // parameters, an "html" part for the HTML that /fetch-page (a precrawled
@@ -20,6 +21,8 @@
 //   /process-pdf:     multipart parts, for the steps requested: pdfText (or
 //                     pdfTextError), screenshot (or screenshotError)
 //   /read-image-text: JSON: the image's text (OCR), or null
+//   /fetch-feed:      JSON: the feed's items, or why it couldn't be fetched or
+//                     parsed (a FeedFetchResult)
 //
 // The multipart responses (multipart/form-data, binary parts as is) send each
 // part as soon as it's ready, so the worker can act on the content type while
@@ -138,6 +141,31 @@ export const zProcessPdfRequestSchema = zProcessAssetRequestSchema
 export const zImageTextResponseSchema = z.object({
   text: z.string().nullable(),
 });
+
+export const zFetchFeedRequestSchema = z.object({
+  jobId: z.string(),
+  url: z.string(),
+});
+
+export const zFetchFeedResponseSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("fetched"),
+    items: z.array(
+      z.object({
+        guid: z.string().optional(),
+        link: z.string().optional(),
+        title: z.string().optional(),
+        categories: z.array(z.string()).optional(),
+      }),
+    ),
+    statusCode: z.number(),
+  }),
+  z.object({
+    status: z.literal("failed"),
+    reason: z.string(),
+    statusCode: z.number().optional(),
+  }),
+]);
 
 const zJsonParts = {
   contentType: z.object({ contentType: z.string().nullable() }),

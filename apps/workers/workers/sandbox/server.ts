@@ -1,9 +1,9 @@
 // The HTTP API of a remote sandbox: a worker started with
 // SANDBOX_REMOTE_SERVER_ENABLED=true runs no queues and never touches the
 // database or the asset store. It only serves these routes, doing the
-// untrusted work (crawling, downloading videos and parsing assets) on behalf
-// of workers configured with SANDBOX_REMOTE_URL. See protocol.ts for the wire
-// format.
+// untrusted work (crawling, downloading videos, parsing assets and fetching
+// feeds) on behalf of workers configured with SANDBOX_REMOTE_URL. See
+// protocol.ts for the wire format.
 
 import type { HttpBindings } from "@hono/node-server";
 import type { Context } from "hono";
@@ -25,6 +25,8 @@ import type { AssetJob, PdfStepResult } from "../assetPreprocessing/common";
 import type { CrawlContext } from "../crawler/common";
 import type { Part, SerializedCrawlContext } from "./protocol";
 import { localAssetProcessor } from "../assetPreprocessing/localAssetProcessor";
+import { FEED_JOB_TIMEOUT_SEC } from "../feed/common";
+import { localFeedFetcher } from "../feed/localFeedFetcher";
 import { localVideoDownloader } from "../video/localVideoDownloader";
 import { CAPTURED_ASSETS, crawlLogger } from "../crawler/common";
 import { loadPage, localCrawler, parsePage } from "../crawler/localCrawler";
@@ -37,6 +39,7 @@ import {
   zArchivePageRequestSchema,
   zDownloadVideoRequestSchema,
   zFetchAssetRequestSchema,
+  zFetchFeedRequestSchema,
   zFetchPageRequestSchema,
   zProbeRequestSchema,
   zProcessAssetRequestSchema,
@@ -428,5 +431,25 @@ export function buildSandboxRoutes(token: string) {
             text: await localAssetProcessor.readImageText(job, image),
           }),
       ),
-    );
+    )
+    .post("/fetch-feed", async (c) => {
+      const request = await decodeRequest(c.req.raw, zFetchFeedRequestSchema);
+      if (!request) {
+        return malformedRequest(c);
+      }
+      const abortSignal = requestSignal(c, FEED_JOB_TIMEOUT_SEC);
+      try {
+        return c.json(
+          await localFeedFetcher.fetch({ ...request, abortSignal }),
+        );
+      } catch (e) {
+        // A feed that fails to fetch or parse is a "failed" result, so this is
+        // something else, which the worker retries.
+        logger.error(`[feed][${request.jobId}] Sandbox request failed: ${e}`);
+        return c.json(
+          { error: errorMessage(e) },
+          abortSignal.aborted ? 504 : 500,
+        );
+      }
+    });
 }
