@@ -78,10 +78,9 @@ const LanguageSelect = ({
     <Select
       value={settings.lang}
       onValueChange={(lang) => {
-        try {
-          updateSettings({ lang });
+        if (updateSettings({ lang })) {
           onSaved();
-        } catch {
+        } else {
           onFailed();
         }
       }}

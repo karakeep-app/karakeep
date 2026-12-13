@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { parse, serialize } from "hono/utils/cookie";
 
@@ -12,8 +12,25 @@ import {
 
 const UserLocalSettingsCtx = createContext<{
   settings: UserLocalSettings;
-  updateSettings: (changes: Partial<UserLocalSettings>) => void;
+  updateSettings: (changes: Partial<UserLocalSettings>) => boolean;
 } | null>(null);
+
+const settingsChanges = new EventTarget();
+
+function subscribe(onChange: () => void) {
+  settingsChanges.addEventListener("change", onChange);
+  return () => settingsChanges.removeEventListener("change", onChange);
+}
+
+function readSettingsCookie() {
+  const name = USER_LOCAL_SETTINGS_COOKIE_NAME;
+  try {
+    return parse(document.cookie, name)[name];
+  } catch {
+    // Cookie access can be denied by the browser.
+    return undefined;
+  }
+}
 
 export function UserLocalSettingsProvider({
   initialSettings,
@@ -23,23 +40,41 @@ export function UserLocalSettingsProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [displaySettings, setDisplaySettings] = useState(initialSettings);
+  // A refresh can pick up another tab's edits or arrive after a newer local edit.
+  // Use the current cookie for display settings once hydration is complete.
+  const cookie = useSyncExternalStore(
+    subscribe,
+    readSettingsCookie,
+    () => undefined,
+  );
+  const displaySettings = cookie
+    ? parseUserLocalSettings(cookie)
+    : initialSettings;
 
   function updateSettings(changes: Partial<UserLocalSettings>) {
     // Merge with the latest cookie so consecutive edits and other tabs are preserved.
-    const name = USER_LOCAL_SETTINGS_COOKIE_NAME;
-    const current = parseUserLocalSettings(parse(document.cookie, name)[name]);
-    const updated = { ...current, ...changes };
-    document.cookie = serialize(name, JSON.stringify(updated), {
-      path: "/",
-      maxAge: 34560000, // 400 days
-      sameSite: "lax",
-    });
+    const current = parseUserLocalSettings(readSettingsCookie());
+    const value = JSON.stringify({ ...current, ...changes });
+    try {
+      document.cookie = serialize(USER_LOCAL_SETTINGS_COOKIE_NAME, value, {
+        path: "/",
+        maxAge: 34560000, // 400 days
+        sameSite: "lax",
+      });
+    } catch {
+      return false;
+    }
 
-    setDisplaySettings(updated);
+    // Browsers can silently ignore a cookie write.
+    if (readSettingsCookie() !== value) {
+      return false;
+    }
+
+    settingsChanges.dispatchEvent(new Event("change"));
     if ("lang" in changes || "sortOrder" in changes) {
       router.refresh();
     }
+    return true;
   }
 
   // Language and sort order must match the server-rendered translations and bookmarks.
