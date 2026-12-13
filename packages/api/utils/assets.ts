@@ -2,7 +2,8 @@ import { Context } from "hono";
 import { stream } from "hono/streaming";
 import { getExtension } from "hono/utils/mime";
 
-import { AssetTypes, type assets } from "@karakeep/db/schema";
+import type { assets } from "@karakeep/db/schema";
+import { AssetTypes } from "@karakeep/db/schema";
 import {
   ASSET_TYPES,
   createAssetReadStream,
@@ -71,6 +72,8 @@ export async function getAssetDownloadUrl(
     !asset.contentType ||
     asset.contentType === ASSET_TYPES.TEXT_HTML ||
     !SUPPORTED_ASSET_TYPES.has(asset.contentType) ||
+    (asset.assetType === AssetTypes.USER_UPLOADED &&
+      !SUPPORTED_UPLOAD_ASSET_TYPES.has(asset.contentType)) ||
     defaultExpiry - Date.now() <= REDIRECT_MARGIN_SECONDS * 1000
   ) {
     return { url: undefined, expiresAt: defaultExpiry };
