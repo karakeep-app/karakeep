@@ -159,12 +159,12 @@ jobs:
         working-directory: packages/e2e_tests
         run: pnpm exec playwright install --with-deps chromium
 
-      # The packages' unit tests run in parallel. --log-order=grouped prints
-      # each package's output in one block once it finishes. The plugins tests
-      # aren't run, and the e2e tests run below.
+      # Each package starts its own Vitest worker pool. Starting all eight
+      # alongside the image build can time out the first auth test on 4 vCPUs.
+      # The plugins tests aren't run, and the e2e tests run below.
       - name: Unit Tests
         run: >-
-          pnpm exec turbo run test --log-order=grouped
+          pnpm exec turbo run test --concurrency=3 --log-order=grouped
           --filter=@karakeep/shared
           --filter=@karakeep/trpc
           --filter=@karakeep/workers
