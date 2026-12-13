@@ -4,6 +4,7 @@ import type { PropsWithChildren } from "react";
 import type { auth } from "@/server/auth";
 import { createContext, createElement, useContext } from "react";
 import { TURNSTILE_TOKEN_HEADER } from "@/lib/auth/constants";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
@@ -19,7 +20,10 @@ export interface Session {
 }
 
 const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<typeof auth>()],
+  // oauthProviderClient sends the signed OAuth query along with the sign in
+  // request when signing in to authorize an MCP client, so that the
+  // authorization continues once signed in.
+  plugins: [oauthProviderClient(), inferAdditionalFields<typeof auth>()],
 });
 
 type ClientSessionData = NonNullable<
@@ -69,6 +73,9 @@ export interface AuthResult {
   error?: string;
   // better-auth's error code, e.g. "EMAIL_NOT_VERIFIED".
   code?: string;
+  // Whether better-auth is navigating away, e.g. to continue authorizing an
+  // MCP client after signing in.
+  redirected?: boolean;
 }
 
 function toAuthResult(result: {
@@ -93,13 +100,12 @@ export async function signIn(
     if (!options.email || options.password === undefined) {
       return { ok: false, error: "Email and password are required" };
     }
-    return toAuthResult(
-      await authClient.signIn.email({
-        email: options.email,
-        password: options.password,
-        callbackURL: options.callbackUrl,
-      }),
-    );
+    const result = await authClient.signIn.email({
+      email: options.email,
+      password: options.password,
+      callbackURL: options.callbackUrl,
+    });
+    return { ...toAuthResult(result), redirected: !!result.data?.redirect };
   }
 
   return toAuthResult(
@@ -177,6 +183,21 @@ export async function changePassword(input: {
     await authClient.changePassword({
       ...input,
       revokeOtherSessions: true,
+    }),
+  );
+}
+
+// Approves or denies the authorization request of an OAuth (MCP) client. The
+// request is identified by the signed query of the consent page, which
+// oauthProviderClient sends along. On success, better-auth navigates back to
+// the client.
+export async function respondToOAuthConsent(
+  accept: boolean,
+): Promise<AuthResult> {
+  return toAuthResult(
+    await authClient.$fetch("/oauth2/consent", {
+      method: "POST",
+      body: { accept },
     }),
   );
 }

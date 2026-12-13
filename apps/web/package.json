@@ -18,6 +18,9 @@
     "format:fix": "oxfmt --ignore-path=../../.gitignore ."
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
     "@emoji-mart/data": "^1.1.2",
     "@emoji-mart/react": "^1.1.1",
     "@hono/vercel": "^1.0.1",
