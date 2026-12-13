@@ -57,6 +57,9 @@ jobs:
       - name: Format
         run: pnpm format
 
+      - name: Check configuration docs
+        run: pnpm docs:config --check
+
   typecheck:
     runs-on: ubuntu-latest
     steps:
