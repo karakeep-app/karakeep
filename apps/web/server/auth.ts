@@ -6,15 +6,27 @@ import { count } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
 
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
-import { genericOAuth } from "better-auth/plugins";
+import { verifyJwsAccessToken } from "better-auth/oauth2";
+import { genericOAuth, jwt } from "better-auth/plugins";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 
 import { db } from "@karakeep/db";
 import {
   accounts,
+  jwks,
+  oauthAccessTokens,
+  oauthClientAssertions,
+  oauthClientResources,
+  oauthClients,
+  oauthConsents,
+  oauthRefreshTokens,
+  oauthResources,
   sessions,
   users,
   verificationTokens,
@@ -48,6 +60,8 @@ import { verifyTurnstileToken } from "@karakeep/trpc/lib/turnstile";
 const CUSTOM_OAUTH_PROVIDER_ID = "custom";
 const DEFAULT_DISPLAY_NAME = "User";
 
+export const MCP_CONSENT_PAGE = "/oauth/consent";
+
 // The better-auth endpoints Karakeep uses. Everything else (update-user,
 // delete-user, account linking, session listing, ...) is rejected, because
 // those endpoints bypass Karakeep's own validation and read-only checks.
@@ -65,6 +79,18 @@ const ALLOWED_PATHS = new Set([
   "/change-password",
   "/sign-in/social",
   "/callback/:id",
+  // The OAuth authorization server used by the MCP server. These only exist
+  // when MCP_SERVER_URL is set.
+  "/jwks",
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/openid-configuration",
+  "/oauth2/authorize",
+  "/oauth2/consent",
+  "/oauth2/public-client",
+  "/oauth2/register",
+  "/oauth2/revoke",
+  "/oauth2/token",
+  "/oauth2/userinfo",
 ]);
 
 const PASSWORD_PATHS = new Set([
@@ -77,7 +103,16 @@ const PASSWORD_PATHS = new Set([
 
 // Paths that only read from the database. They're the only ones that work in
 // degraded mode, where the database is opened read-only.
-const READ_ONLY_PATHS = new Set(["/ok", "/error", "/get-session"]);
+const READ_ONLY_PATHS = new Set([
+  "/ok",
+  "/error",
+  "/get-session",
+  "/jwks",
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/openid-configuration",
+  "/oauth2/public-client",
+  "/oauth2/userinfo",
+]);
 
 // Paths that create or destroy sessions. They stay available in demo mode,
 // which blocks all other writes.
@@ -123,6 +158,12 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
     name: "auth.changePassword",
     windowMs: 15 * 60 * 1000,
     maxRequests: 5,
+  },
+  // Anyone can register an OAuth client, so cap how many rows they can create.
+  "/oauth2/register": {
+    name: "auth.oauthRegister",
+    windowMs: 60 * 60 * 1000,
+    maxRequests: 10,
   },
 };
 
@@ -414,6 +455,40 @@ function createOAuthConfig(): GenericOAuthConfig | null {
 
 const oauthConfig = createOAuthConfig();
 
+// Makes Karakeep the OAuth authorization server of the standalone MCP server.
+// MCP clients discover it from the MCP server, sign the user in here and get
+// a JWT access token bound to the MCP server, which the MCP server then uses
+// to call the API on the user's behalf (see verifyMcpAccessToken).
+function createMcpPlugins() {
+  const resource = serverConfig.auth.mcp.serverUrl;
+  if (!resource) {
+    return [];
+  }
+  return [
+    // Signs the access tokens. The session JWT header it adds by default
+    // isn't used by Karakeep.
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      loginPage: "/signin",
+      consentPage: MCP_CONSENT_PAGE,
+      resource,
+      // MCP prefers client ID metadata documents (cimd below), but a lot of
+      // clients still only support dynamic client registration. Clients
+      // registered either way have to be approved on the consent page.
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      // MCP clients running on the user's machine (e.g. Cursor) often don't
+      // say they're native apps when registering. Treat them as such when
+      // their redirect uris are local, which are only accepted for native apps.
+      clientRegistrationDefaultApplicationType: "infer",
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      metadataProfile: "mcp-2026-07-28",
+    }),
+  ];
+}
+
 export const oauthProviders = oauthConfig
   ? [{ id: CUSTOM_OAUTH_PROVIDER_ID, name: serverConfig.auth.oauth.name }]
   : [];
@@ -442,6 +517,14 @@ export const auth = betterAuth({
       account: accounts,
       session: sessions,
       verificationToken: verificationTokens,
+      jwks,
+      oauthClient: oauthClients,
+      oauthResource: oauthResources,
+      oauthClientResource: oauthClientResources,
+      oauthRefreshToken: oauthRefreshTokens,
+      oauthAccessToken: oauthAccessTokens,
+      oauthConsent: oauthConsents,
+      oauthClientAssertion: oauthClientAssertions,
     },
   }),
   session: {
@@ -610,8 +693,47 @@ export const auth = betterAuth({
   onAPIError: {
     errorURL: "/signin",
   },
-  plugins: oauthConfig ? [genericOAuth({ config: [oauthConfig] })] : [],
+  plugins: [
+    ...(oauthConfig ? [genericOAuth({ config: [oauthConfig] })] : []),
+    ...createMcpPlugins(),
+  ],
 });
+
+// Verifies an access token that Karakeep issued to an MCP client, which the MCP
+// server forwards when calling the API. Returns the id of the user it was issued
+// to. The token is checked against the signing keys in the database, so this
+// doesn't need to reach Karakeep over HTTP.
+export async function verifyMcpAccessToken(
+  token: string,
+): Promise<string | null> {
+  const resource = serverConfig.auth.mcp.serverUrl;
+  if (!resource) {
+    return null;
+  }
+  const { baseURL } = await auth.$context;
+  let payload;
+  try {
+    payload = await verifyJwsAccessToken(token, {
+      jwksFetch: () => auth.api.getJwks(),
+      jwksCacheKey: auth,
+      // Only access tokens: ID tokens are signed with the same keys.
+      verifyOptions: {
+        issuer: baseURL,
+        audience: resource,
+        typ: "at+jwt",
+        requiredClaims: ["azp"],
+      },
+    });
+  } catch {
+    return null;
+  }
+  // DPoP bound tokens are only valid along with a proof of possession, which
+  // the MCP server can't produce on the client's behalf.
+  if (payload.cnf || !payload.sub) {
+    return null;
+  }
+  return payload.sub;
+}
 
 async function fetchServerAuthSession(): Promise<AuthSession | null> {
   let session;

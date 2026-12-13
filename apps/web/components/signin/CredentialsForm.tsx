@@ -100,7 +100,10 @@ export default function CredentialsForm({
               }
               return;
             }
-            if (isMobileAppRedirect(redirectUrl)) {
+            if (resp.redirected) {
+              // better-auth is continuing an authorization (e.g. of an MCP
+              // client) and navigates on its own.
+            } else if (isMobileAppRedirect(redirectUrl)) {
               window.location.href = redirectUrl;
             } else {
               router.replace(redirectUrl);
