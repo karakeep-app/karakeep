@@ -2,4 +2,15 @@
 # shellcheck shell=bash
 
 cd /app/apps/web;
+
+# Keep the web server's idle memory down:
+# - jemalloc returns freed native memory (e.g. sqlite's page cache) to the OS
+#   in the background, which glibc malloc never does for the main heap.
+# - A 4MB semi-space caps V8's young generation, which otherwise grows to
+#   tens of MBs under load and stays there.
+# NODE_OPTIONS set on the container still apply, and override the latter.
+export LD_PRELOAD="/usr/local/lib/libjemalloc.so.2"
+export MALLOC_CONF="background_thread:true,narenas:2,dirty_decay_ms:5000,muzzy_decay_ms:5000"
+export NODE_OPTIONS="--max-semi-space-size=4 ${NODE_OPTIONS:-}"
+
 exec /etc/s6-overlay/scripts/drop-privileges node server.js;
