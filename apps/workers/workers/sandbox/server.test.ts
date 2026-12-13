@@ -5,7 +5,6 @@
 // (which isn't retried, or is a skipped step) must stay distinguishable from
 // the sandbox being unable to do the work (which is retried).
 
-import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@karakeep/shared/config", () => ({
@@ -563,38 +562,6 @@ describe("/fetch-banner", () => {
       const dataUri = `data:image/png;base64,${Buffer.alloc(2048).toString("base64")}`;
       await expect(remoteCrawler.fetchBanner(ctx, dataUri)).resolves.toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("with a sandbox that predates the endpoint", () => {
-    beforeEach(() => {
-      fetchMock.mockResolvedValueOnce(
-        new Response("404 Not Found", { status: 404 }),
-      );
-    });
-
-    it("downloads the banner through /fetch-asset and keeps it as is", async () => {
-      vi.mocked(localCrawler.fetchAsset).mockResolvedValueOnce({
-        contentType: "image/png",
-        body: Readable.from([png]),
-      });
-      await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toEqual({
-        image: png,
-        contentType: "image/png",
-      });
-      expect(vi.mocked(localCrawler.fetchAsset)).toHaveBeenLastCalledWith(
-        expect.anything(),
-        bannerUrl,
-        "banner image",
-      );
-    });
-
-    it("decodes a data URI itself", async () => {
-      const dataUri = `data:image/png;base64,${png.toString("base64")}`;
-      const banner = await remoteCrawler.fetchBanner(ctx, dataUri);
-      expect(banner?.contentType).toBe("image/png");
-      expect(Buffer.compare(banner!.image, png)).toBe(0);
-      expect(fetchMock).toHaveBeenCalledOnce();
     });
   });
 });

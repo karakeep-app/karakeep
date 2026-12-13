@@ -1,6 +1,6 @@
-// Downloading the page's banner image, shared by the two Crawlers: the local
-// one downscales what this returns, and the remote one falls back to it when
-// the remote sandbox is too old to do that itself.
+// Downloading the page's banner image into memory. The local crawler
+// downscales what downloadBanner returns, and the remote one enforces the
+// worker's size limit on what the remote sandbox sends back.
 
 import { dataUriToBuffer } from "data-uri-to-buffer";
 import type { MimeBuffer } from "data-uri-to-buffer";
