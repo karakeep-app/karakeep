@@ -352,6 +352,7 @@ const allEnv = z.object({
 
   // Database configuration
   DB_WAL_MODE: stringBool("false"),
+  DB_CACHE_SIZE_MB: z.coerce.number().int().positive().default(16),
 
   // OpenTelemetry tracing configuration
   OTEL_TRACING_ENABLED: stringBool("false"),
@@ -649,6 +650,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     database: {
       walMode: val.DB_WAL_MODE,
+      cacheSizeMb: val.DB_CACHE_SIZE_MB,
     },
     tracing: {
       enabled: val.OTEL_TRACING_ENABLED,

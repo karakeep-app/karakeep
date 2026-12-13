@@ -7,6 +7,7 @@ const OPTIMIZE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 interface OpenSqliteOptions {
   readOnly: boolean;
   walMode: boolean;
+  cacheSizeMb: number;
 }
 
 export function openSqliteDatabase(
@@ -31,7 +32,8 @@ export function openSqliteDatabase(
       sqlite.pragma("journal_mode = DELETE");
     }
   }
-  sqlite.pragma("cache_size = -65536");
+  // A negative cache_size is in KiB.
+  sqlite.pragma(`cache_size = -${options.cacheSizeMb * 1024}`);
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("temp_store = MEMORY");
 

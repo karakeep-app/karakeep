@@ -176,7 +176,9 @@ EXPOSE 3000
 ######################
 # Install runtime deps
 ######################
-# ca-certificates, wget and xz-utils are for s6-overlay; curl for yt-dlp.
+# ca-certificates, wget and xz-utils are for s6-overlay; curl for yt-dlp;
+# libjemalloc2 for the web server (see svc-web/run), linked to a fixed path
+# since the library's directory depends on the architecture.
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
         ca-certificates \
@@ -184,8 +186,10 @@ RUN apt-get update \
         ffmpeg \
         ghostscript \
         graphicsmagick \
+        libjemalloc2 \
         wget \
         xz-utils \
+    && ln -s "$(dpkg -L libjemalloc2 | grep '/libjemalloc.so.2$')" /usr/local/lib/libjemalloc.so.2 \
     && rm -rf /var/lib/apt/lists/*
 
 ######################
