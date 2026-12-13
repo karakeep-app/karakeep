@@ -1,8 +1,9 @@
 // The local crawler: fetches pages with the browser (or over plain HTTP when
 // there's no browser or the user has browser crawling disabled), parses them
-// in a subprocess, downloads assets and archives pages with monolith. The
-// crawler worker uses it directly unless SANDBOX_REMOTE_URL is set, and a
-// remote sandbox (sandbox/server.ts) uses it to serve other workers.
+// in a subprocess, downloads assets, downscales banners with sharp and
+// archives pages with monolith. The crawler worker uses it directly unless
+// SANDBOX_REMOTE_URL is set, and a remote sandbox (sandbox/server.ts) uses it
+// to serve other workers.
 
 import { execa } from "execa";
 import { fetchWithProxy, matchesNoProxy, validateUrl } from "../../network";
@@ -25,6 +26,7 @@ import {
 import {
   addLogFields,
   ASSET_TYPES,
+  optimizeBannerImage,
   setSpanAttributes,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -61,6 +63,7 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "../utils/crawlerUtils";
+import { downloadBanner } from "./banner";
 import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
@@ -81,6 +84,15 @@ export const localCrawler: Crawler = {
     getContentTypeAndMetadata(ctx, opts),
   fetchPage: (ctx, opts) => fetchPage(ctx, opts),
   fetchAsset: (ctx, url, fileType) => fetchAsset(ctx, url, fileType),
+  fetchBanner: async (ctx, url) => {
+    const banner = await downloadBanner(ctx, url, fetchAsset);
+    if (!banner) {
+      return null;
+    }
+    return (
+      (await optimizeBannerImage(banner.image, banner.contentType)) ?? banner
+    );
+  },
   archivePage: (ctx, html, url, assetPath) =>
     archivePage(ctx, html, url, assetPath),
 };

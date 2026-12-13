@@ -40,6 +40,7 @@ import {
   zDownloadVideoRequestSchema,
   zFetchAssetRequestSchema,
   zFetchFeedRequestSchema,
+  zFetchBannerRequestSchema,
   zFetchPageRequestSchema,
   zProbeRequestSchema,
   zProcessAssetRequestSchema,
@@ -316,6 +317,30 @@ export function buildSandboxRoutes(token: string) {
         localCrawler.fetchAsset(ctx, request.url, request.fileType),
       ),
     )
+    .post("/fetch-banner", async (c) => {
+      const parsed = await parseRequest(c, zFetchBannerRequestSchema);
+      if (!parsed) {
+        return malformedRequest(c);
+      }
+      const { request, ctx } = parsed;
+      let banner;
+      try {
+        banner = await localCrawler.fetchBanner(ctx, request.url);
+      } catch (e) {
+        ctx.log.error(`Sandbox request failed: ${e}`);
+        return c.json(
+          { error: errorMessage(e) },
+          failedStatus(ctx.abortSignal),
+        );
+      }
+      if (!banner) {
+        return c.body(null, 204);
+      }
+      // The banner is backed by a plain (not shared) ArrayBuffer.
+      return c.body(banner.image as Uint8Array<ArrayBuffer>, 200, {
+        "Content-Type": banner.contentType,
+      });
+    })
     .post("/archive-page", (c) =>
       file(c, zArchivePageRequestSchema, async (request, ctx) => {
         const assetPath = path.join(os.tmpdir(), newAssetId());

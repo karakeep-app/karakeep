@@ -12,7 +12,8 @@ import logger from "@karakeep/shared/logger";
 import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
-import { bodyStream, postToSandbox } from "../sandbox/client";
+import { bodyStream, postToSandbox, SandboxError } from "../sandbox/client";
+import { downloadBanner } from "./banner";
 
 /** POSTs the request to the remote sandbox. Throws on an error status. */
 async function request(
@@ -146,6 +147,27 @@ export const remoteCrawler: Crawler = {
     return {
       contentType: response.headers.get("content-type") ?? "",
       body: bodyStream(response),
+    };
+  },
+
+  fetchBanner: async (ctx, url) => {
+    let response;
+    try {
+      response = await request("fetch-banner", ctx, { url });
+    } catch (e) {
+      if (!(e instanceof SandboxError && e.status === 404)) {
+        throw e;
+      }
+      // A sandbox older than /fetch-banner: download the banner through
+      // /fetch-asset, and store it as is.
+      return downloadBanner(ctx, url, remoteCrawler.fetchAsset);
+    }
+    if (response.status === 204) {
+      return null;
+    }
+    return {
+      image: Buffer.from(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type") ?? "",
     };
   },
 

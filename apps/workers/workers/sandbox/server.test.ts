@@ -5,17 +5,19 @@
 // (which isn't retried, or is a skipped step) must stay distinguishable from
 // the sandbox being unable to do the work (which is retried).
 
+import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@karakeep/shared/config", () => ({
   default: {
+    maxAssetSizeMb: 10,
     sandbox: { url: "http://sandbox:4000", token: "token" },
     crawler: { numWorkers: 1, jobTimeoutSec: 60, downloadVideoTimeout: 60 },
     assetPreprocessing: { jobTimeoutSec: 60 },
   },
 }));
 vi.mock("../crawler/localCrawler", () => ({
-  localCrawler: { fetchAsset: vi.fn() },
+  localCrawler: { fetchAsset: vi.fn(), fetchBanner: vi.fn() },
   loadPage: vi.fn(),
   parsePage: vi.fn(),
 }));
@@ -37,11 +39,13 @@ vi.mock("../assetPreprocessing/localAssetProcessor", () => ({
 import serverConfig from "@karakeep/shared/config";
 
 import type { AssetJob, PdfStepResult } from "../assetPreprocessing/common";
+import type { CrawlContext } from "../crawler/common";
 import { AssetProcessorUnavailableError } from "../assetPreprocessing/common";
 import { localAssetProcessor } from "../assetPreprocessing/localAssetProcessor";
 import { localCrawler } from "../crawler/localCrawler";
 import { localFeedFetcher } from "../feed/localFeedFetcher";
 import { remoteFeedFetcher } from "../feed/remoteFeedFetcher";
+import { remoteCrawler } from "../crawler/remoteCrawler";
 import { remoteAssetProcessor } from "../assetPreprocessing/remoteAssetProcessor";
 import { localVideoDownloader } from "../video/localVideoDownloader";
 import { remoteVideoDownloader } from "../video/remoteVideoDownloader";
@@ -471,5 +475,98 @@ describe("/fetch-feed", () => {
     fetchMock.mockReset();
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     await expect(fetchFeed()).rejects.toThrow("fetch failed");
+  });
+});
+
+describe("/fetch-banner", () => {
+  const ctx = {
+    jobId: "1",
+    bookmarkId: "b",
+    userId: "u",
+    url: "https://example.com/",
+    runProxy: videoRequest.runProxy,
+    browserCrawlingEnabled: false,
+    abortSignal: new AbortController().signal,
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  } satisfies CrawlContext;
+  const bannerUrl = "https://example.com/banner.png";
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const webp = Buffer.from("RIFF\0\0\0\0WEBP");
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    // The client talks to the real routes.
+    fetchMock.mockImplementation((url, init) =>
+      Promise.resolve(
+        routes.request(String(url).replace(/^.*\/sandbox\/v1/, ""), init),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the banner that the sandbox downloaded and downscaled", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce({
+      image: webp,
+      contentType: "image/webp",
+    });
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toEqual({
+      image: webp,
+      contentType: "image/webp",
+    });
+    expect(vi.mocked(localCrawler.fetchBanner)).toHaveBeenLastCalledWith(
+      expect.anything(),
+      bannerUrl,
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("returns null when the banner isn't a usable image", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce(null);
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toBeNull();
+  });
+
+  it("fails when the sandbox fails to download the banner", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockRejectedValueOnce(
+      new Error("Failed to fetch: 403"),
+    );
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).rejects.toThrow(
+      "Failed to fetch: 403",
+    );
+  });
+
+  describe("with a sandbox that predates the endpoint", () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(
+        new Response("404 Not Found", { status: 404 }),
+      );
+    });
+
+    it("downloads the banner through /fetch-asset and keeps it as is", async () => {
+      vi.mocked(localCrawler.fetchAsset).mockResolvedValueOnce({
+        contentType: "image/png",
+        body: Readable.from([png]),
+      });
+      await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toEqual({
+        image: png,
+        contentType: "image/png",
+      });
+      expect(vi.mocked(localCrawler.fetchAsset)).toHaveBeenLastCalledWith(
+        expect.anything(),
+        bannerUrl,
+        "banner image",
+      );
+    });
+
+    it("decodes a data URI itself", async () => {
+      const dataUri = `data:image/png;base64,${png.toString("base64")}`;
+      const banner = await remoteCrawler.fetchBanner(ctx, dataUri);
+      expect(banner?.contentType).toBe("image/png");
+      expect(Buffer.compare(banner!.image, png)).toBe(0);
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
   });
 });

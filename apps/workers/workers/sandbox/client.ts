@@ -12,6 +12,7 @@ export type SandboxEndpoint =
   | "probe-url"
   | "fetch-page"
   | "fetch-asset"
+  | "fetch-banner"
   | "archive-page"
   | "download-video"
   | "process-pdf"
