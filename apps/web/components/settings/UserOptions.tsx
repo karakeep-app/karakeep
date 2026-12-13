@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
-import { useInterfaceLang } from "@/lib/userLocalSettings/bookmarksLayout";
-import { updateInterfaceLang } from "@/lib/userLocalSettings/userLocalSettings";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/bookmarksLayout";
 import { useUserSettings } from "@/lib/userSettings";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -74,13 +73,13 @@ const LanguageSelect = ({
   onSaved: () => void;
   onFailed: () => void;
 }) => {
-  const lang = useInterfaceLang();
+  const { settings, updateSettings } = useUserLocalSettings();
   return (
     <Select
-      value={lang}
-      onValueChange={async (val) => {
+      value={settings.lang}
+      onValueChange={(lang) => {
         try {
-          await updateInterfaceLang(val);
+          updateSettings({ lang });
           onSaved();
         } catch {
           onFailed();
