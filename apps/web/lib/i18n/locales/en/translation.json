@@ -1812,5 +1812,25 @@
     "go_back": "Go back",
     "go_home": "Go home",
     "try_again": "Try again"
+  },
+  "oauth": {
+    "authorize_client": "Authorize {{client}}",
+    "wants_access": "{{client}} wants to access your Karakeep account ({{email}}).",
+    "this_will_allow": "This will allow it to:",
+    "permissions": {
+      "karakeep": "Read and modify your bookmarks, lists, tags and highlights",
+      "profile": "See your name and profile picture",
+      "email": "See your email address",
+      "offline_access": "Stay connected without asking you to sign in again"
+    },
+    "application": "Application: {{uri}}",
+    "redirect_to": "You will be sent back to: {{host}}",
+    "trust_warning": "Only allow applications you trust.",
+    "allow": "Allow",
+    "allowing": "Allowing...",
+    "deny": "Deny",
+    "denying": "Denying...",
+    "invalid_request": "Invalid Request",
+    "invalid_request_description": "This authorization request is invalid or has expired. Start over from the application that sent you here."
   }
 }

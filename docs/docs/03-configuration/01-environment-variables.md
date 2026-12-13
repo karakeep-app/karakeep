@@ -88,6 +88,12 @@ When setting up OAuth, the allowed redirect URLs configured at the provider shou
 
 For more information on `OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING`, check the [Better Auth account-linking documentation](https://www.better-auth.com/docs/concepts/users-accounts#account-linking).
 
+### MCP Server
+
+| Name           | Required | Default | Description                                                                                                                                                                                                                                                                                        |
+| -------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP_SERVER_URL | No       | Not set | The public URL of the endpoint of a standalone MCP server (e.g. `https://mcp.example.com/mcp`). When set, users can connect MCP clients to it by signing in with their Karakeep account. It must use HTTPS (except on localhost), and so must `NEXTAUTH_URL`. |
+
 ## Inference Configs (For automatic tagging)
 
 Either `OPENAI_API_KEY` or `OLLAMA_BASE_URL` need to be set for automatic tagging to be enabled. Otherwise, automatic tagging will be skipped.

@@ -8,16 +8,19 @@ import { validateRedirectUrl } from "@karakeep/shared/utils/redirectUrl";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirectUrl?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await getServerAuthSession();
-  const { redirectUrl: rawRedirectUrl } = await searchParams;
+  const { redirectUrl: rawRedirectUrl, sig } = await searchParams;
   // A repeated parameter comes in as an array, which isn't a valid target
   const redirectUrl =
     (typeof rawRedirectUrl === "string"
       ? validateRedirectUrl(rawRedirectUrl)
       : undefined) ?? "/";
-  if (session) {
+  // When authorizing an MCP client, the authorization server sends signed in
+  // users here too if the client asks for them to sign in again.
+  const isAuthorizingClient = sig !== undefined;
+  if (session && !isAuthorizingClient) {
     redirect(redirectUrl);
   }
 

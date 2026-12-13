@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { isCuid } from "@paralleldrive/cuid2";
@@ -10,6 +11,10 @@ import type { RateLimitConfig } from "@karakeep/shared/ratelimiting";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
 import { accounts, sessions, users } from "@karakeep/db/schema";
+
+// Each test imports a fresh copy of ./auth, and in CI the first, cold import
+// alone takes about as long as vitest's default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 });
 
 const BASE_URL = "http://localhost:3000";
 
@@ -710,5 +715,149 @@ describe("rate limiting", () => {
       expect((await request()).status).toBe(400);
     }
     expect((await request()).status).toBe(429);
+  });
+});
+
+describe("mcp authorization server", () => {
+  const MCP_SERVER_URL = "http://localhost:3001/mcp";
+  const REDIRECT_URI = "http://localhost:9999/callback";
+
+  async function setupMcp() {
+    const ctx = await setup({ MCP_SERVER_URL });
+    const { verifyMcpAccessToken } = await import("./auth");
+    return { ...ctx, verifyMcpAccessToken };
+  }
+
+  async function register(call: Awaited<ReturnType<typeof setup>>["call"]) {
+    // Registered the way local MCP clients do, without an application_type.
+    const res = await call("/oauth2/register", {
+      body: {
+        client_name: "Test MCP Client",
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+      },
+    });
+    expect(res.status).toBe(201);
+    return z.object({ client_id: z.string() }).parse(res.json).client_id;
+  }
+
+  async function authorize(
+    ctx: Awaited<ReturnType<typeof setupMcp>>,
+    clientId: string,
+  ) {
+    const verifier = "a".repeat(64);
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const url = new URL(`${BASE_URL}/api/auth/oauth2/authorize`);
+    for (const [key, value] of Object.entries({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: REDIRECT_URI,
+      scope: "offline_access",
+      state: "the-state",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      resource: MCP_SERVER_URL,
+    })) {
+      url.searchParams.set(key, value);
+    }
+    const res = await ctx.auth.handler(new Request(url));
+    const location = new URL(res.headers.get("location") ?? "", BASE_URL);
+    return { location, verifier };
+  }
+
+  test("issues access tokens accepted by the API after consent", async () => {
+    const ctx = await setupMcp();
+    await ctx.signUp("user@example.com");
+    const clientId = await register(ctx.call);
+
+    const { location: login, verifier } = await authorize(ctx, clientId);
+    expect(login.pathname).toBe("/signin");
+
+    // Signing in continues the authorization, which needs the user's consent.
+    const signIn = await ctx.call("/sign-in/email", {
+      body: {
+        email: "user@example.com",
+        password: "password123",
+        oauth_query: login.search.slice(1),
+      },
+    });
+    const { url: consentUrl } = z
+      .object({ redirect: z.literal(true), url: z.string() })
+      .parse(signIn.json);
+    const consentPage = new URL(consentUrl, BASE_URL);
+    expect(consentPage.pathname).toBe("/oauth/consent");
+
+    const consent = await ctx.call("/oauth2/consent", {
+      cookie: signIn.cookie,
+      body: { accept: true, oauth_query: consentPage.search.slice(1) },
+    });
+    const callback = new URL(
+      z.object({ url: z.string() }).parse(consent.json).url,
+    );
+    expect(`${callback.origin}${callback.pathname}`).toBe(REDIRECT_URI);
+    expect(callback.searchParams.get("state")).toBe("the-state");
+
+    const tokenRes = await ctx.auth.handler(
+      new Request(`${BASE_URL}/api/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: callback.searchParams.get("code") ?? "",
+          redirect_uri: REDIRECT_URI,
+          client_id: clientId,
+          code_verifier: verifier,
+          resource: MCP_SERVER_URL,
+        }),
+      }),
+    );
+    expect(tokenRes.status).toBe(200);
+    const tokens = z
+      .object({ access_token: z.string(), refresh_token: z.string() })
+      .parse(await tokenRes.json());
+
+    const user = await ctx.db.query.users.findFirst();
+    expect(await ctx.verifyMcpAccessToken(tokens.access_token)).toBe(user?.id);
+    expect(await ctx.verifyMcpAccessToken("not-a-token")).toBeNull();
+  });
+
+  test("denying consent doesn't issue a code", async () => {
+    const ctx = await setupMcp();
+    await ctx.signUp("user@example.com");
+    const clientId = await register(ctx.call);
+    const { location: login } = await authorize(ctx, clientId);
+    const signIn = await ctx.call("/sign-in/email", {
+      body: {
+        email: "user@example.com",
+        password: "password123",
+        oauth_query: login.search.slice(1),
+      },
+    });
+    const consentPage = new URL(
+      z.object({ url: z.string() }).parse(signIn.json).url,
+      BASE_URL,
+    );
+    const consent = await ctx.call("/oauth2/consent", {
+      cookie: signIn.cookie,
+      body: { accept: false, oauth_query: consentPage.search.slice(1) },
+    });
+    const callback = new URL(
+      z.object({ url: z.string() }).parse(consent.json).url,
+    );
+    expect(callback.searchParams.get("error")).toBe("access_denied");
+    expect(callback.searchParams.has("code")).toBe(false);
+  });
+
+  test("is disabled without MCP_SERVER_URL", async () => {
+    const { call } = await setup();
+    expect(
+      (
+        await call("/oauth2/register", {
+          body: { redirect_uris: [REDIRECT_URI] },
+        })
+      ).status,
+    ).toBe(404);
   });
 });

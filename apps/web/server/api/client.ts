@@ -1,11 +1,25 @@
 import { headers } from "next/headers";
-import { getServerAuthSession } from "@/server/auth";
+import { getServerAuthSession, verifyMcpAccessToken } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 
+import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import { db } from "@karakeep/db";
 import { Context, createCallerFactory } from "@karakeep/trpc";
 import { authenticateApiKey } from "@karakeep/trpc/auth";
 import { appRouter } from "@karakeep/trpc/routers/_app";
+
+// What the MCP server's tools need. MCP access tokens are treated as API keys
+// with these scopes, so that everything API keys can't do (e.g. managing API
+// keys or the account) is off limits to them as well.
+const MCP_ACCESS_TOKEN_SCOPES: ZApiKeyScope[] = [
+  "bookmarks:readwrite",
+  "lists:readwrite",
+  "tags:readwrite",
+  "highlights:readwrite",
+  "assets:read",
+];
+// Doesn't match any API key, so MCP access tokens can't revoke API keys either.
+const MCP_ACCESS_TOKEN_KEY_ID = "mcp";
 
 export async function createContextFromRequest(req: Request) {
   // TODO: This is a hack until we offer a proper REST API instead of the trpc based one.
@@ -29,8 +43,30 @@ export async function createContextFromRequest(req: Request) {
         },
       };
     } catch {
-      // Fallthrough to cookie-based auth
+      // Fallthrough to MCP access tokens
     }
+
+    const mcpUserId = await verifyMcpAccessToken(token);
+    const mcpUser = mcpUserId
+      ? await db.query.users.findFirst({
+          where: (u, { eq }) => eq(u.id, mcpUserId),
+        })
+      : undefined;
+    if (mcpUser) {
+      return {
+        user: mcpUser,
+        auth: {
+          type: "apiKey" as const,
+          keyId: MCP_ACCESS_TOKEN_KEY_ID,
+          scopes: MCP_ACCESS_TOKEN_SCOPES,
+        },
+        db,
+        req: {
+          ip,
+        },
+      };
+    }
+    // Fallthrough to cookie-based auth
   }
 
   return createContext(db, ip);
