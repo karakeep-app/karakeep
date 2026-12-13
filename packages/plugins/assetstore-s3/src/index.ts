@@ -9,8 +9,13 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-import type { AssetMetadata, AssetStore } from "@karakeep/shared/assetdb";
+import type {
+  AssetMetadata,
+  AssetStore,
+  PresignedAssetRequest,
+} from "@karakeep/shared/assetdb";
 import { SUPPORTED_ASSET_TYPES } from "@karakeep/shared/assetdb";
 import logger from "@karakeep/shared/logger";
 
@@ -22,6 +27,26 @@ export class S3AssetStore implements AssetStore {
 
   private getAssetKey(userId: string, assetId: string) {
     return `${userId}/${assetId}`;
+  }
+
+  async getPresignedUrl({
+    userId,
+    assetId,
+    signingDate,
+    expiresIn,
+    cacheControl,
+    contentDisposition,
+  }: PresignedAssetRequest) {
+    return getSignedUrl(
+      this.s3Client,
+      new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: this.getAssetKey(userId, assetId),
+        ResponseCacheControl: cacheControl,
+        ResponseContentDisposition: contentDisposition,
+      }),
+      { signingDate, expiresIn },
+    );
   }
 
   private metadataToS3Metadata(

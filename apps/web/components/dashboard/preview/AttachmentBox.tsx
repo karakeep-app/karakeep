@@ -306,7 +306,7 @@ export default function AttachmentBox({
                 <Link
                   aria-label={t("actions.download")}
                   target="_blank"
-                  href={getAssetUrl(asset.id)}
+                  href={getAssetUrl(asset.id, { download: true })}
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "none" }),
                     ICON_CONTROL_CLASS,

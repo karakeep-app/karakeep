@@ -48,10 +48,17 @@ Karakeep supports two storage backends for assets: local filesystem (default) an
 | ASSET_STORE_S3_ACCESS_KEY_ID     | Yes when using S3 | Not set | The S3 access key ID for authentication.                                                                  |
 | ASSET_STORE_S3_SECRET_ACCESS_KEY | Yes when using S3 | Not set | The S3 secret access key for authentication.                                                              |
 | ASSET_STORE_S3_FORCE_PATH_STYLE  | No                | false   | Whether to force path-style URLs for S3 requests. Set to true for MinIO and other S3-compatible services. |
+| ASSET_STORE_S3_PRESIGNED_URLS    | No                | false   | Let clients download assets directly from S3 using temporary signed URLs.                                |
 
 :::info
 When using S3 storage, make sure the bucket exists and the provided credentials have the necessary permissions to read, write, and delete objects in the bucket.
 :::
+
+Set `ASSET_STORE_S3_PRESIGNED_URLS=true` on the web server only if clients can reach the configured S3 endpoint. Keep the bucket private and use a separate HTTPS origin. Browser clients that read the bytes with JavaScript need a bucket CORS rule allowing `GET` from their origin.
+
+Karakeep checks access, then redirects downloads to S3. The `/api/v1/assets/{assetId}/signed-url` endpoint returns the S3 URL directly. HTML and assets without a known content type still go through Karakeep for sandboxing.
+
+Anyone with the S3 URL can use it until it expires, even if access changes. URLs rotate hourly and expire in 15–75 minutes, or sooner if the original public link expires first. Browsers can privately cache the redirect until one minute before expiry. Once the signed URL changes, the browser may need to download the asset again.
 
 :::warning
 Switching between storage backends after data has been stored will require manual migration of existing assets. Plan your storage backend choice carefully before deploying.

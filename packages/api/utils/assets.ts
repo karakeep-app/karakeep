@@ -1,15 +1,103 @@
 import { Context } from "hono";
 import { stream } from "hono/streaming";
 
+import type { assets } from "@karakeep/db/schema";
 import {
+  ASSET_TYPES,
   createAssetReadStream,
   getAssetSize,
+  getPresignedAssetUrl,
   readAssetMetadata,
+  SUPPORTED_ASSET_TYPES,
 } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
+import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
 
 import { toWebReadableStream } from "./upload";
 
-export async function serveAsset(c: Context, assetId: string, userId: string) {
+type AssetRecord = Pick<
+  typeof assets.$inferSelect,
+  "id" | "userId" | "contentType" | "fileName"
+>;
+
+const ASSET_CACHE_CONTROL = "private, max-age=31536000, immutable";
+const URL_INTERVAL_SECONDS = 3600;
+const URL_GRACE_SECONDS = 900;
+const REDIRECT_MARGIN_SECONDS = 60;
+
+// Browsers ignore the download attribute after a cross-origin redirect.
+function attachmentDisposition(fileName: string | null) {
+  if (!fileName) return "attachment";
+  const encoded = encodeURIComponent(fileName).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16)}`,
+  );
+  return `attachment; filename*=UTF-8''${encoded}`;
+}
+
+export async function getAssetDownloadUrl(
+  asset: AssetRecord,
+  {
+    tokenExpiresAt,
+    download,
+  }: { tokenExpiresAt?: number; download?: boolean } = {},
+) {
+  const alignedExpiry = getAlignedExpiry(
+    URL_INTERVAL_SECONDS,
+    URL_GRACE_SECONDS,
+  );
+  const expiresAt = Math.min(alignedExpiry, tokenExpiresAt ?? alignedExpiry);
+  // HTML needs the sandbox CSP below. Treat legacy rows without a type the same way.
+  if (
+    !serverConfig.assetStore.s3.presignedUrls ||
+    !asset.contentType ||
+    asset.contentType === ASSET_TYPES.TEXT_HTML ||
+    !SUPPORTED_ASSET_TYPES.has(asset.contentType) ||
+    expiresAt - Date.now() <= REDIRECT_MARGIN_SECONDS * 1000
+  ) {
+    return { url: undefined, expiresAt };
+  }
+
+  // SigV4 includes the signing time in the URL. Keep it stable for the whole
+  // interval, starting when this expiry first becomes eligible.
+  const start =
+    alignedExpiry - (URL_INTERVAL_SECONDS + URL_GRACE_SECONDS) * 1000;
+  const url = await getPresignedAssetUrl({
+    userId: asset.userId,
+    assetId: asset.id,
+    signingDate: new Date(start),
+    expiresIn: Math.floor((expiresAt - start) / 1000),
+    cacheControl: ASSET_CACHE_CONTROL,
+    contentDisposition: download
+      ? attachmentDisposition(asset.fileName)
+      : undefined,
+  });
+  return { url, expiresAt };
+}
+
+export async function serveAsset(
+  c: Context,
+  asset: AssetRecord,
+  tokenExpiresAt?: number,
+) {
+  const { id: assetId, userId } = asset;
+  if (c.req.method === "GET") {
+    const { url, expiresAt } = await getAssetDownloadUrl(asset, {
+      tokenExpiresAt,
+      download: c.req.query("download") === "1",
+    });
+    if (url) {
+      const maxAge =
+        Math.floor((expiresAt - Date.now()) / 1000) - REDIRECT_MARGIN_SECONDS;
+      c.header(
+        "Cache-Control",
+        `private, max-age=${Math.max(0, maxAge)}, must-revalidate`,
+      );
+      c.header("Referrer-Policy", "no-referrer");
+      return c.redirect(url, 307);
+    }
+  }
+
   const [metadata, size] = await Promise.all([
     readAssetMetadata({
       userId,
@@ -25,7 +113,7 @@ export async function serveAsset(c: Context, assetId: string, userId: string) {
   // Default Headers
   c.header("Content-type", metadata.contentType);
   c.header("X-Content-Type-Options", "nosniff");
-  c.header("Cache-Control", "private, max-age=31536000, immutable");
+  c.header("Cache-Control", ASSET_CACHE_CONTROL);
   c.header(
     "Content-Security-Policy",
     [

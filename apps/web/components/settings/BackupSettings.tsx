@@ -334,7 +334,7 @@ function BackupRow({ backup }: { backup: z.infer<typeof zBackupSchema> }) {
 
   const downloadUrl =
     backup.assetId && backup.status === "success"
-      ? getAssetUrl(backup.assetId)
+      ? getAssetUrl(backup.assetId, { download: true })
       : undefined;
 
   return (

@@ -3066,6 +3066,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Temporary redirect to a presigned S3 URL when direct downloads are enabled. Follow it without forwarding Karakeep credentials. */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Unauthorized — the Bearer token is missing, invalid, or expired. */
       401: {
         headers: {
