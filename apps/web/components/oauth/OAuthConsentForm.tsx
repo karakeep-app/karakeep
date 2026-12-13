@@ -12,13 +12,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { respondToOAuthConsent } from "@/lib/auth/client";
+import { useTranslation } from "@/lib/i18n/client";
 import { AlertCircle, Check } from "lucide-react";
 
-const SCOPE_DESCRIPTIONS: Record<string, string> = {
-  profile: "See your name and profile picture",
-  email: "See your email address",
-  offline_access: "Stay connected without asking you to sign in again",
-};
+const SCOPE_PERMISSIONS = ["profile", "email", "offline_access"] as const;
 
 function describeRedirect(redirectUri: string) {
   try {
@@ -44,6 +41,7 @@ export default function OAuthConsentForm({
   scopes: string[];
   userEmail: string;
 }) {
+  const { t } = useTranslation();
   const [pending, setPending] = useState<"accept" | "deny" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,24 +51,26 @@ export default function OAuthConsentForm({
     const result = await respondToOAuthConsent(accept);
     // On success, better-auth navigates back to the client.
     if (!result.ok) {
-      setError(result.error ?? "Something went wrong, please try again.");
+      setError(result.error ?? t("common.something_went_wrong"));
       setPending(null);
     }
   };
 
   const permissions = [
-    "Read and modify your bookmarks, lists, tags and highlights",
-    ...scopes.flatMap((scope) => SCOPE_DESCRIPTIONS[scope] ?? []),
+    t("oauth.permissions.karakeep"),
+    ...SCOPE_PERMISSIONS.filter((scope) => scopes.includes(scope)).map(
+      (scope) => t(`oauth.permissions.${scope}`),
+    ),
   ];
 
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold">
-          Authorize {clientName}
+          {t("oauth.authorize_client", { client: clientName })}
         </CardTitle>
         <CardDescription>
-          {clientName} wants to access your Karakeep account ({userEmail}).
+          {t("oauth.wants_access", { client: clientName, email: userEmail })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -81,7 +81,7 @@ export default function OAuthConsentForm({
           </Alert>
         )}
         <div className="space-y-2">
-          <p className="text-sm font-medium">This will allow it to:</p>
+          <p className="text-sm font-medium">{t("oauth.this_will_allow")}</p>
           <ul className="space-y-2">
             {permissions.map((permission) => (
               <li key={permission} className="flex items-start gap-2 text-sm">
@@ -92,11 +92,15 @@ export default function OAuthConsentForm({
           </ul>
         </div>
         <div className="space-y-1 text-sm text-muted-foreground">
-          {clientUri && <p className="break-all">Application: {clientUri}</p>}
+          {clientUri && (
+            <p className="break-all">
+              {t("oauth.application", { uri: clientUri })}
+            </p>
+          )}
           <p className="break-all">
-            You will be sent back to: {describeRedirect(redirectUri)}
+            {t("oauth.redirect_to", { host: describeRedirect(redirectUri) })}
           </p>
-          <p>Only allow applications you trust.</p>
+          <p>{t("oauth.trust_warning")}</p>
         </div>
       </CardContent>
       <CardFooter className="flex gap-2">
@@ -106,14 +110,14 @@ export default function OAuthConsentForm({
           disabled={pending !== null}
           onClick={() => respond(false)}
         >
-          {pending === "deny" ? "Denying..." : "Deny"}
+          {pending === "deny" ? t("oauth.denying") : t("oauth.deny")}
         </Button>
         <Button
           className="flex-1"
           disabled={pending !== null}
           onClick={() => respond(true)}
         >
-          {pending === "accept" ? "Allowing..." : "Allow"}
+          {pending === "accept" ? t("oauth.allowing") : t("oauth.allow")}
         </Button>
       </CardFooter>
     </Card>
