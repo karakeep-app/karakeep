@@ -40,8 +40,12 @@
     "directory": "apps/mcp"
   },
   "dependencies": {
+    "@better-auth/mcp": "1.7.30",
+    "@hono/node-server": "^2.1.11",
     "@karakeep/sdk": "workspace:*",
     "@modelcontextprotocol/server": "^2.0.0",
+    "better-auth": "1.7.30",
+    "hono": "^5.0.1",
     "turndown": "^7.2.0",
     "zod": "^4.2.0"
   }

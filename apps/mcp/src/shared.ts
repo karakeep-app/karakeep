@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
   Icon,
@@ -25,13 +26,31 @@ const getCustomHeaders = () => {
   }
 };
 
-export const karakeepClient = createKarakeepClient({
-  baseUrl: `${addr}/api/v1`,
-  headers: {
-    ...getCustomHeaders(),
-    "Content-Type": "application/json",
-    authorization: `Bearer ${apiKey}`,
-  },
+function createClient(token: string | undefined) {
+  return createKarakeepClient({
+    baseUrl: `${addr}/api/v1`,
+    headers: {
+      ...getCustomHeaders(),
+      "Content-Type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+type KarakeepClient = ReturnType<typeof createClient>;
+
+// When serving over HTTP, each request is handled with the access token of the
+// user who sent it rather than with KARAKEEP_API_KEY.
+const requestClient = new AsyncLocalStorage<KarakeepClient>();
+
+export function runWithAccessToken<T>(token: string, fn: () => T): T {
+  return requestClient.run(createClient(token), fn);
+}
+
+const apiKeyClient = createClient(apiKey);
+
+export const karakeepClient = new Proxy(apiKeyClient, {
+  get: (target, prop) => Reflect.get(requestClient.getStore() ?? target, prop),
 });
 
 type ToolRegistration = (server: McpServer) => void;

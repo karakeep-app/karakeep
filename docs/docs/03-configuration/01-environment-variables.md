@@ -94,7 +94,7 @@ For more information on `OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING`, check the
 
 | Name           | Required | Default | Description                                                                                                                                                                                                                                                                                        |
 | -------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP_SERVER_URL | No       | Not set | The public URL of the endpoint of a standalone MCP server (e.g. `https://mcp.example.com/mcp`). When set, users can connect MCP clients to it by signing in with their Karakeep account. It must use HTTPS (except on localhost), and so must `NEXTAUTH_URL`. |
+| MCP_SERVER_URL | No       | Not set | The public URL of the endpoint of a [standalone MCP server](../integrations/mcp#remote-mcp-server) (e.g. `https://mcp.example.com/mcp`). When set, users can connect MCP clients to it by signing in with their Karakeep account. It must use HTTPS (except on localhost), and so must `NEXTAUTH_URL`. |
 
 ## Inference Configs (For automatic tagging)
 

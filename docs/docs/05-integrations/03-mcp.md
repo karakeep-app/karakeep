@@ -72,6 +72,29 @@ From Docker:
 }
 ```
 
+## Remote MCP Server
+
+The MCP server can also run as a standalone HTTP server. Instead of configuring an API key, users add its URL to their MCP client (e.g. Claude, Cursor, Codex) and sign in with their Karakeep account to authorize it.
+
+1. Run the MCP server with:
+   - `KARAKEEP_MCP_SERVER_URL`: the public URL of the MCP endpoint, e.g. `https://mcp.example.com/mcp`. Setting it serves MCP over HTTP instead of stdio.
+   - `KARAKEEP_API_ADDR`: the address the MCP server reaches Karakeep at.
+   - `KARAKEEP_PUBLIC_URL` (optional): the address users reach Karakeep at, if it's different from `KARAKEEP_API_ADDR` (e.g. when the MCP server talks to Karakeep over an internal network). It must match Karakeep's `NEXTAUTH_URL`.
+   - `PORT` (optional, defaults to `3001`): the port to listen on.
+
+   ```bash
+   docker run -p 3001:3001 \
+     -e KARAKEEP_MCP_SERVER_URL=https://mcp.example.com/mcp \
+     -e KARAKEEP_API_ADDR=https://karakeep.example.com \
+     ghcr.io/karakeep-app/karakeep-mcp:latest
+   ```
+
+2. Set `MCP_SERVER_URL` on the Karakeep server to the same URL as `KARAKEEP_MCP_SERVER_URL`. This turns Karakeep into the OAuth authorization server of the MCP server.
+
+3. Add `https://mcp.example.com/mcp` as a remote MCP server in your MCP client. It will send you to Karakeep to sign in and approve its access.
+
+MCP clients only get access to bookmarks, lists, tags, highlights and assets, and can't manage your account or API keys.
+
 # Usage with Codex Desktop
 
 1. Get an API Key from your Karakeep settings page.

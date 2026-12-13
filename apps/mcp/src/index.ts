@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+
+import { serveHttp } from "./http";
 import { createMcpServer } from "./shared";
 
 import "./assets.ts";
@@ -9,4 +11,8 @@ import "./highlights.ts";
 import "./lists.ts";
 import "./tags.ts";
 
-serveStdio(createMcpServer);
+if (process.env.KARAKEEP_MCP_SERVER_URL) {
+  serveHttp(createMcpServer);
+} else {
+  serveStdio(createMcpServer);
+}
