@@ -3,6 +3,7 @@ import { stream } from "hono/streaming";
 import { getExtension } from "hono/utils/mime";
 
 import type { assets } from "@karakeep/db/schema";
+import { AssetTypes } from "@karakeep/db/schema";
 import {
   ASSET_TYPES,
   createAssetReadStream,
@@ -10,6 +11,7 @@ import {
   getPresignedAssetUrl,
   readAssetMetadata,
   SUPPORTED_ASSET_TYPES,
+  SUPPORTED_UPLOAD_ASSET_TYPES,
   VIDEO_ASSET_TYPES,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -70,6 +72,8 @@ export async function getAssetDownloadUrl(
     !asset.contentType ||
     asset.contentType === ASSET_TYPES.TEXT_HTML ||
     !SUPPORTED_ASSET_TYPES.has(asset.contentType) ||
+    (asset.assetType === AssetTypes.USER_UPLOADED &&
+      !SUPPORTED_UPLOAD_ASSET_TYPES.has(asset.contentType)) ||
     defaultExpiry - Date.now() <= REDIRECT_MARGIN_SECONDS * 1000
   ) {
     return { url: undefined, expiresAt: defaultExpiry };
@@ -145,6 +149,24 @@ export async function serveAsset(
     c.header("Content-Disposition", attachmentDisposition(asset));
   }
   c.header("X-Content-Type-Options", "nosniff");
+  if (
+    metadata.downloadOnly ||
+    // Legacy uploads allow HTML page archives without purpose=attachment.
+    // If attached as a user file, they must download rather than render inline.
+    (asset.assetType === AssetTypes.USER_UPLOADED &&
+      (!SUPPORTED_UPLOAD_ASSET_TYPES.has(metadata.contentType) ||
+        metadata.contentType === ASSET_TYPES.TEXT_HTML))
+  ) {
+    // RFC 5987 encoding keeps names out of HTTP syntax, including CR/LF.
+    const name = encodeURIComponent(metadata.fileName ?? "attachment").replace(
+      /['()*]/g,
+      (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+    c.header(
+      "Content-Disposition",
+      `attachment; filename="attachment"; filename*=UTF-8''${name}`,
+    );
+  }
   c.header("Cache-Control", ASSET_CACHE_CONTROL);
   c.header(
     "Content-Security-Policy",
