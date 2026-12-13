@@ -18,7 +18,7 @@ const NON_AUTHOR_UI_LABEL_PATTERN = /^changes\s+by$/i;
 // Obvious non-banner placeholder / tracking-pixel / favicon image URLs that
 // metascraper-image's generic `img[src]` fallback can pick up on SPAs.
 const PLACEHOLDER_OR_ICON_IMAGE_PATTERN =
-  /(?:(?:^|[/._-])1x1\.(?:gif|png|jpe?g|webp)|\/(?:spacer|blank|pixel|transparent)\.(?:gif|png)|\.ico)(?:$|[?#])/i;
+  /(?:(?:^|[/._-])1x1\.(?:gif|png|jpe?g|webp)|\/(?:spacer|blank|pixel|transparent)\.(?:gif|png|jpe?g|webp)|\.ico)(?:$|[?#])/i;
 
 const TEXT_METADATA_PROPS = new Set([
   "title",
