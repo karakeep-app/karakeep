@@ -12,7 +12,7 @@ import {
 import { useTranslation } from "@/lib/i18n/client";
 import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationStore";
 import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
-import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { getOS } from "@/lib/utils";
 import { Plus } from "lucide-react";
 

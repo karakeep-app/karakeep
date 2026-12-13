@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   UserLocalSettingsProvider,
   useUserLocalSettings,
-} from "./bookmarksLayout";
+} from "./UserLocalSettingsProvider";
 import {
   defaultUserLocalSettings,
   USER_LOCAL_SETTINGS_COOKIE_NAME,

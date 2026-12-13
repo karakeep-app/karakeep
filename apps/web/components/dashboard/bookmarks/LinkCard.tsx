@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
-import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { useUserSettings } from "@/lib/userSettings";
 import { cn } from "@/lib/utils";
 import { TriangleAlert } from "lucide-react";

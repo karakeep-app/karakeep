@@ -19,7 +19,7 @@ import { useTranslation } from "@/lib/i18n/client";
 import {
   useBookmarkLayout,
   useBookmarkLayoutSwitch,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn, getOS } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";

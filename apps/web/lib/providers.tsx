@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Session, SessionProvider } from "@/lib/auth/client";
 import { installRecentErrorCapture } from "@/lib/problemReport/recentErrors";
-import { UserLocalSettingsProvider } from "@/lib/userLocalSettings/bookmarksLayout";
+import { UserLocalSettingsProvider } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink, loggerLink } from "@trpc/client";
 import superjson from "superjson";

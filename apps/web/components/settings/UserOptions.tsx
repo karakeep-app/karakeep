@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
-import { useUserLocalSettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { useUserSettings } from "@/lib/userSettings";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";

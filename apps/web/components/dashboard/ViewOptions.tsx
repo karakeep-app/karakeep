@@ -21,7 +21,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
-import { useUserLocalSettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import {
   Check,
   Heading,

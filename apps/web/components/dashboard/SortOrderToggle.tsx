@@ -18,7 +18,7 @@ import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
-import { useUserLocalSettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { Check, ListFilter, SortAsc, SortDesc } from "lucide-react";
 
 import type { ZSortOrder } from "@karakeep/shared/types/bookmarks";
