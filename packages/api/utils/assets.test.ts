@@ -60,18 +60,24 @@ describe("presigned asset delivery", () => {
     expect((await getAssetDownloadUrl(asset)).url).not.toBe(url);
   });
 
-  it("caps S3 access at the public token's expiry", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:10:00Z"));
-    const tokenExpiresAt = Date.parse("2026-01-01T12:15:00.500Z");
-    const { url } = await getAssetDownloadUrl(asset, { tokenExpiresAt });
-    const params = new URL(url!).searchParams;
-    expect(params.get("X-Amz-Date")).toBe("20260101T114500Z");
-    expect(params.get("X-Amz-Expires")).toBe("1800");
-    vi.setSystemTime(new Date("2026-01-01T12:14:30Z"));
-    expect(
-      (await getAssetDownloadUrl(asset, { tokenExpiresAt })).url,
-    ).toBeUndefined();
-  });
+  it.each(["image/png", "video/mp4", "application/pdf"])(
+    "caps %s access at the public token's expiry",
+    async (contentType) => {
+      const publicAsset = { ...asset, contentType };
+      vi.setSystemTime(new Date("2026-01-01T12:10:00Z"));
+      const tokenExpiresAt = Date.parse("2026-01-01T12:15:00.500Z");
+      const { url } = await getAssetDownloadUrl(publicAsset, {
+        tokenExpiresAt,
+      });
+      const params = new URL(url!).searchParams;
+      expect(params.get("X-Amz-Date")).toBe("20260101T114500Z");
+      expect(params.get("X-Amz-Expires")).toBe("1800");
+      vi.setSystemTime(new Date("2026-01-01T12:14:30Z"));
+      expect(
+        (await getAssetDownloadUrl(publicAsset, { tokenExpiresAt })).url,
+      ).toBeUndefined();
+    },
+  );
 
   it("requests an attachment only for explicit downloads", async () => {
     const app = new Hono().get("/", (c) => serveAsset(c, asset));
@@ -110,28 +116,35 @@ describe("presigned asset delivery", () => {
     expect(await inline.text()).toBe("page");
   });
 
-  it("keeps video seeks on Karakeep while allowing direct downloads", async () => {
-    const video = {
-      ...asset,
-      assetType: AssetTypes.LINK_VIDEO,
-      contentType: "video/mp4",
-      fileName: "video.mp4",
-    };
-    vi.spyOn(assetStore, "readAssetMetadata").mockResolvedValue(video);
-    vi.spyOn(assetStore, "getAssetSize").mockResolvedValue(10);
-    vi.spyOn(assetStore, "createAssetReadStream").mockResolvedValue(
-      Readable.from([Buffer.from("data")]),
-    );
-    const app = new Hono().get("/", (c) => serveAsset(c, video));
-    const response = await app.request("/", {
-      headers: { Range: "bytes=6-9" },
-    });
-    expect(response.status).toBe(206);
-    expect(response.headers.get("Content-Range")).toBe("bytes 6-9/10");
-    expect(await response.text()).toBe("data");
-    expect((await app.request("/?download=1")).status).toBe(307);
-    expect((await getAssetDownloadUrl(video)).url).toBeDefined();
-  });
+  it.each(["video/mp4", "video/webm", "video/x-matroska", "application/pdf"])(
+    "signs authenticated %s reads for 6–7 hours and refreshes redirects on the hour",
+    async (contentType) => {
+      const media = { ...asset, contentType };
+      const app = new Hono().get("/", (c) => serveAsset(c, media));
+      vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+      const { url, expiresAt } = await getAssetDownloadUrl(media);
+      const params = new URL(url!).searchParams;
+      expect(params.get("X-Amz-Date")).toBe("20260101T120000Z");
+      expect(params.get("X-Amz-Expires")).toBe("25200");
+      expect(expiresAt).toBe(Date.parse("2026-01-01T19:00:00Z"));
+
+      vi.setSystemTime(new Date("2026-01-01T12:59:50Z"));
+      const response = await app.request("/", {
+        headers: { Range: "bytes=6-9" },
+      });
+      expect(response.status).toBe(307);
+      expect(response.headers.get("Location")).toBe(url);
+      expect(response.headers.get("Cache-Control")).toBe(
+        "private, max-age=10, must-revalidate",
+      );
+      expect((await app.request("/?download=1")).status).toBe(307);
+
+      vi.setSystemTime(new Date("2026-01-01T13:00:00Z"));
+      const refreshed = await getAssetDownloadUrl(media);
+      expect(refreshed.url).not.toBe(url);
+      expect(refreshed.expiresAt).toBe(Date.parse("2026-01-01T20:00:00Z"));
+    },
+  );
 
   it.each(["text/html", null, "image/svg+xml"])(
     "keeps %s on the sandboxed route",
@@ -145,7 +158,13 @@ describe("presigned asset delivery", () => {
   it("keeps the existing route when presigning is disabled", async () => {
     serverConfig.assetStore.s3.presignedUrls = false;
     try {
-      expect((await getAssetDownloadUrl(asset)).url).toBeUndefined();
+      vi.setSystemTime(new Date("2026-01-01T12:10:00Z"));
+      expect(
+        await getAssetDownloadUrl({ ...asset, contentType: "application/pdf" }),
+      ).toEqual({
+        url: undefined,
+        expiresAt: Date.parse("2026-01-01T13:00:00Z"),
+      });
     } finally {
       serverConfig.assetStore.s3.presignedUrls = true;
     }
