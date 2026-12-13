@@ -596,6 +596,9 @@ importers:
       '@emoji-mart/react':
         specifier: ^1.1.1
         version: 1.1.1(emoji-mart@5.6.0)(react@19.3.0)
+      '@hono/vercel':
+        specifier: ^1.0.1
+        version: 1.0.1(hono@5.0.1)
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.62.0(react@19.3.0))
@@ -738,8 +741,8 @@ importers:
         specifier: ^1.0.16
         version: 1.0.16
       hono:
-        specifier: ^4.13.8
-        version: 4.13.16
+        specifier: ^5.0.1
+        version: 5.0.1
       i18next:
         specifier: ^23.16.5
         version: 23.16.5
@@ -889,11 +892,11 @@ importers:
         specifier: ^2.5.1
         version: 2.7.0(playwright@1.59.1)
       '@hono/node-server':
-        specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.16)
+        specifier: ^2.1.11
+        version: 2.1.11(hono@5.0.1)
       '@hono/prometheus':
         specifier: ^1.0.2
-        version: 1.0.2(hono@4.13.16)(prom-client@15.1.3)
+        version: 1.0.2(hono@5.0.1)(prom-client@15.1.3)
       '@karakeep/db':
         specifier: workspace:^0.1.0
         version: link:../../packages/db
@@ -955,8 +958,8 @@ importers:
         specifier: 9.3.1
         version: 9.3.1
       hono:
-        specifier: ^4.13.8
-        version: 4.13.16
+        specifier: ^5.0.1
+        version: 5.0.1
       html-encoding-sniffer:
         specifier: ^7.0.0
         version: 7.0.0(@noble/hashes@2.4.0)
@@ -1131,17 +1134,17 @@ importers:
   packages/api:
     dependencies:
       '@hono/otel':
-        specifier: ^1.1.1
-        version: 1.1.1(hono@4.13.16)
+        specifier: ^1.4.1
+        version: 1.4.1(hono@5.0.1)
       '@hono/prometheus':
         specifier: ^1.0.2
-        version: 1.0.2(hono@4.13.16)(prom-client@15.1.3)
+        version: 1.0.2(hono@5.0.1)(prom-client@15.1.3)
       '@hono/trpc-server':
         specifier: ^0.4.2
-        version: 0.4.2(@trpc/server@11.9.0)(hono@4.13.16)
+        version: 0.4.2(@trpc/server@11.9.0)(hono@5.0.1)
       '@hono/zod-validator':
-        specifier: ^0.7.6
-        version: 0.7.6(hono@4.13.16)(zod@4.6.7)
+        specifier: ^0.9.1
+        version: 0.9.1(hono@5.0.1)(zod@4.6.7)
       '@karakeep/db':
         specifier: workspace:*
         version: link:../db
@@ -1164,8 +1167,8 @@ importers:
         specifier: ^21.3.4
         version: 21.3.4(supports-color@8.1.1)
       hono:
-        specifier: ^4.13.8
-        version: 4.13.16
+        specifier: ^5.0.1
+        version: 5.0.1
       prom-client:
         specifier: ^15.1.3
         version: 15.1.3
@@ -4590,14 +4593,14 @@ packages:
   '@hapi/topo@5.1.0':
     resolution: {integrity: sha512-foQZKJig7Ob0BMAYBfcJk8d77QtOe7Wo4ox7ff1lQYoNNAb6jwcY1ncdoy2e9wQZzvNy7ODZCYJkK8kzmcAnAg==}
 
-  '@hono/node-server@2.1.6':
-    resolution: {integrity: sha512-p/KH9MnfNcsm3sR6x4lNgm5j+QN4Et8srKredl9DZfXiyZ1UQ3aQ2YVpFLbqktYN5JI+DB+VZFKM2PqE5hLKjQ==}
+  '@hono/node-server@2.1.11':
+    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
     engines: {node: '>=20'}
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@hono/otel@1.1.1':
-    resolution: {integrity: sha512-zmTMS0uMMzwjO8f4IG0eFoDlr5D7XwJgiCFSHEa5MMZJRHwuSrRI78SLjn5XdFedttSlSgDwHUsf91hly16MSQ==}
+  '@hono/otel@1.4.1':
+    resolution: {integrity: sha512-4rejvwnv4WDrzCl+VPYsQjcpBWHJnsoMiSET8xWdALA3CPQOyhVYykAyyS9f4dhVSocumaxlaB2265z+xLr6NA==}
     peerDependencies:
       hono: '>=4.0.0'
 
@@ -4614,10 +4617,16 @@ packages:
       '@trpc/server': ^10.10.0 || >11.0.0-rc
       hono: '>=4.0.0'
 
-  '@hono/zod-validator@0.7.6':
-    resolution: {integrity: sha512-Io1B6d011Gj1KknV4rXYz4le5+5EubcWEU/speUjuw9XMMIaP3n78yXLhjd2A3PXaXaUwEAluOiAyLqhBEJgsw==}
+  '@hono/vercel@1.0.1':
+    resolution: {integrity: sha512-2g9P7VOHB7k99t20vZd6Mv8Pvq/PwgTYI29NBgDPohUy4KNceylHW7hCSrD7Q8XrbFo0p+Na2ScymTFDCRX3Uw==}
+    engines: {node: '>=16.9.0'}
     peerDependencies:
-      hono: '>=3.9.0'
+      hono: '>=4.13.9 || ^5.0.0-0'
+
+  '@hono/zod-validator@0.9.1':
+    resolution: {integrity: sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw==}
+    peerDependencies:
+      hono: '>=4.11.2'
       zod: ^3.25.0 || ^4.0.0
 
   '@hookform/error-message@2.0.1':
@@ -10466,9 +10475,9 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.1:
+    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -19744,29 +19753,33 @@ snapshots:
     dependencies:
       '@hapi/hoek': 9.3.0
 
-  '@hono/node-server@2.1.6(hono@4.13.16)':
+  '@hono/node-server@2.1.11(hono@5.0.1)':
     dependencies:
-      hono: 4.13.16
+      hono: 5.0.1
 
-  '@hono/otel@1.1.1(hono@4.13.16)':
+  '@hono/otel@1.4.1(hono@5.0.1)':
     dependencies:
       '@opentelemetry/api': 1.9.0
-      '@opentelemetry/semantic-conventions': 1.38.0
-      hono: 4.13.16
+      '@opentelemetry/semantic-conventions': 1.43.0
+      hono: 5.0.1
 
-  '@hono/prometheus@1.0.2(hono@4.13.16)(prom-client@15.1.3)':
+  '@hono/prometheus@1.0.2(hono@5.0.1)(prom-client@15.1.3)':
     dependencies:
-      hono: 4.13.16
+      hono: 5.0.1
       prom-client: 15.1.3
 
-  '@hono/trpc-server@0.4.2(@trpc/server@11.9.0)(hono@4.13.16)':
+  '@hono/trpc-server@0.4.2(@trpc/server@11.9.0)(hono@5.0.1)':
     dependencies:
       '@trpc/server': 11.9.0
-      hono: 4.13.16
+      hono: 5.0.1
 
-  '@hono/zod-validator@0.7.6(hono@4.13.16)(zod@4.6.7)':
+  '@hono/vercel@1.0.1(hono@5.0.1)':
     dependencies:
-      hono: 4.13.16
+      hono: 5.0.1
+
+  '@hono/zod-validator@0.9.1(hono@5.0.1)(zod@4.6.7)':
+    dependencies:
+      hono: 5.0.1
       zod: 4.6.7
 
   '@hookform/error-message@2.0.1(react-dom@19.3.0(react@19.3.0))(react-hook-form@7.62.0(react@19.3.0))(react@19.3.0)':
@@ -25877,7 +25890,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.16: {}
+  hono@5.0.1: {}
 
   hookable@5.5.3: {}
 
