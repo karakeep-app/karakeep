@@ -158,6 +158,7 @@ export const zFetchFeedResponseSchema = z.discriminatedUnion("status", [
         categories: z.array(z.string()).optional(),
       }),
     ),
+    statusCode: z.number(),
   }),
   z.object({
     status: z.literal("failed"),

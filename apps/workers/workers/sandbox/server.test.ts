@@ -435,8 +435,13 @@ describe("/fetch-feed", () => {
     vi.mocked(localFeedFetcher.fetch).mockResolvedValueOnce({
       status: "fetched",
       items,
+      statusCode: 200,
     });
-    await expect(fetchFeed()).resolves.toEqual({ status: "fetched", items });
+    await expect(fetchFeed()).resolves.toEqual({
+      status: "fetched",
+      items,
+      statusCode: 200,
+    });
     expect(vi.mocked(localFeedFetcher.fetch)).toHaveBeenLastCalledWith(
       expect.objectContaining({
         jobId: "1",

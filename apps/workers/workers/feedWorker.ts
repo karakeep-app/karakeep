@@ -231,17 +231,16 @@ async function run(
     url: feed.url,
     abortSignal: req.abortSignal,
   });
+  if (result.statusCode !== undefined) {
+    addLogFields<"feedWorker.run">({ "feed.status_code": result.statusCode });
+  }
   if (result.status === "failed") {
-    if (result.statusCode !== undefined) {
-      addLogFields<"feedWorker.run">({ "feed.status_code": result.statusCode });
-    }
     logger.warn(
       `[feed][${jobId}] ${result.reason} ("${feed.name}", ${feed.id}). Skipping until the next scheduled fetch.`,
     );
     return "failure";
   }
   const feedItems = result.items;
-  addLogFields<"feedWorker.run">({ "feed.status_code": 200 });
 
   logger.info(
     `[feed][${jobId}] Successfully fetched feed "${feed.name}" (${feed.id}) ...`,

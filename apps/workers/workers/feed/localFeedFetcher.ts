@@ -62,7 +62,11 @@ export const localFeedFetcher: FeedFetcher = {
     }
 
     try {
-      return { status: "fetched", items: await parseFeedItems(xmlData) };
+      return {
+        status: "fetched",
+        items: await parseFeedItems(xmlData),
+        statusCode: response.status,
+      };
     } catch (e) {
       return {
         status: "failed",
