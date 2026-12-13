@@ -13,7 +13,7 @@ import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
 import { bodyStream, postToSandbox, SandboxError } from "../sandbox/client";
-import { downloadBanner } from "./banner";
+import { downloadBanner, isDataUriTooLarge, readBanner } from "./banner";
 
 /** POSTs the request to the remote sandbox. Throws on an error status. */
 async function request(
@@ -151,6 +151,10 @@ export const remoteCrawler: Crawler = {
   },
 
   fetchBanner: async (ctx, url) => {
+    // Don't ship a data URI to the sandbox only for it to be rejected there.
+    if (url.startsWith("data:") && isDataUriTooLarge(ctx, url)) {
+      return null;
+    }
     let response;
     try {
       response = await request("fetch-banner", ctx, { url });
@@ -158,15 +162,17 @@ export const remoteCrawler: Crawler = {
       if (!(e instanceof SandboxError && e.status === 404)) {
         throw e;
       }
-      // A sandbox older than /fetch-banner: download the banner through
-      // /fetch-asset, and store it as is.
+      ctx.log.warn(
+        "The remote sandbox predates /fetch-banner, storing the banner without downscaling it. Upgrade the sandbox to downscale banners.",
+      );
       return downloadBanner(ctx, url, remoteCrawler.fetchAsset);
     }
     if (response.status === 204) {
       return null;
     }
     return {
-      image: Buffer.from(await response.arrayBuffer()),
+      // The sandbox's MAX_ASSET_SIZE_MB can be higher than the worker's.
+      image: await readBanner(ctx, bodyStream(response)),
       contentType: response.headers.get("content-type") ?? "",
     };
   },

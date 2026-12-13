@@ -538,6 +538,34 @@ describe("/fetch-banner", () => {
     );
   });
 
+  describe("with a lower MAX_ASSET_SIZE_MB than the sandbox's", () => {
+    const config = serverConfig as { maxAssetSizeMb: number };
+    const maxAssetSizeMb = config.maxAssetSizeMb;
+    beforeEach(() => {
+      // 4 bytes.
+      config.maxAssetSizeMb = 4 / 1024 / 1024;
+    });
+    afterEach(() => {
+      config.maxAssetSizeMb = maxAssetSizeMb;
+    });
+
+    it("rejects a larger banner from the sandbox", async () => {
+      vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce({
+        image: png,
+        contentType: "image/png",
+      });
+      await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).rejects.toThrow(
+        "exceeds maximum allowed size",
+      );
+    });
+
+    it("doesn't send a data URI that's too large", async () => {
+      const dataUri = `data:image/png;base64,${Buffer.alloc(2048).toString("base64")}`;
+      await expect(remoteCrawler.fetchBanner(ctx, dataUri)).resolves.toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
   describe("with a sandbox that predates the endpoint", () => {
     beforeEach(() => {
       fetchMock.mockResolvedValueOnce(
