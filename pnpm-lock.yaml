@@ -890,7 +890,7 @@ importers:
         version: 18.18.0
       '@ghostery/adblocker-playwright':
         specifier: ^2.5.1
-        version: 2.7.0(playwright@1.59.1)
+        version: 2.7.0(playwright@1.66.0)
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@5.0.1)
@@ -1303,8 +1303,8 @@ importers:
         specifier: ^0.6.1
         version: 0.6.1
       playwright:
-        specifier: ^1.59.1
-        version: 1.59.1
+        specifier: ^1.66.0
+        version: 1.66.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -12672,14 +12672,14 @@ packages:
     resolution: {integrity: sha512-emEcLuomt2j03vxD54giVB4SxTjnsqkU692xZOZXHDVoYyypEm+b3jpiTcc+Cf+myooc+/Ly0z01jqeNHVgJGw==}
     engines: {node: '>=16.0.0'}
 
-  playwright-core@1.59.1:
-    resolution: {integrity: sha512-HBV/RJg81z5BiiZ9yPzIiClYV/QMsDCKUyogwH9p3MCP6IYjUFu/MActgYAvK0oWyV9NlwM3GLBjADyWgydVyg==}
-    engines: {node: '>=18'}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+    engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.59.1:
-    resolution: {integrity: sha512-C8oWjPR3F81yljW9o5OxcWzfh6avkVwDD2VYdwIGqTkl+OGFISgypqzfu7dOe4QNLL2aqcWBmI3PMtLIK233lw==}
-    engines: {node: '>=18'}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
+    engines: {node: '>=20'}
     hasBin: true
 
   plist@3.1.0:
@@ -19726,11 +19726,11 @@ snapshots:
 
   '@ghostery/adblocker-extended-selectors@2.7.0': {}
 
-  '@ghostery/adblocker-playwright@2.7.0(playwright@1.59.1)':
+  '@ghostery/adblocker-playwright@2.7.0(playwright@1.66.0)':
     dependencies:
       '@ghostery/adblocker': 2.7.0
       '@ghostery/adblocker-content': 2.7.0
-      playwright: 1.59.1
+      playwright: 1.66.0
       tldts-experimental: 7.0.8
 
   '@ghostery/adblocker@2.7.0':
@@ -28563,13 +28563,11 @@ snapshots:
       pvutils: 1.1.5
       tslib: 2.8.1
 
-  playwright-core@1.59.1: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.59.1:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.59.1
-    optionalDependencies:
-      fsevents: 2.3.2
+      playwright-core: 1.66.0
 
   plist@3.1.0:
     dependencies:
