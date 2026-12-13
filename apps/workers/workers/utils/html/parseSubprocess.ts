@@ -15,6 +15,7 @@ import type {
   ParseSubprocessError,
   ParseSubprocessOutput,
 } from "./parseHtmlSubprocessIpc";
+import { subprocessEnv } from "../subprocessEnv";
 import { getScriptCommand } from "../subprocessScript";
 import type { RunProxyConfig } from "../../../network";
 import { getBookmarkDomain } from "../../../network";
@@ -76,13 +77,20 @@ export async function runParseSubprocess(
             timeout: timeoutMs,
             reject: false,
             stderr: "inherit",
-            // The metadata extraction fetches some URLs itself (e.g. Reddit's
-            // JSON API): send those through the crawl's proxy too.
-            env: {
+            ...subprocessEnv({
+              // The config the subprocess reads: logging, and the network
+              // settings for the URLs it fetches itself (e.g. Reddit's JSON
+              // API), which go through the crawl's proxy too.
+              LOG_LEVEL: process.env.LOG_LEVEL,
+              NO_COLOR: process.env.NO_COLOR,
+              CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC:
+                process.env.CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC,
+              CRAWLER_ALLOWED_INTERNAL_HOSTNAMES:
+                process.env.CRAWLER_ALLOWED_INTERNAL_HOSTNAMES,
               CRAWLER_HTTP_PROXY: runProxy.httpProxy,
               CRAWLER_HTTPS_PROXY: runProxy.httpsProxy,
               CRAWLER_NO_PROXY: runProxy.noProxy?.join(","),
-            },
+            }),
           })(cmd, args);
         } finally {
           await tryCatch(fs.rm(tmpDir, { recursive: true, force: true }));
