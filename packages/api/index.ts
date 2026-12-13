@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger as loggerMiddleware } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
+import { routePath } from "hono/route";
 
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
@@ -64,6 +65,10 @@ if (serverConfig.tracing.enabled) {
     httpInstrumentationMiddleware({
       serviceName: `${serverConfig.tracing.serviceName}-api`,
       serviceVersion: serverConfig.serverVersion ?? "unknown",
+      // Hono v5 restores the middleware's own route ("/*") after next(), so
+      // report the route of the matched handler instead.
+      getRoute: (c) => routePath(c, -1),
+      spanNameFactory: (c) => `${c.req.method} ${routePath(c, -1)}`,
     }),
   );
 }

@@ -13,7 +13,7 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@hono/otel": "^1.1.1",
+    "@hono/otel": "^1.4.1",
     "@hono/prometheus": "^1.0.2",
     "@hono/trpc-server": "^0.4.2",
     "@hono/zod-validator": "^0.9.1",

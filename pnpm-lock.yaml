@@ -1134,8 +1134,8 @@ importers:
   packages/api:
     dependencies:
       '@hono/otel':
-        specifier: ^1.1.1
-        version: 1.1.1(hono@5.0.1)
+        specifier: ^1.4.1
+        version: 1.4.1(hono@5.0.1)
       '@hono/prometheus':
         specifier: ^1.0.2
         version: 1.0.2(hono@5.0.1)(prom-client@15.1.3)
@@ -4599,8 +4599,8 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@hono/otel@1.1.1':
-    resolution: {integrity: sha512-zmTMS0uMMzwjO8f4IG0eFoDlr5D7XwJgiCFSHEa5MMZJRHwuSrRI78SLjn5XdFedttSlSgDwHUsf91hly16MSQ==}
+  '@hono/otel@1.4.1':
+    resolution: {integrity: sha512-4rejvwnv4WDrzCl+VPYsQjcpBWHJnsoMiSET8xWdALA3CPQOyhVYykAyyS9f4dhVSocumaxlaB2265z+xLr6NA==}
     peerDependencies:
       hono: '>=4.0.0'
 
@@ -19757,10 +19757,10 @@ snapshots:
     dependencies:
       hono: 5.0.1
 
-  '@hono/otel@1.1.1(hono@5.0.1)':
+  '@hono/otel@1.4.1(hono@5.0.1)':
     dependencies:
       '@opentelemetry/api': 1.9.0
-      '@opentelemetry/semantic-conventions': 1.38.0
+      '@opentelemetry/semantic-conventions': 1.43.0
       hono: 5.0.1
 
   '@hono/prometheus@1.0.2(hono@5.0.1)(prom-client@15.1.3)':
