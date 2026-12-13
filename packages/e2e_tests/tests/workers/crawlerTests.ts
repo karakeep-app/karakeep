@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { assert, beforeEach, describe, expect, inject, it } from "vitest";
+import { assert, beforeEach, expect, it } from "vitest";
 
 import { createKarakeepClient } from "@karakeep/sdk";
 
@@ -12,14 +12,12 @@ const e2eDir = path.join(__dirname, "../..");
 const imageFixture = fs.readFileSync(path.join(e2eDir, "setup/html/image.png"));
 const pdfFixture = fs.readFileSync(path.join(e2eDir, "fixtures/test.pdf"));
 
-// The same tests run against both instances. "local" crawls with its own
-// browser. "remote" sends all its crawls to the remote sandbox (the sandbox
-// service in docker-compose.yml) and can't reach the test site or chrome
-// itself, so anything it fetched locally would fail.
-describe.each([
-  { mode: "local", port: inject("karakeepPort") },
-  { mode: "remote", port: inject("karakeepRemotePort") },
-])("Crawler Tests ($mode)", ({ port }) => {
+// The same tests run against both instances, from crawler-local.test.ts and
+// crawler-remote.test.ts so that the two run in parallel. "local" crawls with
+// its own browser. "remote" sends all its crawls to the remote sandbox (the
+// sandbox service in docker-compose.yml) and can't reach the test site or
+// chrome itself, so anything it fetched locally would fail.
+export function crawlerTests(port: number) {
   if (!port) {
     throw new Error("Missing required environment variables");
   }
@@ -423,4 +421,4 @@ describe.each([
       Buffer.compare(await downloadAsset(bookmark.content.assetId), pdfFixture),
     ).toBe(0);
   });
-});
+}
