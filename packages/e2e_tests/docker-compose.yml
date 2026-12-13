@@ -1,22 +1,23 @@
-# The web, web-remote and crawler services run the same aio image. BuildKit
-# reuses the layers, so building it for each of them is cheap.
+# The web, web-remote and sandbox services run the same aio image. Only web
+# builds it; the others reuse it, so it is built and exported once.
 x-karakeep: &karakeep
-  build:
-    dockerfile: docker/Dockerfile
-    context: ../../
-    target: aio
-    # Reuse the layers (deps install, monolith, ...) that the docker workflow
-    # pushes from main. The checked-out source is still what gets built; only
-    # unchanged layers are reused. The cache is public so that it's readable
-    # without credentials (e.g. from fork PRs). If it's unavailable, buildkit
-    # just warns and builds from scratch.
-    cache_from:
-      - type=registry,ref=ghcr.io/karakeep-app/karakeep-build-cache:aio-amd64
+  image: karakeep-e2e:local
   restart: unless-stopped
 
 services:
   web:
     <<: *karakeep
+    build:
+      dockerfile: docker/Dockerfile
+      context: ../../
+      target: aio
+      # Reuse the layers (deps install, monolith, ...) that the docker workflow
+      # pushes from main. The checked-out source is still what gets built; only
+      # unchanged layers are reused. The cache is public so that it's readable
+      # without credentials (e.g. from fork PRs). If it's unavailable, buildkit
+      # just warns and builds from scratch.
+      cache_from:
+        - type=registry,ref=ghcr.io/karakeep-app/karakeep-build-cache:aio-amd64
     networks: [default, sites]
     ports:
       - "${KARAKEEP_PORT:-3000}:3000"
@@ -43,6 +44,8 @@ services:
   # site or chrome itself: anything it fetched locally would fail.
   web-remote:
     <<: *karakeep
+    # Built by web.
+    pull_policy: never
     ports:
       - "${KARAKEEP_REMOTE_PORT:-3001}:3000"
     environment:
@@ -59,6 +62,8 @@ services:
   # assets are parsed are read here.
   sandbox:
     <<: *karakeep
+    # Built by web.
+    pull_policy: never
     user: node
     working_dir: /app/apps/workers
     entrypoint: ["node", "dist/index.js"]

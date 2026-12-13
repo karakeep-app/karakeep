@@ -118,7 +118,7 @@ jobs:
         id: e2e-web-image
         background: true
         working-directory: packages/e2e_tests
-        run: docker compose build web web-remote sandbox
+        run: docker compose build web
 
       # The chrome image is only built when its build inputs (docker/chrome,
       # .dockerignore and its compose build definition) changed in this
@@ -150,6 +150,14 @@ jobs:
 
       - name: Setup
         uses: $/tooling/github/setup
+
+      # Installed in the background while the unit tests run, and waited on
+      # with the e2e images.
+      - name: Install Playwright Chromium
+        id: playwright
+        background: true
+        working-directory: packages/e2e_tests
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Shared Package Tests
         working-directory: packages/shared
@@ -187,12 +195,8 @@ jobs:
       #   working-directory: packages/plugins
       #   run: pnpm test
 
-      - name: Install Playwright Chromium
-        working-directory: packages/e2e_tests
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Wait for E2E images
-        wait: [e2e-web-image, e2e-pulled-images]
+      - name: Wait for Playwright and the E2E images
+        wait: [playwright, e2e-web-image, e2e-pulled-images]
 
       - name: E2E Tests
         working-directory: packages/e2e_tests
