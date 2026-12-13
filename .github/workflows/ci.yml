@@ -159,44 +159,33 @@ jobs:
         working-directory: packages/e2e_tests
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Shared Package Tests
-        working-directory: packages/shared
-        run: pnpm test
-
-      - name: TRPC Tests
-        working-directory: packages/trpc
-        run: pnpm test
-
-      - name: Workers Tests
-        working-directory: apps/workers
-        run: pnpm test
-
-      - name: Web Tests
-        working-directory: apps/web
-        run: pnpm test
-
-      - name: API Tests
-        working-directory: packages/api
-        run: pnpm test
-
-      - name: Shared Server Tests
-        working-directory: packages/shared-server
-        run: pnpm test
-
-      - name: MCP Tests
-        working-directory: apps/mcp
-        run: pnpm test
-
-      - name: Mobile Tests
-        working-directory: apps/mobile
-        run: pnpm test
-
-      # - name: Plugins Tests
-      #   working-directory: packages/plugins
-      #   run: pnpm test
+      # The packages' unit tests run in parallel. --log-order=grouped prints
+      # each package's output in one block once it finishes. The plugins tests
+      # aren't run, and the e2e tests run below.
+      - name: Unit Tests
+        run: >-
+          pnpm exec turbo run test --log-order=grouped
+          --filter=@karakeep/shared
+          --filter=@karakeep/trpc
+          --filter=@karakeep/workers
+          --filter=@karakeep/web
+          --filter=@karakeep/api
+          --filter=@karakeep/shared-server
+          --filter=@karakeep/mcp
+          --filter=@karakeep/mobile
 
       - name: Wait for Playwright and the E2E images
         wait: [playwright, e2e-web-image, e2e-pulled-images]
+
+      # Vitest starts the slowest test files first when it has their timings
+      # from earlier runs, and the largest files first otherwise. Each run
+      # restores the latest timings and saves its own when the job succeeds.
+      - name: Restore E2E test timings
+        uses: actions/cache@v6.1.0
+        with:
+          path: packages/e2e_tests/node_modules/.vite/vitest
+          key: vitest-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vitest-e2e-
 
       - name: E2E Tests
         working-directory: packages/e2e_tests
