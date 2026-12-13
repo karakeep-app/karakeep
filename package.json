@@ -8,6 +8,7 @@
     "dev": "turbo dev --parallel",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo clean",
+    "docs:config": "node packages/shared/scripts/generate-config-docs.ts",
     "db:generate": "pnpm --filter @karakeep/db run generate",
     "db:migrate": "pnpm --filter @karakeep/db run migrate",
     "db:migrate:queue": "pnpm --filter @karakeep/workers run migrate:queue",
