@@ -2,14 +2,13 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
 import { Asset } from "@karakeep/trpc/models/assets";
 
 import { apiKeyScopeMiddleware } from "../middlewares/apiKeyScopes";
 import { authMiddleware } from "../middlewares/auth";
 import { createRateLimitMiddleware } from "../middlewares/rateLimit";
 import { rejectMutationInReadOnlyMode } from "../middlewares/readOnlyMode";
-import { serveAsset } from "../utils/assets";
+import { getAssetDownloadUrl, serveAsset } from "../utils/assets";
 import { uploadAsset, uploadBodyLimit } from "../utils/upload";
 
 const app = new Hono()
@@ -50,15 +49,13 @@ const app = new Hono()
     async (c) => {
       const assetId = c.req.param("assetId");
       const asset = await Asset.fromId(c.var.ctx, assetId);
-      const expiresAt = getAlignedExpiry(3600, 900);
+      const { url, expiresAt } = await getAssetDownloadUrl(asset.asset);
 
       return c.json({
         assetId,
-        signedUrl: Asset.getPublicSignedAssetUrl(
-          assetId,
-          asset.asset.userId,
-          expiresAt,
-        ),
+        signedUrl:
+          url ??
+          Asset.getPublicSignedAssetUrl(assetId, asset.asset.userId, expiresAt),
         expiresAt: new Date(expiresAt).toISOString(),
       });
     },
@@ -69,7 +66,7 @@ const app = new Hono()
     const asset = await Asset.fromId(c.var.ctx, assetId);
     await asset.ensureCanView();
 
-    return await serveAsset(c, assetId, asset.asset.userId);
+    return await serveAsset(c, asset.asset);
   });
 
 export default app;

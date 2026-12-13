@@ -238,6 +238,7 @@ const allEnv = z.object({
   ASSET_STORE_S3_ACCESS_KEY_ID: z.string().optional(),
   ASSET_STORE_S3_SECRET_ACCESS_KEY: z.string().optional(),
   ASSET_STORE_S3_FORCE_PATH_STYLE: stringBool("false"),
+  ASSET_STORE_S3_PRESIGNED_URLS: stringBool("false"),
 
   // Rate limiting configuration
   RATE_LIMITING_ENABLED: stringBool("false"),
@@ -602,6 +603,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         accessKeyId: val.ASSET_STORE_S3_ACCESS_KEY_ID,
         secretAccessKey: val.ASSET_STORE_S3_SECRET_ACCESS_KEY,
         forcePathStyle: val.ASSET_STORE_S3_FORCE_PATH_STYLE,
+        presignedUrls: val.ASSET_STORE_S3_PRESIGNED_URLS,
       },
     },
     prometheus: {
