@@ -423,6 +423,11 @@ update_karakeep() {
     if [[ "$OS" == "bookworm" ]]; then
       $shh yt-dlp -U
     fi
+    # PDF screenshots need pdftoppm, which older installs don't have.
+    if ! command -v pdftoppm >/dev/null; then
+      $shh apt-get update
+      $shh apt-get install --no-install-recommends -y poppler-utils
+    fi
     msg_start "Updating $(app) ${CYAN}to v${RELEASE}...${CLR}"
     sed -i "s|SERVER_VERSION=${PREV_RELEASE}|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
     rm -R "$INSTALL_DIR"
