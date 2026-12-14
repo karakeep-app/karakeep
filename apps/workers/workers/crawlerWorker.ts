@@ -1454,9 +1454,7 @@ const downloadAndStoreFile = traced(
       const isExpectedType =
         fileType === "pdf"
           ? contentType === ASSET_TYPES.APPLICATION_PDF
-          : contentType !== undefined &&
-            IMAGE_ASSET_TYPES.has(contentType) &&
-            SUPPORTED_UPLOAD_ASSET_TYPES.has(contentType);
+          : contentType !== undefined && IMAGE_ASSET_TYPES.has(contentType);
       if (!contentType || !isExpectedType) {
         log.warn(
           `The downloaded ${fileType} is actually ${contentType ?? "of an unknown type"}, not storing it`,

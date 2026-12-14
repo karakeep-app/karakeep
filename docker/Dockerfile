@@ -178,13 +178,17 @@ EXPOSE 3000
 # ca-certificates, wget and xz-utils are for s6-overlay; curl for yt-dlp;
 # libjemalloc2 for the web server (see svc-web/run), linked to a fixed path
 # since the library's directory depends on the architecture; poppler-utils
-# (pdftoppm) renders PDF screenshots.
+# (pdftoppm) renders PDF screenshots, with fonts-urw-base35 standing in for
+# the standard PDF fonts and poppler-data for CJK text when a PDF doesn't
+# embed its fonts.
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
         ca-certificates \
         curl \
         ffmpeg \
+        fonts-urw-base35 \
         libjemalloc2 \
+        poppler-data \
         poppler-utils \
         wget \
         xz-utils \
