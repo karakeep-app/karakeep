@@ -206,6 +206,22 @@ function runReadability(document: Document, url: string): string | null {
 }
 
 /**
+ * Elements that count as visible non-text content. Shared by
+ * `hasVisibleContent` and the media comparison in the extractor loop so both
+ * agree on what "content" means.
+ */
+const VISIBLE_MEDIA_KINDS = [
+  "img",
+  "picture",
+  "video",
+  "audio",
+  "iframe",
+  "svg",
+] as const;
+
+const VISIBLE_MEDIA_SELECTOR = VISIBLE_MEDIA_KINDS.join(", ");
+
+/**
  * Whether sanitized extractor output has anything a reader would see. Defuddle
  * never reports "nothing found": it falls back to serializing an empty
  * `<body>`/`<main>`, and its cleanup can strip everything from very small
@@ -214,10 +230,72 @@ function runReadability(document: Document, url: string): string | null {
  */
 function hasVisibleContent(root: HTMLElement): boolean {
   return (
-    !!root.textContent?.trim() ||
-    !!root.querySelector("img, picture, video, audio, iframe, svg")
+    !!root.textContent?.trim() || !!root.querySelector(VISIBLE_MEDIA_SELECTOR)
   );
 }
+
+/**
+ * Counts of visible media per kind. Comparing the total alone would let one
+ * image on the candidate cancel out one video on the incumbent, so the
+ * replacement guard compares kind by kind instead.
+ */
+type MediaCounts = Record<(typeof VISIBLE_MEDIA_KINDS)[number], number>;
+
+function mediaCounts(root: HTMLElement): MediaCounts {
+  const counts = {} as MediaCounts;
+  for (const kind of VISIBLE_MEDIA_KINDS) {
+    counts[kind] = root.querySelectorAll(kind).length;
+  }
+  return counts;
+}
+
+/** Whether `candidate` has at least as much media of every kind as `base`. */
+function preservesMediaKinds(
+  candidate: MediaCounts,
+  base: MediaCounts,
+): boolean {
+  return VISIBLE_MEDIA_KINDS.every((kind) => candidate[kind] >= base[kind]);
+}
+
+/** Collapsed whitespace text length — same normalisation as assessReaderView. */
+function normalizedTextLength(root: HTMLElement): number {
+  return (root.textContent ?? "").replace(/\s+/g, " ").trim().length;
+}
+
+/**
+ * Link density — same metric as assessReaderView.  Returns the fraction of
+ * visible text that lives inside `<a>` elements.
+ */
+function linkDensity(root: HTMLElement): number {
+  const textLen = normalizedTextLength(root);
+  if (textLen === 0) return 0;
+  const linkTextLen = [...root.querySelectorAll("a")].reduce(
+    (total, link) => total + (link.textContent?.trim().length ?? 0),
+    0,
+  );
+  return linkTextLen / textLen;
+}
+
+/**
+ * Defuddle outputs below this many visible-text characters are treated as
+ * potentially incomplete (e.g. a standfirst pulled from schema.org
+ * articleBody when no content container is found — kepano/defuddle#566).
+ *
+ * 300 is deliberately above the "short_content" threshold (200) used by
+ * assessReaderView: the IndieWire standfirsts from the bug report were
+ * 165–234 characters, so we need to be above 234 to trigger the fallback.
+ * Normal articles are far above this (the 3-paragraph MathJax test has
+ * ~400 chars).
+ */
+const DEFUDDLE_SUBSTANTIVE_MIN_LENGTH = 300;
+
+/**
+ * When Readability is tried as a fallback for a short Defuddle output,
+ * skip the replacement if Readability's output is link-heavy — nav,
+ * sidebar, or boilerplate masquerading as article content.  The 0.4
+ * threshold matches the "high_link_density" signal in readerViewAssessment.
+ */
+const READABILITY_LINK_DENSITY_CAP = 0.4;
 
 export function extractReadableContent(
   htmlContent: string,
@@ -244,22 +322,71 @@ export function extractReadableContent(
     // Readability mutates its input, so only the fallback clones the document.
     const extractors = [
       () => runDefuddle(sourceDocument, url),
-      // Fallback for the rare pages where Defuddle extracts nothing.
-      () => runReadability(sourceDocument, url),
+      // Fallback for the rare pages where Defuddle extracts nothing,
+      // or where its output is suspiciously short (standfirst-only).
+      // Wrapped in try/catch: Readability.parse can throw on malformed docs;
+      // we must not lose Defuddle's valid output in that case.
+      () => {
+        try {
+          return runReadability(sourceDocument, url);
+        } catch {
+          return null;
+        }
+      },
     ];
 
     let purifiedHTML: string | null = null;
-    for (const extract of extractors) {
-      const content = extract();
+    let purifiedTextLength = -1;
+    let purifiedMediaCounts: MediaCounts | null = null;
+    for (let i = 0; i < extractors.length; i++) {
+      const content = extractors[i]();
       if (content === null) {
         continue;
       }
       const sanitized = purify.sanitize(content);
       purifyWindow.document.body.innerHTML = sanitized;
-      if (hasVisibleContent(purifyWindow.document.body)) {
-        purifiedHTML = sanitized;
-        break;
+      if (!hasVisibleContent(purifyWindow.document.body)) {
+        continue;
       }
+
+      const textLen = normalizedTextLength(purifyWindow.document.body);
+      const currentMediaCounts = mediaCounts(purifyWindow.document.body);
+      const isLastExtractor = i === extractors.length - 1;
+
+      if (purifiedHTML === null) {
+        purifiedHTML = sanitized;
+        purifiedTextLength = textLen;
+        purifiedMediaCounts = currentMediaCounts;
+        // Accept immediately when the output looks substantive, or when
+        // there is nothing else to try.  Otherwise fall through to the
+        // next extractor so we can compare.
+        if (textLen >= DEFUDDLE_SUBSTANTIVE_MIN_LENGTH || isLastExtractor) {
+          break;
+        }
+        continue;
+      }
+
+      // A second extractor produced visible content too.  Only accept it
+      // if it actually provides more text AND is not link-heavy (nav /
+      // boilerplate) AND keeps at least as much media of every kind as the
+      // current candidate.
+      // The link-density cap reuses the existing high_link_density threshold
+      // from readerViewAssessment.  The media guard applies per kind to every
+      // element hasVisibleContent recognises (images, video, audio, embeds,
+      // inline SVG), so extra images on the candidate cannot buy the loss of
+      // the article's video or audio.
+      if (
+        textLen > purifiedTextLength &&
+        linkDensity(purifyWindow.document.body) <=
+          READABILITY_LINK_DENSITY_CAP &&
+        purifiedMediaCounts !== null &&
+        preservesMediaKinds(currentMediaCounts, purifiedMediaCounts)
+      ) {
+        purifiedHTML = sanitized;
+        purifiedTextLength = textLen;
+        purifiedMediaCounts = currentMediaCounts;
+      }
+      break;
     }
 
     if (purifiedHTML === null) {
@@ -268,6 +395,11 @@ export function extractReadableContent(
         readerViewAssessment: unavailableReaderViewAssessment(),
       };
     }
+
+    // Ensure the DOM we pass to assessReaderView matches the HTML we
+    // return — the loop above may have left a rejected candidate's DOM
+    // in purifyWindow.document.body.
+    purifyWindow.document.body.innerHTML = purifiedHTML;
 
     return {
       readableContent: { content: purifiedHTML },
