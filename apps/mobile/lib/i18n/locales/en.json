@@ -659,7 +659,8 @@
     "manage": "Manage",
     "error_title": "Oops!",
     "queued_title": "Saved offline",
-    "queued_subtitle": "It'll be added to your collection once your server is reachable"
+    "queued_subtitle": "It'll be added to your collection once your server is reachable",
+    "loading": "Hoarding"
   },
   "pending_bookmarks": {
     "queued_toast": "Saved on this device. It'll sync once your server is reachable.",
