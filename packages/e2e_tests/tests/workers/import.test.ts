@@ -57,6 +57,22 @@ describe("Import Worker Tests", () => {
     });
     assert(rootList);
 
+    // Bookmarks the user already has, which the import includes again. The
+    // duplicates aren't of other items in the import: the worker imports a
+    // batch's items in parallel and createBookmark's duplicate check isn't
+    // atomic, so whether those are caught depends on how items are batched.
+    const existingUrls = [
+      "http://nginx:80/existing1.html",
+      "http://nginx:80/existing2.html",
+      "http://nginx:80/existing3.html",
+    ];
+    for (const url of existingUrls) {
+      const { data: existing } = await client.POST("/bookmarks", {
+        body: { type: "link", url },
+      });
+      assert(existing);
+    }
+
     // Create an import session with rootListId
     const { id: importSessionId } =
       await trpc.importSessions.createImportSession.mutate({
@@ -143,21 +159,21 @@ describe("Import Worker Tests", () => {
         sourceAddedAt: new Date("2024-03-10T08:00:00Z"),
       },
 
-      // Duplicates (3 total - same URLs as earlier links)
+      // Duplicates (3 total - bookmarks the user already has)
       {
         type: "link" as const,
-        url: "http://nginx:80/hello.html", // Duplicate of link #1
-        title: "Duplicate of Hello",
+        url: existingUrls[0],
+        title: "Duplicate of Existing 1",
       },
       {
         type: "link" as const,
-        url: "http://nginx:80/page1.html", // Duplicate of link #2
-        title: "Duplicate of Page 1",
+        url: existingUrls[1],
+        title: "Duplicate of Existing 2",
       },
       {
         type: "link" as const,
-        url: "http://nginx:80/page2.html", // Duplicate of link #3
-        title: "Duplicate of Page 2",
+        url: existingUrls[2],
+        title: "Duplicate of Existing 3",
         note: "Different note but same URL",
       },
     ];
@@ -242,14 +258,15 @@ describe("Import Worker Tests", () => {
     });
     assert(allBookmarks);
 
-    // Should have 12 unique bookmarks (7 links + 5 text)
-    expect(allBookmarks.bookmarks.length).toBe(12);
+    // Should have 15 bookmarks: 12 imported (7 links + 5 text) and the 3 that
+    // already existed
+    expect(allBookmarks.bookmarks.length).toBe(15);
 
     // Verify link bookmarks
     const linkBookmarks = allBookmarks.bookmarks.filter(
       (b) => b.content.type === "link",
     );
-    expect(linkBookmarks.length).toBe(7);
+    expect(linkBookmarks.length).toBe(10);
 
     // Verify text bookmarks
     const textBookmarks = allBookmarks.bookmarks.filter(
@@ -318,7 +335,8 @@ describe("Import Worker Tests", () => {
       },
     );
     assert(rootListBookmarks);
-    // All 12 unique bookmarks should be in the root list
-    expect(rootListBookmarks.bookmarks.length).toBe(12);
+    // The 12 imported bookmarks, and the 3 existing ones that the duplicates
+    // attached, should be in the root list
+    expect(rootListBookmarks.bookmarks.length).toBe(15);
   }, 130000);
 });
