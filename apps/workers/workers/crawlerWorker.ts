@@ -22,6 +22,7 @@ import * as os from "os";
 import { Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { and, eq, sql } from "drizzle-orm";
+import { fileTypeFromFile } from "file-type";
 
 import type { AssetMetadata, ZCrawlLinkRequest } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
@@ -1404,7 +1405,7 @@ const downloadAndStoreBanner = traced(
 
 const downloadAndStoreFile = traced(
   "downloadAndStoreFile",
-  async (ctx: CrawlContext, url: string, fileType: string) => {
+  async (ctx: CrawlContext, url: string, fileType: "image" | "pdf") => {
     const { userId, abortSignal, log } = ctx;
     setSpanAttributes({
       "bookmark.url": url,
@@ -1413,11 +1414,7 @@ const downloadAndStoreFile = traced(
     });
     let assetPath: string | undefined;
     try {
-      const { contentType, body } = await crawler.fetchAsset(
-        ctx,
-        url,
-        fileType,
-      );
+      const { body } = await crawler.fetchAsset(ctx, url, fileType);
 
       const assetId = newAssetId();
       assetPath = path.join(os.tmpdir(), assetId);
@@ -1449,6 +1446,23 @@ const downloadAndStoreFile = traced(
         contentLengthEnforcer,
         fsSync.createWriteStream(assetPath),
       );
+
+      // Like the upload route, trust the bytes rather than the server's
+      // Content-Type: the asset gets parsed and rendered as the type it's
+      // stored with.
+      const contentType = (await fileTypeFromFile(assetPath))?.mime;
+      const isExpectedType =
+        fileType === "pdf"
+          ? contentType === ASSET_TYPES.APPLICATION_PDF
+          : contentType !== undefined &&
+            IMAGE_ASSET_TYPES.has(contentType) &&
+            SUPPORTED_UPLOAD_ASSET_TYPES.has(contentType);
+      if (!contentType || !isExpectedType) {
+        log.warn(
+          `The downloaded ${fileType} is actually ${contentType ?? "of an unknown type"}, not storing it`,
+        );
+        return null;
+      }
 
       // Check storage quota before saving the asset
       const { data: quotaApproved, error: quotaError } = await tryCatch(

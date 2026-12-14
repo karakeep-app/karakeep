@@ -2,7 +2,7 @@
 # Runs the given command with the fewest privileges this container allows.
 #
 # - no_new_privs is set, so setuid binaries and file capabilities can't grant
-#   the process (or anything it spawns, e.g. yt-dlp, ghostscript or ffmpeg)
+#   the process (or anything it spawns, e.g. yt-dlp, pdftoppm or ffmpeg)
 #   more privileges.
 # - When running as root, every Linux capability is dropped except:
 #     * DAC_OVERRIDE and FOWNER, so root can keep using a data directory owned

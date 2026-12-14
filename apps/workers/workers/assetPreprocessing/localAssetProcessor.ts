@@ -3,28 +3,47 @@
 // with SANDBOX_REMOTE_URL.
 
 import os from "os";
+import { execa } from "execa";
 
 import serverConfig from "@karakeep/shared/config";
 
 import type { AssetJob, AssetProcessor, StepResult } from "./common";
 import { runPdfParseSubprocess } from "../utils/pdfSubprocess";
 
-async function renderPdfScreenshot(pdf: Buffer): Promise<Buffer> {
-  const { fromBuffer } = await import("pdf2pic");
-  /**
-   * If you encountered any issues with this library, make sure you have ghostscript and graphicsmagick installed following this URL
-   * https://github.com/yakovmeister/pdf2image/blob/HEAD/docs/gm-installation.md
-   */
-  const screenshot = await fromBuffer(pdf, {
-    density: 100,
-    quality: 100,
-    format: "png",
-    preserveAspectRatio: true,
-  })(1, { responseType: "buffer" });
-  if (!screenshot.buffer) {
-    throw new Error("pdf2pic didn't render the PDF's first page");
+// Renders the first page with poppler's pdftoppm, which only parses PDF. Don't
+// switch to a renderer that sniffs the input and may hand it to Ghostscript
+// (e.g. GraphicsMagick): a crawled "PDF" can be any file the remote server
+// sends, and Ghostscript's PostScript interpreter has a history of -dSAFER
+// escapes.
+async function renderPdfScreenshot(
+  { abortSignal }: AssetJob,
+  pdf: Buffer,
+): Promise<Buffer> {
+  const { stdout } = await execa({
+    input: pdf,
+    encoding: "buffer",
+    cancelSignal: abortSignal,
+    // It parses an untrusted file and needs nothing from the environment.
+    extendEnv: false,
+    env: { PATH: process.env.PATH },
+  })("pdftoppm", [
+    "-png",
+    "-f",
+    "1",
+    "-l",
+    "1",
+    "-singlefile",
+    "-scale-to-x",
+    "768",
+    "-scale-to-y",
+    "-1",
+    // Read the PDF from stdin and write the image to stdout.
+    "-",
+  ]);
+  if (stdout.length === 0) {
+    throw new Error("pdftoppm didn't render the PDF's first page");
   }
-  return screenshot.buffer;
+  return Buffer.from(stdout);
 }
 
 /** Runs a step, catching its failure unless the job was aborted. */
@@ -53,7 +72,7 @@ export const localAssetProcessor: AssetProcessor = {
     if (steps.screenshot) {
       yield {
         step: "screenshot",
-        result: await step(job, () => renderPdfScreenshot(pdf)),
+        result: await step(job, () => renderPdfScreenshot(job, pdf)),
       };
     }
   },

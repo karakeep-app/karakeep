@@ -177,15 +177,15 @@ EXPOSE 3000
 ######################
 # ca-certificates, wget and xz-utils are for s6-overlay; curl for yt-dlp;
 # libjemalloc2 for the web server (see svc-web/run), linked to a fixed path
-# since the library's directory depends on the architecture.
+# since the library's directory depends on the architecture; poppler-utils
+# (pdftoppm) renders PDF screenshots.
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
         ca-certificates \
         curl \
         ffmpeg \
-        ghostscript \
-        graphicsmagick \
         libjemalloc2 \
+        poppler-utils \
         wget \
         xz-utils \
     && ln -s "$(dpkg -L libjemalloc2 | grep '/libjemalloc.so.2$')" /usr/local/lib/libjemalloc.so.2 \

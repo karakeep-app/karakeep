@@ -184,8 +184,7 @@ install_karakeep() {
     sudo \
     unzip \
     gnupg \
-    graphicsmagick \
-    ghostscript \
+    poppler-utils \
     ca-certificates
   if [[ "$OS" == "noble" ]]; then
     $shh apt-get install -y software-properties-common
