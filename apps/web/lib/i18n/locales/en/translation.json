@@ -463,6 +463,8 @@
       "import_bookmarks_from_instapaper_export": "Import bookmarks from Instapaper export",
       "import_bookmarks_from_readwise_reader_export": "Import bookmarks from Readwise Reader export",
       "import_bookmarks_from_onetab_export": "Import bookmarks from OneTab export",
+      "import_bookmarks_from_instagram_saved_export": "Import bookmarks from Instagram's saved posts export",
+      "import_bookmarks_from_instagram_saved_export_details": "Requires your_instagram_activity/saved/saved_posts.html from your export zip. Optionally also attach saved_collections.html from the same folder to sort posts into per-collection lists alongside the main one.",
       "export_links_and_notes": "JSON includes links, text notes, titles, tags and lists. HTML includes only links, titles and tags.",
       "imported_bookmarks": "Imported bookmarks",
       "export_title": "Export",
