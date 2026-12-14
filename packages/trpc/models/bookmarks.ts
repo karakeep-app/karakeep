@@ -40,6 +40,7 @@ import {
   readAsset,
   SearchIndexingQueue,
 } from "@karakeep/shared-server";
+import logger from "@karakeep/shared/logger";
 
 import { WebhooksService } from "./webhooks.service";
 import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
@@ -1071,11 +1072,21 @@ export class Bookmark extends BareBookmark {
     if (this.bookmark.content.type == BookmarkTypes.ASSET) {
       assetIds.add(this.bookmark.content.assetId);
     }
-    await Promise.all(
+    const results = await Promise.allSettled(
       Array.from(assetIds).map((assetId) =>
         deleteAsset({ userId: this.bookmark.userId, assetId }),
       ),
     );
+    // The bookmark row is already gone. A file that can't be removed yet (an
+    // NFS reader still holding it open, a read-only volume) shouldn't turn the
+    // delete into an error the user has no way to resolve.
+    for (const result of results) {
+      if (result.status === "rejected") {
+        logger.warn(
+          `Failed to remove the files of deleted bookmark ${this.bookmark.id}: ${result.reason}`,
+        );
+      }
+    }
   }
 
   async delete() {

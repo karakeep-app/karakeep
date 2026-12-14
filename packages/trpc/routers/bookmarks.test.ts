@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import {
   afterEach,
   assert,
@@ -236,6 +238,50 @@ describe("Bookmark Routes", () => {
     expect(embeddingsEnqueue).toHaveBeenCalledWith(
       expectedJob,
       expect.anything(),
+    );
+  });
+
+  test<CustomTestContext>("deletes a bookmark whose asset files cannot be removed", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const userId = (await apiCallers[0].users.whoami()).id;
+    const [bookmark] = await db
+      .insert(bookmarks)
+      .values({ userId, type: BookmarkTypes.ASSET })
+      .returning();
+    await db.insert(bookmarkAssets).values({
+      id: bookmark.id,
+      assetId: "read-only-asset",
+      assetType: "pdf",
+      fileName: "video.pdf",
+    });
+
+    const assetDir = path.resolve(
+      serverConfig.assetsDir,
+      userId,
+      "read-only-asset",
+    );
+    await fs.mkdir(assetDir, { recursive: true });
+
+    // An open file on NFS can leave a .nfs* entry and prevent directory removal.
+    const remove = vi
+      .spyOn(fs, "rm")
+      .mockRejectedValueOnce(new Error("ENOTEMPTY: directory not empty"));
+    try {
+      await api.deleteBookmark({ bookmarkId: bookmark.id });
+      expect(remove).toHaveBeenCalledWith(
+        assetDir,
+        expect.objectContaining({ recursive: true }),
+      );
+    } finally {
+      remove.mockRestore();
+      await fs.rm(assetDir, { recursive: true, force: true });
+    }
+
+    await expect(api.getBookmark({ bookmarkId: bookmark.id })).rejects.toThrow(
+      /Bookmark not found/,
     );
   });
 
