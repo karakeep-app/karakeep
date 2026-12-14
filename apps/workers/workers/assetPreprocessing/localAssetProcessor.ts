@@ -9,6 +9,7 @@ import serverConfig from "@karakeep/shared/config";
 
 import type { AssetJob, AssetProcessor, StepResult } from "./common";
 import { runPdfParseSubprocess } from "../utils/pdfSubprocess";
+import { subprocessEnv } from "../utils/subprocessEnv";
 
 // Renders the first page with poppler's pdftoppm, which only parses PDF. Don't
 // switch to a renderer that sniffs the input and may hand it to Ghostscript
@@ -23,9 +24,7 @@ async function renderPdfScreenshot(
     input: pdf,
     encoding: "buffer",
     cancelSignal: abortSignal,
-    // It parses an untrusted file and needs nothing from the environment.
-    extendEnv: false,
-    env: { PATH: process.env.PATH },
+    ...subprocessEnv(),
   })("pdftoppm", [
     "-png",
     "-f",
