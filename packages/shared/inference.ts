@@ -3,7 +3,10 @@ import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
-import serverConfig from "./config";
+import serverConfig, {
+  findDangerousExtraBodyKey,
+  isReservedOpenAIBodyKey,
+} from "./config";
 import { createCustomFetch } from "./customFetch";
 import logger from "./logger";
 
@@ -188,6 +191,7 @@ export interface OpenAIInferenceConfig {
     | "medium"
     | "high"
     | "xhigh";
+  extraBody?: Record<string, unknown>;
   outputSchema: "structured" | "json" | "plain";
 }
 
@@ -338,7 +342,53 @@ export class OpenAIInferenceClient implements InferenceClient {
       outputSchema: serverConfig.inference.outputSchema,
       reasoningEffort: serverConfig.inference.openAIReasoningEffort,
       imageReasoningEffort: serverConfig.inference.openAIImageReasoningEffort,
+      extraBody: serverConfig.inference.openAIExtraBody,
     });
+  }
+
+  private buildChatCompletionParams(params: {
+    model: string;
+    messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[];
+    reasoningEffort: OpenAIInferenceConfig["reasoningEffort"];
+    schema: InferenceOptions["schema"];
+  }): OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming {
+    const safeExtraBody: Record<string, unknown> = Object.create(null);
+    if (this.config.extraBody) {
+      const dangerousKey = findDangerousExtraBodyKey(this.config.extraBody);
+      if (dangerousKey) {
+        throw new Error(
+          `OpenAIInferenceConfig.extraBody cannot contain key "${dangerousKey}"`,
+        );
+      }
+      for (const [key, value] of Object.entries(this.config.extraBody)) {
+        if (isReservedOpenAIBodyKey(key)) {
+          continue;
+        }
+        Object.defineProperty(safeExtraBody, key, {
+          value,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      }
+    }
+
+    return {
+      ...safeExtraBody,
+      model: params.model,
+      ...(this.config.serviceTier
+        ? { service_tier: this.config.serviceTier }
+        : {}),
+      ...(this.config.useMaxCompletionTokens
+        ? { max_completion_tokens: this.config.maxOutputTokens }
+        : { max_tokens: this.config.maxOutputTokens }),
+      response_format: mapOpenAIResponseFormat(
+        params.schema,
+        this.config.outputSchema,
+      ),
+      reasoning_effort: params.reasoningEffort,
+      messages: params.messages,
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming;
   }
 
   async inferFromText(
@@ -350,21 +400,12 @@ export class OpenAIInferenceClient implements InferenceClient {
       ..._opts,
     };
     const chatCompletion = await this.openAI.chat.completions.create(
-      {
-        messages: [{ role: "user", content: prompt }],
+      this.buildChatCompletionParams({
         model: this.config.textModel,
-        ...(this.config.serviceTier
-          ? { service_tier: this.config.serviceTier }
-          : {}),
-        ...(this.config.useMaxCompletionTokens
-          ? { max_completion_tokens: this.config.maxOutputTokens }
-          : { max_tokens: this.config.maxOutputTokens }),
-        response_format: mapOpenAIResponseFormat(
-          optsWithDefaults.schema,
-          this.config.outputSchema,
-        ),
-        reasoning_effort: this.config.reasoningEffort,
-      },
+        messages: [{ role: "user", content: prompt }],
+        reasoningEffort: this.config.reasoningEffort,
+        schema: optsWithDefaults.schema,
+      }),
       {
         signal: optsWithDefaults.abortSignal,
       },
@@ -387,19 +428,8 @@ export class OpenAIInferenceClient implements InferenceClient {
       ..._opts,
     };
     const chatCompletion = await this.openAI.chat.completions.create(
-      {
+      this.buildChatCompletionParams({
         model: this.config.imageModel,
-        ...(this.config.serviceTier
-          ? { service_tier: this.config.serviceTier }
-          : {}),
-        ...(this.config.useMaxCompletionTokens
-          ? { max_completion_tokens: this.config.maxOutputTokens }
-          : { max_tokens: this.config.maxOutputTokens }),
-        response_format: mapOpenAIResponseFormat(
-          optsWithDefaults.schema,
-          this.config.outputSchema,
-        ),
-        reasoning_effort: this.config.imageReasoningEffort,
         messages: [
           {
             role: "user",
@@ -415,7 +445,9 @@ export class OpenAIInferenceClient implements InferenceClient {
             ],
           },
         ],
-      },
+        reasoningEffort: this.config.imageReasoningEffort,
+        schema: optsWithDefaults.schema,
+      }),
       {
         signal: optsWithDefaults.abortSignal,
       },
