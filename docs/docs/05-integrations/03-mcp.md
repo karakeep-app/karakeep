@@ -14,6 +14,7 @@ Karakeep comes with a Model Context Protocol server that can allow LLMs (like cl
 **Lists**
 - Listing all lists (`get-lists`)
 - Retrieving a single list (`get-list`)
+- Listing bookmarks in a list by stable id, with cursor pagination and optional content (`get-list-bookmarks`)
 - Creating a list (`create-list`)
 - Updating a list (`update-list`) — name, icon, description, parentId, query, public; field constraints (length caps, smart-query validation) are inherited from the shared schema
 - Deleting a list (`delete-list`) — child lists are NOT deleted with the parent; they keep their parentId pointing at the deleted list
