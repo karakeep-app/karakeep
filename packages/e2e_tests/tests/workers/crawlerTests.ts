@@ -421,4 +421,15 @@ export function crawlerTests(port: number) {
       Buffer.compare(await downloadAsset(bookmark.content.assetId), pdfFixture),
     ).toBe(0);
   });
+
+  it("should not store a non-PDF served as application/pdf", async () => {
+    const created = await createLinkBookmark("http://nginx:80/not-a-pdf");
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Mislabeled PDF bookmark crawl fails",
+      (b) => b.content.type === "link" && b.content.crawlStatus === "failure",
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.assets).toHaveLength(0);
+  });
 }

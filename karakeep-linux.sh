@@ -184,8 +184,9 @@ install_karakeep() {
     sudo \
     unzip \
     gnupg \
-    graphicsmagick \
-    ghostscript \
+    fonts-urw-base35 \
+    poppler-data \
+    poppler-utils \
     ca-certificates
   if [[ "$OS" == "noble" ]]; then
     $shh apt-get install -y software-properties-common
@@ -423,6 +424,11 @@ update_karakeep() {
     fi
     if [[ "$OS" == "bookworm" ]]; then
       $shh yt-dlp -U
+    fi
+    # PDF screenshots need pdftoppm, which older installs don't have.
+    if ! command -v pdftoppm >/dev/null; then
+      $shh apt-get update
+      $shh apt-get install --no-install-recommends -y fonts-urw-base35 poppler-data poppler-utils
     fi
     msg_start "Updating $(app) ${CYAN}to v${RELEASE}...${CLR}"
     sed -i "s|SERVER_VERSION=${PREV_RELEASE}|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
