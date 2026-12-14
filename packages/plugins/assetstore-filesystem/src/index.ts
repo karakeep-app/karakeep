@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { pipeline } from "node:stream/promises";
 
 import type { AssetMetadata, AssetStore } from "@karakeep/shared/assetdb";
 import {
@@ -80,6 +81,42 @@ export class LocalFileSystemAssetStore implements AssetStore {
       ),
     ]);
     await fs.promises.rm(assetPath);
+  }
+
+  async saveAssetStream({
+    userId,
+    assetId,
+    stream,
+    metadata,
+  }: {
+    userId: string;
+    assetId: string;
+    stream: NodeJS.ReadableStream;
+    size: number;
+    metadata: AssetMetadata;
+  }) {
+    if (!SUPPORTED_ASSET_TYPES.has(metadata.contentType)) {
+      throw new Error("Unsupported asset type");
+    }
+    const assetDir = this.getAssetDir(userId, assetId);
+    await fs.promises.mkdir(assetDir, { recursive: true });
+
+    // Wait for both writes to settle before cleaning up, so we don't remove
+    // the directory while the other write is still in flight.
+    const results = await Promise.allSettled([
+      pipeline(stream, fs.createWriteStream(path.join(assetDir, "asset.bin"))),
+      fs.promises.writeFile(
+        path.join(assetDir, "metadata.json"),
+        JSON.stringify(metadata),
+      ),
+    ]);
+    const failure = results.find((r) => r.status === "rejected");
+    if (failure) {
+      await fs.promises
+        .rm(assetDir, { recursive: true, force: true })
+        .catch(() => ({}));
+      throw failure.reason;
+    }
   }
 
   async readAsset({
