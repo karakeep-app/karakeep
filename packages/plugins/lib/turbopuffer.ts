@@ -1,6 +1,6 @@
 // Shared helpers for the turbopuffer search and vector store plugins.
 import type { ClientOptions, Filter } from "@turbopuffer/turbopuffer";
-import { NotFoundError, Turbopuffer } from "@turbopuffer/turbopuffer";
+import { APIError, NotFoundError, Turbopuffer } from "@turbopuffer/turbopuffer";
 import { z } from "zod";
 
 import type { FilterQuery } from "@karakeep/shared/search";
@@ -84,6 +84,24 @@ export function createTurbopufferClient(
 
 export function isNotFound(error: unknown): boolean {
   return error instanceof NotFoundError;
+}
+
+/**
+ * Whether a failed write definitely did not reach the store. turbopuffer
+ * rejects 4xx requests before applying them, but 408/409/429 are retried by the
+ * SDK, so the final failure says nothing about whether an earlier attempt
+ * landed. Connection errors, timeouts and 5xx responses are likewise
+ * inconclusive.
+ */
+export function isDefiniteWriteFailure(error: unknown): boolean {
+  if (!(error instanceof APIError)) {
+    return false;
+  }
+  const status = error.status;
+  if (status === undefined) {
+    return false;
+  }
+  return status >= 400 && status < 500 && ![408, 409, 429].includes(status);
 }
 
 /**

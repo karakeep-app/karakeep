@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { ZEmbeddingsRequest } from "@karakeep/shared-server";
+import type { KarakeepDBTransaction } from "@karakeep/db";
 import { db } from "@karakeep/db";
 import { bookmarks } from "@karakeep/db/schema";
 import {
@@ -16,15 +17,26 @@ import {
   DequeuedJob,
   DequeuedJobError,
   getQueueClient,
+  QueueRetryAfterError,
 } from "@karakeep/shared/queueing";
 import {
   BookmarkVectorDocument,
   getVectorStoreClient,
+  isUncertainVectorWriteError,
+  VectorStoreClient,
 } from "@karakeep/shared/vectorStore";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 
 import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
+import {
+  claimEmbeddingGenerationAndRead,
+  claimVectorWrite,
+  markNeedsRefresh,
+  markWriteUncertain,
+  needsRefresh,
+  releaseVectorWrite,
+} from "./utils/embeddingGeneration";
 
 const MAX_EMBEDDING_CONTENT_EXCERPT_LENGTH = 3000;
 const MAX_EMBEDDING_METADATA_LENGTH = 800;
@@ -43,7 +55,9 @@ export class EmbeddingsWorker {
           workerStatsCounter.labels("embeddings", "completed").inc();
           const jobId = job.id;
           logger.info(`[embeddings][${jobId}] Completed successfully`);
-          await attemptMarkEmbeddingStatus(job.data, "success");
+          // `success` is never written here: only the index run that actually
+          // persisted a vector writes it, so a skipped index (superseded
+          // generation, deleted bookmark) cannot claim the bookmark is indexed.
         },
         onError: async (job) => {
           workerStatsCounter.labels("embeddings", "failed").inc();
@@ -53,7 +67,7 @@ export class EmbeddingsWorker {
           );
           if (job.numRetriesLeft == 0) {
             workerStatsCounter.labels("embeddings", "failed_permanent").inc();
-            await attemptMarkEmbeddingStatus(job.data, "failure");
+            await attemptMarkEmbeddingFailure(job.data);
             // If embedding generation permanently failed, still tag the bookmark
             // (without similarity context) so it isn't left untagged.
             if (
@@ -77,28 +91,44 @@ export class EmbeddingsWorker {
   }
 }
 
-async function attemptMarkEmbeddingStatus(
-  jobData: object | undefined,
-  status: "success" | "failure",
-) {
+/**
+ * Records a permanent embedding failure. `success` is never written here: only
+ * the index run that persisted a vector writes it, so a skipped index cannot
+ * claim the bookmark is indexed.
+ */
+async function attemptMarkEmbeddingFailure(jobData: object | undefined) {
   if (!jobData) {
     return;
   }
   try {
     const request = zEmbeddingsRequestSchema.parse(jobData);
-    if (
-      request.type !== "index" &&
-      !(request.type === "embed" && status === "failure")
-    ) {
+    if (request.type === "delete" || request.type === "delete_user") {
       return;
     }
     await db
       .update(bookmarks)
-      .set({ embeddingStatus: status })
+      .set({ embeddingStatus: "failure" })
       .where(eq(bookmarks.id, request.bookmarkId));
   } catch (e) {
     logger.error(
       `Something went wrong when marking the embedding status: ${e}`,
+    );
+  }
+}
+
+/**
+ * Confirms a bookmark's embedding once its vector was persisted. Called by the
+ * `index` run only, right after `addVectors` succeeds.
+ */
+async function markEmbeddingSuccess(bookmarkId: string) {
+  try {
+    await db
+      .update(bookmarks)
+      .set({ embeddingStatus: "success", embeddingNeedsRefresh: false })
+      .where(eq(bookmarks.id, bookmarkId));
+  } catch (e) {
+    logger.error(
+      `Something went wrong when marking the embedding as successful: ${e}`,
     );
   }
 }
@@ -147,20 +177,22 @@ async function enqueueTaggingFallback(
   await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
 }
 
-async function fetchBookmark(bookmarkId: string) {
-  return await db.query.bookmarks.findFirst({
-    where: eq(bookmarks.id, bookmarkId),
-    with: {
-      link: true,
-      text: true,
-      asset: true,
-      tagsOnBookmarks: {
-        with: {
-          tag: true,
+function fetchBookmark(tx: KarakeepDBTransaction, bookmarkId: string) {
+  return tx.query.bookmarks
+    .findFirst({
+      where: eq(bookmarks.id, bookmarkId),
+      with: {
+        link: true,
+        text: true,
+        asset: true,
+        tagsOnBookmarks: {
+          with: {
+            tag: true,
+          },
         },
       },
-    },
-  });
+    })
+    .sync();
 }
 
 function normalizeEmbeddingText(text: string | null | undefined) {
@@ -255,7 +287,7 @@ function contentBudget(maxTextLength: number) {
 }
 
 async function buildEmbeddingText(
-  bookmark: NonNullable<Awaited<ReturnType<typeof fetchBookmark>>>,
+  bookmark: NonNullable<ReturnType<typeof fetchBookmark>>,
 ): Promise<string | null> {
   const parts: string[] = [];
 
@@ -344,8 +376,6 @@ async function buildEmbeddingText(
     : fullText;
 }
 
-type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
-
 async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
   const jobId = job.id;
   const data = job.data;
@@ -385,34 +415,7 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
       return;
     }
     case "index": {
-      const bookmarkId = data.bookmarkId;
-      const document: BookmarkVectorDocument = {
-        id: bookmarkId,
-        userId: data.userId,
-        vector: data.embedding,
-      };
-      await vectorStoreClient.addVectors([document]);
-
-      // The bookmark (or its whole user) might have been deleted after the
-      // "embed" job read it, and the delete could have reached the store
-      // before this add. If it's gone now, remove the vector again.
-      const stillExists = await db.query.bookmarks.findFirst({
-        where: eq(bookmarks.id, bookmarkId),
-        columns: { id: true },
-      });
-      if (!stillExists) {
-        logger.info(
-          `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
-        );
-        await vectorStoreClient.deleteVectors([bookmarkId], {
-          userId: data.userId,
-        });
-        return;
-      }
-
-      logger.info(
-        `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions`,
-      );
+      await runIndex(vectorStoreClient, job, data);
       return;
     }
     case "embed": {
@@ -422,11 +425,273 @@ async function runEmbeddings(job: DequeuedJob<ZEmbeddingsRequest>) {
   }
 }
 
+type IndexRequest = Extract<ZEmbeddingsRequest, { type: "index" }>;
+type EmbedRequest = Extract<ZEmbeddingsRequest, { type: "embed" }>;
+
+/**
+ * How many repair jobs a bookmark's embedding may chain through before the
+ * repair is abandoned. Repairs survive short outages, but a lasting one must
+ * not keep paying for new jobs (and, for re-embeds, new inference).
+ */
+const MAX_REPAIR_ATTEMPTS = 3;
+
+/**
+ * Requests another attempt at getting a bookmark's vector into the store,
+ * bounded so a lasting store outage cannot loop forever. `enqueue` receives the
+ * next attempt number so it can carry it in the job payload and the
+ * idempotency key.
+ *
+ * When the cap is reached the durable `embeddingNeedsRefresh` flag is left in
+ * place, so the next natural embed run still repairs the bookmark.
+ */
+async function requestRepair(
+  bookmarkId: string,
+  attempt: number,
+  enqueue: (nextAttempt: number) => Promise<void>,
+) {
+  if (attempt >= MAX_REPAIR_ATTEMPTS) {
+    workerStatsCounter.labels("embeddings", "repair_abandoned").inc();
+    logger.warn(
+      `[embeddings] Giving up on repairing the embedding of bookmark ${bookmarkId} after ${attempt} attempt(s)`,
+    );
+    return;
+  }
+  await enqueue(attempt + 1);
+}
+
+async function enqueueRepairJob(
+  bookmarkId: string,
+  request: ZEmbeddingsRequest,
+  userId: string,
+  priority: number | undefined,
+  idempotencyKey: string,
+  delayMs: number,
+) {
+  try {
+    await EmbeddingsQueue.enqueue(request, {
+      priority,
+      groupId: userId,
+      idempotencyKey,
+      delayMs,
+    });
+  } catch (e) {
+    workerStatsCounter.labels("embeddings", "repair_pending").inc();
+    throw new QueueRetryAfterError(
+      `Failed to enqueue the embedding repair for bookmark ${bookmarkId}: ${e}`,
+      60_000,
+    );
+  }
+}
+
+/**
+ * Retries the write with the vector this run already holds. Used once a run is
+ * out of attempts: it repairs the store without paying for another inference.
+ */
+function enqueueWriteRepair(
+  data: IndexRequest,
+  attempt: number,
+  priority: number | undefined,
+) {
+  return enqueueRepairJob(
+    data.bookmarkId,
+    {
+      type: "index",
+      bookmarkId: data.bookmarkId,
+      userId: data.userId,
+      embedding: data.embedding,
+      generation: data.generation,
+      repairAttempt: attempt,
+    },
+    data.userId,
+    priority,
+    `embed-repair:${data.bookmarkId}:${data.generation}:${attempt}`,
+    60_000 * 2 ** (attempt - 1),
+  );
+}
+
+/**
+ * Re-embeds a bookmark whose vector may have been overwritten out of order.
+ * Only used where the newer vector is not at hand, since the caller that
+ * detects an out-of-order write does not hold it.
+ *
+ * Throws `QueueRetryAfterError` when the enqueue fails, so the retry does not
+ * count against the index job's attempt limit: the durable refresh flag keeps
+ * the repair pending, and a plain error would burn all four attempts on a
+ * transient queue outage. Both queue backends retry these without invoking
+ * `onError`, so the flag and the `repair_pending` counter are the signal.
+ */
+async function enqueueRefresh(
+  bookmarkId: string,
+  userId: string,
+  priority: number | undefined,
+  attempt: number,
+) {
+  await enqueueRepairJob(
+    bookmarkId,
+    {
+      type: "embed",
+      bookmarkId,
+      runTaggingOnComplete: false,
+      force: true,
+      repairAttempt: attempt,
+    },
+    userId,
+    priority,
+    `embed-refresh:${bookmarkId}:${attempt}`,
+    0,
+  );
+}
+
+/**
+ * Persists a precomputed vector, but only if no vector generated from newer
+ * text is already in the store.
+ *
+ * Generation order is the order in which the runs read the text (each run
+ * claims its generation before reading), so a lower generation never
+ * legitimately wins. See `runEmbed` for the claim and
+ * `utils/embeddingGeneration.ts` for the comparison itself.
+ */
+export async function runIndex(
+  vectorStoreClient: VectorStoreClient,
+  job: DequeuedJob<ZEmbeddingsRequest>,
+  data: IndexRequest,
+) {
+  const jobId = job.id;
+  const bookmarkId = data.bookmarkId;
+  const repairAttempt = data.repairAttempt ?? 0;
+
+  let previousGeneration: number | null = null;
+
+  // A run can hold an older text than one that already indexed. Skipping
+  // leaves the vector and the status to that newer run.
+  if (data.generation !== undefined) {
+    const claim = await claimVectorWrite(bookmarkId, data.generation);
+    if (!claim.claimed) {
+      if (claim.reason === "missing") {
+        workerStatsCounter.labels("embeddings", "deleted").inc();
+        logger.info(
+          `[embeddings][${jobId}] Bookmark ${bookmarkId} no longer exists, skipping indexing ...`,
+        );
+        return;
+      }
+      workerStatsCounter.labels("embeddings", "superseded").inc();
+      logger.info(
+        `[embeddings][${jobId}] Generation ${claim.recorded} already indexed bookmark ${bookmarkId}, skipping ...`,
+      );
+      // A previous attempt may have written out of order and failed to enqueue
+      // the repair. The flag is durable, so retry the repair from here.
+      if (await needsRefresh(bookmarkId)) {
+        await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+          enqueueRefresh(bookmarkId, data.userId, job.priority, nextAttempt),
+        );
+      }
+      return;
+    }
+    previousGeneration = claim.previous;
+  }
+
+  const document: BookmarkVectorDocument = {
+    id: bookmarkId,
+    userId: data.userId,
+    vector: data.embedding,
+  };
+  try {
+    await vectorStoreClient.addVectors([document]);
+  } catch (e) {
+    if (data.generation !== undefined) {
+      if (isUncertainVectorWriteError(e)) {
+        // The store may already hold this vector, so the claim must outlive
+        // this attempt: an older queued run must not overwrite it and then
+        // confirm its own vector as indexed. The flag makes the retry (or the
+        // next run that finds itself superseded) request a repair.
+        await markWriteUncertain(bookmarkId, data.generation).catch(
+          (flagError) =>
+            logger.error(
+              `[embeddings][${jobId}] Failed to flag the uncertain write of bookmark ${bookmarkId}: ${flagError}`,
+            ),
+        );
+      } else {
+        // The vector never reached the store, so the claim must not outlive
+        // this attempt: a queued older run may still store the best vector
+        // available.
+        await releaseVectorWrite(
+          bookmarkId,
+          data.generation,
+          previousGeneration,
+        ).catch((releaseError) =>
+          logger.error(
+            `[embeddings][${jobId}] Failed to release the vector write claim of bookmark ${bookmarkId}: ${releaseError}`,
+          ),
+        );
+      }
+      // Earlier attempts retry by themselves. Once they are exhausted, hand
+      // the same vector to a repair job instead of re-embedding it, so a
+      // bookmark is not left on an old vector while this one is usable.
+      if (job.runNumber >= EmbeddingsQueue.opts.defaultJobArgs.numRetries) {
+        await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+          enqueueWriteRepair(data, nextAttempt, job.priority),
+        );
+      }
+    }
+    throw e;
+  }
+
+  // The bookmark (or its whole user) might have been deleted after the
+  // "embed" job read it, and the delete could have reached the store
+  // before this add. If it's gone now, remove the vector again.
+  const afterWrite = await db.query.bookmarks.findFirst({
+    where: eq(bookmarks.id, bookmarkId),
+    columns: { id: true, embeddingIndexedGeneration: true },
+  });
+  if (!afterWrite) {
+    logger.info(
+      `[embeddings][${jobId}] Bookmark ${bookmarkId} was deleted while indexing, removing its embedding ...`,
+    );
+    await vectorStoreClient.deleteVectors([bookmarkId], {
+      userId: data.userId,
+    });
+    return;
+  }
+
+  // Two index jobs for the same bookmark can pass the claim at the same time
+  // and write out of order. If a newer generation landed while this run was
+  // writing, the store may hold this run's older vector: re-embed to repair.
+  if (
+    data.generation !== undefined &&
+    afterWrite.embeddingIndexedGeneration !== null &&
+    afterWrite.embeddingIndexedGeneration > data.generation
+  ) {
+    workerStatsCounter.labels("embeddings", "repaired").inc();
+    logger.warn(
+      `[embeddings][${jobId}] A newer embedding run indexed bookmark ${bookmarkId} while this run was writing, refreshing ...`,
+    );
+    // Deliberately forced: an index job only exists because auto-indexing is
+    // on or the run was an explicit rebuild, and the repair must keep that
+    // intent when automatic indexing is off.
+    //
+    // Recorded before enqueueing: if the enqueue fails, the retried job is
+    // rejected at the claim above and re-enqueues the refresh from there.
+    await markNeedsRefresh(bookmarkId, data.generation);
+    await requestRepair(bookmarkId, repairAttempt, (nextAttempt) =>
+      enqueueRefresh(bookmarkId, data.userId, job.priority, nextAttempt),
+    );
+    return;
+  }
+
+  // Only a run that persisted the vector may confirm it.
+  await markEmbeddingSuccess(bookmarkId);
+
+  logger.info(
+    `[embeddings][${jobId}] Indexed embedding for bookmark ${bookmarkId} with ${data.embedding.length} dimensions`,
+  );
+}
+
 // Generates the bookmark embedding and dispatches both the tagging job (carrying
 // the vector, so tagging need not wait for indexing) and a separate "index" job
 // that persists the vector. This run never calls addVectors, so it does not
 // retry on indexing failures and therefore never re-triggers tagging.
-async function runEmbed(
+// Exported for tests.
+export async function runEmbed(
   job: DequeuedJob<ZEmbeddingsRequest>,
   data: EmbedRequest,
 ) {
@@ -444,8 +709,17 @@ async function runEmbed(
     return;
   }
 
-  const bookmark = await fetchBookmark(bookmarkId);
-  if (!bookmark) {
+  // Claim the generation and read the text in one transaction: claiming
+  // earlier is not enough on its own, because another embed worker could
+  // claim, read older text and be skipped as superseded while this run holds
+  // the higher generation. The "no embedding client" / "no content" paths below
+  // burn a generation, which is harmless.
+  const claimed = await claimEmbeddingGenerationAndRead(bookmarkId, (tx) =>
+    fetchBookmark(tx, bookmarkId),
+  );
+  const generation = claimed?.generation;
+  const bookmark = claimed?.value;
+  if (generation === undefined || !bookmark) {
     logger.warn(
       `[embeddings][${jobId}] Bookmark ${bookmarkId} not found, it might have been deleted already. Skipping ...`,
     );
@@ -513,6 +787,12 @@ async function runEmbed(
       bookmarkId,
       userId: bookmark.userId,
       embedding,
+      generation,
+      // Carry the repair chain forward so a re-embed triggered by a repair
+      // cannot reset the bound.
+      ...(data.repairAttempt !== undefined
+        ? { repairAttempt: data.repairAttempt }
+        : {}),
     },
     {
       priority: job.priority,
