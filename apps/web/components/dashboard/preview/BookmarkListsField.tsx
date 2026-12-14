@@ -30,6 +30,8 @@ import {
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { listNameFromPath } from "@karakeep/shared/utils/listUtils";
 
+import { EditListModal } from "../lists/EditListModal";
+
 /** Matches on list names only, as an item's value is its id. */
 function filterByName(_value: string, search: string, keywords?: string[]) {
   const name = keywords?.join(" ").toLowerCase() ?? "";
@@ -42,6 +44,9 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
   const queryClient = useQueryClient();
   const demoMode = !!useClientConfig().demoMode;
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [createListOpen, setCreateListOpen] = useState(false);
+  const [createListName, setCreateListName] = useState("");
 
   const membershipKey = api.lists.getListsOfBookmark.queryKey({ bookmarkId });
   const { data } = useQuery(
@@ -101,6 +106,11 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
     mutate({ bookmarkId, listId: list.id });
   };
 
+  const trimmedSearch = search.trim();
+  const createListLabel = trimmedSearch
+    ? t("lists.create_named", { name: trimmedSearch })
+    : t("lists.create_new");
+
   return (
     <div className="flex flex-wrap items-center gap-1.5 max-sm:gap-y-3 [@media(pointer:coarse)]:gap-y-3">
       {data?.lists.map((list) => (
@@ -114,7 +124,15 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
           <span className="truncate">{list.name}</span>
         </Link>
       ))}
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen);
+          if (!nextOpen) {
+            setSearch("");
+          }
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
@@ -133,7 +151,11 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
           onWheel={(e) => e.stopPropagation()}
         >
           <Command filter={filterByName}>
-            <CommandInput placeholder={t("preview.lists_search")} />
+            <CommandInput
+              placeholder={t("preview.lists_search")}
+              value={search}
+              onValueChange={setSearch}
+            />
             <CommandList className="max-h-64">
               <CommandEmpty>{t("preview.lists_none_found")}</CommandEmpty>
               <CommandGroup>
@@ -165,11 +187,40 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
                     </CommandItem>
                   );
                 })}
+                {/* The value must track the search, otherwise cmdk keeps stale keywords and filters this row out. */}
+                <CommandItem
+                  value={createListLabel}
+                  keywords={[createListLabel, trimmedSearch]}
+                  disabled={demoMode}
+                  className="cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
+                  onSelect={() => {
+                    setCreateListName(trimmedSearch);
+                    setOpen(false);
+                    setCreateListOpen(true);
+                  }}
+                >
+                  <Plus className="size-4 shrink-0" />
+                  <span className="min-w-0 truncate">{createListLabel}</span>
+                </CommandItem>
               </CommandGroup>
             </CommandList>
           </Command>
         </PopoverContent>
       </Popover>
+      <EditListModal
+        open={createListOpen}
+        setOpen={setCreateListOpen}
+        prefill={{ name: createListName || undefined, type: "manual" }}
+        manualOnly
+        onCreated={(list) => {
+          setSearch("");
+          setCreateListName("");
+          // Smart lists don't take bookmarks by hand, so only add the manual ones.
+          if (list.type === "manual") {
+            addToList({ bookmarkId, listId: list.id });
+          }
+        }}
+      />
     </div>
   );
 }
