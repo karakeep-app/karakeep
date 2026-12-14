@@ -129,6 +129,67 @@ describe("createPinnedLookup", () => {
 
     expect(result).toEqual({ address: "93.184.216.34", family: 4 });
   });
+
+  // Node's net.connect assumes the lookup callback is asynchronous. A
+  // synchronous callback lets connect() throw (e.g. ENETUNREACH for an
+  // unreachable pinned IPv6 address) while the socket is still being
+  // constructed, before it has an error listener, which crashes the worker.
+  test("invokes the callback asynchronously on the error path", async () => {
+    const lookup = createPinnedLookup(["127.0.0.1"]); // filtered -> ENOTFOUND
+
+    let callbackRan = false;
+    const completed = new Promise<void>((resolve) => {
+      lookup("rebind.example", {}, () => {
+        callbackRan = true;
+        resolve();
+      });
+    });
+
+    expect(callbackRan).toBe(false);
+
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    expect(callbackRan).toBe(true);
+
+    await completed;
+  });
+
+  test("invokes the callback asynchronously on the all-addresses path", async () => {
+    const lookup = createPinnedLookup(["93.184.216.34"]);
+
+    let callbackRan = false;
+    const completed = new Promise<void>((resolve) => {
+      lookup("rebind.example", { all: true }, () => {
+        callbackRan = true;
+        resolve();
+      });
+    });
+
+    expect(callbackRan).toBe(false);
+
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    expect(callbackRan).toBe(true);
+
+    await completed;
+  });
+
+  test("invokes the callback asynchronously on the single-address path", async () => {
+    const lookup = createPinnedLookup(["93.184.216.34"]);
+
+    let callbackRan = false;
+    const completed = new Promise<void>((resolve) => {
+      lookup("rebind.example", {}, () => {
+        callbackRan = true;
+        resolve();
+      });
+    });
+
+    expect(callbackRan).toBe(false);
+
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    expect(callbackRan).toBe(true);
+
+    await completed;
+  });
 });
 
 describe("IPv4-embedding IPv6 addresses", () => {
