@@ -4,6 +4,12 @@
 
 import { getPageData, init } from "single-file-core/single-file.js";
 
+import type {
+  FetchResourceRequest,
+  FetchResourceResponse,
+} from "../background/protocol";
+import { MessageType } from "../utils/type";
+
 declare global {
   interface Window {
     __karakeepSingleFileLoaded__?: boolean;
@@ -15,7 +21,7 @@ declare global {
 if (!window.__karakeepSingleFileLoaded__) {
   window.__karakeepSingleFileLoaded__ = true;
 
-  init({});
+  init({ fetch: fetchResource });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === "CAPTURE_PAGE") {
@@ -31,6 +37,76 @@ if (!window.__karakeepSingleFileLoaded__) {
       return true;
     }
   });
+}
+
+async function fetchResource(
+  url: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  try {
+    return await globalThis.fetch(url, {
+      ...options,
+      cache: "force-cache",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    });
+  } catch (error) {
+    // The background fallback is a GET-only CORS retry. Never turn an abort,
+    // a non-GET request, or a non-network failure into a second fetch.
+    const errorName = (error as { name?: unknown } | null)?.name;
+    if (
+      options.signal?.aborted ||
+      errorName === "AbortError" ||
+      !(error instanceof TypeError) ||
+      (options.method !== undefined &&
+        options.method.toUpperCase() !== "GET") ||
+      !/^https?:/i.test(url)
+    ) {
+      throw error;
+    }
+    return await fetchViaBackground(url, options);
+  }
+}
+
+async function fetchViaBackground(
+  url: string,
+  options: RequestInit,
+): Promise<Response> {
+  const headers = options.headers
+    ? Object.fromEntries(new Headers(options.headers).entries())
+    : undefined;
+  const request: FetchResourceRequest = {
+    type: MessageType.FETCH_RESOURCE,
+    url,
+    headers,
+  };
+  const reply = (await chrome.runtime.sendMessage(request)) as
+    | FetchResourceResponse
+    | undefined;
+  if (!reply?.success) {
+    throw new Error(reply?.error ?? "Failed to fetch resource");
+  }
+  const status = reply.status ?? 200;
+  const body =
+    status === 204 || status === 205 || status === 304
+      ? null
+      : base64ToUint8Array(reply.body ?? "");
+  const response = new Response(body, {
+    status,
+    statusText: reply.statusText,
+    headers: reply.headers,
+  });
+  // Response.url is read-only and empty on constructed responses.
+  Object.defineProperty(response, "url", { value: reply.url || url });
+  return response;
+}
+
+function base64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
 async function captureCurrentPage(opts: {
