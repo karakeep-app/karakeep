@@ -21,9 +21,12 @@ export function hostname(url: string) {
  * the image, rather than filling the box and letterboxing inside it, means the
  * backing only shows through transparent pixels: opaque images hide it, and a
  * white logo that would vanish on a light card sits on a tile instead.
+ *
+ * The backing is inset by a pixel so it stays off the fractional outer edge where
+ * it could blend into opaque image pixels.
  */
 export const CONTAINED_IMAGE_CLASS =
-  "absolute inset-0 m-auto h-auto max-h-full w-auto max-w-full bg-muted-foreground/30";
+  "contained-image-backing absolute inset-0 m-auto h-auto max-h-full w-auto max-w-full";
 
 /** Renders nothing once the icon fails, so no blank slot is left behind. */
 function Favicon({ src }: { src: string }) {
