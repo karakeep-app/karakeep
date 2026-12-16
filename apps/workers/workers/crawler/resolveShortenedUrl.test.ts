@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const resolveValidatedRedirectUrl = vi.fn();
 
-vi.mock("network", () => ({
+vi.mock("../../network", () => ({
   resolveValidatedRedirectUrl: (...args: unknown[]) =>
     resolveValidatedRedirectUrl(...args),
 }));

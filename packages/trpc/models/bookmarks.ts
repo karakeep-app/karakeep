@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { TRPCError } from "@trpc/server";
 import {
+  AnyColumn,
   and,
   asc,
   desc,
@@ -11,8 +12,10 @@ import {
   inArray,
   lt,
   lte,
+  ne,
   or,
   SQL,
+  sql,
 } from "drizzle-orm";
 import invariant from "tiny-invariant";
 import TurndownService from "turndown";
@@ -251,6 +254,7 @@ export class Bookmark extends BareBookmark {
         id: a.id,
         assetType: mapDBAssetTypeToUserType(a.assetType),
         fileName: a.fileName,
+        size: a.size,
       })),
       firstCreatedAt: bookmark.dbCreatedAt,
       ...rest,
@@ -429,7 +433,7 @@ export class Bookmark extends BareBookmark {
   static async loadMulti(
     ctx: AuthedContext,
     // `ids` is intentionally not part of the public getBookmarks API; it's
-    // only settable by server-side callers (search, smart lists, public lists).
+    // only settable by server-side callers (search, public lists).
     input: z.infer<typeof zGetBookmarksRequestSchema> & { ids?: string[] },
   ): Promise<{
     bookmarks: Bookmark[];
@@ -459,11 +463,12 @@ export class Bookmark extends BareBookmark {
       });
     }
 
-    // Handle smart lists by converting to bookmark IDs
+    // Smart lists are queried through their condition on the bookmarks table
+    let smartListCondition: SQL | undefined;
     if (input.listId) {
       const list = await List.fromId(ctx, input.listId);
       if (list.type === "smart") {
-        input.ids = await list.getBookmarkIds();
+        smartListCondition = await list.getBookmarksCondition();
         delete input.listId;
       }
     }
@@ -493,14 +498,42 @@ export class Bookmark extends BareBookmark {
       );
     };
 
-    // Build common filter conditions (archived, favourited, ids)
-    const buildCommonFilters = (): (SQL | undefined)[] => [
-      input.archived !== undefined
-        ? eq(bookmarks.archived, input.archived)
-        : undefined,
-      input.favourited !== undefined
-        ? eq(bookmarks.favourited, input.favourited)
-        : undefined,
+    // Filters on the caller's own archived/favourited state. Collaborative
+    // lists also contain other users' bookmarks, whose state is private to
+    // their owner and presented to the caller as not archived/favourited (see
+    // Bookmark.asZBookmark), so filter them on that presented value instead of
+    // the owner's column. Otherwise the filter would reveal the owner's state.
+    const buildStateFilter = (
+      column: typeof bookmarks.archived | typeof bookmarks.favourited,
+      value: boolean | undefined,
+      includesOthersBookmarks: boolean,
+    ): SQL | undefined => {
+      if (value === undefined) {
+        return undefined;
+      }
+      if (!includesOthersBookmarks) {
+        return eq(column, value);
+      }
+      return value
+        ? and(eq(bookmarks.userId, ctx.user.id), eq(column, true))
+        : or(ne(bookmarks.userId, ctx.user.id), eq(column, false));
+    };
+
+    // Build common filter conditions (archived, favourited, ids, smart list)
+    const buildCommonFilters = (
+      includesOthersBookmarks = false,
+    ): (SQL | undefined)[] => [
+      smartListCondition,
+      buildStateFilter(
+        bookmarks.archived,
+        input.archived,
+        includesOthersBookmarks,
+      ),
+      buildStateFilter(
+        bookmarks.favourited,
+        input.favourited,
+        includesOthersBookmarks,
+      ),
       input.ids ? inArray(bookmarks.id, input.ids) : undefined,
     ];
 
@@ -528,7 +561,8 @@ export class Bookmark extends BareBookmark {
           .where(
             and(
               eq(bookmarksInLists.listId, input.listId),
-              ...buildCommonFilters(),
+              // Manual lists can be collaborative.
+              ...buildCommonFilters(/* includesOthersBookmarks */ true),
               buildCursorCondition(bookmarks.createdAt, bookmarks.id),
             ),
           )
@@ -593,19 +627,59 @@ export class Bookmark extends BareBookmark {
       );
     }
 
-    // Execute the query with joins for related data
-    // TODO: Consider not inlining the tags in the response of getBookmarks as this query is getting kinda expensive
+    // Only join the one-to-one content tables here. Tags and assets are
+    // fetched separately below, as joining them too would repeat every
+    // bookmark row (and its content) once per tag x asset pair.
+    // The (potentially large) inline content is only read when requested.
+    const contentColumn = (column: AnyColumn) =>
+      sql<string | null>`${input.includeContent ? column : sql`NULL`}`;
     const results = await ctx.db
       .with(sq)
-      .select()
+      .select({
+        bookmarksSq: sq._.selectedFields,
+        bookmarkLinks: {
+          ...getTableColumns(bookmarkLinks),
+          htmlContent: contentColumn(bookmarkLinks.htmlContent),
+        },
+        bookmarkTexts: getTableColumns(bookmarkTexts),
+        bookmarkAssets: {
+          ...getTableColumns(bookmarkAssets),
+          content: contentColumn(bookmarkAssets.content),
+        },
+      })
       .from(sq)
-      .leftJoin(tagsOnBookmarks, eq(sq.id, tagsOnBookmarks.bookmarkId))
-      .leftJoin(bookmarkTags, eq(tagsOnBookmarks.tagId, bookmarkTags.id))
       .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, sq.id))
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, sq.id))
-      .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, sq.id))
-      .leftJoin(assets, eq(assets.bookmarkId, sq.id))
-      .orderBy(desc(sq.createdAt), desc(sq.id));
+      .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, sq.id));
+
+    const bookmarkIds = results.map((r) => r.bookmarksSq.id);
+    const [tagRows, assetRows] =
+      bookmarkIds.length > 0
+        ? await Promise.all([
+            ctx.db
+              .select({
+                bookmarkId: tagsOnBookmarks.bookmarkId,
+                attachedBy: tagsOnBookmarks.attachedBy,
+                tag: bookmarkTags,
+              })
+              .from(tagsOnBookmarks)
+              .innerJoin(
+                bookmarkTags,
+                eq(tagsOnBookmarks.tagId, bookmarkTags.id),
+              )
+              .where(inArray(tagsOnBookmarks.bookmarkId, bookmarkIds)),
+            ctx.db
+              .select({
+                bookmarkId: assets.bookmarkId,
+                id: assets.id,
+                assetType: assets.assetType,
+                fileName: assets.fileName,
+                size: assets.size,
+              })
+              .from(assets)
+              .where(inArray(assets.bookmarkId, bookmarkIds)),
+          ])
+        : [[], []];
 
     const bookmarksRes = results.reduce<Record<string, ZBookmark>>(
       (acc, row) => {
@@ -620,11 +694,9 @@ export class Bookmark extends BareBookmark {
               description: row.bookmarkLinks.description,
               imageUrl: row.bookmarkLinks.imageUrl,
               favicon: row.bookmarkLinks.favicon,
-              htmlContent: input.includeContent
-                ? row.bookmarkLinks.contentAssetId
-                  ? null // Will be populated later from asset
-                  : row.bookmarkLinks.htmlContent
-                : null,
+              htmlContent: row.bookmarkLinks.contentAssetId
+                ? null // Will be populated later from asset
+                : (row.bookmarkLinks.htmlContent ?? null),
               contentAssetId: row.bookmarkLinks.contentAssetId,
               readerViewStatus: row.bookmarkLinks.readerViewStatus,
               readerViewScore: row.bookmarkLinks.readerViewScore,
@@ -632,8 +704,7 @@ export class Bookmark extends BareBookmark {
                 readerViewStatus: row.bookmarkLinks.readerViewStatus,
                 readerViewReasons: row.bookmarkLinks.readerViewReasons,
                 crawlStatusCode: row.bookmarkLinks.crawlStatusCode,
-                hasScreenshot:
-                  row.assets?.assetType === AssetTypes.LINK_SCREENSHOT,
+                hasScreenshot: false, // Updated in the asset loop
               }),
               crawlStatus: row.bookmarkLinks.crawlStatus,
               crawledAt: row.bookmarkLinks.crawledAt,
@@ -656,9 +727,7 @@ export class Bookmark extends BareBookmark {
               fileName: row.bookmarkAssets.fileName,
               sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
               size: null, // This will get filled in the asset loop
-              content: input.includeContent
-                ? (row.bookmarkAssets.content ?? null)
-                : null,
+              content: row.bookmarkAssets.content ?? null,
             };
           } else {
             content = {
@@ -674,76 +743,68 @@ export class Bookmark extends BareBookmark {
           };
         }
 
-        if (
-          row.bookmarkTags &&
-          // Duplicates may occur because of the join, so we need to make sure we're not adding the same tag twice
-          !acc[bookmarkId].tags.some((t) => t.id == row.bookmarkTags!.id)
-        ) {
-          invariant(
-            row.tagsOnBookmarks,
-            "if bookmark tag is set, its many-to-many relation must also be set",
-          );
-          acc[bookmarkId].tags.push({
-            ...row.bookmarkTags,
-            attachedBy: row.tagsOnBookmarks.attachedBy,
-          });
-        }
-
-        if (
-          row.assets &&
-          !acc[bookmarkId].assets.some((a) => a.id == row.assets!.id)
-        ) {
-          if (acc[bookmarkId].content.type == BookmarkTypes.LINK) {
-            const content = acc[bookmarkId].content;
-            invariant(content.type == BookmarkTypes.LINK);
-            invariant(
-              row.bookmarkLinks,
-              "a link bookmark must have a corresponding bookmarkLinks row",
-            );
-            if (row.assets.assetType == AssetTypes.LINK_SCREENSHOT) {
-              content.screenshotAssetId = row.assets.id;
-              content.preferredPreview = getPreferredLinkPreview({
-                readerViewStatus: row.bookmarkLinks.readerViewStatus,
-                readerViewReasons: row.bookmarkLinks.readerViewReasons,
-                crawlStatusCode: row.bookmarkLinks.crawlStatusCode,
-                hasScreenshot: true,
-              });
-            }
-            if (row.assets.assetType == AssetTypes.LINK_PDF) {
-              content.pdfAssetId = row.assets.id;
-            }
-            if (row.assets.assetType == AssetTypes.LINK_FULL_PAGE_ARCHIVE) {
-              content.fullPageArchiveAssetId = row.assets.id;
-            }
-            if (row.assets.assetType == AssetTypes.LINK_BANNER_IMAGE) {
-              content.imageAssetId = row.assets.id;
-            }
-            if (row.assets.assetType == AssetTypes.LINK_VIDEO) {
-              content.videoAssetId = row.assets.id;
-            }
-            if (row.assets.assetType == AssetTypes.LINK_PRECRAWLED_ARCHIVE) {
-              content.precrawledArchiveAssetId = row.assets.id;
-            }
-            acc[bookmarkId].content = content;
-          }
-          if (acc[bookmarkId].content.type == BookmarkTypes.ASSET) {
-            const content = acc[bookmarkId].content;
-            if (row.assets.id == content.assetId) {
-              // If this is the bookmark's main aset, caputure its size.
-              content.size = row.assets.size;
-            }
-          }
-          acc[bookmarkId].assets.push({
-            id: row.assets.id,
-            assetType: mapDBAssetTypeToUserType(row.assets.assetType),
-            fileName: row.assets.fileName,
-          });
-        }
-
         return acc;
       },
       {},
     );
+
+    for (const row of tagRows) {
+      bookmarksRes[row.bookmarkId].tags.push({
+        ...row.tag,
+        attachedBy: row.attachedBy,
+      });
+    }
+
+    const linksById = new Map(
+      results.map((r) => [r.bookmarksSq.id, r.bookmarkLinks]),
+    );
+    for (const asset of assetRows) {
+      const bookmark = bookmarksRes[asset.bookmarkId!];
+      if (bookmark.content.type == BookmarkTypes.LINK) {
+        const content = bookmark.content;
+        const link = linksById.get(asset.bookmarkId!);
+        invariant(
+          link,
+          "a link bookmark must have a corresponding bookmarkLinks row",
+        );
+        if (asset.assetType == AssetTypes.LINK_SCREENSHOT) {
+          content.screenshotAssetId = asset.id;
+          content.preferredPreview = getPreferredLinkPreview({
+            readerViewStatus: link.readerViewStatus,
+            readerViewReasons: link.readerViewReasons,
+            crawlStatusCode: link.crawlStatusCode,
+            hasScreenshot: true,
+          });
+        }
+        if (asset.assetType == AssetTypes.LINK_PDF) {
+          content.pdfAssetId = asset.id;
+        }
+        if (asset.assetType == AssetTypes.LINK_FULL_PAGE_ARCHIVE) {
+          content.fullPageArchiveAssetId = asset.id;
+        }
+        if (asset.assetType == AssetTypes.LINK_BANNER_IMAGE) {
+          content.imageAssetId = asset.id;
+        }
+        if (asset.assetType == AssetTypes.LINK_VIDEO) {
+          content.videoAssetId = asset.id;
+        }
+        if (asset.assetType == AssetTypes.LINK_PRECRAWLED_ARCHIVE) {
+          content.precrawledArchiveAssetId = asset.id;
+        }
+      }
+      if (bookmark.content.type == BookmarkTypes.ASSET) {
+        if (asset.id == bookmark.content.assetId) {
+          // If this is the bookmark's main aset, caputure its size.
+          bookmark.content.size = asset.size;
+        }
+      }
+      bookmark.assets.push({
+        id: asset.id,
+        assetType: mapDBAssetTypeToUserType(asset.assetType),
+        fileName: asset.fileName,
+        size: asset.size,
+      });
+    }
 
     const bookmarksArr = Object.values(bookmarksRes);
 
@@ -1026,12 +1087,14 @@ export class Bookmark extends BareBookmark {
           eq(bookmarks.userId, this.ctx.user.id),
           eq(bookmarks.id, this.bookmark.id),
         ),
-      );
+      )
+      .returning({ id: bookmarks.id });
 
     await SearchIndexingQueue.enqueue(
       {
         bookmarkId: this.bookmark.id,
         type: "delete",
+        userId: this.bookmark.userId,
       },
       {
         groupId: this.ctx.user.id,
@@ -1041,6 +1104,7 @@ export class Bookmark extends BareBookmark {
       {
         bookmarkId: this.bookmark.id,
         type: "delete",
+        userId: this.bookmark.userId,
       },
       {
         groupId: this.ctx.user.id,
@@ -1056,7 +1120,7 @@ export class Bookmark extends BareBookmark {
         groupId: this.ctx.user.id,
       },
     );
-    if (deleted.changes > 0) {
+    if (deleted.length > 0) {
       await this.cleanupAssets();
     }
   }

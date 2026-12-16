@@ -1,6 +1,12 @@
 import type { SubmitErrorHandler, SubmitHandler } from "react-hook-form";
-import React, { useImperativeHandle, useRef } from "react";
+import React, { useRef } from "react";
 import { ActionButton } from "@/components/ui/action-button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Form, FormControl, FormItem } from "@/components/ui/form";
 import { Kbd } from "@/components/ui/kbd";
 import MultipleChoiceDialog from "@/components/ui/multiple-choice-dialog";
@@ -13,7 +19,7 @@ import { useTranslation } from "@/lib/i18n/client";
 import {
   useBookmarkLayout,
   useBookmarkLayoutSwitch,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn, getOS } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -30,20 +36,22 @@ interface MultiUrlImportState {
   text: string;
 }
 
-export default function EditorCard({ className }: { className?: string }) {
+export default function EditorCard({
+  className,
+  dialog,
+}: {
+  className?: string;
+  dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
+}) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inDialog = dialog !== undefined;
 
   const [multiUrlImportState, setMultiUrlImportState] =
     React.useState<MultiUrlImportState | null>(null);
 
   const demoMode = !!useClientConfig().demoMode;
   const bookmarkLayout = useBookmarkLayout();
-  // Compact and list run the editor full width, where a single line comfortably
-  // fits the placeholder alongside the shortcut chip and Save. Grid and masonry
-  // put it in a column roughly a third that wide, so it stays a stacked card
-  // there rather than clipping the placeholder.
-  const singleLine = bookmarkLayout === "compact" || bookmarkLayout === "list";
   const formSchema = z.object({
     text: z.string(),
   });
@@ -53,11 +61,18 @@ export default function EditorCard({ className }: { className?: string }) {
       text: "",
     },
   });
-  const { ref, ...textFieldProps } = form.register("text");
-  useImperativeHandle(ref, () => inputRef.current);
-  useHotkeys("mod+e", () => {
-    inputRef.current?.focus();
-  });
+  const { ref: registerText, ...textFieldProps } = form.register("text");
+  useHotkeys(
+    "mod+e",
+    () => {
+      if (dialog) {
+        dialog.onOpenChange(true);
+      } else {
+        inputRef.current?.focus();
+      }
+    },
+    { preventDefault: true },
+  );
 
   const { mutate, isPending } = useCreateBookmarkWithPostHook({
     onSuccess: (resp) => {
@@ -68,10 +83,10 @@ export default function EditorCard({ className }: { className?: string }) {
         });
       }
       form.reset();
-      // Drop the inline height that onInput grew, so the editor collapses back
-      // to its resting size.
-      if (singleLine && inputRef.current?.style) {
-        inputRef.current.style.height = "";
+      dialog?.onOpenChange(false);
+      // if the list layout is used, we reset the size of the editor card to the original size after submitting
+      if (bookmarkLayout === "list" && inputRef?.current?.style) {
+        inputRef.current.style.height = "auto";
       }
     },
     onError: (e) => {
@@ -103,14 +118,18 @@ export default function EditorCard({ className }: { className?: string }) {
   }
 
   const onInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
-    // Only the single-line layouts need this: they rest at one row, so without
-    // growing, a multi-line note would be typed into a one-line slot. Grid and
-    // masonry give the textarea a fixed card height already.
-    if (!singleLine) return;
-    const target = e.target as HTMLTextAreaElement;
-    const maxHeight = window.innerHeight * 0.5;
-    target.style.height = "auto";
-    target.style.height = `${Math.min(target.scrollHeight, maxHeight)}px`;
+    // Expand the textarea to a max of half the screen size in the list layout only
+    if (bookmarkLayout === "list") {
+      const target = e.target as HTMLTextAreaElement;
+      const maxHeight = window.innerHeight * 0.5;
+      target.style.height = "auto";
+
+      if (target.scrollHeight <= maxHeight) {
+        target.style.height = `${target.scrollHeight}px`;
+      } else {
+        target.style.height = `${maxHeight}px`;
+      }
+    }
   };
 
   const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = (data) => {
@@ -187,19 +206,18 @@ export default function EditorCard({ className }: { className?: string }) {
 
   const OS = getOS();
 
-  return (
+  const editor = (
     <Form {...form}>
       <form
         className={cn(
           className,
-          "relative rounded-xl bg-card",
-          singleLine
-            ? "flex items-end gap-2 px-2 py-1"
-            : cn("flex flex-col gap-2 p-4", cardHeight),
+          "relative flex flex-col gap-2",
+          inDialog ? "min-h-36" : "rounded-xl bg-card p-4",
+          !inDialog && cardHeight,
         )}
         onSubmit={form.handleSubmit(onSubmit, onError)}
       >
-        {!singleLine && (
+        {!inDialog && (
           <>
             <div className="flex justify-between">
               <p className="text-sm">{t("editor.new_item")}</p>
@@ -208,17 +226,17 @@ export default function EditorCard({ className }: { className?: string }) {
             <Separator />
           </>
         )}
-        <FormItem className={cn("flex-1", singleLine && "min-w-0 space-y-0")}>
+        <FormItem className="flex-1">
           <FormControl>
             <Textarea
-              ref={inputRef}
-              rows={singleLine ? 1 : undefined}
+              ref={(element) => {
+                inputRef.current = element;
+                registerText(element);
+              }}
               disabled={isPending}
               className={cn(
-                "w-full resize-none border-none focus-visible:ring-0",
-                singleLine
-                  ? "min-h-0 overflow-y-auto bg-transparent px-1 py-2 text-sm font-light leading-5 focus-visible:ring-offset-0"
-                  : "text-md h-full p-0 font-light",
+                "h-full w-full border-none p-0 text-base font-light shadow-none focus-visible:ring-0 dark:bg-transparent md:text-base",
+                { "resize-none": bookmarkLayout !== "list" },
               )}
               placeholder={t("editor.placeholder_v2")}
               onKeyDown={(e) => {
@@ -246,28 +264,13 @@ export default function EditorCard({ className }: { className?: string }) {
             />
           </FormControl>
         </FormItem>
-        {singleLine && <Kbd className="mb-2 shrink-0">⌘ + E</Kbd>}
-        {/*
-          On a single line the label stays fixed rather than growing to
-          "Save (⌘ + Enter)" once dirty — that swap would shove the input
-          sideways the moment you started typing. The shortcut moves to the
-          tooltip there; the stacked layout has the room, so it keeps the
-          original inline hint.
-        */}
         <ActionButton
-          className={cn(singleLine && "shrink-0")}
-          size={singleLine ? "sm" : "default"}
           disabled={!form.formState.dirtyFields.text}
           loading={isPending}
           type="submit"
           variant="secondary"
-          title={
-            demoMode
-              ? t("editor.disabled_submissions")
-              : `${t("actions.save")} (${OS === "macos" ? "⌘" : "Ctrl"} + Enter)`
-          }
         >
-          {!singleLine && form.formState.dirtyFields.text
+          {form.formState.dirtyFields.text
             ? demoMode
               ? t("editor.disabled_submissions")
               : `${t("actions.save")} (${OS === "macos" ? "⌘" : "Ctrl"} + Enter)`
@@ -321,5 +324,20 @@ export default function EditorCard({ className }: { className?: string }) {
         )}
       </form>
     </Form>
+  );
+
+  if (!dialog) {
+    return editor;
+  }
+
+  return (
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{t("editor.new_item")}</DialogTitle>
+        </DialogHeader>
+        {editor}
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,6 +1,10 @@
-import { experimental_trpcMiddleware } from "@trpc/server";
+import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import {
+  MAX_BOOKMARK_NOTE_LENGTH,
+  MAX_BOOKMARK_TEXT_LENGTH,
+} from "@karakeep/shared/types/bookmarks";
 import {
   DEFAULT_NUM_IMPORT_SESSION_RESULTS_PER_PAGE,
   MAX_NUM_IMPORT_SESSION_RESULTS_PER_PAGE,
@@ -16,6 +20,7 @@ import type { AuthedContext } from "../index";
 import { createScopedAuthedProcedure, router } from "../index";
 import { actorFromContext } from "../lib/actor";
 import { ImportSessionsService } from "../models/importSessions.service";
+import { List } from "../models/lists";
 
 const importSessionsProcedure = createScopedAuthedProcedure(
   "importSessions",
@@ -56,6 +61,18 @@ export const importSessionsRouter = router({
     .input(zCreateImportSessionRequestSchema)
     .output(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
+      if (input.rootListId !== undefined) {
+        // The import worker adds every imported bookmark to the root list, so
+        // the user must be able to add bookmarks to it.
+        const list = await List.fromId(ctx, input.rootListId);
+        if (list.type === "smart") {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Smart lists cannot be used as an import root list",
+          });
+        }
+        list.ensureCanEdit();
+      }
       const session = await ctx.importSessionsService.create(ctx.actor, input);
       return { id: session.id };
     }),
@@ -95,8 +112,8 @@ export const importSessionsRouter = router({
               type: z.enum(["link", "text", "asset"]),
               url: z.string().optional(),
               title: z.string().optional(),
-              content: z.string().optional(),
-              note: z.string().optional(),
+              content: z.string().max(MAX_BOOKMARK_TEXT_LENGTH).optional(),
+              note: z.string().max(MAX_BOOKMARK_NOTE_LENGTH).optional(),
               tags: z.array(z.string()).default([]),
               listIds: z.array(z.string()).default([]),
               sourceAddedAt: z.date().optional(),

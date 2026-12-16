@@ -1,5 +1,5 @@
-import type { RunProxyConfig } from "network";
-import { resolveValidatedRedirectUrl } from "network";
+import type { RunProxyConfig } from "../../network";
+import { resolveValidatedRedirectUrl } from "../../network";
 
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
@@ -9,7 +9,7 @@ import {
   isKnownShortener,
 } from "@karakeep/shared/utils/urlShorteners";
 
-import { truncateUrl } from "./utils";
+import { truncateUrl } from "../utils/crawlerUtils";
 
 const shorteners = buildShortenerSet(serverConfig.crawler.extraUrlShorteners);
 

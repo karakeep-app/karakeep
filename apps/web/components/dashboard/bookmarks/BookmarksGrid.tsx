@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
+import { BREAKPOINTS } from "@/lib/breakpoints";
 import KeyboardShortcutsDialog from "@/components/dashboard/KeyboardShortcutsDialog";
 import NoBookmarksBanner from "@/components/dashboard/bookmarks/NoBookmarksBanner";
 import { ActionButton } from "@/components/ui/action-button";
@@ -12,14 +13,12 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkLayout,
   useGridColumns,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { cn } from "@/lib/utils";
-import tailwindConfig from "@/tailwind.config";
 import { Slot } from "@radix-ui/react-slot";
 import { ErrorBoundary } from "react-error-boundary";
 import { useInView } from "react-intersection-observer";
 import Masonry from "react-masonry-css";
-import resolveConfig from "tailwindcss/resolveConfig";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
@@ -36,18 +35,10 @@ function StyledBookmarkCard({
   children: React.ReactNode;
   className?: string;
 } & React.HTMLAttributes<HTMLElement>) {
-  const layout = useBookmarkLayout();
   return (
     <Slot
       className={cn(
-        "transition-colors hover:bg-card-hover",
-        // Compact reads as one continuous list rather than a stack of cards:
-        // a hairline between rows instead of a box around each, and no gutter.
-        // Boxing every row at this density adds three edges per item that
-        // carry no information.
-        layout === "compact"
-          ? "border-b border-border/50 last:border-b-0"
-          : "mb-4 border border-border bg-card",
+        "mb-4 border border-border bg-card hover:shadow-lg hover:transition-shadow",
         className,
       )}
       {...props}
@@ -83,8 +74,6 @@ const BookmarkGridItem = memo(function BookmarkGridItem({
 });
 
 function getBreakpointConfig(userColumns: number) {
-  const fullConfig = resolveConfig(tailwindConfig);
-
   const breakpointColumnsObj: { [key: number]: number; default: number } = {
     default: userColumns,
   };
@@ -94,18 +83,14 @@ function getBreakpointConfig(userColumns: number) {
   const mdColumns = Math.max(1, Math.min(userColumns, 2));
   const smColumns = 1;
 
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.lg)] = lgColumns;
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.md)] = mdColumns;
-  breakpointColumnsObj[parseInt(fullConfig.theme.screens.sm)] = smColumns;
+  breakpointColumnsObj[BREAKPOINTS.lg] = lgColumns;
+  breakpointColumnsObj[BREAKPOINTS.md] = mdColumns;
+  breakpointColumnsObj[BREAKPOINTS.sm] = smColumns;
   return breakpointColumnsObj;
 }
 
 function getColumnsForViewport(userColumns: number, viewportWidth: number) {
-  const fullConfig = resolveConfig(tailwindConfig);
-  const screens = fullConfig.theme.screens;
-  const lg = parseInt(screens.lg);
-  const md = parseInt(screens.md);
-  const sm = parseInt(screens.sm);
+  const { lg, md, sm } = BREAKPOINTS;
 
   if (viewportWidth <= sm) {
     return 1;
@@ -157,9 +142,11 @@ export default function BookmarksGrid({
   fetchNextPage = () => ({}),
   isFetchingNextPage = false,
   showEditorCard = false,
+  isSearch = false,
 }: {
   bookmarks: ZBookmark[];
   showEditorCard?: boolean;
+  isSearch?: boolean;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
   fetchNextPage?: () => void;
@@ -229,7 +216,7 @@ export default function BookmarksGrid({
   if (bookmarks.length == 0 && !showEditorCard) {
     return (
       <>
-        <NoBookmarksBanner />
+        <NoBookmarksBanner isSearch={isSearch} />
         <KeyboardShortcutsDialog
           open={helpDialogOpen}
           setOpen={setHelpDialogOpen}
@@ -240,7 +227,7 @@ export default function BookmarksGrid({
 
   const children = [
     showEditorCard && (
-      <StyledBookmarkCard key={"editor"} className="mb-2 border-b-0">
+      <StyledBookmarkCard key={"editor"}>
         <EditorCard />
       </StyledBookmarkCard>
     ),
@@ -254,7 +241,7 @@ export default function BookmarksGrid({
         masonry: (
           <Masonry
             className="-ml-4 flex w-auto"
-            columnClassName="pl-4"
+            columnClassName="pl-4 [container-type:inline-size]"
             breakpointCols={breakpointConfig}
           >
             {children}
@@ -263,7 +250,7 @@ export default function BookmarksGrid({
         grid: (
           <Masonry
             className="-ml-4 flex w-auto"
-            columnClassName="pl-4"
+            columnClassName="pl-4 [container-type:inline-size]"
             breakpointCols={breakpointConfig}
           >
             {children}
@@ -281,7 +268,7 @@ export default function BookmarksGrid({
             onClick={() => fetchNextPage()}
             variant="ghost"
           >
-            Load More
+            {t("actions.load_more")}
           </ActionButton>
         </div>
       )}

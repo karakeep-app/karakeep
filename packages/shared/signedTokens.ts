@@ -77,7 +77,7 @@ export function verifySignedToken<T>(
   token: string,
   secret: string,
   schema: z.ZodSchema<T>,
-): T | null {
+): { payload: T; expiresAt: number } | null {
   try {
     const tokenData = zSignedTokenPayload.parse(
       JSON.parse(Buffer.from(token, "base64").toString()),
@@ -102,7 +102,10 @@ export function verifySignedToken<T>(
       return null;
     }
 
-    return schema.parse(payload.payload);
+    return {
+      payload: schema.parse(payload.payload),
+      expiresAt: payload.expiresAt,
+    };
   } catch {
     return null;
   }
