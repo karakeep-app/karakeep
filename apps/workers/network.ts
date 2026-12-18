@@ -439,12 +439,19 @@ function closeResponseBody(response: Response): void {
 export type FetchWithProxyOptions = Omit<
   RequestInit & {
     maxRedirects?: number;
+    /**
+     * Timeout for the HTTP request (including redirects and reading the body).
+     * The timer starts once URL validation, including DNS resolution, has
+     * finished so a slow lookup doesn't eat into the request budget.
+     */
+    requestTimeoutMs?: number;
   },
   "agent"
 >;
 
 interface PreparedFetchOptions {
   maxRedirects: number;
+  requestTimeoutMs?: number;
   baseHeaders: Headers;
   method: string;
   body?: RequestInit["body"];
@@ -456,6 +463,7 @@ export function prepareFetchOptions(
 ): PreparedFetchOptions {
   const {
     maxRedirects = 5,
+    requestTimeoutMs,
     headers: initHeaders,
     method: initMethod,
     body: initBody,
@@ -467,6 +475,7 @@ export function prepareFetchOptions(
 
   return {
     maxRedirects,
+    requestTimeoutMs,
     baseHeaders: cloneHeaders(initHeaders),
     method: initMethod?.toUpperCase?.() ?? "GET",
     body: initBody,
@@ -499,6 +508,22 @@ export function buildFetchOptions({
   };
 }
 
+function combineRequestSignals(
+  callerSignal: RequestInit["signal"],
+  timeoutSignal: AbortSignal | undefined,
+): RequestInit["signal"] {
+  if (!timeoutSignal) {
+    return callerSignal;
+  }
+  if (!callerSignal) {
+    return timeoutSignal as RequestInit["signal"];
+  }
+  return AbortSignal.any([
+    callerSignal as globalThis.AbortSignal,
+    timeoutSignal,
+  ]) as RequestInit["signal"];
+}
+
 export const fetchWithProxy = async (
   url: string,
   options: FetchWithProxyOptions = {},
@@ -506,6 +531,7 @@ export const fetchWithProxy = async (
 ) => {
   const {
     maxRedirects,
+    requestTimeoutMs,
     baseHeaders,
     method: preparedMethod,
     body: preparedBody,
@@ -516,6 +542,7 @@ export const fetchWithProxy = async (
   let currentUrl = url;
   let currentMethod = preparedMethod;
   let currentBody = preparedBody;
+  let timeoutSignal: AbortSignal | undefined;
 
   while (true) {
     const proxyAgent = getProxyAgent(currentUrl, runProxy);
@@ -524,6 +551,15 @@ export const fetchWithProxy = async (
     if (!validation.ok) {
       throw new Error(validation.reason);
     }
+    // Start the timeout after URL validation so the DNS lookup it performs
+    // doesn't count against the HTTP request's budget.
+    if (requestTimeoutMs !== undefined && timeoutSignal === undefined) {
+      timeoutSignal = AbortSignal.timeout(requestTimeoutMs);
+    }
+    const requestSignal = combineRequestSignals(
+      baseOptions.signal,
+      timeoutSignal,
+    );
     const requestUrl = validation.url;
     currentUrl = requestUrl.toString();
     const agent =
@@ -539,7 +575,7 @@ export const fetchWithProxy = async (
         body: currentBody,
         headers: baseHeaders,
         agent,
-        baseOptions,
+        baseOptions: { ...baseOptions, signal: requestSignal },
       }),
     );
 
