@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 
 import Logo from "../Logo";
+import { t } from "../utils/i18n";
 import { Button } from "./ui/button";
 
 export function PopupHeader({
@@ -20,8 +21,8 @@ export function PopupHeader({
           size="icon"
           className="size-8 text-muted-foreground"
           onClick={onBack}
-          aria-label="Back"
-          title="Back"
+          aria-label={t("back")}
+          title={t("back")}
         >
           <ArrowLeft className="size-4" />
         </Button>

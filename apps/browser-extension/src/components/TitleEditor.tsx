@@ -11,6 +11,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { isBookmarkStillCrawling } from "@karakeep/shared/utils/bookmarkUtils";
 
 import Spinner from "../Spinner";
+import { t } from "../utils/i18n";
 import { useTRPC } from "../utils/trpc";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -69,9 +70,11 @@ export function TitleEditor({ bookmarkId }: { bookmarkId: string }) {
         value={draft ?? bookmark.title ?? ""}
         placeholder={
           getFallbackTitle(bookmark) ??
-          (isBookmarkStillCrawling(bookmark) ? "Fetching title…" : "Untitled")
+          (isBookmarkStillCrawling(bookmark)
+            ? t("fetching_title")
+            : t("untitled"))
         }
-        aria-label="Title"
+        aria-label={t("title_label")}
         disabled={isPending}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -89,10 +92,12 @@ export function TitleEditor({ bookmarkId }: { bookmarkId: string }) {
           <p className="min-w-0 flex-1 text-xs">
             {error ? (
               <span className="text-destructive">
-                {error.message || "Failed to save title"}
+                {error.message || t("failed_to_save_title")}
               </span>
             ) : (
-              <span className="text-muted-foreground">Unsaved changes</span>
+              <span className="text-muted-foreground">
+                {t("unsaved_changes")}
+              </span>
             )}
           </p>
           <Button
@@ -106,7 +111,7 @@ export function TitleEditor({ bookmarkId }: { bookmarkId: string }) {
             ) : (
               <Check className="size-3.5" />
             )}
-            {isPending ? "Saving…" : "Save title"}
+            {isPending ? t("saving") : t("save_title")}
           </Button>
         </div>
       )}

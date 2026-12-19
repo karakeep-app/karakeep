@@ -8,6 +8,7 @@ import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import Logo from "./Logo";
 import Spinner from "./Spinner";
+import { t } from "./utils/i18n";
 import usePluginSettings from "./utils/settings";
 import { useTRPC } from "./utils/trpc";
 
@@ -15,9 +16,6 @@ const enum LoginType {
   Password = "PASSWORD",
   ApiKey = "API_KEY",
 }
-
-const CONNECTION_ERROR_MESSAGE =
-  "Couldn't connect to this Karakeep server. Check the server address and your internet connection, then try again.";
 
 function getLoginErrorMessage(
   error: { data?: { code?: string } | null; message: string },
@@ -30,7 +28,7 @@ function getLoginErrorMessage(
   // Chrome reports "Failed to fetch", Firefox "NetworkError when attempting
   // to fetch resource."
   if (error.message.toLowerCase().includes("fetch")) {
-    return CONNECTION_ERROR_MESSAGE;
+    return t("connection_error");
   }
 
   return error.message;
@@ -54,7 +52,7 @@ export default function SignInPage() {
           navigate("/options");
         },
         onError: (e) => {
-          setError(getLoginErrorMessage(e, "Incorrect email or password."));
+          setError(getLoginErrorMessage(e, t("incorrect_email_or_password")));
         },
       }),
     );
@@ -68,7 +66,7 @@ export default function SignInPage() {
           navigate("/options");
         },
         onError: (e) => {
-          setError(getLoginErrorMessage(e, "That API key isn't valid."));
+          setError(getLoginErrorMessage(e, t("invalid_api_key")));
         },
       }),
     );
@@ -102,7 +100,7 @@ export default function SignInPage() {
           <>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="email" className="text-sm font-medium">
-                Email
+                {t("email_label")}
               </label>
               <Input
                 id="email"
@@ -119,7 +117,7 @@ export default function SignInPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="password" className="text-sm font-medium">
-                Password
+                {t("password_label")}
               </label>
               <Input
                 id="password"
@@ -136,14 +134,14 @@ export default function SignInPage() {
         ) : (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="apiKey" className="text-sm font-medium">
-              API key
+              {t("api_key_label")}
             </label>
             <Input
               id="apiKey"
               name="apiKey"
               type="password"
               autoComplete="off"
-              placeholder="Paste your key"
+              placeholder={t("paste_your_key")}
               autoFocus
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
@@ -155,7 +153,7 @@ export default function SignInPage() {
 
         <Button type="submit" disabled={isPending} className="mt-1 gap-2">
           {isPending && <Spinner className="size-4" />}
-          {isPending ? "Signing in…" : "Sign in"}
+          {isPending ? t("signing_in") : t("sign_in")}
         </Button>
       </form>
 
@@ -164,7 +162,7 @@ export default function SignInPage() {
           type="button"
           onClick={() => navigate("/server")}
           className="flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 hover:bg-accent hover:text-foreground"
-          title="Change server"
+          title={t("change_server")}
         >
           <Server className="size-3.5 shrink-0" />
           <span className="truncate">
@@ -184,18 +182,18 @@ export default function SignInPage() {
           className="underline-offset-4 hover:text-foreground hover:underline"
         >
           {loginType === LoginType.Password
-            ? "Use an API key instead"
-            : "Use your password instead"}
+            ? t("use_api_key_instead")
+            : t("use_password_instead")}
         </button>
         <span>
-          New to Karakeep?{" "}
+          {t("new_to_karakeep")}{" "}
           <a
             href={`${settings.address}/signup`}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Create account
+            {t("create_account")}
           </a>
         </span>
       </div>

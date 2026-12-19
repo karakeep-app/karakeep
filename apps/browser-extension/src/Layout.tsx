@@ -5,6 +5,7 @@ import { HeaderIconButton, PopupHeader } from "./components/PopupHeader";
 import { buttonVariants } from "./components/ui/button";
 import Spinner from "./Spinner";
 import { cn } from "./utils/css";
+import { t } from "./utils/i18n";
 import usePluginSettings from "./utils/settings";
 
 export default function Layout() {
@@ -34,23 +35,23 @@ export default function Layout() {
           target="_blank"
           rel="noreferrer"
           href={`${settings.address}/dashboard/bookmarks`}
-          aria-label="Open Karakeep"
-          title="Open Karakeep"
+          aria-label={t("open_karakeep")}
+          title={t("open_karakeep")}
         >
           <House className="size-4" />
         </a>
         {process.env.NODE_ENV == "development" && (
-          <HeaderIconButton label="Reload" onClick={() => navigate(0)}>
+          <HeaderIconButton label={t("reload")} onClick={() => navigate(0)}>
             <RefreshCw className="size-4" />
           </HeaderIconButton>
         )}
         <HeaderIconButton
-          label="Settings"
+          label={t("settings")}
           onClick={() => navigate("/options", { state: { canGoBack: true } })}
         >
           <Settings className="size-4" />
         </HeaderIconButton>
-        <HeaderIconButton label="Close" onClick={() => window.close()}>
+        <HeaderIconButton label={t("close")} onClick={() => window.close()}>
           <X className="size-4" />
         </HeaderIconButton>
       </PopupHeader>

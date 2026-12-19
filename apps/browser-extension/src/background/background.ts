@@ -4,6 +4,7 @@ import {
 } from "@karakeep/shared/types/bookmarks";
 
 import { clearBadgeStatus, getBadgeStatus } from "../utils/badgeCache";
+import { t } from "../utils/i18n";
 import {
   getPluginSettings,
   Settings,
@@ -57,20 +58,20 @@ function registerContextMenus(settings: Settings) {
   removeContextMenus();
   chrome.contextMenus.create({
     id: OPEN_KARAKEEP_ID,
-    title: "Open Karakeep",
+    title: t("open_karakeep"),
     contexts: ["action"],
   });
 
   chrome.contextMenus.create({
     id: ADD_LINK_TO_KARAKEEP_ID,
-    title: "Add to Karakeep",
+    title: t("menu_add_to_karakeep"),
     contexts: ["link", "page", "selection", "image"],
   });
 
   if (settings?.showCountBadge) {
     chrome.contextMenus.create({
       id: VIEW_PAGE_IN_KARAKEEP,
-      title: "View this page in Karakeep",
+      title: t("menu_view_page_in_karakeep"),
       contexts: ["action", "page"],
     });
     if (settings?.useBadgeCache) {
@@ -83,13 +84,13 @@ function registerContextMenus(settings: Settings) {
 
       chrome.contextMenus.create({
         id: CLEAR_CURRENT_CACHE_ID,
-        title: "Clear Current Page Cache",
+        title: t("menu_clear_current_cache"),
         contexts: ["action"],
       });
 
       chrome.contextMenus.create({
         id: CLEAR_ALL_CACHE_ID,
-        title: "Clear All Cache",
+        title: t("menu_clear_all_cache"),
         contexts: ["action"],
       });
     }

@@ -6,6 +6,7 @@ import { ErrorCallout } from "./components/ErrorCallout";
 import { PopupHeader } from "./components/PopupHeader";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
+import { t } from "./utils/i18n";
 import usePluginSettings from "./utils/settings";
 import { isHttpUrl } from "./utils/url";
 
@@ -63,12 +64,12 @@ export default function ServerAddressPage() {
   const handleSave = () => {
     const address = serverAddress.trim();
     if (address == "") {
-      setError("Server address is required");
+      setError(t("address_required"));
       return;
     }
 
     if (!isHttpUrl(address)) {
-      setError("Server address must start with http:// or https://");
+      setError(t("address_invalid_scheme"));
       return;
     }
 
@@ -97,13 +98,13 @@ export default function ServerAddressPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PopupHeader title="Server" onBack={handleCancel} />
+      <PopupHeader title={t("server_title")} onBack={handleCancel} />
 
       {error && <ErrorCallout>{error}</ErrorCallout>}
 
       <section className="flex flex-col gap-1.5">
         <label htmlFor="address" className="text-sm font-medium">
-          Server address
+          {t("server_address_label")}
         </label>
         <Input
           id="address"
@@ -117,16 +118,13 @@ export default function ServerAddressPage() {
             setError("");
           }}
         />
-        <p className="text-xs text-muted-foreground">
-          Use https://cloud.karakeep.com for Karakeep Cloud, or the address of
-          your self-hosted instance.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("address_hint")}</p>
       </section>
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-sm font-medium">
-            Custom headers
+            {t("custom_headers_title")}
             {headers.length > 0 && (
               <span className="font-normal text-muted-foreground">
                 {" "}
@@ -135,8 +133,7 @@ export default function ServerAddressPage() {
             )}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Sent with every request. Useful behind an auth proxy such as
-            Cloudflare Access.
+            {t("custom_headers_note")}
           </p>
         </div>
 
@@ -160,8 +157,8 @@ export default function ServerAddressPage() {
                   size="icon"
                   onClick={() => handleRemoveHeader(index)}
                   className="size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={`Remove ${header.key}`}
-                  title="Remove header"
+                  aria-label={t("remove_named_header", header.key)}
+                  title={t("remove_header_title")}
                 >
                   <Trash2 className="size-4" />
                 </Button>
@@ -178,16 +175,16 @@ export default function ServerAddressPage() {
           }}
         >
           <Input
-            placeholder="Name"
-            aria-label="Header name"
+            placeholder={t("header_name_ph")}
+            aria-label={t("header_name_aria")}
             value={newHeaderKey}
             onChange={(e) => setNewHeaderKey(e.target.value)}
             autoCapitalize="none"
             className="h-9 min-w-0 font-mono text-xs"
           />
           <Input
-            placeholder="Value"
-            aria-label="Header value"
+            placeholder={t("header_value_ph")}
+            aria-label={t("header_value_aria")}
             value={newHeaderValue}
             onChange={(e) => setNewHeaderValue(e.target.value)}
             autoCapitalize="none"
@@ -199,8 +196,8 @@ export default function ServerAddressPage() {
             size="icon"
             disabled={!newHeaderKey.trim() || !newHeaderValue.trim()}
             className="size-9 shrink-0"
-            aria-label="Add header"
-            title="Add header"
+            aria-label={t("add_header")}
+            title={t("add_header")}
           >
             <Plus className="size-4" />
           </Button>
@@ -210,10 +207,10 @@ export default function ServerAddressPage() {
       {/* Action Buttons */}
       <div className="-mx-4 -mb-4 flex gap-2 border-t p-4">
         <Button variant="outline" onClick={handleCancel} className="flex-1">
-          Cancel
+          {t("cancel")}
         </Button>
         <Button onClick={handleSave} className="flex-1">
-          Save
+          {t("save")}
         </Button>
       </div>
     </div>
