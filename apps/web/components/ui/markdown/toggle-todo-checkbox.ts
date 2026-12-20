@@ -1,51 +1,22 @@
 /**
- * Toggles the task checkbox at `checkboxIndex` in a markdown note.
+ * Toggles the task checkbox of the list item that starts at `listItemOffset`
+ * in the markdown source.
  *
- * The index counts the checkboxes that remark-gfm renders, in document order:
- * unordered and ordered task list items count, while lines inside fenced code
- * blocks do not.
+ * `listItemOffset` is the `position.start.offset` remark-gfm reports for the
+ * clicked task's `listItem`, so the target is the item that was rendered
+ * instead of a line this helper re-parses on its own. GFM also accepts the
+ * checkbox on the line after the list marker, so the marker is the first
+ * `[ ]` or `[x]` at or after that offset.
  */
 export function toggleTodoCheckbox(
   markdown: string,
-  checkboxIndex: number,
+  listItemOffset: number,
 ): string {
-  const lines = markdown.split("\n");
-  const fencePattern = /^\s*(?:>\s*)*(`{3,}|~{3,})/;
-  const taskPattern = /^((?:\s*>)*\s*(?:[-*+]|\d{1,9}[.)])\s+\[)([ xX])(\])/;
-  let fence: { char: string; length: number } | null = null;
-  let index = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fenceMatch = fencePattern.exec(line);
-    if (fence) {
-      if (
-        fenceMatch &&
-        fenceMatch[1][0] === fence.char &&
-        fenceMatch[1].length >= fence.length &&
-        line.slice(fenceMatch[0].length).trim() === ""
-      ) {
-        fence = null;
-      }
-      continue;
-    }
-    if (fenceMatch) {
-      fence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
-      continue;
-    }
-
-    const match = taskPattern.exec(line);
-    if (!match) {
-      continue;
-    }
-    if (index === checkboxIndex) {
-      const prefix = line.slice(0, match[1].length);
-      const suffix = line.slice(match[1].length + 1);
-      const nextState = match[2] === " " ? "x" : " ";
-      lines[i] = `${prefix}${nextState}${suffix}`;
-      return lines.join("\n");
-    }
-    index++;
+  const marker = /\[([ xX])\]/.exec(markdown.slice(listItemOffset));
+  if (!marker) {
+    return markdown;
   }
-  return markdown;
+  const stateAt = listItemOffset + marker.index + 1;
+  const next = markdown[stateAt] === " " ? "x" : " ";
+  return `${markdown.slice(0, stateAt)}${next}${markdown.slice(stateAt + 1)}`;
 }
