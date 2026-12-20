@@ -10,7 +10,9 @@ export * as schema from "./schema";
 export {
   aliasTable,
   ciLike,
+  ciLikeContains,
   ciNotLike,
+  ciNotLikeContains,
   getDbDialect,
   isUniqueConstraintError,
   sqlByteLength,

@@ -63,6 +63,41 @@ export function ciNotLike(
 }
 
 /**
+ * Escape LIKE metacharacters so a user-supplied value matches literally.
+ * Backslash is escaped first because it is also the pattern's escape
+ * character.
+ */
+function escapeLikeLiteral(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+/**
+ * Case-insensitive literal substring match: WHERE column CONTAINS value.
+ * Unlike `ciLike`, `%` and `_` in the value are not treated as wildcards.
+ */
+export function ciLikeContains(
+  column: Parameters<typeof like>[0],
+  value: string,
+): SQL {
+  return ACTIVE_DIALECT === "pg"
+    ? sql`${ilike(column, `%${escapeLikeLiteral(value)}%`)} ESCAPE '\\'`
+    : sql`${like(column, `%${escapeLikeLiteral(value)}%`)} ESCAPE '\\'`;
+}
+
+/**
+ * Case-insensitive literal substring non-match: WHERE column NOT CONTAINS
+ * value.
+ */
+export function ciNotLikeContains(
+  column: Parameters<typeof notLike>[0],
+  value: string,
+): SQL {
+  return ACTIVE_DIALECT === "pg"
+    ? sql`${notIlike(column, `%${escapeLikeLiteral(value)}%`)} ESCAPE '\\'`
+    : sql`${notLike(column, `%${escapeLikeLiteral(value)}%`)} ESCAPE '\\'`;
+}
+
+/**
  * Portable boolean FALSE literal valid in WHERE / COALESCE on both SQLite
  * (>= 3.23) and PostgreSQL.
  */

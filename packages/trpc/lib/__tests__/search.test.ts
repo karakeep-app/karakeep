@@ -237,6 +237,43 @@ beforeEach(async () => {
   };
 });
 
+// A context whose only bookmarks are the given rows, so assertions about
+// literal matching don't have to account for the shared fixtures above.
+async function createSearchContext(
+  rows: {
+    id: string;
+    title?: string;
+    url?: string;
+    linkTitle?: string;
+  }[],
+): Promise<AuthedContext> {
+  const db = getInMemoryDB(true);
+  const userId = "wildcard-user";
+  await db.insert(users).values({
+    id: userId,
+    name: "Wildcard User",
+    email: "wildcard@example.com",
+    role: "user",
+  });
+  await db.insert(bookmarks).values(
+    rows.map((row): typeof bookmarks.$inferInsert => ({
+      id: row.id,
+      type: row.url ? BookmarkTypes.LINK : BookmarkTypes.TEXT,
+      userId,
+      title: row.title ?? null,
+      archived: false,
+      favourited: false,
+    })),
+  );
+  const links = rows.flatMap((row) =>
+    row.url ? [{ id: row.id, url: row.url, title: row.linkTitle ?? null }] : [],
+  );
+  if (links.length > 0) {
+    await db.insert(bookmarkLinks).values(links);
+  }
+  return { ...mockCtx, db, user: { ...mockCtx.user, id: userId } };
+}
+
 describe("getBookmarkIdsFromMatcher", () => {
   it("should handle tagName matcher", async () => {
     const matcher: Matcher = {
@@ -535,6 +572,91 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b3", "b5"]);
+  });
+
+  it("should match url metacharacters literally", async () => {
+    const ctx = await createSearchContext([
+      { id: "u1", url: "https://example.com/wiki/Hello_World" },
+      { id: "u2", url: "https://example.com/wiki/Hello-World" },
+      { id: "u3", url: "https://example.com/search?q=100%" },
+      { id: "u4", url: "https://example.com/search?q=100X" },
+      { id: "u5", url: "https://example.com/a\\b" },
+      { id: "u6", url: "https://example.com/ab" },
+    ]);
+    const match = async (url: string, inverse = false) =>
+      (
+        await getBookmarkIdsFromMatcher(ctx, { type: "url", url, inverse })
+      ).sort();
+
+    expect(await match("Hello_World")).toEqual(["u1"]);
+    expect(await match("100%")).toEqual(["u3"]);
+    expect(await match("a\\b")).toEqual(["u5"]);
+
+    expect(await match("Hello_World", true)).toEqual([
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6",
+    ]);
+    expect(await match("100%", true)).toEqual(["u1", "u2", "u4", "u5", "u6"]);
+    expect(await match("a\\b", true)).toEqual(["u1", "u2", "u3", "u4", "u6"]);
+  });
+
+  it("should match title metacharacters literally", async () => {
+    const ctx = await createSearchContext([
+      { id: "t1", title: "Hello_World notes" },
+      { id: "t2", title: "Hello-World notes" },
+      { id: "t3", title: "100% rye bread" },
+      { id: "t4", title: "100 rye ideas" },
+      { id: "t5", title: "a\\b title" },
+      { id: "t6", title: "ab title" },
+      {
+        id: "t7",
+        url: "https://example.com/one",
+        linkTitle: "Hello_World link",
+      },
+      {
+        id: "t8",
+        url: "https://example.com/two",
+        linkTitle: "Hello-World link",
+      },
+    ]);
+    const match = async (title: string, inverse = false) =>
+      (
+        await getBookmarkIdsFromMatcher(ctx, { type: "title", title, inverse })
+      ).sort();
+
+    expect(await match("Hello_World")).toEqual(["t1", "t7"]);
+    expect(await match("100%")).toEqual(["t3"]);
+    expect(await match("a\\b")).toEqual(["t5"]);
+
+    expect(await match("Hello_World", true)).toEqual([
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t8",
+    ]);
+    expect(await match("100%", true)).toEqual([
+      "t1",
+      "t2",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+    ]);
+    expect(await match("a\\b", true)).toEqual([
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t6",
+      "t7",
+      "t8",
+    ]);
   });
 
   it("should handle dateAfter matcher", async () => {
