@@ -182,3 +182,21 @@ describe("IPv4-embedding IPv6 addresses", () => {
     expect(result).toEqual({ address: "64:ff9b::808:808", family: 6 });
   });
 });
+
+describe("resolved CIDR allowlist default", () => {
+  test("refuses FakeIP addresses when no resolved CIDR allowlist is configured", async () => {
+    const lookup = createPinnedLookup(["198.18.0.1", "2001:2::1"]);
+    const error = await new Promise<Error>((resolve, reject) => {
+      lookup("fakeip.example", {}, (lookupError) => {
+        if (lookupError) {
+          resolve(lookupError);
+        } else {
+          reject(new Error("expected the lookup to be refused"));
+        }
+      });
+    });
+    expect(error.message).toContain(
+      "Validated DNS lookup returned no allowed addresses",
+    );
+  });
+});

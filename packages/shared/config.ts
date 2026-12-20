@@ -351,6 +351,16 @@ const allEnv = z.object({
     )
     .optional(),
 
+  CRAWLER_ALLOWED_RESOLVED_CIDRS: z
+    .string()
+    .transform((val) =>
+      val
+        .split(",")
+        .map((p) => p.trim())
+        .filter((p) => p),
+    )
+    .optional(),
+
   // Database configuration
   DB_WAL_MODE: stringBool("false"),
   DB_CACHE_SIZE_MB: z.coerce.number().int().positive().default(16),
@@ -584,6 +594,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       noProxy: val.CRAWLER_NO_PROXY,
     },
     allowedInternalHostnames: val.CRAWLER_ALLOWED_INTERNAL_HOSTNAMES,
+    allowedResolvedCidrs: val.CRAWLER_ALLOWED_RESOLVED_CIDRS,
     assetPreprocessing: {
       numWorkers: val.ASSET_PREPROCESSING_NUM_WORKERS,
       jobTimeoutSec: val.ASSET_PREPROCESSING_JOB_TIMEOUT_SEC,

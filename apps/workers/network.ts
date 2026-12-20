@@ -96,6 +96,29 @@ function isAddressForbidden(address: string): boolean {
   return DISALLOWED_IP_RANGES.has(range);
 }
 
+function isAllowedResolvedAddress(address: string): boolean {
+  const entries = serverConfig.allowedResolvedCidrs;
+  if (!entries || entries.length === 0) {
+    return false;
+  }
+  if (!ipaddr.isValid(address)) {
+    return false;
+  }
+  const parsed = ipaddr.parse(address);
+  return entries.some((cidr) => {
+    try {
+      const [network, prefix] = ipaddr.parseCIDR(cidr);
+      return parsed.kind() === network.kind() && parsed.match(network, prefix);
+    } catch {
+      return false;
+    }
+  });
+}
+
+function isResolvedAddressForbidden(address: string): boolean {
+  return isAddressForbidden(address) && !isAllowedResolvedAddress(address);
+}
+
 export function getBookmarkDomain(url?: string | null): string | undefined {
   if (!url) return undefined;
   try {
@@ -220,7 +243,7 @@ export async function validateUrl(
   }
 
   for (const record of records) {
-    if (isAddressForbidden(record)) {
+    if (isResolvedAddressForbidden(record)) {
       return {
         ok: false,
         reason: `Refusing to access disallowed resolved address ${record} for host ${hostname}`,
@@ -242,7 +265,7 @@ export function createPinnedLookup(addresses: string[]): LookupFunction {
   // forbidden. Keep the socket boundary defensive as well, so a future caller
   // cannot accidentally pin a connection to an unchecked address.
   const lookupAddresses = addresses
-    .filter((address) => !isAddressForbidden(address))
+    .filter((address) => !isResolvedAddressForbidden(address))
     .map((address) => ({
       address,
       family: ipaddr.parse(address).kind() === "ipv4" ? 4 : 6,
