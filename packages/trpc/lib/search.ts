@@ -29,12 +29,14 @@ import {
   rssFeedImportsTable,
   rssFeedsTable,
   tagsOnBookmarks,
+  users,
 } from "@karakeep/db/schema";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { Matcher } from "@karakeep/shared/types/search";
 import { toAbsoluteDate } from "@karakeep/shared/utils/relativeDateUtils";
 
 import { AuthedContext } from "..";
+import { startOfDayInTimeZone } from "./wrapped";
 
 const MAX_VISITED_LISTS = 30;
 
@@ -61,6 +63,47 @@ export interface BookmarkConditionOptions {
   // Unpaginated callers (COUNT(*), getBookmarkIdsFromMatcher) leave this false
   // so SQLite can drive from selective tag/highlight indexes via IN.
   preferOrderedScan?: boolean;
+}
+
+async function getAccountTimeZone(ctx: AuthedContext): Promise<string> {
+  const user = await ctx.db.query.users.findFirst({
+    where: eq(users.id, ctx.user.id),
+    columns: {
+      timezone: true,
+    },
+  });
+  const timeZone = user?.timezone;
+  if (!timeZone) {
+    return "UTC";
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return timeZone;
+  } catch {
+    return "UTC";
+  }
+}
+
+// Date-only qualifiers are parsed as UTC midnight, so read the calendar date
+// with the UTC getters and resolve that day in the account timezone.
+function startOfDayForDate(
+  date: Date,
+  dayOffset: number,
+  timeZone: string,
+): Date {
+  const shifted = new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() + dayOffset,
+    ),
+  );
+  return startOfDayInTimeZone(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + 1,
+    shifted.getUTCDate(),
+    timeZone,
+  );
 }
 
 // Builds a condition on the `bookmarks` table that matches the bookmarks
@@ -316,15 +359,17 @@ export async function getBookmarksConditionFromMatcher(
       );
     }
     case "dateAfter": {
+      const timeZone = await getAccountTimeZone(ctx);
+      const startOfDay = startOfDayForDate(matcher.dateAfter, 0, timeZone);
       const comp = matcher.inverse ? lt : gte;
-      return comp(bookmarks.createdAt, matcher.dateAfter);
+      return comp(bookmarks.createdAt, startOfDay);
     }
     case "dateBefore": {
+      const timeZone = await getAccountTimeZone(ctx);
       // `before:<date>` is inclusive of the whole day, so compare against
-      // the start of the following day.
-      const endOfDay = new Date(
-        matcher.dateBefore.getTime() + 24 * 60 * 60 * 1000,
-      );
+      // the start of the following day. The next day is not always 24 hours
+      // away when the account timezone observes DST.
+      const endOfDay = startOfDayForDate(matcher.dateBefore, 1, timeZone);
       const comp = matcher.inverse ? gte : lt;
       return comp(bookmarks.createdAt, endOfDay);
     }
