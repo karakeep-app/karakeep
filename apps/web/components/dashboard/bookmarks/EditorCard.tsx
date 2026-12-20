@@ -152,7 +152,7 @@ export default function EditorCard({
     });
   };
   const cardHeight = useBookmarkLayoutSwitch({
-    grid: "h-96",
+    grid: "h-96 sm:h-[calc(clamp(7rem,50cqw,14rem)+8.25rem)]",
     masonry: "h-48",
     list: undefined,
     compact: undefined,
