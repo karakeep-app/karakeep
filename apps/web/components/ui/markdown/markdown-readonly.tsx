@@ -2,6 +2,7 @@ import React from "react";
 import CopyBtn from "@/components/ui/copy-button";
 import { cn } from "@/lib/utils";
 import Markdown from "react-markdown";
+import { toggleTaskAtLine } from "./markdown-task-line";
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
 import c from "react-syntax-highlighter/dist/esm/languages/prism/c";
@@ -75,6 +76,45 @@ function PreWithCopyBtn({ className, ...props }: React.ComponentProps<"pre">) {
   );
 }
 
+type TaskToggle = (line: number) => void;
+const TaskToggleContext = React.createContext<TaskToggle>(() => undefined);
+const TaskLineContext = React.createContext<number | null>(null);
+
+type MarkdownListItemProps = React.ComponentPropsWithoutRef<"li"> & {
+  node?: { position?: { start?: { line?: number } } };
+};
+
+function MarkdownListItem({ children, node, ...props }: MarkdownListItemProps) {
+  const line = node?.position?.start?.line;
+  return (
+    <li {...props}>
+      {line === undefined ? (
+        children
+      ) : (
+        <TaskLineContext.Provider value={line}>
+          {children}
+        </TaskLineContext.Provider>
+      )}
+    </li>
+  );
+}
+
+function TaskCheckbox({ checked }: { checked?: boolean }) {
+  const line = React.useContext(TaskLineContext);
+  const toggleTask = React.useContext(TaskToggleContext);
+  return (
+    <input
+      checked={checked}
+      onChange={(e) => {
+        e.preventDefault();
+        if (line !== null) toggleTask(line);
+      }}
+      type="checkbox"
+      className="todo-checkbox"
+    />
+  );
+}
+
 export function MarkdownReadonly({
   children: markdown,
   className,
@@ -87,83 +127,57 @@ export function MarkdownReadonly({
   // Drops raw HTML instead of showing it as text.
   skipHtml?: boolean;
 }) {
-  /**
-   * This method is triggered when a checkbox is toggled from the masonry view
-   * It finds the index of the clicked checkbox inside of the note
-   * It then finds the corresponding markdown and changes it accordingly
-   */
-  const handleTodoClick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const parent = e.target.closest(".prose");
-    if (!parent) return;
-    const allCheckboxes = parent.querySelectorAll(".todo-checkbox");
-    let checkboxIndex = 0;
-    allCheckboxes.forEach((cb, i) => {
-      if (cb === e.target) checkboxIndex = i;
-    });
-    let i = 0;
-    const todoPattern = /^(\s*[-*+]\s*\[)( |x|X)(\])/gm;
-    const newMarkdown = markdown.replace(
-      todoPattern,
-      (match, prefix: string, state: string, suffix: string) => {
-        const currentIndex = i++;
-        if (currentIndex !== checkboxIndex) {
-          return match;
-        }
-        const isDone = state.toLowerCase() === "x";
-        const nextState = isDone ? " " : "x";
-        return `${prefix}${nextState}${suffix}`;
-      },
-    );
-    if (onSave) {
+  // The clicked checkbox carries the source line of its list item, so only
+  // that task marker changes even when code blocks or ordered tasks are nearby.
+  const handleToggleLine = (line: number) => {
+    const newMarkdown = toggleTaskAtLine(markdown, line);
+    if (newMarkdown !== markdown && onSave) {
       onSave(newMarkdown);
     }
   };
 
   return (
-    <Markdown
-      remarkPlugins={[remarkGfm, remarkBreaks]}
-      skipHtml={skipHtml}
-      className={cn(
-        // A task's checkbox is its marker
-        "prose dark:prose-invert [&_li.task-list-item]:list-none",
-        className,
-      )}
-      components={{
-        input: (props) =>
-          props.type === "checkbox" ? (
-            <input
-              checked={props.checked}
-              onChange={handleTodoClick}
-              type="checkbox"
-              className="todo-checkbox"
-            />
-          ) : (
-            <input {...props} readOnly />
-          ),
-        pre({ ...props }) {
-          return <PreWithCopyBtn {...props} />;
-        },
-        code({ className, children, ...props }) {
-          const match = /language-(\w+)/.exec(className ?? "");
-          return match ? (
-            <SyntaxHighlighter
-              PreTag="div"
-              language={match[1]}
-              {...props}
-              style={dracula}
-            >
-              {String(children).replace(/\n$/, "")}
-            </SyntaxHighlighter>
-          ) : (
-            <code className={className} {...props}>
-              {children}
-            </code>
-          );
-        },
-      }}
-    >
-      {markdown}
-    </Markdown>
+    <TaskToggleContext.Provider value={handleToggleLine}>
+      <Markdown
+        remarkPlugins={[remarkGfm, remarkBreaks]}
+        skipHtml={skipHtml}
+        className={cn(
+          // A task's checkbox is its marker
+          "prose dark:prose-invert [&_li.task-list-item]:list-none",
+          className,
+        )}
+        components={{
+          li: MarkdownListItem,
+          input: (props) =>
+            props.type === "checkbox" ? (
+              <TaskCheckbox checked={props.checked} />
+            ) : (
+              <input {...props} readOnly />
+            ),
+          pre({ ...props }) {
+            return <PreWithCopyBtn {...props} />;
+          },
+          code({ className, children, ...props }) {
+            const match = /language-(\w+)/.exec(className ?? "");
+            return match ? (
+              <SyntaxHighlighter
+                PreTag="div"
+                language={match[1]}
+                {...props}
+                style={dracula}
+              >
+                {String(children).replace(/\n$/, "")}
+              </SyntaxHighlighter>
+            ) : (
+              <code className={className} {...props}>
+                {children}
+              </code>
+            );
+          },
+        }}
+      >
+        {markdown}
+      </Markdown>
+    </TaskToggleContext.Provider>
   );
 }
