@@ -4,6 +4,7 @@ import { z } from "zod";
 import { addLogFields } from "@karakeep/shared-server";
 import { zAdminUserSchema } from "@karakeep/shared/types/admin";
 import {
+  zUpdateUserProfileSchema,
   zUpdateUserSettingsSchema,
   zUserSettingsSchema,
   zUserBookmarkCountsResponseSchema,
@@ -11,6 +12,7 @@ import {
   zWhoAmIResponseSchema,
   zWrappedStatsResponseSchema,
 } from "@karakeep/shared/types/users";
+import { WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
 import {
   createAdminScopedProcedure,
@@ -89,17 +91,15 @@ export const usersAppRouter = router({
       const user = await User.fromCtx(ctx);
       return await user.getStats();
     }),
-  wrapped: usersProcedure.output(zWrappedStatsResponseSchema).query(() => {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "This endpoint is currently disabled",
-    });
-  }),
-  hasWrapped: usersProcedure.output(z.boolean()).query(() => {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "This endpoint is currently disabled",
-    });
+  wrapped: usersProcedure
+    .output(zWrappedStatsResponseSchema)
+    .query(async ({ ctx }) => {
+      const user = await User.fromCtx(ctx);
+      return await user.getWrappedStats(WRAPPED_YEAR);
+    }),
+  hasWrapped: usersProcedure.output(z.boolean()).query(async ({ ctx }) => {
+    const user = await User.fromCtx(ctx);
+    return await user.hasWrapped();
   }),
   settings: usersProcedure
     .output(zUserSettingsSchema)
@@ -112,6 +112,12 @@ export const usersAppRouter = router({
     .mutation(async ({ input, ctx }) => {
       const user = await User.fromCtx(ctx);
       await user.updateSettings(input);
+    }),
+  updateProfile: usersProcedure
+    .input(zUpdateUserProfileSchema)
+    .mutation(async ({ input, ctx }) => {
+      const user = await User.fromCtx(ctx);
+      await user.updateProfile(input);
     }),
   updateAvatar: usersProcedure
     .input(

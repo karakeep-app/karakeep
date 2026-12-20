@@ -203,6 +203,26 @@ h3 {
   color: var(--ifm-color-primary);
 }
 
+/* Help / Documentation switch at the top of the mobile sidebar */
+.mobile-section-switcher {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0.25rem 0.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--docs-color-border);
+  border-radius: 0.5rem;
+}
+
+.mobile-section-switcher > .menu__list-item {
+  flex: 1;
+  margin: 0;
+}
+
+.mobile-section-switcher .menu__link {
+  justify-content: center;
+  font-weight: 500;
+}
+
 /* Search button styling */
 .navbar__search-input {
   background-color: var(--ifm-background-surface-color);

@@ -30,30 +30,22 @@ Alternatively, you can use Docker Compose to run the full stack in containers �
 
 ## Manual Setup
 
-Karakeep uses `node` version 24. To install it, you can use `nvm` [^1]
+Karakeep uses `node` version 26. To install it, you can use `nvm` [^1]
 
 ```
-$ nvm install 24
+$ nvm install 26
 ```
 
 Verify node version using this command:
 ```
 $ node --version
-v24.0.0
+v26.0.0
 ```
 
-Karakeep also makes use of `corepack`[^2]. If you have `node` installed, then `corepack` should already be
-installed on your machine, and you don't need to do anything. To verify the `corepack` is installed run:
+Install `pnpm` with npm. It switches itself to the version the repository pins in `package.json`:
 
 ```
-$ command -v corepack
-/home/<user>/.nvm/versions/node/v22.14.0/bin/corepack
-```
-
-To enable `corepack` run the following command:
-
-```
-$ corepack enable
+$ npm install -g pnpm
 ```
 
 Then, from the root of the repository, install the packages and dependencies using:
@@ -72,7 +64,6 @@ Packages: +3129
 Progress: resolved 0, reused 2699, downloaded 0, added 3129, done
 
 devDependencies:
-+ @karakeep/prettier-config 0.1.0 <- tooling/prettier
 
 . prepare$ husky
 └─ Done in 45ms
@@ -97,7 +88,7 @@ You can now continue with the rest of this documentation.
 
 #### Meilisearch
 
-Meilisearch is the provider for the full text search (and at some point embeddings search too). You can get it running with `docker run -p 7700:7700 getmeili/meilisearch:v1.41.0`.
+Meilisearch is the provider for the full text search (and at some point embeddings search too). You can get it running with `docker run -p 7700:7700 getmeili/meilisearch:v1.55.0`.
 
 Mount persistent volume if you want to keep index data across restarts. You can trigger a re-index for the entire items collection in the admin panel in the web app.
 
@@ -210,10 +201,10 @@ docker compose -f docker/docker-compose.dev.yml up
 3. Tail the dev logs when needed:
 
 ```bash
-docker compose logs -f web workers
+docker compose -f docker/docker-compose.dev.yml logs -f web workers
 ```
 
-4. Stop everything with `docker compose down`. Re-run with `--build` if you change Node dependencies or the Dockerfile.
+4. Stop everything with `docker compose -f docker/docker-compose.dev.yml down`. Re-run with `docker compose -f docker/docker-compose.dev.yml up --build` if you change Node dependencies or the Dockerfile.
 
 This setup exposes:
 - Web app: http://localhost:3000
@@ -241,6 +232,3 @@ You can override the default `/data` mount by editing `DATA_DIR` in `.env` and b
 
 [^1]: [nvm](https://github.com/nvm-sh/nvm) is a node version manager. You can install it following [these
 instructions](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
-
-[^2]: [corepack](https://nodejs.org/api/corepack.html) is an experimental tool to help with managing versions of your
-package managers.

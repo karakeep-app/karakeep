@@ -64,7 +64,18 @@ export interface AssetInfo {
   size: number;
 }
 
+export interface PresignedAssetRequest {
+  userId: string;
+  assetId: string;
+  signingDate: Date;
+  expiresIn: number;
+  cacheControl: string;
+  contentDisposition?: string;
+}
+
 export interface AssetStore {
+  getPresignedUrl?(params: PresignedAssetRequest): Promise<string>;
+
   saveAsset(params: {
     userId: string;
     assetId: string;

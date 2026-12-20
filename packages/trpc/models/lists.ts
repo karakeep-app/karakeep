@@ -1,14 +1,21 @@
 import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, or, SQL, sql } from "drizzle-orm";
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
-import { KarakeepDBTransaction, SqliteError } from "@karakeep/db";
 import {
+  isUniqueConstraintError,
+  KarakeepDBTransaction,
+  sqlFalse,
+} from "@karakeep/db";
+import {
+  bookmarkAssets,
+  bookmarkLinks,
   bookmarkLists,
   bookmarks,
   bookmarksInLists,
+  bookmarkTexts,
   listCollaborators,
   ruleEngineRulesTable,
   users,
@@ -21,12 +28,13 @@ import {
   zNewBookmarkListSchema,
 } from "@karakeep/shared/types/lists";
 import { ZCursor } from "@karakeep/shared/types/pagination";
+import { getTextDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 import { switchCase } from "@karakeep/shared/utils/switch";
 
 import { AuthedContext, Context } from "..";
 import { buildImpersonatingAuthedContext } from "../lib/impersonate";
 import { RuleEngine } from "../lib/ruleEngine";
-import { getBookmarkIdsFromMatcher } from "../lib/search";
+import { getBookmarksConditionFromMatcher } from "../lib/search";
 import { Bookmark } from "./bookmarks";
 import { ListInvitation } from "./listInvitations";
 import { zRuleEngineRuleEventSchema } from "@karakeep/shared/types/rules";
@@ -562,18 +570,7 @@ export abstract class List {
         event: ruleEngineRulesTable.event,
       })
       .from(ruleEngineRulesTable)
-      .where(
-        and(
-          eq(ruleEngineRulesTable.userId, this.ctx.user.id),
-          sql`json_valid(${ruleEngineRulesTable.event})`,
-          sql`json_extract(${ruleEngineRulesTable.event}, '$.type') IN ('addedToList', 'removedFromList')`,
-          sql`EXISTS (
-            SELECT 1
-            FROM json_each(json_extract(${ruleEngineRulesTable.event}, '$.listIds'))
-            WHERE value = ${this.list.id}
-          )`,
-        ),
-      )
+      .where(eq(ruleEngineRulesTable.userId, this.ctx.user.id))
       .all();
     const rulesToDelete: string[] = [];
     const rulesToUpdate: { id: string; event: string }[] = [];
@@ -602,6 +599,9 @@ export abstract class List {
         const filtered = ruleEventData.listIds.filter(
           (id: string) => id !== this.list.id,
         );
+        if (filtered.length === ruleEventData.listIds.length) {
+          continue;
+        }
         if (filtered.length === 0) {
           rulesToDelete.push(rule.id);
         } else {
@@ -645,8 +645,9 @@ export abstract class List {
             eq(bookmarkLists.userId, this.ctx.user.id),
           ),
         )
-        .run();
-      if (res.changes == 0) {
+        .returning({ id: bookmarkLists.id })
+        .all();
+      if (res.length === 0) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
       this.cleanupRulesAfterListDeletion(tx);
@@ -832,9 +833,10 @@ export abstract class List {
           eq(listCollaborators.listId, this.list.id),
           eq(listCollaborators.userId, userId),
         ),
-      );
+      )
+      .returning({ id: listCollaborators.id });
 
-    if (result.changes === 0) {
+    if (result.length === 0) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Collaborator not found",
@@ -863,9 +865,10 @@ export abstract class List {
           eq(listCollaborators.listId, this.list.id),
           eq(listCollaborators.userId, this.ctx.user.id),
         ),
-      );
+      )
+      .returning({ id: listCollaborators.id });
 
-    if (result.changes === 0) {
+    if (result.length === 0) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Collaborator not found",
@@ -890,9 +893,10 @@ export abstract class List {
           eq(listCollaborators.listId, this.list.id),
           eq(listCollaborators.userId, userId),
         ),
-      );
+      )
+      .returning({ id: listCollaborators.id });
 
-    if (result.changes === 0) {
+    if (result.length === 0) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Collaborator not found",
@@ -1008,7 +1012,10 @@ export abstract class List {
   }
 
   abstract get type(): "manual" | "smart";
-  abstract getBookmarkIds(visitedListIds?: Set<string>): Promise<string[]>;
+  abstract getBookmarkIds(): Promise<string[]>;
+  // A condition on the `bookmarks` table matching the list's bookmarks. It
+  // doesn't scope by user, so callers must also filter on `bookmarks.userId`.
+  abstract getBookmarksCondition(visitedListIds?: Set<string>): Promise<SQL>;
   abstract getSize(): Promise<number>;
   abstract addBookmark(bookmarkId: string): Promise<void>;
   abstract removeBookmark(bookmarkId: string): Promise<void>;
@@ -1020,6 +1027,72 @@ export abstract class List {
 
 export class SmartList extends List {
   private static readonly MAX_VISITED_LISTS = 30;
+  private static readonly PREVIEW_SAMPLE_SIZE = 3;
+  private static readonly PREVIEW_TEXT_PREFIX = 2000;
+
+  /**
+   * What a smart list with this query would hold. Goes through the same SQL
+   * condition as a real smart list, so it doesn't need the search engine.
+   */
+  static async preview(
+    ctx: AuthedContext,
+    query: string,
+  ): Promise<{
+    count: number;
+    sample: { id: string; title: string | null }[];
+  }> {
+    const parsedQuery = parseSearchQuery(query);
+    if (parsedQuery.result !== "full" || parsedQuery.text.length > 0) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Smart search query is not valid",
+      });
+    }
+    if (!parsedQuery.matcher) {
+      return { count: 0, sample: [] };
+    }
+
+    const condition = and(
+      eq(bookmarks.userId, ctx.user.id),
+      await getBookmarksConditionFromMatcher(ctx, parsedQuery.matcher),
+    );
+    const [[{ matches }], sample] = await Promise.all([
+      ctx.db.select({ matches: count() }).from(bookmarks).where(condition),
+      ctx.db
+        .select({
+          id: bookmarks.id,
+          title: bookmarks.title,
+          linkTitle: bookmarkLinks.title,
+          url: bookmarkLinks.url,
+          // Only the first line is used, so don't read whole notes.
+          text: sql<
+            string | null
+          >`substr(${bookmarkTexts.text}, 1, ${SmartList.PREVIEW_TEXT_PREFIX})`,
+          fileName: bookmarkAssets.fileName,
+        })
+        .from(bookmarks)
+        .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, bookmarks.id))
+        .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, bookmarks.id))
+        .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, bookmarks.id))
+        .where(condition)
+        .orderBy(desc(bookmarks.createdAt), desc(bookmarks.id))
+        .limit(SmartList.PREVIEW_SAMPLE_SIZE),
+    ]);
+
+    return {
+      count: matches,
+      sample: sample.map((row) => ({
+        id: row.id,
+        title:
+          row.title?.trim() ||
+          row.linkTitle?.trim() ||
+          row.url ||
+          row.fileName ||
+          (row.text ? getTextDisplayTitle(row.text) : null) ||
+          null,
+      })),
+    };
+  }
 
   parsedQuery: ReturnType<typeof parseSearchQuery> | null = null;
 
@@ -1048,13 +1121,15 @@ export class SmartList extends List {
     return this.parsedQuery;
   }
 
-  async getBookmarkIds(visitedListIds = new Set<string>()): Promise<string[]> {
+  async getBookmarksCondition(
+    visitedListIds = new Set<string>(),
+  ): Promise<SQL> {
     if (visitedListIds.size >= SmartList.MAX_VISITED_LISTS) {
-      return [];
+      return sqlFalse();
     }
 
     if (visitedListIds.has(this.list.id)) {
-      return [];
+      return sqlFalse();
     }
 
     const newVisitedListIds = new Set(visitedListIds);
@@ -1062,17 +1137,39 @@ export class SmartList extends List {
 
     const parsedQuery = this.getParsedQuery();
     if (!parsedQuery.matcher) {
-      return [];
+      return sqlFalse();
     }
-    return await getBookmarkIdsFromMatcher(
+    return await getBookmarksConditionFromMatcher(
       this.ctx,
       parsedQuery.matcher,
       newVisitedListIds,
     );
   }
 
+  async getBookmarkIds(): Promise<string[]> {
+    const results = await this.ctx.db
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .where(
+        and(
+          eq(bookmarks.userId, this.ctx.user.id),
+          await this.getBookmarksCondition(),
+        ),
+      );
+    return results.map((r) => r.id);
+  }
+
   async getSize(): Promise<number> {
-    return await this.getBookmarkIds().then((ids) => ids.length);
+    const results = await this.ctx.db
+      .select({ count: count() })
+      .from(bookmarks)
+      .where(
+        and(
+          eq(bookmarks.userId, this.ctx.user.id),
+          await this.getBookmarksCondition(),
+        ),
+      );
+    return results[0].count;
   }
 
   addBookmark(_bookmarkId: string): Promise<void> {
@@ -1114,12 +1211,22 @@ export class ManualList extends List {
     return this.list.type;
   }
 
-  async getBookmarkIds(_visitedListIds?: Set<string>): Promise<string[]> {
+  async getBookmarkIds(): Promise<string[]> {
     const results = await this.ctx.db
       .select({ id: bookmarksInLists.bookmarkId })
       .from(bookmarksInLists)
       .where(eq(bookmarksInLists.listId, this.list.id));
     return results.map((r) => r.id);
+  }
+
+  async getBookmarksCondition(_visitedListIds?: Set<string>): Promise<SQL> {
+    return inArray(
+      bookmarks.id,
+      this.ctx.db
+        .select({ id: bookmarksInLists.bookmarkId })
+        .from(bookmarksInLists)
+        .where(eq(bookmarksInLists.listId, this.list.id)),
+    );
   }
 
   async getSize(): Promise<number> {
@@ -1158,11 +1265,9 @@ export class ManualList extends List {
         );
       }
     } catch (e) {
-      if (e instanceof SqliteError) {
-        if (e.code == "SQLITE_CONSTRAINT_PRIMARYKEY") {
-          // this is fine, it just means the bookmark is already in the list
-          return;
-        }
+      if (isUniqueConstraintError(e)) {
+        // this is fine, it just means the bookmark is already in the list
+        return;
       }
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
@@ -1182,8 +1287,9 @@ export class ManualList extends List {
           eq(bookmarksInLists.listId, this.list.id),
           eq(bookmarksInLists.bookmarkId, bookmarkId),
         ),
-      );
-    if (deleted.changes == 0) {
+      )
+      .returning({ bookmarkId: bookmarksInLists.bookmarkId });
+    if (deleted.length === 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Bookmark ${bookmarkId} is already not in list ${this.list.id}`,
@@ -1232,18 +1338,31 @@ export class ManualList extends List {
       });
     }
 
-    const bookmarkIds = await this.getBookmarkIds();
+    // Only move the caller's own bookmarks, like addToList does. Bookmarks
+    // added by collaborators stay tied to their membership of the source list.
+    const ownedBookmarks = await this.ctx.db
+      .select({ id: bookmarksInLists.bookmarkId })
+      .from(bookmarksInLists)
+      .innerJoin(bookmarks, eq(bookmarks.id, bookmarksInLists.bookmarkId))
+      .where(
+        and(
+          eq(bookmarksInLists.listId, this.list.id),
+          eq(bookmarks.userId, this.ctx.user.id),
+        ),
+      );
 
     await this.ctx.db.transaction((tx) => {
-      tx.insert(bookmarksInLists)
-        .values(
-          bookmarkIds.map((id) => ({
-            bookmarkId: id,
-            listId: targetList.id,
-          })),
-        )
-        .onConflictDoNothing()
-        .run();
+      if (ownedBookmarks.length > 0) {
+        tx.insert(bookmarksInLists)
+          .values(
+            ownedBookmarks.map(({ id }) => ({
+              bookmarkId: id,
+              listId: targetList.id,
+            })),
+          )
+          .onConflictDoNothing()
+          .run();
+      }
 
       if (deleteSourceAfterMerge) {
         tx.delete(bookmarkLists)

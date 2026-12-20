@@ -83,6 +83,10 @@ export const zCrawlLinkRequestSchema = z.object({
   runInference: z.boolean().optional(),
   archiveFullPage: z.boolean().optional().default(false),
   storePdf: z.boolean().optional().default(false),
+  // When set, only capture the requested offline copies (archiveFullPage /
+  // storePdf) and leave the rest of the bookmark (crawl status, metadata,
+  // content, screenshot, inference) untouched.
+  offlineCopiesOnly: z.boolean().optional().default(false),
 });
 export type ZCrawlLinkRequest = z.input<typeof zCrawlLinkRequestSchema>;
 
@@ -109,11 +113,14 @@ export const LowPriorityCrawlerQueue = createDeferredQueue<ZCrawlLinkRequest>(
 );
 
 // Builds a stable, payload-derived idempotency key for crawler queue jobs.
-// Keys sort before serialization so `{a, b}` and `{b, a}` produce the same
-// key, and differing flags (archiveFullPage, runInference, storePdf) yield
+// The payload is first filled in with the schema defaults, so leaving a flag
+// out and passing its default produce the same key. Keys sort before
+// serialization so `{a, b}` and `{b, a}` produce the same key, and differing
+// flags (archiveFullPage, runInference, storePdf, offlineCopiesOnly) yield
 // distinct keys so non-equivalent crawls are not deduped together.
 export function buildCrawlIdempotencyKey(payload: ZCrawlLinkRequest): string {
-  return `crawl:${JSON.stringify(payload, Object.keys(payload).sort())}`;
+  const canonical = zCrawlLinkRequestSchema.parse(payload);
+  return `crawl:${JSON.stringify(canonical, Object.keys(canonical).sort())}`;
 }
 
 // Inference Worker
@@ -142,6 +149,8 @@ export const OpenAIQueue = createDeferredQueue<ZOpenAIRequest>("openai_queue", {
 // - "index": persists a precomputed vector in the vector store. Its retries (the
 //   slow Meilisearch index build) are isolated and never re-trigger tagging.
 // - "delete": removes the vector from the store.
+// - "delete_user": removes every vector of the user from the store (e.g. on
+//   account deletion, where the bookmarks are cascade deleted from the DB).
 export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("embed"),
@@ -158,6 +167,13 @@ export const zEmbeddingsRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("delete"),
     bookmarkId: z.string(),
+    // The bookmark's owner, used to route the delete in per-user vector
+    // stores. Optional, since older jobs don't carry it.
+    userId: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("delete_user"),
+    userId: z.string(),
   }),
 ]);
 export type ZEmbeddingsRequest = z.infer<typeof zEmbeddingsRequestSchema>;
@@ -173,10 +189,22 @@ export const EmbeddingsQueue = createDeferredQueue<ZEmbeddingsRequest>(
 );
 
 // Search Indexing Worker
-export const zSearchIndexingRequestSchema = z.object({
-  bookmarkId: z.string(),
-  type: z.enum(["index", "delete"]),
-});
+export const zSearchIndexingRequestSchema = z.union([
+  z.object({
+    bookmarkId: z.string(),
+    type: z.enum(["index", "delete"]),
+    // The bookmark's owner. Set on deletes so that per-user indexes can route
+    // them (the bookmark row is already gone by then). Optional, since older
+    // jobs don't carry it.
+    userId: z.string().optional(),
+  }),
+  z.object({
+    // Removes every document of the user from the index (e.g. on account
+    // deletion, where the bookmarks are cascade deleted from the DB).
+    userId: z.string(),
+    type: z.literal("delete_user"),
+  }),
+]);
 export type ZSearchIndexingRequest = z.infer<
   typeof zSearchIndexingRequestSchema
 >;

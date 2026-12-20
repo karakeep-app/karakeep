@@ -356,7 +356,8 @@ function parseTabSessionManagerStateFile(
       title: tab.title,
       content: { type: BookmarkTypes.LINK as const, url: tab.url },
       tags: [],
-      addDate: tab.lastAccessed,
+      // Tab Session Manager stores `lastAccessed` in milliseconds.
+      addDate: tab.lastAccessed / 1000,
       paths: [], // Tab Session Manager doesn't have folders
     })),
   );
