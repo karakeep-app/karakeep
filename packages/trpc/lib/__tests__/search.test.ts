@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
@@ -23,6 +24,25 @@ import { getBookmarkIdsFromMatcher } from "../search";
 
 let mockCtx: AuthedContext;
 let testUserId: string;
+
+async function setAccountTimezone(timezone: string | null) {
+  await mockCtx.db
+    .update(users)
+    .set({ timezone })
+    .where(eq(users.id, testUserId));
+}
+
+async function insertDatedBookmark(id: string, createdAt: Date) {
+  await mockCtx.db.insert(bookmarks).values({
+    id,
+    type: BookmarkTypes.LINK,
+    userId: testUserId,
+    archived: false,
+    favourited: false,
+    createdAt,
+    title: null,
+  });
+}
 
 beforeEach(async () => {
   const db = getInMemoryDB(true);
@@ -634,6 +654,166 @@ describe("getBookmarkIdsFromMatcher", () => {
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b3", "b4", "b5", "b6"]);
   });
+
+  it("resolves dateAfter in the account timezone", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await insertDatedBookmark("kl-before", new Date("2024-01-01T18:29:59Z"));
+    await insertDatedBookmark("kl-start", new Date("2024-01-01T18:30:00Z"));
+
+    const matcher: Matcher = {
+      type: "dateAfter",
+      dateAfter: new Date("2024-01-02"),
+      inverse: false,
+    };
+    const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+    expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6", "kl-start"]);
+
+    const inverse: Matcher = { ...matcher, inverse: true };
+    const inverseResult = await getBookmarkIdsFromMatcher(mockCtx, inverse);
+    expect(inverseResult.sort()).toEqual(["b1", "kl-before"]);
+  });
+
+  it("resolves dateBefore inclusively in the account timezone", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await insertDatedBookmark("kl-day1-end", new Date("2024-01-01T18:29:59Z"));
+    await insertDatedBookmark(
+      "kl-day2-start",
+      new Date("2024-01-01T18:30:00Z"),
+    );
+    await insertDatedBookmark("kl-day2-end", new Date("2024-01-02T18:29:59Z"));
+    await insertDatedBookmark(
+      "kl-day3-start",
+      new Date("2024-01-02T18:30:00Z"),
+    );
+
+    const matcher: Matcher = {
+      type: "dateBefore",
+      dateBefore: new Date("2024-01-02"),
+      inverse: false,
+    };
+    const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+    expect(result.sort()).toEqual([
+      "b1",
+      "b2",
+      "kl-day1-end",
+      "kl-day2-end",
+      "kl-day2-start",
+    ]);
+
+    const inverse: Matcher = { ...matcher, inverse: true };
+    const inverseResult = await getBookmarkIdsFromMatcher(mockCtx, inverse);
+    expect(inverseResult.sort()).toEqual([
+      "b3",
+      "b4",
+      "b5",
+      "b6",
+      "kl-day3-start",
+    ]);
+  });
+
+  it("uses the account timezone day boundaries across DST changes", async () => {
+    await setAccountTimezone("America/New_York");
+    await insertDatedBookmark(
+      "dst-before-spring",
+      new Date("2024-03-10T04:59:59Z"),
+    );
+    await insertDatedBookmark(
+      "dst-spring-start",
+      new Date("2024-03-10T05:00:00Z"),
+    );
+    await insertDatedBookmark(
+      "dst-spring-end",
+      new Date("2024-03-11T03:59:59Z"),
+    );
+    await insertDatedBookmark(
+      "dst-after-spring",
+      new Date("2024-03-11T04:00:00Z"),
+    );
+    await insertDatedBookmark(
+      "dst-before-fall",
+      new Date("2024-11-03T03:59:59Z"),
+    );
+    await insertDatedBookmark(
+      "dst-fall-start",
+      new Date("2024-11-03T04:00:00Z"),
+    );
+    await insertDatedBookmark("dst-fall-end", new Date("2024-11-04T04:59:59Z"));
+    await insertDatedBookmark(
+      "dst-after-fall",
+      new Date("2024-11-04T05:00:00Z"),
+    );
+
+    const afterSpring = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateAfter",
+      dateAfter: new Date("2024-03-10"),
+      inverse: false,
+    });
+    expect(afterSpring).not.toContain("dst-before-spring");
+    expect(afterSpring).toEqual(
+      expect.arrayContaining([
+        "dst-spring-start",
+        "dst-spring-end",
+        "dst-after-spring",
+      ]),
+    );
+
+    const beforeSpring = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateBefore",
+      dateBefore: new Date("2024-03-10"),
+      inverse: false,
+    });
+    expect(beforeSpring).toEqual(
+      expect.arrayContaining([
+        "dst-before-spring",
+        "dst-spring-start",
+        "dst-spring-end",
+      ]),
+    );
+    expect(beforeSpring).not.toContain("dst-after-spring");
+
+    const afterFall = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateAfter",
+      dateAfter: new Date("2024-11-03"),
+      inverse: false,
+    });
+    expect(afterFall).not.toContain("dst-before-fall");
+    expect(afterFall).toEqual(
+      expect.arrayContaining([
+        "dst-fall-start",
+        "dst-fall-end",
+        "dst-after-fall",
+      ]),
+    );
+
+    const beforeFall = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateBefore",
+      dateBefore: new Date("2024-11-03"),
+      inverse: false,
+    });
+    expect(beforeFall).toEqual(
+      expect.arrayContaining([
+        "dst-before-fall",
+        "dst-fall-start",
+        "dst-fall-end",
+      ]),
+    );
+    expect(beforeFall).not.toContain("dst-after-fall");
+  });
+
+  it.each([null, "Not/AZone"])(
+    "falls back to UTC for an invalid account timezone (%s)",
+    async (timezone) => {
+      await setAccountTimezone(timezone);
+
+      const matcher: Matcher = {
+        type: "dateAfter",
+        dateAfter: new Date("2024-01-02"),
+        inverse: false,
+      };
+      const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+      expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6"]);
+    },
+  );
 
   it("should handle AND matcher", async () => {
     const matcher: Matcher = {
