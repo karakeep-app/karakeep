@@ -1,6 +1,4 @@
 import { eq } from "drizzle-orm";
-import { workerStatsCounter } from "metrics";
-import { withWorkerEventLog, withWorkerTracing } from "workerTracing";
 
 import type { ZSearchIndexingRequest } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
@@ -19,6 +17,9 @@ import {
   SearchIndexClient,
 } from "@karakeep/shared/search";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
+
+import { workerStatsCounter } from "../metrics";
+import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 
 export class SearchIndexingWorker {
   static async build() {
@@ -118,9 +119,14 @@ async function runIndex(
     tags: bookmark.tagsOnBookmarks.map((t) => t.tag.name),
   };
 
-  addLogFields<"searchWorker.run">({
-    "search.document_size": Buffer.byteLength(JSON.stringify(document), "utf8"),
-  });
+  if (serverConfig.eventLogs.enabled) {
+    addLogFields<"searchWorker.run">({
+      "search.document_size": Buffer.byteLength(
+        JSON.stringify(document),
+        "utf8",
+      ),
+    });
+  }
 
   await searchClient.addDocuments([document], { batch });
 
@@ -135,16 +141,20 @@ async function runIndex(
     logger.info(
       `[search] Bookmark ${bookmarkId} was deleted while indexing, removing it from the index ...`,
     );
-    await searchClient.deleteDocuments([bookmarkId], { batch });
+    await searchClient.deleteDocuments([bookmarkId], {
+      batch,
+      userId: bookmark.userId,
+    });
   }
 }
 
 async function runDelete(
   searchClient: SearchIndexClient,
   bookmarkId: string,
+  userId: string | undefined,
   batch: boolean,
 ) {
-  await searchClient.deleteDocuments([bookmarkId], { batch });
+  await searchClient.deleteDocuments([bookmarkId], { batch, userId });
 }
 
 async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
@@ -165,10 +175,23 @@ async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
     return;
   }
 
+  addLogFields<"searchWorker.run">({
+    "search.op": request.data.type,
+  });
+
+  if (request.data.type === "delete_user") {
+    const userId = request.data.userId;
+    addLogFields<"searchWorker.run">({ "user.id": userId });
+    logger.info(
+      `[search][${jobId}] Attempting to delete all documents of user ${userId} (run ${job.runNumber}) ...`,
+    );
+    await searchClient.deleteUserDocuments(userId);
+    return;
+  }
+
   const bookmarkId = request.data.bookmarkId;
   addLogFields<"searchWorker.run">({
     "bookmark.id": bookmarkId,
-    "search.op": request.data.type,
   });
   // Disable batching on retries (runNumber > 0) for improved reliability
   const batch = job.runNumber === 0;
@@ -183,7 +206,7 @@ async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
       break;
     }
     case "delete": {
-      await runDelete(searchClient, bookmarkId, batch);
+      await runDelete(searchClient, bookmarkId, request.data.userId, batch);
       break;
     }
   }

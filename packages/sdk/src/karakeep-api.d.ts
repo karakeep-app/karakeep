@@ -784,6 +784,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/problem-reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit a problem report
+     * @description Report a problem or send feedback to the administrator of this Karakeep server. The report is emailed to the administrator along with the reporter's account details and a report ID that is also logged server-side. Requires problem reports to be enabled on the server.
+     */
+    post: operations["submitProblemReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -945,6 +965,7 @@ export interface components {
           | "avatar"
           | "unknown";
         fileName?: string | null;
+        size?: number | null;
       }[];
     };
     /** @description Cursor from a previous response to fetch the next page. */
@@ -1004,6 +1025,8 @@ export interface components {
        */
       color: "yellow" | "red" | "green" | "blue";
       text: string | null;
+      prefix: string | null;
+      suffix: string | null;
       note: string | null;
       id: string;
       userId: string;
@@ -1020,9 +1043,31 @@ export interface components {
       };
     };
     PaginatedHighlights: {
-      highlights: components["schemas"]["Highlight"][];
+      highlights: components["schemas"]["HighlightWithBookmark"][];
       /** @description Cursor for the next page, or null if no more results. */
       nextCursor: string | null;
+    };
+    HighlightWithBookmark: {
+      bookmarkId: string;
+      startOffset: number;
+      endOffset: number;
+      /**
+       * @default yellow
+       * @enum {string}
+       */
+      color: "yellow" | "red" | "green" | "blue";
+      text: string | null;
+      prefix: string | null;
+      suffix: string | null;
+      note: string | null;
+      id: string;
+      userId: string;
+      /** Format: date-time */
+      createdAt: string;
+      bookmark: {
+        title: string | null;
+        url: string | null;
+      };
     };
     UploadedAsset: {
       /** @description The unique identifier assigned to the uploaded asset. */
@@ -1902,6 +1947,7 @@ export interface operations {
               | "avatar"
               | "unknown";
             fileName?: string | null;
+            size?: number | null;
           };
         };
       };
@@ -2381,7 +2427,7 @@ export interface operations {
         sort?: "name" | "usage" | "relevance";
         attachedBy?: "ai" | "human" | "none";
         cursor?: string;
-        limit?: number | null;
+        limit?: number;
       };
       header?: never;
       path?: never;
@@ -2687,6 +2733,8 @@ export interface operations {
            */
           color?: "yellow" | "red" | "green" | "blue";
           text: string | null;
+          prefix?: string | null;
+          suffix?: string | null;
           note: string | null;
         };
       };
@@ -3033,6 +3081,13 @@ export interface operations {
     responses: {
       /** @description The asset's binary content. The Content-Type header reflects the asset's MIME type (e.g., image/png, application/pdf). */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary redirect to a presigned S3 URL when direct downloads are enabled. Follow it without forwarding Karakeep credentials. */
+      307: {
         headers: {
           [name: string]: unknown;
         };
@@ -3798,6 +3853,73 @@ export interface operations {
       };
       /** @description Feed not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  submitProblemReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The problem report to submit. */
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          category: "bug" | "content" | "performance" | "account" | "other";
+          description: string;
+          diagnostics?: {
+            pageUrl?: string;
+            userAgent?: string;
+            language?: string;
+            timezone?: string;
+            viewport?: string;
+            screen?: string;
+            devicePixelRatio?: number;
+            theme?: string;
+            online?: boolean;
+            clientTimestamp?: string;
+            recentErrors?: {
+              message: string;
+              source?: string;
+              timestamp: string;
+            }[];
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description The report was sent to the server administrator. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description A reference ID for the report, also logged server-side. */
+            reportId: string;
+          };
+        };
+      };
+      /** @description Unauthorized — the Bearer token is missing, invalid, or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/plain": string;
+        };
+      };
+      /** @description Problem reports are not enabled on this server. */
+      412: {
         headers: {
           [name: string]: unknown;
         };

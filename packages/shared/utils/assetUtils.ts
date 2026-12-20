@@ -1,7 +1,7 @@
 import type { ZAssetType } from "../types/bookmarks";
 
-export function getAssetUrl(assetId: string) {
-  return `/api/assets/${assetId}`;
+export function getAssetUrl(assetId: string, options?: { download: boolean }) {
+  return `/api/assets/${assetId}${options?.download ? "?download=1" : ""}`;
 }
 
 export function humanFriendlyNameForAssertType(type: ZAssetType) {

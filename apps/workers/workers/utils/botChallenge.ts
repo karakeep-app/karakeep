@@ -5,13 +5,16 @@
 // page instead, so when one is detected we give it a bounded amount of time to
 // clear.
 import type { Page } from "patchright";
-import { abortRace, raceWith } from "utils";
 
 import { setSpanAttributes } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import { isLikelyChallengePage, isWaitableChallenge } from "./metadataResolver";
+import { abortRace, raceWith } from "../../utils";
+import {
+  isLikelyChallengePage,
+  isWaitableChallenge,
+} from "./html/interstitials";
 
 // Statuses bot-protection vendors serve their interstitials with.
 const CHALLENGE_STATUS_CODES = new Set([401, 403, 429, 503]);

@@ -14,30 +14,35 @@ const zToolbarActionId = z.enum([
   "favourite",
   "archive",
   "browser",
+  "offline",
   "share",
+  "recrawl",
   "delete",
 ]);
 
 export type ToolbarActionId = z.infer<typeof zToolbarActionId>;
 
 export const DEFAULT_TOOLBAR_ACTIONS: ToolbarActionId[] = [
-  "lists",
-  "tags",
-  "info",
   "favourite",
+  "archive",
+  "tags",
+  "lists",
   "share",
-  "browser",
 ];
 
 export const DEFAULT_OVERFLOW_ACTIONS: ToolbarActionId[] = [
-  "archive",
+  "info",
+  "offline",
+  "browser",
+  "recrawl",
   "delete",
 ];
 
 const zSettingsSchema = z.object({
   apiKey: z.string().optional(),
   apiKeyId: z.string().optional(),
-  address: z.string().optional().default("https://cloud.karakeep.app"),
+  address: z.string().optional().default("https://cloud.karakeep.com"),
+  language: z.string().optional().default("system"),
   imageQuality: z.number().optional().default(0.2),
   theme: z.enum(["light", "dark", "system"]).optional().default("system"),
   defaultBookmarkView: z
@@ -48,6 +53,11 @@ const zSettingsSchema = z.object({
   bookmarkSortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
   showNotes: z.boolean().optional().default(false),
   keepScreenOnWhileReading: z.boolean().optional().default(false),
+  // Wide iOS windows show a sidebar instead of the tab bar unless this is off.
+  showSidebar: z.boolean().optional().default(true),
+  // Set once people have saved through the share sheet, or have seen or
+  // dismissed the tip that shows them how.
+  shareSheetTipSeen: z.boolean().optional().default(false),
   customHeaders: z.record(z.string(), z.string()).optional().default({}),
   // Reader settings (local device overrides)
   readerFontSize: z.number().int().min(12).max(24).optional(),
@@ -76,7 +86,8 @@ const useSettings = create<AppSettingsState>((set, get) => ({
   settings: {
     isLoading: true,
     settings: {
-      address: "https://cloud.karakeep.app",
+      address: "https://cloud.karakeep.com",
+      language: "system",
       imageQuality: 0.2,
       theme: "system",
       defaultBookmarkView: "reader",
@@ -84,6 +95,8 @@ const useSettings = create<AppSettingsState>((set, get) => ({
       bookmarkSortOrder: "desc",
       showNotes: false,
       keepScreenOnWhileReading: false,
+      showSidebar: true,
+      shareSheetTipSeen: false,
       customHeaders: {},
       toolbarActions: DEFAULT_TOOLBAR_ACTIONS,
       overflowActions: DEFAULT_OVERFLOW_ACTIONS,

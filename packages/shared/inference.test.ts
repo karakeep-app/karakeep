@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { OpenAIInferenceClient } from "./inference";
+import { OllamaInferenceClient, OpenAIInferenceClient } from "./inference";
 import type { OpenAIInferenceConfig } from "./inference";
 
 const capturedBodies: Record<string, unknown>[] = [];
+const defaultResponse = {
+  choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
+  usage: { total_tokens: 1 },
+};
+let nextResponse: unknown = defaultResponse;
 const tagSchema = z.object({ tags: z.array(z.string()) });
 
 vi.mock("openai", () => {
@@ -14,10 +19,7 @@ vi.mock("openai", () => {
         completions: {
           create: vi.fn(async (body: Record<string, unknown>) => {
             capturedBodies.push(body);
-            return {
-              choices: [{ message: { content: "{}" } }],
-              usage: { total_tokens: 1 },
-            };
+            return nextResponse;
           }),
         },
       },
@@ -26,6 +28,17 @@ vi.mock("openai", () => {
 
   return { default: OpenAIMock };
 });
+
+const ollamaMocks = vi.hoisted(() => ({
+  generate: vi.fn(),
+  abort: vi.fn(),
+}));
+
+vi.mock("ollama", () => ({
+  Ollama: vi.fn().mockImplementation(function () {
+    return { generate: ollamaMocks.generate, abort: ollamaMocks.abort };
+  }),
+}));
 
 vi.mock("openai/helpers/zod", () => ({
   zodResponseFormat: (schema: unknown, name: string) => ({
@@ -92,5 +105,176 @@ describe("OpenAIInferenceClient response_format", () => {
       type: "json_schema",
       json_schema: { name: "schema" },
     });
+  });
+});
+
+describe("OpenAIInferenceClient reasoning_effort", () => {
+  beforeEach(() => {
+    capturedBodies.length = 0;
+  });
+
+  it("sends reasoningEffort for text inference", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      reasoningEffort: "none",
+    });
+
+    await client.inferFromText("infer tags", { schema: tagSchema });
+
+    expect(capturedBodies[0].reasoning_effort).toBe("none");
+  });
+
+  it("sends imageReasoningEffort for image inference", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      reasoningEffort: "none",
+      imageReasoningEffort: "high",
+    });
+
+    await client.inferFromImage("tag this image", "image/png", "BASE64", {
+      schema: tagSchema,
+    });
+
+    expect(capturedBodies[0].reasoning_effort).toBe("high");
+  });
+
+  it("doesn't apply the text reasoningEffort to image inference", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      reasoningEffort: "high",
+    });
+
+    await client.inferFromImage("tag this image", "image/png", "BASE64", {
+      schema: tagSchema,
+    });
+
+    expect(capturedBodies[0].reasoning_effort).toBeUndefined();
+  });
+});
+
+function completionWith(
+  message: { content: string | null; refusal?: string | null },
+  finishReason: string,
+) {
+  return {
+    choices: [{ message, finish_reason: finishReason }],
+    usage: { total_tokens: 1 },
+  };
+}
+
+describe("OpenAIInferenceClient response handling", () => {
+  beforeEach(() => {
+    capturedBodies.length = 0;
+    nextResponse = defaultResponse;
+  });
+
+  it("returns an empty string for image inference that legitimately produced no text", async () => {
+    nextResponse = completionWith({ content: "" }, "stop");
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    const res = await client.inferFromImage("ocr", "image/png", "BASE64", {
+      schema: null,
+    });
+
+    expect(res.response).toBe("");
+  });
+
+  it("still throws on empty schema-backed image inference", async () => {
+    nextResponse = completionWith({ content: "" }, "stop");
+    const client = new OpenAIInferenceClient(makeConfig("json"));
+
+    await expect(
+      client.inferFromImage("tag this image", "image/png", "BASE64", {
+        schema: tagSchema,
+      }),
+    ).rejects.toThrow(/no message content/);
+  });
+
+  it("still throws on empty text inference", async () => {
+    nextResponse = completionWith({ content: "" }, "stop");
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    await expect(
+      client.inferFromText("summarize", { schema: null }),
+    ).rejects.toThrow(/no message content/);
+  });
+
+  it("explains when the output token limit was hit", async () => {
+    nextResponse = completionWith({ content: null }, "length");
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    await expect(
+      client.inferFromImage("ocr", "image/png", "BASE64", { schema: null }),
+    ).rejects.toThrow(/INFERENCE_MAX_OUTPUT_TOKENS/);
+  });
+
+  it("surfaces refusals", async () => {
+    nextResponse = completionWith(
+      { content: null, refusal: "I can't help with that" },
+      "stop",
+    );
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    await expect(
+      client.inferFromImage("ocr", "image/png", "BASE64", { schema: null }),
+    ).rejects.toThrow(/refused the request: I can't help with that/);
+  });
+});
+
+describe("OllamaInferenceClient abort handling", () => {
+  const makeClient = () =>
+    new OllamaInferenceClient({
+      baseUrl: "http://ollama.test",
+      textModel: "test-text-model",
+      imageModel: "test-image-model",
+      contextLength: 2048,
+      maxOutputTokens: 1024,
+      outputSchema: "plain",
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    ollamaMocks.generate.mockImplementation(async () =>
+      (async function* () {
+        yield { response: "some text", eval_count: 2, prompt_eval_count: 3 };
+      })(),
+    );
+  });
+
+  it("doesn't start a request when the signal has already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort(new Error("Job timed out"));
+
+    await expect(
+      makeClient().inferFromImage("prompt", "image/png", "aGVsbG8=", {
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toThrow("Job timed out");
+    expect(ollamaMocks.generate).not.toHaveBeenCalled();
+  });
+
+  it("aborts the in-flight request when the signal fires", async () => {
+    const controller = new AbortController();
+    ollamaMocks.generate.mockImplementation(async () => {
+      controller.abort(new Error("Job timed out"));
+      return (async function* () {
+        yield { response: "partial" };
+      })();
+    });
+
+    await makeClient().inferFromText("prompt", {
+      abortSignal: controller.signal,
+    });
+    expect(ollamaMocks.abort).toHaveBeenCalledOnce();
+  });
+
+  it("runs normally with a live signal", async () => {
+    await expect(
+      makeClient().inferFromText("prompt", {
+        abortSignal: new AbortController().signal,
+      }),
+    ).resolves.toEqual({ response: "some text", totalTokens: 5 });
+    expect(ollamaMocks.generate).toHaveBeenCalledOnce();
+    expect(ollamaMocks.abort).not.toHaveBeenCalled();
   });
 });

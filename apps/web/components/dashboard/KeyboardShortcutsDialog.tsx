@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { useTranslation } from "@/lib/i18n/client";
-import { useBookmarkLayout } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useBookmarkLayout } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { getOS } from "@/lib/utils";
 
 function ShortcutRow({

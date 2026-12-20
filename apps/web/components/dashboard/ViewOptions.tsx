@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  createElement,
-  useEffect,
-  useOptimistic,
-  useState,
-  useTransition,
-} from "react";
-import { ButtonWithTooltip } from "@/components/ui/button";
+import type { BookmarksLayoutTypes } from "@/lib/userLocalSettings/types";
+import { createElement, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,20 +14,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipPortal,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
-import {
-  useBookmarkDisplaySettings,
-  useBookmarkLayout,
-  useGridColumns,
-} from "@/lib/userLocalSettings/bookmarksLayout";
-import {
-  updateBookmarksLayout,
-  updateGridColumns,
-  updateImageFit,
-  updateShowNotes,
-  updateShowTags,
-  updateShowTitle,
-} from "@/lib/userLocalSettings/userLocalSettings";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import {
   Check,
   Heading,
@@ -44,12 +33,11 @@ import {
   LucideIcon,
   NotepadText,
   Settings,
+  SquarePlus,
   Tag,
 } from "lucide-react";
 
-type LayoutType = "masonry" | "grid" | "list" | "compact";
-
-const iconMap: Record<LayoutType, LucideIcon> = {
+const iconMap: Record<BookmarksLayoutTypes, LucideIcon> = {
   masonry: LayoutDashboard,
   grid: LayoutGrid,
   list: LayoutList,
@@ -58,102 +46,43 @@ const iconMap: Record<LayoutType, LucideIcon> = {
 
 export default function ViewOptions() {
   const { t } = useTranslation();
-  const layout = useBookmarkLayout();
-  const gridColumns = useGridColumns();
-  const actualDisplaySettings = useBookmarkDisplaySettings();
-  const [tempColumns, setTempColumns] = useState(gridColumns);
-  const [, startTransition] = useTransition();
-
-  // Optimistic state for all toggles
-  const [optimisticDisplaySettings, setOptimisticDisplaySettings] =
-    useOptimistic(actualDisplaySettings);
-
-  const [optimisticLayout, setOptimisticLayout] = useOptimistic(layout);
-
-  const [optimisticImageFit, setOptimisticImageFit] = useOptimistic(
-    actualDisplaySettings.imageFit,
-  );
-
-  const showColumnSlider =
-    optimisticLayout === "grid" || optimisticLayout === "masonry";
-
-  // Update temp value when actual value changes
-  useEffect(() => {
-    setTempColumns(gridColumns);
-  }, [gridColumns]);
-
-  // Handlers with optimistic updates
-  const handleLayoutChange = (newLayout: LayoutType) => {
-    startTransition(async () => {
-      setOptimisticLayout(newLayout);
-      await updateBookmarksLayout(newLayout);
-    });
-  };
-
-  const handleShowNotesChange = (checked: boolean) => {
-    startTransition(async () => {
-      setOptimisticDisplaySettings({
-        ...optimisticDisplaySettings,
-        showNotes: checked,
-      });
-      await updateShowNotes(checked);
-    });
-  };
-
-  const handleShowTagsChange = (checked: boolean) => {
-    startTransition(async () => {
-      setOptimisticDisplaySettings({
-        ...optimisticDisplaySettings,
-        showTags: checked,
-      });
-      await updateShowTags(checked);
-    });
-  };
-
-  const handleShowTitleChange = (checked: boolean) => {
-    startTransition(async () => {
-      setOptimisticDisplaySettings({
-        ...optimisticDisplaySettings,
-        showTitle: checked,
-      });
-      await updateShowTitle(checked);
-    });
-  };
-
-  const handleImageFitChange = (fit: "cover" | "contain") => {
-    startTransition(async () => {
-      setOptimisticImageFit(fit);
-      await updateImageFit(fit);
-    });
-  };
+  const { settings, updateSettings } = useUserLocalSettings();
+  const { bookmarkGridLayout: layout, gridColumns, imageFit } = settings;
+  const [tempColumns, setTempColumns] = useState<number | null>(null);
+  const showColumnSlider = layout === "grid" || layout === "masonry";
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <ButtonWithTooltip
-          tooltip={t("view_options.title")}
-          delayDuration={100}
-          variant="ghost"
-        >
-          <Settings className="size-[18px]" size={18} />
-        </ButtonWithTooltip>
-      </DropdownMenuTrigger>
+      {/* The tooltip goes outside the menu's trigger, which cancels the pointer
+          press the tooltip closes on, so it sees the press first. */}
+      <Tooltip delayDuration={100}>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" aria-label={t("view_options.title")}>
+              <Settings className="size-[18px]" size={18} />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipPortal>
+          <TooltipContent>{t("view_options.title")}</TooltipContent>
+        </TooltipPortal>
+      </Tooltip>
       <DropdownMenuContent className="w-56">
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("view_options.layout")}
         </DropdownMenuLabel>
-        {(Object.keys(iconMap) as LayoutType[]).map((key) => (
+        {(Object.keys(iconMap) as BookmarksLayoutTypes[]).map((key) => (
           <DropdownMenuItem
             key={key}
             className="cursor-pointer"
             onSelect={(e) => {
               e.preventDefault();
-              handleLayoutChange(key);
+              updateSettings({ bookmarkGridLayout: key });
             }}
           >
             {createElement(iconMap[key])}
             <span>{t(`layouts.${key}`)}</span>
-            {optimisticLayout === key && <Check className="ml-auto" />}
+            {layout === key && <Check className="ml-auto" />}
           </DropdownMenuItem>
         ))}
 
@@ -163,12 +92,15 @@ export default function ViewOptions() {
             <div className="px-2 pb-3 pt-1.5">
               <div className="mb-3 flex items-center justify-between text-xs font-medium text-muted-foreground">
                 <span>{t("view_options.columns")}</span>
-                <span>{tempColumns}</span>
+                <span>{tempColumns ?? gridColumns}</span>
               </div>
               <Slider
-                value={[tempColumns]}
+                value={[tempColumns ?? gridColumns]}
                 onValueChange={([value]) => setTempColumns(value)}
-                onValueCommit={([value]) => updateGridColumns(value)}
+                onValueCommit={([value]) => {
+                  setTempColumns(null);
+                  updateSettings({ gridColumns: value });
+                }}
                 min={1}
                 max={6}
                 step={1}
@@ -182,7 +114,7 @@ export default function ViewOptions() {
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("view_options.display_options")}
         </DropdownMenuLabel>
-        <div className="flex items-center justify-between px-2 py-1.5">
+        <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
           <Label
             htmlFor="show-notes"
             className="flex flex-1 cursor-pointer items-center gap-2 font-normal leading-normal"
@@ -192,11 +124,11 @@ export default function ViewOptions() {
           </Label>
           <Switch
             id="show-notes"
-            checked={optimisticDisplaySettings.showNotes}
-            onCheckedChange={handleShowNotesChange}
+            checked={settings.showNotes}
+            onCheckedChange={(showNotes) => updateSettings({ showNotes })}
           />
         </div>
-        <div className="flex items-center justify-between px-2 py-1.5">
+        <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
           <Label
             htmlFor="show-tags"
             className="flex flex-1 cursor-pointer items-center gap-2 font-normal leading-normal"
@@ -206,11 +138,11 @@ export default function ViewOptions() {
           </Label>
           <Switch
             id="show-tags"
-            checked={optimisticDisplaySettings.showTags}
-            onCheckedChange={handleShowTagsChange}
+            checked={settings.showTags}
+            onCheckedChange={(showTags) => updateSettings({ showTags })}
           />
         </div>
-        <div className="flex items-center justify-between px-2 py-1.5">
+        <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
           <Label
             htmlFor="show-title"
             className="flex flex-1 cursor-pointer items-center gap-2 font-normal leading-normal"
@@ -220,8 +152,24 @@ export default function ViewOptions() {
           </Label>
           <Switch
             id="show-title"
-            checked={optimisticDisplaySettings.showTitle}
-            onCheckedChange={handleShowTitleChange}
+            checked={settings.showTitle}
+            onCheckedChange={(showTitle) => updateSettings({ showTitle })}
+          />
+        </div>
+        <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
+          <Label
+            htmlFor="show-new-item-card"
+            className="flex flex-1 cursor-pointer items-center gap-2 font-normal leading-normal"
+          >
+            <SquarePlus className="size-4 text-muted-foreground" />
+            <span>{t("view_options.show_new_item_card")}</span>
+          </Label>
+          <Switch
+            id="show-new-item-card"
+            checked={settings.showNewItemCard}
+            onCheckedChange={(showNewItemCard) =>
+              updateSettings({ showNewItemCard })
+            }
           />
         </div>
 
@@ -233,23 +181,23 @@ export default function ViewOptions() {
           className="cursor-pointer"
           onSelect={(e) => {
             e.preventDefault();
-            handleImageFitChange("cover");
+            updateSettings({ imageFit: "cover" });
           }}
         >
           <Image />
           <span>{t("view_options.image_fit_cover")}</span>
-          {optimisticImageFit === "cover" && <Check className="ml-auto" />}
+          {imageFit === "cover" && <Check className="ml-auto" />}
         </DropdownMenuItem>
         <DropdownMenuItem
           className="cursor-pointer"
           onSelect={(e) => {
             e.preventDefault();
-            handleImageFitChange("contain");
+            updateSettings({ imageFit: "contain" });
           }}
         >
           <Image />
           <span>{t("view_options.image_fit_contain")}</span>
-          {optimisticImageFit === "contain" && <Check className="ml-auto" />}
+          {imageFit === "contain" && <Check className="ml-auto" />}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

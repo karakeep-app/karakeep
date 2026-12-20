@@ -28,6 +28,10 @@ export const zUserNameSchema = z
   .transform(normalizeUserNameInput)
   .pipe(z.string().min(1, { message: "Name can't be empty" }));
 
+export const zUpdateUserProfileSchema = z.object({
+  name: zUserNameSchema,
+});
+
 export const zSignUpSchema = z
   .object({
     name: zUserNameSchema,
@@ -197,6 +201,18 @@ export const zWrappedStatsResponseSchema = z.object({
 
   peakHour: z.number(),
   peakDayOfWeek: z.number(),
+
+  // Saves per hour of the day (0-23), in the user's timezone.
+  hourlyActivity: z.array(z.number()).length(24),
+  // Only the days with at least one save, as YYYY-MM-DD in the user's timezone.
+  dailyActivity: z.array(
+    z.object({
+      date: z.string(),
+      count: z.number(),
+    }),
+  ),
+  activeDays: z.number(),
+  longestStreak: z.number(),
 });
 
 export const zReaderFontFamilySchema = z.enum(["serif", "sans", "mono"]);

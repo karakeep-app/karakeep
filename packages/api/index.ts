@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger as loggerMiddleware } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
+import { routePath } from "hono/route";
 
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
@@ -18,6 +19,7 @@ import health from "./routes/health";
 import highlights from "./routes/highlights";
 import lists from "./routes/lists";
 import metrics, { registerMetrics } from "./routes/metrics";
+import problemReports from "./routes/problemReports";
 import publicRoute from "./routes/public";
 import rss from "./routes/rss";
 import tags from "./routes/tags";
@@ -40,7 +42,8 @@ const v1 = new Hono<{
   .route("/admin", admin)
   .route("/rss", rss)
   .route("/backups", backups)
-  .route("/feeds", feeds);
+  .route("/feeds", feeds)
+  .route("/problem-reports", problemReports);
 
 const app = new Hono<{
   Variables: {
@@ -62,19 +65,27 @@ if (serverConfig.tracing.enabled) {
     httpInstrumentationMiddleware({
       serviceName: `${serverConfig.tracing.serviceName}-api`,
       serviceVersion: serverConfig.serverVersion ?? "unknown",
+      // Hono v5 restores the middleware's own route ("/*") after next(), so
+      // report the route of the matched handler instead.
+      getRoute: (c) => routePath(c, -1),
+      spanNameFactory: (c) => `${c.req.method} ${routePath(c, -1)}`,
     }),
   );
 }
 
+app.use(
+  cors({
+    origin: "*",
+    allowHeaders: ["Authorization", "Content-Type"],
+    credentials: true,
+  }),
+);
+
+if (serverConfig.prometheus.enabled) {
+  app.use("*", registerMetrics);
+}
+
 app
-  .use(
-    cors({
-      origin: "*",
-      allowHeaders: ["Authorization", "Content-Type"],
-      credentials: true,
-    }),
-  )
-  .use("*", registerMetrics)
   .use(async (c, next) => {
     // Ensure that the ctx is set
     if (!c.var.ctx) {

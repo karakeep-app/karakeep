@@ -1,5 +1,6 @@
 import {
   PRICING_FAQS,
+  PRICING_META_DESCRIPTION,
   PRICING_TIERS,
   YEARLY_SAVINGS_PERCENT,
 } from "./pricing-data";
@@ -12,7 +13,9 @@ export function renderPricingMarkdown() {
   const lines = [
     "# Karakeep pricing",
     "",
-    "> Plans for Karakeep Cloud, self-hosting, and corporate deployments.",
+    `> ${PRICING_META_DESCRIPTION}`,
+    "",
+    `Plans: ${PRICING_TIERS.map((tier) => tier.name).join(", ")}.`,
     "",
     `Yearly Pro billing saves ${YEARLY_SAVINGS_PERCENT}% compared with monthly billing. Prices are in US dollars.`,
   ];

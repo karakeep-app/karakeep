@@ -91,6 +91,10 @@ registry.registerPath({
       description:
         "The asset's binary content. The Content-Type header reflects the asset's MIME type (e.g., image/png, application/pdf).",
     },
+    307: {
+      description:
+        "Temporary redirect to a presigned S3 URL when direct downloads are enabled. Follow it without forwarding Karakeep credentials.",
+    },
     401: UnauthorizedResponse,
   },
 });

@@ -7,7 +7,7 @@
   "main": "index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "migrate": "tsx migrate.ts",
+    "migrate": "node --import tsx migrate.ts",
     "generate": "drizzle-kit generate",
     "studio": "drizzle-kit studio",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
@@ -21,13 +21,14 @@
     "@paralleldrive/cuid2": "^2.2.2",
     "better-sqlite3": "^13.0.3",
     "dotenv": "^16.4.1",
-    "drizzle-kit": "^0.31.10",
-    "drizzle-orm": "^0.45.4",
-    "tsx": "^4.23.13"
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "@types/better-sqlite3": "^7.6.11",
-    "@vercel/ncc": "^0.38.4"
+    "drizzle-kit": "^0.31.10",
+    "rolldown": "^1.2.16",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
   }
 }

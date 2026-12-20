@@ -4,9 +4,13 @@ import { createTestUser } from "../../utils/api";
 import { waitUntil } from "../../utils/general";
 import { getTrpcClient } from "../../utils/trpc";
 
-describe("Feed Worker Tests", () => {
-  const port = inject("karakeepPort");
-
+// "local" fetches the feeds itself. "remote" has the remote sandbox (the
+// sandbox service in docker-compose.yml) fetch them, and can't reach the test
+// site itself.
+describe.each([
+  { mode: "local", port: inject("karakeepPort") },
+  { mode: "remote", port: inject("karakeepRemotePort") },
+])("Feed Worker Tests ($mode)", ({ port }) => {
   if (!port) {
     throw new Error("Missing required environment variables");
   }
@@ -14,11 +18,11 @@ describe("Feed Worker Tests", () => {
   let apiKey: string;
 
   beforeEach(async () => {
-    apiKey = await createTestUser();
+    apiKey = await createTestUser(undefined, String(port));
   });
 
   it("should fetch and parse an RSS feed and create bookmarks", async () => {
-    const trpcClient = getTrpcClient(apiKey);
+    const trpcClient = getTrpcClient(apiKey, String(port));
 
     // Create a feed pointing to the RSS file served by nginx
     const feed = await trpcClient.feeds.create.mutate({
@@ -66,7 +70,7 @@ describe("Feed Worker Tests", () => {
   });
 
   it("should import tags from RSS categories when importTags is enabled", async () => {
-    const trpcClient = getTrpcClient(apiKey);
+    const trpcClient = getTrpcClient(apiKey, String(port));
 
     // Create a feed with importTags enabled
     const feed = await trpcClient.feeds.create.mutate({
@@ -110,7 +114,7 @@ describe("Feed Worker Tests", () => {
   });
 
   it("should not create duplicate bookmarks on re-fetch", async () => {
-    const trpcClient = getTrpcClient(apiKey);
+    const trpcClient = getTrpcClient(apiKey, String(port));
 
     const feed = await trpcClient.feeds.create.mutate({
       name: "Test Feed Dedup",
@@ -151,7 +155,7 @@ describe("Feed Worker Tests", () => {
   });
 
   it("should preserve the last successful fetch after a failed fetch", async () => {
-    const trpcClient = getTrpcClient(apiKey);
+    const trpcClient = getTrpcClient(apiKey, String(port));
 
     const feed = await trpcClient.feeds.create.mutate({
       name: "Test Feed Failure Tracking",
