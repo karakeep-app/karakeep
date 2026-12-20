@@ -800,6 +800,34 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(beforeFall).not.toContain("dst-after-fall");
   });
 
+  it("starts the day at the first valid instant when DST begins at midnight", async () => {
+    await setAccountTimezone("America/Santiago");
+    await insertDatedBookmark(
+      "santiago-before",
+      new Date("2024-09-08T03:59:59Z"),
+    );
+    await insertDatedBookmark(
+      "santiago-start",
+      new Date("2024-09-08T04:00:00Z"),
+    );
+
+    const after = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateAfter",
+      dateAfter: new Date("2024-09-08"),
+      inverse: false,
+    });
+    expect(after).toContain("santiago-start");
+    expect(after).not.toContain("santiago-before");
+
+    const before = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateBefore",
+      dateBefore: new Date("2024-09-07"),
+      inverse: false,
+    });
+    expect(before).toContain("santiago-before");
+    expect(before).not.toContain("santiago-start");
+  });
+
   it.each([null, "Not/AZone"])(
     "falls back to UTC for an invalid account timezone (%s)",
     async (timezone) => {
