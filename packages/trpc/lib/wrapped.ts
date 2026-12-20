@@ -66,6 +66,27 @@ export function startOfDayInTimeZone(
     const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
     guess += target - wall;
   }
+  const targetDay = target / 86400000;
+  const localDay = (date: Date) => {
+    const p = getParts(date);
+    return Date.UTC(p.year, p.month - 1, p.day) / 86400000;
+  };
+  if (localDay(new Date(guess)) < targetDay) {
+    // Some zones begin DST at midnight, so 00:00 never happens and the
+    // correction settles on the previous day. Find the first instant of the
+    // target day instead.
+    let low = guess;
+    let high = guess + 86400000;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (localDay(new Date(mid)) >= targetDay) {
+        high = mid;
+      } else {
+        low = mid + 1;
+      }
+    }
+    guess = low;
+  }
   return new Date(guess);
 }
 
