@@ -24,18 +24,15 @@ const app = new Hono()
     ),
     async (c) => {
       const assetId = c.req.param("assetId");
-      const tokenPayload = verifySignedToken(
+      const token = verifySignedToken(
         c.req.valid("query").token,
         serverConfig.signingSecret(),
         zAssetSignedTokenSchema,
       );
-      if (!tokenPayload) {
+      if (!token || token.payload.assetId !== assetId) {
         return c.json({ error: "Invalid or expired token" }, { status: 403 });
       }
-      if (tokenPayload.assetId !== assetId) {
-        return c.json({ error: "Invalid or expired token" }, { status: 403 });
-      }
-      const userId = tokenPayload.userId;
+      const userId = token.payload.userId;
 
       const assetDb = await c.var.ctx.db.query.assets.findFirst({
         where: and(eq(assets.id, assetId), eq(assets.userId, userId)),
@@ -44,7 +41,7 @@ const app = new Hono()
       if (!assetDb) {
         return c.json({ error: "Asset not found" }, { status: 404 });
       }
-      return await serveAsset(c, assetId, userId);
+      return await serveAsset(c, assetDb, token.expiresAt);
     },
   );
 

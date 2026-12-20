@@ -12,12 +12,23 @@ import { instrumentDatabase } from "./instrumentation";
 import * as schema from "./schema";
 import { openSqliteDatabase } from "./sqlite";
 
-const sqlite = openSqliteDatabase(dbConfig.dbCredentials.url, {
-  readOnly: serverConfig.degradedMode,
-  walMode: serverConfig.database.walMode,
-});
+function openDb() {
+  const sqlite = openSqliteDatabase(dbConfig.dbCredentials.url, {
+    readOnly: serverConfig.degradedMode,
+    walMode: serverConfig.database.walMode,
+    cacheSizeMb: serverConfig.database.cacheSizeMb,
+  });
+  if (serverConfig.tracing.enabled) {
+    instrumentDatabase(sqlite);
+  }
+  return sqlite;
+}
 
-instrumentDatabase(sqlite);
+// Next.js loads this module once for the pages and once for the API route
+// handlers, which would open two connections, each with its own page cache.
+// Share one connection per process through globalThis instead.
+const globalForDb = globalThis as { __karakeepSqlite?: Database.Database };
+const sqlite = (globalForDb.__karakeepSqlite ??= openDb());
 
 export const db = drizzle(sqlite, { schema });
 export type DB = typeof db;

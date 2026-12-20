@@ -8,8 +8,16 @@ import LoadingAnimation from "@/components/sharing/LoadingAnimation";
 import SuccessAnimation from "@/components/sharing/SuccessAnimation";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import useAppSettings from "@/lib/settings";
+import { useTranslation } from "@/lib/i18n/hooks";
+import {
+  isKnownUnreachable,
+  isUnreachableError,
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
+import type { PendingBookmarkInput } from "@/lib/pendingBookmarks";
+import useAppSettings, { useSettings } from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
+import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -20,14 +28,30 @@ type Mode =
   | { type: "idle" }
   | { type: "success"; bookmarkId: string }
   | { type: "alreadyExists"; bookmarkId: string }
+  // Kept on the device until the server can be reached.
+  | { type: "queued" }
   | { type: "error"; message: string };
 
 function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const api = useTRPC();
   const queryClient = useQueryClient();
 
+  // They've found the share sheet, so the home tip has nothing left to say.
+  // A slow save can finish after people have moved on and changed settings or
+  // signed out, so write against the store as it is now.
+  const markShareSheetTipSeen = () => {
+    const current = useSettings.getState();
+    if (!current.settings.settings.shareSheetTipSeen) {
+      void current.setSettings({
+        ...current.settings.settings,
+        shareSheetTipSeen: true,
+      });
+    }
+  };
+
   const onSaved = (d: ZBookmark & { alreadyExists: boolean }) => {
     queryClient.invalidateQueries(api.bookmarks.getBookmarks.pathFilter());
+    markShareSheetTipSeen();
     setMode({
       type: d.alreadyExists ? "alreadyExists" : "success",
       bookmarkId: d.id,
@@ -37,6 +61,27 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const { hasShareIntent, shareIntent, resetShareIntent } =
     useShareIntentContext();
   const { settings, isLoading } = useAppSettings();
+  const connectionStatus = useConnectionStatus();
+  const queue = (input: PendingBookmarkInput) => {
+    queuePendingBookmark(settings, input);
+    markShareSheetTipSeen();
+    setMode({ type: "queued" });
+  };
+  // The server only takes web links, so anything else would be dropped when
+  // the queue is sent, and signed out there's no account to send it to. Let
+  // those fail as before instead.
+  const canQueue = (input: PendingBookmarkInput) =>
+    !!settings.apiKey &&
+    (input.type === "text" || /^https?:\/\//i.test(input.url));
+  const save = (input: PendingBookmarkInput) => {
+    if (isKnownUnreachable(connectionStatus) && canQueue(input)) {
+      queue(input);
+    } else if (input.type === "link") {
+      mutate({ type: BookmarkTypes.LINK, url: input.url, source: "mobile" });
+    } else {
+      mutate({ type: BookmarkTypes.TEXT, text: input.text, source: "mobile" });
+    }
+  };
   const { uploadAsset } = useUploadAsset(settings, {
     onSuccess: onSaved,
     onError: (message) => {
@@ -49,27 +94,15 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
       return;
     }
     if (!isPending && shareIntent.webUrl) {
-      mutate({
-        type: BookmarkTypes.LINK,
-        url: shareIntent.webUrl,
-        source: "mobile",
-      });
+      save({ type: "link", url: shareIntent.webUrl });
     } else if (!isPending && shareIntent?.text) {
       const val = z.string().url();
-      if (val.safeParse(shareIntent.text).success) {
-        // This is a URL, else treated as text
-        mutate({
-          type: BookmarkTypes.LINK,
-          url: shareIntent.text,
-          source: "mobile",
-        });
-      } else {
-        mutate({
-          type: BookmarkTypes.TEXT,
-          text: shareIntent.text,
-          source: "mobile",
-        });
-      }
+      // This is a URL, else treated as text
+      save(
+        val.safeParse(shareIntent.text).success
+          ? { type: "link", url: shareIntent.text }
+          : { type: "text", text: shareIntent.text },
+      );
     } else if (!isPending && shareIntent?.files) {
       uploadAsset({
         type: shareIntent.files[0].mimeType,
@@ -85,8 +118,18 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const { mutate, isPending } = useMutation(
     api.bookmarks.createBookmark.mutationOptions({
       onSuccess: onSaved,
-      onError: (error) => {
-        setMode({ type: "error", message: error.message });
+      onError: (error, variables) => {
+        const input: PendingBookmarkInput | undefined =
+          variables.type === BookmarkTypes.LINK
+            ? { type: "link", url: variables.url }
+            : variables.type === BookmarkTypes.TEXT
+              ? { type: "text", text: variables.text }
+              : undefined;
+        if (input && isUnreachableError(error) && canQueue(input)) {
+          queue(input);
+        } else {
+          setMode({ type: "error", message: error.message });
+        }
       },
     }),
   );
@@ -102,6 +145,7 @@ const IDLE_ESCAPE_HATCH_MS = 5000;
 
 export default function Sharing() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>({ type: "idle" });
   const [showIdleEscapeHatch, setShowIdleEscapeHatch] = useState(false);
 
@@ -127,7 +171,7 @@ export default function Sharing() {
 
     autoCloseTimeoutId.current = setTimeout(
       () => {
-        router.replace("dashboard");
+        router.replace("/dashboard/(home)");
       },
       mode.type === "error" ? 3000 : 2500,
     );
@@ -152,7 +196,7 @@ export default function Sharing() {
     if (autoCloseTimeoutId.current) {
       clearTimeout(autoCloseTimeoutId.current);
     }
-    router.replace("dashboard");
+    router.replace("/dashboard/(home)");
   };
 
   return (
@@ -170,13 +214,15 @@ export default function Sharing() {
               className="items-center gap-2"
             >
               <Text variant="body" className="text-muted-foreground">
-                Still saving...
+                {t("sharing.still_saving")}
               </Text>
               <Pressable
                 onPress={handleDismiss}
                 className="px-4 py-2 active:opacity-60"
               >
-                <Text className="text-muted-foreground">Dismiss</Text>
+                <Text className="text-muted-foreground">
+                  {t("sharing.dismiss")}
+                </Text>
               </Pressable>
             </Animated.View>
           )}
@@ -184,7 +230,9 @@ export default function Sharing() {
       )}
 
       {/* Success State */}
-      {(mode.type === "success" || mode.type === "alreadyExists") && (
+      {(mode.type === "success" ||
+        mode.type === "alreadyExists" ||
+        mode.type === "queued") && (
         <Animated.View
           entering={FadeIn.duration(200)}
           className="items-center gap-6"
@@ -196,10 +244,19 @@ export default function Sharing() {
             className="items-center gap-2"
           >
             <Text variant="title1" className="font-semibold text-foreground">
-              {mode.type === "alreadyExists" ? "Hoarded again!" : "Hoarded!"}
+              {mode.type === "queued"
+                ? t("sharing.queued_title")
+                : mode.type === "alreadyExists"
+                  ? t("sharing.saved_existing")
+                  : t("sharing.saved_new")}
             </Text>
-            <Text variant="body" className="text-muted-foreground">
-              Saved to your collection
+            <Text
+              variant="body"
+              className="px-8 text-center text-muted-foreground"
+            >
+              {mode.type === "queued"
+                ? t("sharing.queued_subtitle")
+                : t("sharing.saved_subtitle")}
             </Text>
           </Animated.View>
 
@@ -207,16 +264,20 @@ export default function Sharing() {
             entering={FadeIn.delay(600).duration(300)}
             className="items-center gap-3 pt-2"
           >
-            <Button onPress={handleManage} variant="primary" size="lg">
-              <Text className="font-medium text-primary-foreground">
-                Manage
-              </Text>
-            </Button>
+            {mode.type !== "queued" && (
+              <Button onPress={handleManage} variant="primary" size="lg">
+                <Text className="font-medium text-primary-foreground">
+                  {t("sharing.manage")}
+                </Text>
+              </Button>
+            )}
             <Pressable
               onPress={handleDismiss}
               className="px-4 py-2 active:opacity-60"
             >
-              <Text className="text-muted-foreground">Dismiss</Text>
+              <Text className="text-muted-foreground">
+                {t("sharing.dismiss")}
+              </Text>
             </Pressable>
           </Animated.View>
         </Animated.View>
@@ -235,7 +296,7 @@ export default function Sharing() {
             className="items-center gap-2"
           >
             <Text variant="title1" className="font-semibold text-foreground">
-              Oops!
+              {t("sharing.error_title")}
             </Text>
             <Text variant="body" className="text-muted-foreground">
               {mode.message}
@@ -250,7 +311,9 @@ export default function Sharing() {
               onPress={handleDismiss}
               className="px-4 py-2 active:opacity-60"
             >
-              <Text className="text-muted-foreground">Dismiss</Text>
+              <Text className="text-muted-foreground">
+                {t("sharing.dismiss")}
+              </Text>
             </Pressable>
           </Animated.View>
         </Animated.View>

@@ -6,17 +6,20 @@ slug: /
 
 Karakeep (previously Hoarder) is an open source "Bookmark Everything" app that uses AI for automatically tagging the content you throw at it. The app is built with self-hosting as a first class citizen.
 
+You can self-host Karakeep for free, or use [Karakeep Cloud](https://cloud.karakeep.com), the managed version run by the Karakeep team. Karakeep is licensed under AGPL-3.0.
+
 ![Screenshot](https://raw.githubusercontent.com/karakeep-app/karakeep/main/screenshots/homepage.png)
 
 
 ## Features
 
+- Bookmark links, take simple notes and store images and pdfs.
 - Automatic fetching for link titles, descriptions and images.
 - Sort your bookmarks into lists.
 - Collaborate with others on the same list.
 - Full text & semantic search of all the content stored.
 - LLM-based automatic tagging and summarization. With supports for local models using ollama!
-- LLM Agents (e.g. OpenClaw, Hermes) friendly with powerful [CLI](https://docs.karakeep.app/integrations/command-line), and [official skills](https://docs.karakeep.app/integrations/agentic-skills).
+- LLM Agents (e.g. OpenClaw, Hermes) friendly with powerful [CLI](https://docs.karakeep.com/integrations/command-line), and [official skills](https://docs.karakeep.com/integrations/agentic-skills).
 - Rule-based engine for customized management.
 - OCR for extracting text from images.
 - [Chrome plugin](https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje), [Firefox addon](https://addons.mozilla.org/en-US/firefox/addon/karakeep/), and [Safari extension](https://apps.apple.com/gb/app/karakeep-app/id6479258022?platform=mac) for quick bookmarking.
@@ -38,7 +41,7 @@ Karakeep (previously Hoarder) is an open source "Bookmark Everything" app that u
 
 ## Demo
 
-You can access the demo at [https://try.karakeep.app](https://try.karakeep.app). Login with the following creds:
+You can access the demo at [https://try.karakeep.com](https://try.karakeep.com). Login with the following creds:
 
 ```
 email: demo@karakeep.app

@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 /**
  * Reading Progress Utilities
  *
@@ -66,18 +68,6 @@ export function normalizeText(text: string): string {
  */
 export function normalizeTextLength(text: string): number {
   return normalizeText(text).length;
-}
-
-/**
- * Check if element is visible (not hidden by CSS display:none).
- * Uses bounding rect - hidden elements have 0 dimensions.
- * We use this instead of offsetParent because dialogs use position:fixed,
- * which makes offsetParent null even for visible elements.
- */
-export function isElementVisible(element: HTMLElement | null): boolean {
-  if (!element) return false;
-  const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
 }
 
 /**
@@ -185,6 +175,10 @@ function getReadingPositionWithViewport(
   let topParagraph: Element | null = null;
 
   for (const paragraph of paragraphs) {
+    // An empty paragraph has no text to take an offset from
+    if (!paragraph.textContent?.trim()) {
+      continue;
+    }
     const rect = paragraph.getBoundingClientRect();
 
     // If this paragraph's top is at or below the viewport top, it's our target

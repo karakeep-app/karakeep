@@ -1,5 +1,6 @@
 import type { EventLog, EventLogType } from "@karakeep/shared-server";
 import { logEvent } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
 import { getRateLimitClient } from "@karakeep/shared/ratelimiting";
 
 type EventFields<F extends EventLogType> = Omit<
@@ -34,6 +35,9 @@ export function emitRateLimitedEvent<F extends EventLogType>(
   windowMs: number,
   fields: EventFields<F>,
 ): void {
+  if (!serverConfig.eventLogs.enabled) {
+    return;
+  }
   void checkAndEmit(eventName, dedupKey, windowMs, fields).catch(() => {
     // Telemetry must never affect request handling.
   });

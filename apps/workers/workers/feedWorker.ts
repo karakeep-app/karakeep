@@ -1,23 +1,32 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { workerStatsCounter } from "metrics";
-import { fetchWithProxy } from "network";
 import cron from "node-cron";
-import { buildImpersonatingTRPCClient } from "trpc";
 import { TRPCError } from "@trpc/server";
-import { withWorkerEventLog, withWorkerTracing } from "workerTracing";
 import { ZodError } from "zod";
 
 import type { ZFeedRequestSchema } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
-import { rssFeedImportsTable, rssFeedsTable } from "@karakeep/db/schema";
+import { rssFeedImportsTable, rssFeedsTable, users } from "@karakeep/db/schema";
 import { addLogFields, FeedQueue, QuotaService } from "@karakeep/shared-server";
+import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
-import { parseFeedItems } from "./utils/feedParser";
+import type { FeedFetcher } from "./feed/common";
+import { workerStatsCounter } from "../metrics";
+import { buildImpersonatingTRPCClient } from "../trpc";
+import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
+import { FEED_JOB_TIMEOUT_SEC } from "./feed/common";
+import { localFeedFetcher } from "./feed/localFeedFetcher";
+import { remoteFeedFetcher } from "./feed/remoteFeedFetcher";
 
 type FeedRunResult = "success" | "failure";
+
+// Feeds are untrusted, so they're fetched and parsed by the remote sandbox
+// when there's one.
+const feedFetcher: FeedFetcher = serverConfig.sandbox.url
+  ? remoteFeedFetcher
+  : localFeedFetcher;
 
 /**
  * Deterministically maps a feed ID to a minute offset within the hour (0-59).
@@ -62,13 +71,15 @@ export const FeedRefreshingWorker = cron.schedule(
   async () => {
     logger.info("[feed] Scheduling feed refreshing jobs ...");
     try {
-      const feeds = await db.query.rssFeedsTable.findMany({
-        columns: {
-          id: true,
-          userId: true,
-        },
-        where: eq(rssFeedsTable.enabled, true),
-      });
+      const feeds = await db
+        .select({
+          id: rssFeedsTable.id,
+          userId: rssFeedsTable.userId,
+          bookmarkQuota: users.bookmarkQuota,
+        })
+        .from(rssFeedsTable)
+        .innerJoin(users, eq(users.id, rssFeedsTable.userId))
+        .where(eq(rssFeedsTable.enabled, true));
 
       const currentHour = new Date();
       currentHour.setMinutes(0, 0, 0);
@@ -76,7 +87,24 @@ export const FeedRefreshingWorker = cron.schedule(
       const now = new Date();
       const currentMinute = now.getMinutes();
 
+      // Skip the feeds of users who can't create more bookmarks anyway. Only
+      // users with a bookmark quota need the check, and only once per run.
+      const userHasQuota = new Map<string, boolean>();
       for (const feed of feeds) {
+        let hasQuota =
+          feed.bookmarkQuota === null ? true : userHasQuota.get(feed.userId);
+        if (hasQuota === undefined) {
+          hasQuota = (await QuotaService.canCreateBookmark(db, feed.userId))
+            .result;
+          userHasQuota.set(feed.userId, hasQuota);
+        }
+        if (!hasQuota) {
+          logger.debug(
+            `[feed] User ${feed.userId} is out of bookmark quota. Not scheduling feed ${feed.id}.`,
+          );
+          continue;
+        }
+
         const idempotencyKey = `${feed.id}-${hourlyWindow}`;
         const targetMinute = getFeedMinuteOffset(feed.id);
 
@@ -156,7 +184,7 @@ export class FeedWorker {
       {
         concurrency: 1,
         pollIntervalMs: 1000,
-        timeoutSecs: 30,
+        timeoutSecs: FEED_JOB_TIMEOUT_SEC,
       },
     );
 
@@ -198,60 +226,25 @@ async function run(
     `[feed][${jobId}] Starting fetching feed "${feed.name}" (${feed.id}) ...`,
   );
 
-  let response;
-  try {
-    response = await fetchWithProxy(feed.url, {
-      signal: AbortSignal.timeout(5000),
-      headers: {
-        "User-Agent": "Karakeep-RSS/1.0 (+https://karakeep.app)",
-        Accept: "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8",
-      },
-    });
-  } catch (error) {
+  const result = await feedFetcher.fetch({
+    jobId,
+    url: feed.url,
+    abortSignal: req.abortSignal,
+  });
+  if (result.statusCode !== undefined) {
+    addLogFields<"feedWorker.run">({ "feed.status_code": result.statusCode });
+  }
+  if (result.status === "failed") {
     logger.warn(
-      `[feed][${jobId}] Failed to fetch feed "${feed.name}" (${feed.id}): ${getErrorMessage(error)}. Skipping until the next scheduled fetch.`,
+      `[feed][${jobId}] ${result.reason} ("${feed.name}", ${feed.id}). Skipping until the next scheduled fetch.`,
     );
     return "failure";
   }
-
-  addLogFields<"feedWorker.run">({ "feed.status_code": response.status });
-  if (response.status !== 200) {
-    logger.warn(
-      `[feed][${jobId}] Feed "${feed.name}" (${feed.id}) returned a non-success status: ${response.status}. Skipping until the next scheduled fetch.`,
-    );
-    return "failure";
-  }
-  const contentType = response.headers.get("content-type");
-  if (!contentType || !contentType.includes("xml")) {
-    logger.warn(
-      `[feed][${jobId}] Feed "${feed.name}" (${feed.id}) is not a valid RSS feed. Skipping until the next scheduled fetch.`,
-    );
-    return "failure";
-  }
-
-  let xmlData;
-  try {
-    xmlData = await response.text();
-  } catch (error) {
-    logger.warn(
-      `[feed][${jobId}] Failed to read feed "${feed.name}" (${feed.id}): ${getErrorMessage(error)}. Skipping until the next scheduled fetch.`,
-    );
-    return "failure";
-  }
+  const feedItems = result.items;
 
   logger.info(
     `[feed][${jobId}] Successfully fetched feed "${feed.name}" (${feed.id}) ...`,
   );
-
-  let feedItems;
-  try {
-    feedItems = await parseFeedItems(xmlData);
-  } catch (error) {
-    logger.warn(
-      `[feed][${jobId}] Failed to parse feed "${feed.name}" (${feed.id}): ${getErrorMessage(error)}. Skipping until the next scheduled fetch.`,
-    );
-    return "failure";
-  }
 
   addLogFields<"feedWorker.run">({ "feed.items_found": feedItems.length });
   await db

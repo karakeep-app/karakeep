@@ -1,4 +1,8 @@
-# Docker
+---
+sidebar_label: "Docker"
+---
+
+# Install Karakeep with Docker
 
 ### Requirements
 
@@ -71,13 +75,15 @@ docker compose up -d
 
 Then visit `http://localhost:3000` and you should be greeted with the Sign In page.
 
+If you plan to expose Karakeep to the internet, read [Exposing Karakeep to the internet](../06-administration/01-security-considerations.md#exposing-karakeep-to-the-internet) first.
+
 ### [Optional] 6. Enable optional features
 
 Check the [configuration docs](../03-configuration/01-environment-variables.md) for extra features to enable such as full page archival, full page screenshots, inference languages, etc.
 
 ### [Optional] 7. Setup quick sharing extensions
 
-Go to the [quick sharing page](../04-using-karakeep/quick-sharing.md) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
+Go to the [quick sharing page](/help/quick-sharing) to install the mobile apps and the browser extensions. Those will help you hoard things faster!
 
 ## Updating
 
@@ -89,4 +95,7 @@ Updating Karakeep will depend on what you used for the `KARAKEEP_VERSION` env va
 If your custom Compose file still uses the old Alpine Chrome image, follow the
 [Chrome image migration guide](../06-administration/09-chrome-image-migration.md).
 
-Note that if you want to upgrade/migrate `Meilisearch` versions, refer to the [troubleshooting](../06-administration/05-troubleshooting.md) page.
+Updating Karakeep doesn't change the Meilisearch image in your compose file. If
+you move Meilisearch to a newer version, for example by copying a newer compose
+file, it needs a one-time database upgrade first. Follow the
+[Meilisearch upgrade guide](../06-administration/10-meilisearch-upgrade.md).

@@ -76,6 +76,15 @@ class MeiliSearchVectorClient implements VectorStoreClient {
     await Promise.all(ids.map((id) => this.batchQueue.deleteDocument(id)));
   }
 
+  async deleteUserVectors(userId: string): Promise<void> {
+    // Filter-based deletion can't go through the id-based batch queue, so it
+    // is sent directly.
+    const task = await this.index.deleteDocuments({
+      filter: `userId = ${JSON.stringify(userId)}`,
+    });
+    await this.ensureTaskSuccess(task.taskUid);
+  }
+
   async search(options: VectorSearchOptions): Promise<VectorSearchResponse> {
     const result = await this.index.search("", {
       vector: options.vector,
@@ -83,7 +92,10 @@ class MeiliSearchVectorClient implements VectorStoreClient {
         semanticRatio: 1.0, // Pure vector search
         embedder: "default",
       },
-      filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
+      filter: [
+        `userId = ${JSON.stringify(options.userId)}`,
+        ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
+      ],
       limit: options.limit ?? 10,
       attributesToRetrieve: ["id"],
       showRankingScore: true,
@@ -104,7 +116,10 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   ): Promise<VectorSearchResponse> {
     const results = await this.index.searchSimilarDocuments({
       id: options.id,
-      filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
+      filter: [
+        `userId = ${JSON.stringify(options.userId)}`,
+        ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
+      ],
       limit: options.limit ?? 10,
       attributesToRetrieve: ["id"],
       showRankingScore: true,

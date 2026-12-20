@@ -18,14 +18,24 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
       "@context": "https://schema.org",
       "@graph": [
         {
+          "@type": "WebSite",
+          "@id": `${BASE_URL}/#website`,
+          "name": "Karakeep",
+          "alternateName": ["Hoarder", "karakeep.com"],
+          "url": `${BASE_URL}/`,
+          "publisher": {
+            "@id": ORGANIZATION_ID
+          }
+        },
+        {
           "@type": "SoftwareApplication",
           "@id": `${BASE_URL}/#software-application`,
           "name": "Karakeep",
           "alternateName": "Hoarder",
           "url": BASE_URL,
-          "description": "Karakeep is the open-source bookmark manager for links, notes, and images. Automatically organize and tag your bookmarks with AI.",
+          "description": "Karakeep is the open-source bookmark manager for links, notes, images, and PDFs. Organize and search your bookmarks with AI tagging, full-text search, and semantic search.",
           "applicationCategory": "UtilitiesApplication",
-          "operatingSystem": "Web, iOS, Android",
+          "operatingSystem": "Web, iOS, Android, macOS",
           "sameAs": [
             GITHUB_LINK,
             APP_STORE_LINK,
@@ -36,18 +46,30 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "USD",
-              "description": "Free plan with 10 bookmarks and 20MB storage"
+              "description": "Free plan with 50 bookmarks, 100MB storage, AI tagging, and full-text and semantic search"
             },
             {
               "@type": "Offer",
               "price": "4",
               "priceCurrency": "USD",
-              "description": "Pro plan with 50,000 bookmarks, 50GB storage, and AI-powered tagging",
+              "description": "Pro plan with 50,000 bookmarks, 50GB storage, AI tagging, and full-text and semantic search",
               "priceSpecification": {
                 "@type": "UnitPriceSpecification",
                 "price": "4",
                 "priceCurrency": "USD",
                 "billingDuration": "P1M"
+              }
+            },
+            {
+              "@type": "Offer",
+              "price": "40",
+              "priceCurrency": "USD",
+              "description": "Pro plan (yearly) with 50,000 bookmarks, 50GB storage, AI tagging, and full-text and semantic search",
+              "priceSpecification": {
+                "@type": "UnitPriceSpecification",
+                "price": "40",
+                "priceCurrency": "USD",
+                "billingDuration": "P1Y"
               }
             }
           ],
@@ -61,7 +83,8 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
             "REST API and webhooks",
             "Dark mode"
           ],
-          "screenshot": `${BASE_URL}/screenshot.webp`,
+          "screenshot": `${BASE_URL}/og-image.jpg`,
+          "image": `${BASE_URL}/og-image-square.jpg`,
           "author": {
             "@id": ORGANIZATION_ID
           }
@@ -74,7 +97,7 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
           "email": "info@localhostlabs.co.uk",
           "contactPoint": {
             "@type": "ContactPoint",
-            "email": "support@karakeep.app",
+            "email": "support@karakeep.com",
             "contactType": "customer support"
           },
           "address": {

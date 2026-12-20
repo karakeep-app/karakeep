@@ -44,9 +44,10 @@ describe("signed tokens", () => {
   };
 
   it("should create and verify valid token", () => {
-    const token = createSignedToken(testPayload, SECRET);
+    const expiresAt = Date.now() + 60_000;
+    const token = createSignedToken(testPayload, SECRET, expiresAt);
     const verified = verifySignedToken(token, SECRET, testSchema);
-    expect(verified).toEqual(testPayload);
+    expect(verified).toEqual({ payload: testPayload, expiresAt });
   });
 
   it("should return null for expired token", () => {
