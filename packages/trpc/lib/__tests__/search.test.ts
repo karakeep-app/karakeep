@@ -537,6 +537,50 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result.sort()).toEqual(["b3", "b5"]);
   });
 
+  it("should treat LIKE wildcards in url matcher as literals", async () => {
+    for (const url of ["example.com/page_", "example.com/page%"]) {
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "url",
+        url,
+        inverse: false,
+      });
+      expect(result).toEqual([]);
+    }
+  });
+
+  it("should treat LIKE wildcards in inverse url matcher as literals", async () => {
+    for (const url of ["example.com/page_", "example.com/page%"]) {
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "url",
+        url,
+        inverse: true,
+      });
+      expect(result.sort()).toEqual(["b1", "b2", "b4", "b6"]);
+    }
+  });
+
+  it("should treat LIKE wildcards in title matcher as literals", async () => {
+    for (const title of ["example_domain", "example%"]) {
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "title",
+        title,
+        inverse: false,
+      });
+      expect(result).toEqual([]);
+    }
+  });
+
+  it("should treat LIKE wildcards in inverse title matcher as literals", async () => {
+    for (const title of ["example_domain", "example%"]) {
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "title",
+        title,
+        inverse: true,
+      });
+      expect(result.sort()).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+    }
+  });
+
   it("should handle dateAfter matcher", async () => {
     const matcher: Matcher = {
       type: "dateAfter",

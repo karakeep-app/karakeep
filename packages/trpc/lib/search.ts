@@ -18,7 +18,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { ciLike, ciNotLike, sqlFalse } from "@karakeep/db";
+import { ciLikeLiteral, ciNotLikeLiteral, sqlFalse } from "@karakeep/db";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -153,7 +153,7 @@ export async function getBookmarksConditionFromMatcher(
       return eq(bookmarks.archived, matcher.archived);
     }
     case "url": {
-      const comp = matcher.inverse ? ciNotLike : ciLike;
+      const comp = matcher.inverse ? ciNotLikeLiteral : ciLikeLiteral;
       return or(
         exists(
           db
@@ -162,7 +162,7 @@ export async function getBookmarksConditionFromMatcher(
             .where(
               and(
                 eq(bookmarkLinks.id, bookmarks.id),
-                comp(bookmarkLinks.url, `%${matcher.url}%`),
+                comp(bookmarkLinks.url, matcher.url),
               ),
             ),
         ),
@@ -175,7 +175,7 @@ export async function getBookmarksConditionFromMatcher(
                 eq(bookmarkAssets.id, bookmarks.id),
                 // When a user is asking for a link, the inverse matcher should match only assets with URLs.
                 isNotNull(bookmarkAssets.sourceUrl),
-                comp(bookmarkAssets.sourceUrl, `%${matcher.url}%`),
+                comp(bookmarkAssets.sourceUrl, matcher.url),
               ),
             ),
         ),
@@ -189,7 +189,7 @@ export async function getBookmarksConditionFromMatcher(
           .where(
             and(
               eq(bookmarkLinks.id, bookmarks.id),
-              ciLike(bookmarkLinks.title, `%${matcher.title}%`),
+              ciLikeLiteral(bookmarkLinks.title, matcher.title),
             ),
           ),
       );
@@ -197,13 +197,13 @@ export async function getBookmarksConditionFromMatcher(
         return and(
           or(
             isNull(bookmarks.title),
-            ciNotLike(bookmarks.title, `%${matcher.title}%`),
+            ciNotLikeLiteral(bookmarks.title, matcher.title),
           ),
           not(linkTitleMatches),
         )!;
       }
       return or(
-        ciLike(bookmarks.title, `%${matcher.title}%`),
+        ciLikeLiteral(bookmarks.title, matcher.title),
         linkTitleMatches,
       )!;
     }

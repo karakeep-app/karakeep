@@ -62,6 +62,36 @@ export function ciNotLike(
     : notLike(column, pattern);
 }
 
+function escapeLikeValue(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+/**
+ * Case-insensitive literal substring match with LIKE wildcards escaped.
+ */
+export function ciLikeLiteral(
+  column: Parameters<typeof like>[0],
+  value: string,
+): SQL {
+  const pattern = `%${escapeLikeValue(value)}%`;
+  return ACTIVE_DIALECT === "pg"
+    ? sql`${column} ilike ${pattern} escape '\\'`
+    : sql`${column} like ${pattern} escape '\\'`;
+}
+
+/**
+ * Case-insensitive negated literal substring match with LIKE wildcards escaped.
+ */
+export function ciNotLikeLiteral(
+  column: Parameters<typeof notLike>[0],
+  value: string,
+): SQL {
+  const pattern = `%${escapeLikeValue(value)}%`;
+  return ACTIVE_DIALECT === "pg"
+    ? sql`${column} not ilike ${pattern} escape '\\'`
+    : sql`${column} not like ${pattern} escape '\\'`;
+}
+
 /**
  * Portable boolean FALSE literal valid in WHERE / COALESCE on both SQLite
  * (>= 3.23) and PostgreSQL.
