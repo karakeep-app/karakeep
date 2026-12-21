@@ -10,20 +10,25 @@ import serverConfig from "@karakeep/shared/config";
 import dbConfig from "./drizzle.config";
 import { instrumentDatabase } from "./instrumentation";
 import * as schema from "./schema";
+import { openSqliteDatabase } from "./sqlite";
 
-const sqlite = new Database(dbConfig.dbCredentials.url);
-
-if (serverConfig.database.walMode) {
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("synchronous = NORMAL");
-} else {
-  sqlite.pragma("journal_mode = DELETE");
+function openDb() {
+  const sqlite = openSqliteDatabase(dbConfig.dbCredentials.url, {
+    readOnly: serverConfig.degradedMode,
+    walMode: serverConfig.database.walMode,
+    cacheSizeMb: serverConfig.database.cacheSizeMb,
+  });
+  if (serverConfig.tracing.enabled) {
+    instrumentDatabase(sqlite);
+  }
+  return sqlite;
 }
-sqlite.pragma("cache_size = -65536");
-sqlite.pragma("foreign_keys = ON");
-sqlite.pragma("temp_store = MEMORY");
 
-instrumentDatabase(sqlite);
+// Next.js loads this module once for the pages and once for the API route
+// handlers, which would open two connections, each with its own page cache.
+// Share one connection per process through globalThis instead.
+const globalForDb = globalThis as { __karakeepSqlite?: Database.Database };
+const sqlite = (globalForDb.__karakeepSqlite ??= openDb());
 
 export const db = drizzle(sqlite, { schema });
 export type DB = typeof db;

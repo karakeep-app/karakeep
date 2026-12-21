@@ -1,31 +1,70 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { router } from "expo-router";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  getSmartQueryErrorMessage,
+  isSmartQueryIncomplete,
+  ListFormFields,
+} from "@/components/lists/ListFormFields";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SheetHeader, useDiscardGuard } from "@/components/ui/SheetHeader";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { useCommonStrings, useTranslation } from "@/lib/i18n/hooks";
+import { NO_PARENT_VALUE } from "@/lib/list-parent-selection";
 
-import { useCreateBookmarkList } from "@karakeep/shared-react/hooks/lists";
+import {
+  useBookmarkLists,
+  useCreateBookmarkList,
+} from "@karakeep/shared-react/hooks/lists";
 
 type ListType = "manual" | "smart";
 
 const NewListPage = () => {
+  const { selectedParentId } = useLocalSearchParams<{
+    selectedParentId?: string | string[];
+  }>();
   const dismiss = () => {
     router.back();
   };
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const strings = useCommonStrings();
+  const listTypeOptions: { label: string; value: ListType }[] = [
+    { label: t("lists.type_manual"), value: "manual" },
+    { label: t("lists.type_smart"), value: "smart" },
+  ];
   const [text, setText] = useState("");
+  const [icon, setIcon] = useState("📁");
   const [listType, setListType] = useState<ListType>("manual");
   const [query, setQuery] = useState("");
+  const [queryError, setQueryError] = useState<string | undefined>();
+  const [parentId, setParentId] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (typeof selectedParentId !== "string") return;
+    setParentId(selectedParentId === NO_PARENT_VALUE ? null : selectedParentId);
+    router.setParams({ selectedParentId: undefined });
+  }, [selectedParentId]);
+
+  const { data: lists } = useBookmarkLists();
   const { mutate, isPending } = useCreateBookmarkList({
     onSuccess: () => {
+      const parentName = parentId
+        ? lists?.getPathById(parentId)?.at(-1)?.name
+        : undefined;
+      toast({
+        message: parentName
+          ? t("lists.saved_in", { name: parentName })
+          : t("lists.created"),
+        variant: "success",
+        showProgress: false,
+      });
+      allowLeave();
       dismiss();
     },
     onError: (error) => {
-      // Extract error message from the error object
-      let errorMessage = "Something went wrong";
+      let errorMessage = strings.somethingWentWrong;
       if (error.data?.zodError) {
         errorMessage = Object.values(error.data.zodError.fieldErrors)
           .flat()
@@ -33,89 +72,82 @@ const NewListPage = () => {
       } else if (error.message) {
         errorMessage = error.message;
       }
-      toast({
-        message: errorMessage,
-        variant: "destructive",
-      });
+      if (listType === "smart") {
+        setQueryError(getSmartQueryErrorMessage(errorMessage, query));
+      } else {
+        toast({ message: errorMessage, variant: "destructive" });
+      }
     },
   });
 
-  const onSubmit = () => {
-    // Validate smart list has a query
-    if (listType === "smart" && !query.trim()) {
-      toast({
-        message: "Smart lists must have a search query",
-        variant: "destructive",
-      });
-      return;
-    }
+  const name = text.trim();
+  const allowLeave = useDiscardGuard(
+    name.length > 0 || query.trim().length > 0,
+  );
+  const canSave =
+    name.length > 0 &&
+    (listType !== "smart" ||
+      (query.trim().length > 0 && !isSmartQueryIncomplete(query)));
 
+  const onSubmit = () => {
+    setQueryError(undefined);
     mutate({
-      name: text,
-      icon: "📁",
+      name,
+      icon,
       type: listType,
-      query: listType === "smart" ? query : undefined,
+      query: listType === "smart" ? query.trim() : undefined,
+      parentId,
     });
   };
 
   return (
-    <View className="gap-3 px-4">
-      {/* List Type Selector */}
-      <View className="gap-2">
-        <Text className="text-sm text-muted-foreground">List Type</Text>
-        <View className="flex flex-row gap-2">
-          <View className="flex-1">
-            <Button
-              variant={listType === "manual" ? "primary" : "secondary"}
-              onPress={() => setListType("manual")}
-            >
-              <Text>Manual</Text>
-            </Button>
-          </View>
-          <View className="flex-1">
-            <Button
-              variant={listType === "smart" ? "primary" : "secondary"}
-              onPress={() => setListType("smart")}
-            >
-              <Text>Smart</Text>
-            </Button>
-          </View>
-        </View>
-      </View>
+    <KeyboardAwareScrollView
+      bottomOffset={160}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-4 px-4 pt-2 pb-8"
+    >
+      <SheetHeader
+        onSave={onSubmit}
+        saveDisabled={!canSave}
+        isSaving={isPending}
+      />
+      <SegmentedControl
+        options={listTypeOptions}
+        value={listType}
+        onChange={setListType}
+      />
+      <Text variant="footnote" color="tertiary" className="-mt-2 px-4">
+        {listType === "manual"
+          ? t("lists.type_manual_description")
+          : t("lists.type_smart_description")}
+      </Text>
 
-      {/* List Name */}
-      <View className="flex flex-row items-center gap-1">
-        <Text className="shrink p-2">📁</Text>
-        <Input
-          className="flex-1 bg-card"
-          onChangeText={setText}
-          placeholder="List Name"
-          autoFocus
-          autoCapitalize={"none"}
-        />
-      </View>
-
-      {/* Smart List Query Input */}
-      {listType === "smart" && (
-        <View className="gap-2">
-          <Text className="text-sm text-muted-foreground">Search Query</Text>
-          <Input
-            className="bg-card"
-            onChangeText={setQuery}
-            value={query}
-            placeholder="e.g., #important OR list:work"
-            autoCapitalize={"none"}
-          />
-          <Text className="text-xs italic text-muted-foreground">
-            Smart lists automatically show bookmarks matching your search query
-          </Text>
-        </View>
-      )}
-
-      <Button disabled={isPending} onPress={onSubmit}>
-        <Text>Save</Text>
-      </Button>
-    </View>
+      <ListFormFields
+        name={text}
+        onNameChange={setText}
+        icon={icon}
+        onIconChange={setIcon}
+        parentId={parentId}
+        onPressParent={() =>
+          router.push({
+            pathname: "/dashboard/lists/select-parent",
+            params: {
+              returnTo: "new",
+              selectedParentId: parentId ?? NO_PARENT_VALUE,
+            },
+          })
+        }
+        isSmart={listType === "smart"}
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value);
+          setQueryError(undefined);
+        }}
+        queryError={queryError}
+        autoFocus
+      />
+    </KeyboardAwareScrollView>
   );
 };
 

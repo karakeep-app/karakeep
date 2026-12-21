@@ -1,11 +1,13 @@
 "use client";
 
 import type { UserLocalSettings } from "@/lib/userLocalSettings/types";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ThemeColorSync } from "@/components/theme-color-sync";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Session, SessionProvider } from "@/lib/auth/client";
-import { UserLocalSettingsCtx } from "@/lib/userLocalSettings/bookmarksLayout";
+import { installRecentErrorCapture } from "@/lib/problemReport/recentErrors";
+import { UserLocalSettingsProvider } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink, loggerLink } from "@trpc/client";
 import superjson from "superjson";
@@ -61,6 +63,12 @@ export default function Providers({
 }) {
   const queryClient = getQueryClient();
 
+  useEffect(() => {
+    if (clientConfig.problemReports.enabled) {
+      installRecentErrorCapture();
+    }
+  }, [clientConfig.problemReports.enabled]);
+
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [
@@ -81,7 +89,7 @@ export default function Providers({
 
   return (
     <ClientConfigProvider value={clientConfig}>
-      <UserLocalSettingsCtx.Provider value={userLocalSettings}>
+      <UserLocalSettingsProvider initialSettings={userLocalSettings}>
         <SessionProvider session={session}>
           <QueryClientProvider client={queryClient}>
             <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
@@ -92,6 +100,7 @@ export default function Providers({
                   enableSystem
                   disableTransitionOnChange
                 >
+                  <ThemeColorSync />
                   <TooltipProvider delayDuration={0}>
                     {children}
                   </TooltipProvider>
@@ -100,7 +109,7 @@ export default function Providers({
             </TRPCProvider>
           </QueryClientProvider>
         </SessionProvider>
-      </UserLocalSettingsCtx.Provider>
+      </UserLocalSettingsProvider>
     </ClientConfigProvider>
   );
 }

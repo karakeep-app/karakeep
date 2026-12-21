@@ -26,8 +26,10 @@ import { useClientConfig } from "@/lib/clientConfig";
 import { useDoBookmarkSearch } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { useSearchHistory } from "@karakeep/shared-react/hooks/search-history";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 
 import { EditListModal } from "../lists/EditListModal";
@@ -77,9 +79,11 @@ function useFocusSearchOnKeyPress(
 const SearchInput = React.forwardRef<
   HTMLInputElement,
   React.HTMLAttributes<HTMLInputElement> & { loading?: boolean }
->(({ className, ...props }, ref) => {
+>(({ className, onKeyDown, ...props }, ref) => {
   const { t } = useTranslation();
-  const { semanticSearchEnabled } = useClientConfig().search;
+  const api = useTRPC();
+  const queryClient = useQueryClient();
+  const { semanticSearchEnabled, warmOnFocus } = useClientConfig().search;
   const {
     debounceSearch,
     searchQuery,
@@ -128,6 +132,20 @@ const SearchInput = React.forwardRef<
     [debounceSearch],
   );
 
+  const handleInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      // Let callers handle the event first, then apply our Home/End fix.
+      onKeyDown?.(e);
+      // cmdk's root handler prevents the default for Home/End to move the
+      // list selection. The search box is a text field, so let the browser
+      // move the caret (and handle shift-selection) instead.
+      if (e.key === "Home" || e.key === "End") {
+        e.stopPropagation();
+      }
+    },
+    [onKeyDown],
+  );
+
   const {
     suggestionGroups,
     hasSuggestions,
@@ -167,7 +185,17 @@ const SearchInput = React.forwardRef<
 
   const handleFocus = useCallback(() => {
     setIsPopoverOpen(true);
-  }, []);
+    if (warmOnFocus) {
+      // Fire an empty search so the search backend is warm by the time the
+      // user types. The result isn't used, so drop it once it arrives.
+      void queryClient.prefetchQuery(
+        api.bookmarks.searchBookmarks.queryOptions(
+          { text: "", searchMode: "fts", limit: 1 },
+          { gcTime: 0, retry: false },
+        ),
+      );
+    }
+  }, [warmOnFocus, queryClient, api]);
 
   const handleBlur = useCallback(() => {
     // Only add to history if it wasn't a history selection
@@ -208,16 +236,20 @@ const SearchInput = React.forwardRef<
             {t("actions.save")}
           </Button>
         ) : null}
-        <Link
-          href="https://docs.karakeep.app/Guides/search-query-language"
-          target="_blank"
-          className="flex size-7 shrink-0 items-center justify-center rounded-md stroke-foreground transition-colors hover:bg-background/80"
-        >
-          <QueryExplainerTooltip
-            parsedSearchQuery={parsedValue}
-            className="text-muted-foreground"
-          />
-        </Link>
+        {/* The explainer shows nothing for an empty query, which would leave an
+            empty link that only shows up as a dark square on hover */}
+        {parsedValue.result !== "invalid" && (
+          <Link
+            href="https://docs.karakeep.com/help/search-query-language"
+            target="_blank"
+            className="flex size-7 shrink-0 items-center justify-center rounded-md stroke-foreground transition-colors hover:bg-background/80"
+          >
+            <QueryExplainerTooltip
+              parsedSearchQuery={parsedValue}
+              className="text-muted-foreground"
+            />
+          </Link>
+        )}
         {semanticSearchEnabled ? (
           <SearchModeSelector
             value={searchMode}
@@ -250,6 +282,7 @@ const SearchInput = React.forwardRef<
                   className,
                 )}
                 {...props}
+                onKeyDown={handleInputKeyDown}
               />
             </div>
           </PopoverTrigger>
@@ -274,7 +307,7 @@ const SearchInput = React.forwardRef<
                           }}
                           className="cursor-pointer"
                         >
-                          <item.Icon className="mr-2 h-4 w-4" />
+                          <item.Icon className="h-4 w-4" />
                           <span>{item.label}</span>
                         </CommandItem>
                       );
@@ -287,7 +320,7 @@ const SearchInput = React.forwardRef<
                         onSelect={() => handleSuggestionSelect(item)}
                         className="cursor-pointer"
                       >
-                        <item.Icon className="mr-2 h-4 w-4" />
+                        <item.Icon className="h-4 w-4" />
                         <div className="flex flex-col">
                           <span>{item.label}</span>
                           {item.description && (

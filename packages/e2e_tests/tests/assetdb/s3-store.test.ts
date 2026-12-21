@@ -1,7 +1,7 @@
 import { HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { S3AssetStore } from "@karakeep/shared/assetdb";
+import { S3AssetStore } from "@karakeep/plugins/assetstore-s3/implementation";
 
 import {
   assertAssetExists,
@@ -9,6 +9,7 @@ import {
   createS3Store,
   createTestAssetData,
   createTestBucket,
+  createTestImageData,
 } from "./assetdb-utils";
 
 describe("S3AssetStore - S3-Specific Behaviors", () => {
@@ -24,6 +25,31 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
 
   afterEach(async () => {
     await cleanupTestBucket(s3Client, bucketName);
+  });
+
+  it("serves cached full and range reads directly from a presigned URL", async () => {
+    const { userId, assetId, content, metadata } = createTestImageData();
+    await store.saveAsset({ userId, assetId, asset: content, metadata });
+    const cacheControl = "private, max-age=31536000, immutable";
+    const url = await store.getPresignedUrl({
+      userId,
+      assetId,
+      signingDate: new Date(),
+      expiresIn: 900,
+      cacheControl,
+    });
+
+    const full = await fetch(url);
+    expect(full.status).toBe(200);
+    expect(full.headers.get("cache-control")).toBe(cacheControl);
+    expect(full.headers.get("content-type")).toBe(metadata.contentType);
+    expect(Buffer.from(await full.arrayBuffer())).toEqual(content);
+
+    const partial = await fetch(url, { headers: { Range: "bytes=1-3" } });
+    expect(partial.status).toBe(206);
+    expect(Buffer.from(await partial.arrayBuffer())).toEqual(
+      content.subarray(1, 4),
+    );
   });
 
   describe("S3 Object Structure", () => {
@@ -136,7 +162,7 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
   });
 
   describe("S3 Eventual Consistency", () => {
-    it("should handle immediate read after write (MinIO strong consistency)", async () => {
+    it("should handle immediate read after write", async () => {
       const testData = createTestAssetData();
 
       await store.saveAsset({
@@ -146,7 +172,7 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
         metadata: testData.metadata,
       });
 
-      // Immediately try to read - should work with MinIO's strong consistency
+      // A completed write should be immediately readable.
       const { asset, metadata } = await store.readAsset({
         userId: testData.userId,
         assetId: testData.assetId,

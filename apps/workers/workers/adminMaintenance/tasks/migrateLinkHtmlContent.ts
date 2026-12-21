@@ -1,16 +1,16 @@
-import { and, asc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 
 import type { ZAdminMaintenanceMigrateLargeLinkHtmlTask } from "@karakeep/shared-server";
 import type { DequeuedJob } from "@karakeep/shared/queueing";
-import { db } from "@karakeep/db";
+import { db, sqlByteLength } from "@karakeep/db";
 import { AssetTypes, bookmarkLinks, bookmarks } from "@karakeep/db/schema";
-import { QuotaService } from "@karakeep/shared-server";
 import {
   ASSET_TYPES,
   deleteAsset,
   newAssetId,
+  QuotaService,
   saveAsset,
-} from "@karakeep/shared/assetdb";
+} from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 import { tryCatch } from "@karakeep/shared/tryCatch";
@@ -40,12 +40,18 @@ async function getBookmarksWithLargeInlineHtml(limit: number, cursor?: string) {
             gt(bookmarkLinks.id, cursor),
             isNotNull(bookmarkLinks.htmlContent),
             isNull(bookmarkLinks.contentAssetId),
-            sql`length(CAST(${bookmarkLinks.htmlContent} AS BLOB)) > ${serverConfig.crawler.htmlContentSizeThreshold}`,
+            gt(
+              sqlByteLength(bookmarkLinks.htmlContent),
+              serverConfig.crawler.htmlContentSizeThreshold,
+            ),
           )
         : and(
             isNotNull(bookmarkLinks.htmlContent),
             isNull(bookmarkLinks.contentAssetId),
-            sql`length(CAST(${bookmarkLinks.htmlContent} AS BLOB)) > ${serverConfig.crawler.htmlContentSizeThreshold}`,
+            gt(
+              sqlByteLength(bookmarkLinks.htmlContent),
+              serverConfig.crawler.htmlContentSizeThreshold,
+            ),
           ),
     )
     .orderBy(asc(bookmarkLinks.id))
@@ -103,8 +109,8 @@ async function migrateBookmarkHtml(
   }
 
   try {
-    await db.transaction(async (txn) => {
-      const res = await txn
+    await db.transaction((txn) => {
+      const res = txn
         .update(bookmarkLinks)
         .set({ htmlContent: null, contentAssetId: assetId })
         .where(
@@ -112,13 +118,15 @@ async function migrateBookmarkHtml(
             eq(bookmarkLinks.id, bookmarkId),
             isNull(bookmarkLinks.contentAssetId),
           ),
-        );
+        )
+        .returning({ id: bookmarkLinks.id })
+        .all();
 
-      if (res.changes === 0) {
+      if (res.length === 0) {
         throw new Error("Failed to update bookmark");
       }
 
-      await updateAsset(
+      updateAsset(
         undefined,
         {
           id: assetId,

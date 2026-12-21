@@ -1,12 +1,26 @@
 ---
 import PricingPage from "../Pricing";
 import Layout from "../layouts/Layout.astro";
+import { PRICING_FAQS, PRICING_META_DESCRIPTION } from "../pricing-data";
 ---
 
 <Layout
   title="Pricing"
-  description="Simple, transparent pricing for Karakeep. Free plan available. Pro plan at $4/month or $40/year with AI tagging, full-text search, and 50GB storage. Self-hosted option is free forever."
-  path="/pricing"
+  description={PRICING_META_DESCRIPTION}
 >
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": PRICING_FAQS.map((faq) => ({
+        "@type": "Question",
+        "name": faq.question,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": faq.answer
+        }
+      }))
+    })} />
+  </Fragment>
   <PricingPage client:load />
 </Layout>

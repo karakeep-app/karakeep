@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { ASSET_TYPES, AssetStore } from "@karakeep/shared/assetdb";
+import type { AssetStore } from "@karakeep/shared/assetdb";
+import { ASSET_TYPES } from "@karakeep/shared/assetdb";
 
 import {
   assertAssetExists,
@@ -385,7 +386,8 @@ describe.each([
       });
 
       expect(asset.length).toBe(largeContent.length);
-      expect(asset).toEqual(largeContent);
+      // toEqual compares 5MB element by element, which takes seconds.
+      expect(asset.equals(largeContent)).toBe(true);
     });
 
     it("should reject unsupported asset types", async () => {
