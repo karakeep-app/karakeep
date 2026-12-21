@@ -96,23 +96,34 @@ function isAddressForbidden(address: string): boolean {
   return DISALLOWED_IP_RANGES.has(range);
 }
 
+const parsedAllowedResolvedCidrs = (
+  serverConfig.allowedResolvedCidrs ?? []
+).map((cidr) => {
+  try {
+    return ipaddr.parseCIDR(cidr);
+  } catch {
+    throw new Error(`Invalid CIDR in CRAWLER_ALLOWED_RESOLVED_CIDRS: ${cidr}`);
+  }
+});
+
 function isAllowedResolvedAddress(address: string): boolean {
-  const entries = serverConfig.allowedResolvedCidrs;
-  if (!entries || entries.length === 0) {
+  if (parsedAllowedResolvedCidrs.length === 0) {
     return false;
   }
   if (!ipaddr.isValid(address)) {
     return false;
   }
   const parsed = ipaddr.parse(address);
-  return entries.some((cidr) => {
-    try {
-      const [network, prefix] = ipaddr.parseCIDR(cidr);
-      return parsed.kind() === network.kind() && parsed.match(network, prefix);
-    } catch {
-      return false;
-    }
-  });
+  const candidates = [parsed];
+  if (parsed.kind() === "ipv6" && IPV4_EMBEDDING_RANGES.has(parsed.range())) {
+    candidates.push(new ipaddr.IPv4(parsed.toByteArray().slice(12)));
+  }
+  return parsedAllowedResolvedCidrs.some(([network, prefix]) =>
+    candidates.some(
+      (candidate) =>
+        candidate.kind() === network.kind() && candidate.match(network, prefix),
+    ),
+  );
 }
 
 function isResolvedAddressForbidden(address: string): boolean {
@@ -201,11 +212,15 @@ export async function validateUrl(
     return { ok: true, url: parsedUrl } as const;
   }
 
-  if (ipaddr.isValid(hostname)) {
-    if (isAddressForbidden(hostname)) {
+  const literalAddress =
+    hostname.startsWith("[") && hostname.endsWith("]")
+      ? hostname.slice(1, -1)
+      : hostname;
+  if (ipaddr.isValid(literalAddress)) {
+    if (isAddressForbidden(literalAddress)) {
       return {
         ok: false,
-        reason: `Refusing to access disallowed IP address ${hostname} (requested via ${parsedUrl.toString()}). You can use CRAWLER_ALLOWED_INTERNAL_HOSTNAMES to allowlist specific hostnames for internal access.`,
+        reason: `Refusing to access disallowed IP address ${literalAddress} (requested via ${parsedUrl.toString()}). You can use CRAWLER_ALLOWED_INTERNAL_HOSTNAMES to allowlist specific hostnames for internal access.`,
       } as const;
     }
     return { ok: true, url: parsedUrl } as const;

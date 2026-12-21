@@ -116,9 +116,38 @@ describe("validateUrl resolved CIDR exceptions", () => {
     expect(result.ok).toBe(false);
   });
 
+  test("allows IPv4-mapped AAAA answers in an allowed IPv4 range", async () => {
+    dnsState.resolve6.mockResolvedValue(["::ffff:198.18.0.1"]);
+
+    await expect(
+      validateUrl("http://mapped-v4.example", false),
+    ).resolves.toMatchObject({ ok: true });
+  });
+
+  test("allows NAT64 AAAA answers in an allowed IPv4 range", async () => {
+    dnsState.resolve6.mockResolvedValue(["64:ff9b::c612:1"]);
+
+    await expect(
+      validateUrl("http://nat64-v4.example", false),
+    ).resolves.toMatchObject({ ok: true });
+  });
+
   test("still rejects IP literals inside the allowed ranges", async () => {
-    expect((await validateUrl("http://198.18.0.1", false)).ok).toBe(false);
-    expect((await validateUrl("http://[2001:2::1]", false)).ok).toBe(false);
+    const ipv4 = await validateUrl("http://198.18.0.1", false);
+    expect(ipv4.ok).toBe(false);
+    if (!ipv4.ok) {
+      expect(ipv4.reason).toContain(
+        "Refusing to access disallowed IP address 198.18.0.1",
+      );
+    }
+
+    const ipv6 = await validateUrl("http://[2001:2::1]", false);
+    expect(ipv6.ok).toBe(false);
+    if (!ipv6.ok) {
+      expect(ipv6.reason).toContain(
+        "Refusing to access disallowed IP address 2001:2::1",
+      );
+    }
   });
 });
 
