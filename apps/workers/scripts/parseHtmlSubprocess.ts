@@ -61,6 +61,7 @@ async function main() {
   logger.info(`[Crawler][${jobId}] Done extracting metadata from the page.`);
 
   let readableContent: { content: string } | null = null;
+  let contentProvidedByAdapter = false;
   let readerViewAssessment: ReaderViewAssessment | null = null;
   if (!metadataOnly) {
     // Loaded on demand: jsdom and Defuddle are slow to load, and metadata-only
@@ -88,6 +89,7 @@ async function main() {
       }
     }
     if (providedContent) {
+      contentProvidedByAdapter = true;
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
         providedContent,
         htmlContent,
@@ -110,6 +112,7 @@ async function main() {
   const output = parseSubprocessOutputSchema.parse({
     metadata: meta,
     readableContent,
+    contentProvidedByAdapter,
     readerViewAssessment,
   });
 

@@ -1,8 +1,9 @@
 // The local crawler: fetches pages with the browser (or over plain HTTP when
 // there's no browser or the user has browser crawling disabled), parses them
-// in a subprocess, downloads assets and archives pages with monolith. The
-// crawler worker uses it directly unless SANDBOX_REMOTE_URL is set, and a
-// remote sandbox (sandbox/server.ts) uses it to serve other workers.
+// in a subprocess, downloads assets, downscales banners with sharp and
+// archives pages with monolith. The crawler worker uses it directly unless
+// SANDBOX_REMOTE_URL is set, and a remote sandbox (sandbox/server.ts) uses it
+// to serve other workers.
 
 import { execa } from "execa";
 import { fetchWithProxy, matchesNoProxy, validateUrl } from "../../network";
@@ -25,6 +26,7 @@ import {
 import {
   addLogFields,
   ASSET_TYPES,
+  optimizeBannerImage,
   setSpanAttributes,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -61,10 +63,12 @@ import {
   shouldRetryCrawlStatusCode,
   truncateUrl,
 } from "../utils/crawlerUtils";
+import { downloadBanner } from "./banner";
 import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
 import { installRedirectGuard } from "../utils/redirectGuard";
+import { subprocessEnv } from "../utils/subprocessEnv";
 import { CAPTURED_ASSETS, span, traced } from "./common";
 
 let initPromise: Promise<void> | null = null;
@@ -80,6 +84,15 @@ export const localCrawler: Crawler = {
     getContentTypeAndMetadata(ctx, opts),
   fetchPage: (ctx, opts) => fetchPage(ctx, opts),
   fetchAsset: (ctx, url, fileType) => fetchAsset(ctx, url, fileType),
+  fetchBanner: async (ctx, url) => {
+    const banner = await downloadBanner(ctx, url, fetchAsset);
+    if (!banner) {
+      return null;
+    }
+    return (
+      (await optimizeBannerImage(banner.image, banner.contentType)) ?? banner
+    );
+  },
   archivePage: (ctx, html, url, assetPath) =>
     archivePage(ctx, html, url, assetPath),
 };
@@ -164,11 +177,11 @@ async function archivePage(
     // Report failures through the result instead of throwing, so that the
     // caller can handle them and clean up the temp file.
     reject: false,
-    env: {
+    ...subprocessEnv({
       https_proxy: runProxy.httpsProxy,
       http_proxy: runProxy.httpProxy,
       no_proxy: runProxy.noProxy?.join(","),
-    },
+    }),
   })("monolith", [
     "-",
     "-Ije",
@@ -866,6 +879,7 @@ const browserlessCrawlPage = traced(
       url,
       {
         signal: AbortSignal.any([AbortSignal.timeout(5000), abortSignal]),
+        size: serverConfig.maxAssetSizeMb * 1024 * 1024,
       },
       runProxy,
     );

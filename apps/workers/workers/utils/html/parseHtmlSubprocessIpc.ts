@@ -31,6 +31,7 @@ export const parseSubprocessMetadataSchema = z.looseObject({
 export const parseSubprocessOutputSchema = z.object({
   metadata: parseSubprocessMetadataSchema,
   readableContent: z.object({ content: z.string() }).nullable(),
+  contentProvidedByAdapter: z.boolean().optional(),
   readerViewAssessment: z
     .object({
       status: zReaderViewStatusSchema,

@@ -28,9 +28,9 @@
     "unselect_all": "全ての選択を解除",
     "bulk_edit": "一括編集",
     "manage_lists": "リストの管理",
+    "move_to_list": "リストへ移動",
     "remove_from_list": "リストから削除",
     "save": "保存",
-    "edit_title": "タイトルの編集",
     "sign_out": "サインアウト",
     "close": "閉じる",
     "merge": "マージする",
@@ -583,7 +583,7 @@
       "issue_http_hint": "サイトが予期しない応答を返しました。",
       "issue_failed_hint": "成功した応答が記録されていません。",
       "queued": "キューに追加済み",
-      "queued_count_other": "{{count}} 件のリンクを再クロールのキューに追加しました。",
+      "queued_count_other": "{{count}} 件のリンクの再クロールをキューに追加しました。",
       "deleted_count_other": "{{count}} 件のブックマークを削除しました。",
       "action_failed": "{{total}} 件中 {{count}} 件が失敗しました。",
       "delete_title_other": "{{count}} 件のブックマークを削除しますか？",
@@ -1084,6 +1084,8 @@
     "search_query": "検索クエリ",
     "smart_list": "スマートリスト",
     "merge_list": "リストをマージ",
+    "move_from": "{{list}} から",
+    "already_in": "追加済み",
     "destination_list": "マージ先リスト",
     "delete_after_merge": "マージ後に元のリストを削除",
     "no_destination": "マージ先なし",
@@ -1547,6 +1549,8 @@
       "bulk_tag_removed_other": "タグ「{{tag}}」を {{count}} 件のブックマークから削除しました",
       "full_page_archive": "コピーを保存しています",
       "delete_from_list": "ブックマークをリストから削除しました",
+      "moved_to_list": "{{list}} に移動しました",
+      "moved_back": "{{list}} に戻しました",
       "deleted": "ブックマークを削除しました",
       "refetch": "再クロールをキューに追加しました",
       "preserve_pdf": "PDF を保存しています",
@@ -1654,53 +1658,78 @@
     "view_on_github": "GitHub で表示"
   },
   "wrapped": {
+    "sidebar_link": "{{year}}年の振り返り",
     "title": "あなたの {{year}} を振り返る",
-    "subtitle": "Karakeep での一年",
-    "banner": {
-      "title": "2025 年の振り返りができました！",
-      "description": "ブックマークで一年を振り返る",
-      "view_now": "今すぐ見る"
-    },
-    "button": "2025年を振り返る",
-    "loading": "Wrappedを読み込んでいます...",
-    "failed_to_load": "Wrappedの統計の読み込みに失敗しました",
-    "sections": {
-      "total_saves": {
-        "prefix": "保存しました",
-        "suffix": "今年のアイテム数",
-        "suffix_singular": "今年のアイテム"
-      },
-      "first_bookmark": {
-        "title": "旅の始まり",
-        "description": "{{year}}の最初の保存："
-      },
-      "top_domains": "よく保存したサイト",
-      "top_tags": "よく使ったタグ",
-      "monthly_activity": "一年間の保存の記録",
-      "most_active_day": "最もアクティブだった日",
-      "peak_times": {
-        "title": "保存した時間帯",
-        "peak_hour": "ピーク時間",
-        "peak_day": "ピーク日"
-      },
-      "how_you_save": "保存方法",
-      "what_you_saved": "保存したもの",
-      "summary": {
-        "favorites": "お気に入り",
-        "tags_created": "作成したタグ",
-        "highlights": "ハイライト"
-      },
-      "types": {
-        "links": "リンク",
-        "notes": "メモ",
-        "assets": "アセット"
-      }
-    },
+    "view": "{{year}}年の振り返りを見る",
+    "loading": "あなたの一年をまとめています…",
+    "failed_to_load": "{{year}}年の振り返りを読み込めませんでした。しばらくしてからもう一度お試しください。",
+    "retry": "もう一度試す",
     "footer": "Karakeep製",
-    "share": "共有",
-    "download": "ダウンロード",
+    "cover": {
+      "title": "保存された、あなたの一年。",
+      "hint": "タップしてめくってください。"
+    },
+    "total": {
+      "before": "{{year}}年に保存した",
+      "after_other": "件の、残しておきたいもの。",
+      "links": "リンク",
+      "notes": "ノート",
+      "files": "ファイル"
+    },
+    "calendar": {
+      "after_other": "日は、1件以上保存しました。",
+      "streak_other": "最長で {{count}} 日連続で保存しました。",
+      "busiest_other": "一番多く保存した日は {{date}} で、{{count}} 件でした。",
+      "day": "{{date}}: {{count}} 件"
+    },
+    "rhythm": {
+      "after": "に一番多く保存しました。",
+      "weekday": "一番多く保存した曜日は{{day}}でした。",
+      "chart": "時間帯別の保存数"
+    },
+    "sites": {
+      "title": "何度も戻ってきたサイト",
+      "count_other": "{{count}} 件"
+    },
+    "tags": {
+      "title": "気になっていたこと"
+    },
+    "sources": {
+      "title": "保存の経路",
+      "api": "API",
+      "web": "Web アプリ",
+      "extension": "ブラウザ拡張機能",
+      "cli": "CLI",
+      "mobile": "モバイルアプリ",
+      "singlefile": "SingleFile",
+      "rss": "RSSフィード",
+      "import": "インポート",
+      "unknown": "その他"
+    },
+    "extras": {
+      "first_save": "{{date}}、最初に保存したのは",
+      "first_save_untitled": "{{date}} に始まりました。",
+      "favourites": "お気に入り",
+      "highlights": "ハイライト",
+      "tags_created": "新しいタグ",
+      "lists_created": "新しいリスト"
+    },
+    "summary": {
+      "saves": "保存数",
+      "active_days": "活動日数",
+      "streak": "最長連続記録",
+      "streak_value_other": "{{count}} 日",
+      "peak_hour": "ピーク時間",
+      "top_site": "トップサイト",
+      "top_tag": "トップタグ"
+    },
+    "share": "このカードを共有",
+    "download": "このカードを画像として保存",
+    "share_text": "Karakeep で振り返る私の {{year}} 年",
     "close": "閉じる",
-    "generating": "作成中..."
+    "previous": "前のカード",
+    "next": "次のカード",
+    "go_to_card": "{{total}} 枚中 {{number}} 枚目のカードへ移動"
   },
   "keyboard_shortcuts": {
     "title": "キーボードショートカット",

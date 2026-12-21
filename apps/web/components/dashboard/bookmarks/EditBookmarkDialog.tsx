@@ -1,8 +1,8 @@
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { z } from "zod";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +55,11 @@ const formSchema = zUpdateBookmarksRequestSchema.extend({
   dateModified: z.date().nullish(),
 });
 type BookmarkFormValues = z.infer<typeof formSchema>;
+
+// Only needed once a date picker is opened
+const Calendar = dynamic(() =>
+  import("@/components/ui/calendar").then((m) => m.Calendar),
+);
 
 // As far back as these dates can be set
 const CALENDAR_START_MONTH = new Date(1900, 0);

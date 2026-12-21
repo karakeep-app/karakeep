@@ -9,7 +9,7 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkDisplaySettings,
   useBookmarkLayout,
-} from "@/lib/userLocalSettings/bookmarksLayout";
+} from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { NotebookPen } from "lucide-react";

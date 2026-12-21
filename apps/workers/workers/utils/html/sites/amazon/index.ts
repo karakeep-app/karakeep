@@ -37,4 +37,14 @@ export const amazon: SiteAdapter = {
       el.remove();
     }
   },
+
+  humanOnlyInterstitials: {
+    // Amazon's soft-block interstitial ("Click the button below to continue
+    // shopping") and classic captcha form.
+    bodyMarkers: [
+      "click the button below to continue shopping",
+      "/errors/validatecaptcha",
+      "/errors_page/validatecaptcha",
+    ],
+  },
 };

@@ -28,6 +28,29 @@ describe("isValidMetadataValue", () => {
     );
     expect(isValidMetadataValue("Jane Doe", { propName: "author" })).toBe(true);
   });
+
+  it("rejects placeholder images regardless of their file extension", () => {
+    for (const bad of [
+      "https://s0.wp.com/i/blank.jpg",
+      "https://example.com/spacer.webp",
+      "https://example.com/pixel.jpeg",
+      "https://example.com/transparent.png",
+      "https://example.com/1x1.gif",
+      "https://example.com/favicon.ico",
+    ]) {
+      expect(isValidMetadataValue(bad, { propName: "image" })).toBe(false);
+    }
+    expect(
+      isValidMetadataValue("https://example.com/images/photo.jpg", {
+        propName: "image",
+      }),
+    ).toBe(true);
+    expect(
+      isValidMetadataValue("https://example.com/blank-slate.jpg", {
+        propName: "image",
+      }),
+    ).toBe(true);
+  });
 });
 
 describe("parseIsoDateValue", () => {

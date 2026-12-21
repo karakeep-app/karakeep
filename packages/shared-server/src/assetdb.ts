@@ -1,4 +1,8 @@
-import type { AssetMetadata, AssetStore } from "@karakeep/shared/assetdb";
+import type {
+  AssetMetadata,
+  AssetStore,
+  PresignedAssetRequest,
+} from "@karakeep/shared/assetdb";
 import { PluginManager, PluginType } from "@karakeep/shared/plugins";
 import type { QuotaApproved } from "@karakeep/shared/storageQuota";
 
@@ -30,6 +34,11 @@ async function getAssetStore(): Promise<AssetStore> {
 
 export function newAssetId() {
   return crypto.randomUUID();
+}
+
+export async function getPresignedAssetUrl(params: PresignedAssetRequest) {
+  const store = await getAssetStore();
+  return store.getPresignedUrl?.(params);
 }
 
 export async function saveAsset({

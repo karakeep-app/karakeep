@@ -27,6 +27,9 @@ Karakeep comes with a Model Context Protocol server that can allow LLMs (like cl
 - Listing the bookmarks attached to a tag (`get-tag-bookmarks`)
 - Attaching and detaching tags on bookmarks (`attach-tag-to-bookmark`, `detach-tag-from-bookmark`)
 
+**Feedback**
+- Reporting a problem or sending feedback to the server administrator (`submit-feedback`) — requires problem reports to be enabled on the server
+
 
 ## Usage with Claude Desktop
 

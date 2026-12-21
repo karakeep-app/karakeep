@@ -22,6 +22,10 @@
     "highlights": "Highlights",
     "search": "Search"
   },
+  "sidebar": {
+    "show": "Show Sidebar",
+    "hide": "Hide Sidebar"
+  },
   "headers": {
     "home": "Home",
     "settings": "Settings",
@@ -657,12 +661,25 @@
     "queued_title": "Saved offline",
     "queued_subtitle": "It'll be added to your collection once your server is reachable"
   },
-  "pending_links": {
+  "pending_bookmarks": {
     "queued_toast": "Saved on this device. It'll sync once your server is reachable.",
-    "banner_one": "{{count}} link is waiting to be saved.",
-    "banner_other": "{{count}} links are waiting to be saved.",
-    "flushed_one": "Saved {{count}} waiting link",
-    "flushed_other": "Saved {{count}} waiting links"
+    "banner_one": "{{count}} bookmark is waiting to be saved.",
+    "banner_other": "{{count}} bookmarks are waiting to be saved.",
+    "banner_hint": "Shows what's waiting to be saved",
+    "flushed_one": "Saved {{count}} waiting bookmark",
+    "flushed_other": "Saved {{count}} waiting bookmarks",
+    "list_title": "Waiting to Sync",
+    "list_subtitle": "Saved on this device. These are added to your collection once your server is reachable.",
+    "list_subtitle_online": "Sending these to your server now.",
+    "empty_title": "All caught up",
+    "empty_subtitle": "Links and notes you save while your server is unreachable wait here until they're sent.",
+    "kind_link": "Link",
+    "kind_note": "Note",
+    "saved_ago": "Saved {{time}}",
+    "sending": "Sending…",
+    "remove_title": "Remove from queue?",
+    "remove_message": "It won't be added to your collection.",
+    "remove_label": "Remove {{title}} from queue"
   },
   "offline_state": {
     "device_offline": "Offline",
@@ -697,15 +714,6 @@
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
     "choose_emoji_for": "List icon: {{icon}}. Choose an emoji"
-  },
-  "headers_modal": {
-    "title": "Custom Headers",
-    "description": "Add custom HTTP headers that will be sent with every API request.",
-    "empty": "No custom headers configured",
-    "add_new": "Add New Header",
-    "name_placeholder": "Header Name (e.g., X-Custom-Header)",
-    "value_placeholder": "Header Value",
-    "add": "Add Header"
   },
   "profile": {
     "open_settings": "Open profile settings",

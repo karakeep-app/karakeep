@@ -1,46 +1,64 @@
 # Contributing to Karakeep
 
-First off, thank you for considering contributing to our project! This document outlines our contribution process and guidelines to make it easy for you to help improve this project.
+Thanks for your interest in Karakeep. Please read this before opening a pull request. PRs that don't follow it get closed without review.
 
-## How Can I Contribute?
+## Why the rules are strict
 
+Karakeep maintainers have limited time. Reviewing a large PR often takes longer than writing the change from scratch. We only accept PRs from Karakeep users who faced a particular problem and care enough about getting it fixed. We appreciate everyone who's trying to help, but the best way to help in the LLM era is with detailed bug reports, rather than code contributions.
 
-### Asking Questions
+## Asking questions
 
-If you have questions:
+Use the GitHub Discussions Q&A section. Search existing discussions first, and if your question isn't answered, open a new one with a clear title.
 
-* Use the GitHub Discussions Q&A section
-* Search existing discussions to see if your question has been answered
-* If not found, create a new discussion with a clear, descriptive title
+## Reporting bugs
 
+A good bug report helps us more than a fix does. Once we can reproduce a bug, fixing it is usually the quick part. If you're deciding between writing a fix and writing a detailed report, write the report. Include exact steps to reproduce, your Karakeep version and how you run it, plus logs, screenshots or a sample URL if relevant.
 
-### Reporting Bugs
+## Suggesting features
 
-If in doubt, about whether a problem you're seeing is a bug or not, use the discussions Q&A section instead. If it turns out to be a bug, we'll promote it into an issue. If you're sure it's a bug:
-* Create a new issue using the bug report template
-* Include a clear description and steps to reproduce
-* Wait for triage and labeling by maintainers
+* If a similar request exists, upvote it instead of opening a new one. Votes help us prioritize.
+* Otherwise, open an issue with the feature request template.
+* New requests start as `status/untriaged`. Approved ones get `status/approved` and a priority. The rest go to `status/icebox` until there's enough interest.
 
+Please don't open a PR for a feature unless a maintainer asked for one on the issue. A change to how Karakeep behaves is a feature, even if the PR calls it a fix. Open an issue and we'll build it if we accept it.
 
-### Suggesting Features
+## Pull requests
 
-For feature requests:
+We review PRs as time allows and may close any PR that doesn't fit the project, even if it follows these rules.
 
-* If you find a similar feature request, upvote it instead of creating a new one to help us prioritize it
-* Create a new issue using the feature request template
-* New features start with the `status/untriaged` label
-  * If the feature request is approved, the maintainers will add the `status/approved` label and assign a priority to the issue
-  * Other issues will get labeled with `status/icebox`. Issues in the icebox are not prioritized, until there's enough interest from the community
+### What we accept
 
+Unless you're a vouched contributor (see below), we only consider a PR if all of these are true:
 
-### Working on Issues
+* **It fixes a bug you hit on your own Karakeep instance.** Tell us how you run Karakeep and how you ran into the bug.
+* **It links an issue.** Open one first if none exists.
+* **It's small and does one thing.** As a rule of thumb, under ~200 changed lines, not counting tests and generated files. No refactors, cleanups or dependency changes on the side.
 
-Before starting to work on an issue:
+Typo and docs fixes are exempt from these.
 
-* Prefer working on `status/approved` issues to make sure they get prioritized for the review
-* Comment on the issue to let others know you're working on it
-* Read the [development documentation](https://docs.karakeep.com/Development/setup) to get started
-* If you need help, you can find us in the #development channel in the [Karakeep Discord](https://discord.com/invite/NrgeYywsFh).
-* Once you're done, open a PR and wait for review. Try to include a screenshot of the change in the PR description.
+### Proof that it works
 
-Please note that we're all volunteers. We'll aim to review your PR within a week from when they are opened.
+We close PRs that miss these right away.
+
+* **Every PR** needs to say how you tested it, on your instance or the dev environment, and what you saw. "Tests pass" is not evidence.
+* **UI changes** (web, browser extension or mobile) need before and after screenshots, or a screen recording showing the change working.
+* **Mobile app changes** need testing on both iOS and Android, with screenshots or a recording from each.
+
+### Vouched contributors
+
+We keep a list of contributors we know and trust in [`.github/VOUCHED.td`](.github/VOUCHED.td). If you're on it, the size and bug-fix limits above relax. Larger fixes are fine, and you can work on an approved feature after agreeing on the approach with a maintainer in the issue or on Discord.
+
+A maintainer adds you to the list, usually after you've had a few good PRs merged. Please don't ask to be added.
+
+### Getting set up
+
+* Read the [development documentation](https://docs.karakeep.com/Development/setup).
+* Ask in the #development channel on the [Karakeep Discord](https://discord.com/invite/NrgeYywsFh) if you get stuck.
+
+## LLMs
+
+Using LLMs is fine. We use them too. You're still the author: you must run the change yourself and answer review comments in your own words. If your only contribution would be a prompt, open an issue instead. We can run the prompt ourselves.
+
+## Blocked accounts
+
+We block accounts that use bots or autonomous agents to respond to issues or comments. Blocked accounts are denounced in [`.github/VOUCHED.td`](.github/VOUCHED.td), and anything they open gets closed right away.

@@ -92,7 +92,10 @@ class MeiliSearchVectorClient implements VectorStoreClient {
         semanticRatio: 1.0, // Pure vector search
         embedder: "default",
       },
-      filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
+      filter: [
+        `userId = ${JSON.stringify(options.userId)}`,
+        ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
+      ],
       limit: options.limit ?? 10,
       attributesToRetrieve: ["id"],
       showRankingScore: true,
@@ -113,7 +116,10 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   ): Promise<VectorSearchResponse> {
     const results = await this.index.searchSimilarDocuments({
       id: options.id,
-      filter: options.filter?.map((f) => filterToMeiliSearchFilter(f)),
+      filter: [
+        `userId = ${JSON.stringify(options.userId)}`,
+        ...(options.filter ?? []).map((f) => filterToMeiliSearchFilter(f)),
+      ],
       limit: options.limit ?? 10,
       attributesToRetrieve: ["id"],
       showRankingScore: true,

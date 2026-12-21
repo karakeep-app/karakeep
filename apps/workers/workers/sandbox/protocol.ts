@@ -1,8 +1,9 @@
 // The protocol between the workers and a remote sandbox (a worker started
 // with SANDBOX_REMOTE_SERVER_ENABLED=true). The remote sandbox does the work
 // that handles untrusted content: the crawler worker's (one endpoint per
-// Crawler method), the video worker's yt-dlp downloads, and the asset
-// preprocessing worker's PDF parsing, PDF screenshots and OCR.
+// Crawler method), the video worker's yt-dlp downloads, the asset
+// preprocessing worker's PDF parsing, PDF screenshots and OCR, and the feed
+// worker's fetching and parsing of RSS feeds.
 //
 // The workers POST a multipart request: a "request" part with the JSON
 // parameters, an "html" part for the HTML that /fetch-page (a precrawled
@@ -14,12 +15,16 @@
 //                     capturesEnd, parsed (capturesEnd follows the last of the
 //                     captures, the html, screenshot and pdf parts)
 //   /fetch-asset:     the file
+//   /fetch-banner:    the banner image (downscaled when that makes it
+//                     smaller), or 204 No Content when it isn't a usable image
 //   /archive-page:    the archived page
 //   /download-video:  the video, or 204 No Content when there's nothing to
 //                     download, with the reason in the X-Skip-Reason header
 //   /process-pdf:     multipart parts, for the steps requested: pdfText (or
 //                     pdfTextError), screenshot (or screenshotError)
 //   /read-image-text: JSON: the image's text (OCR), or null
+//   /fetch-feed:      JSON: the feed's items, or why it couldn't be fetched or
+//                     parsed (a FeedFetchResult)
 //
 // The multipart responses (multipart/form-data, binary parts as is) send each
 // part as soon as it's ready, so the worker can act on the content type while
@@ -110,6 +115,12 @@ export const zFetchAssetRequestSchema = z.object({
   fileType: z.string(),
 });
 
+// "url" can also be a data URI.
+export const zFetchBannerRequestSchema = z.object({
+  ctx: zCrawlContextSchema,
+  url: z.string(),
+});
+
 export const zArchivePageRequestSchema = z.object({
   ctx: zCrawlContextSchema,
   html: z.string(),
@@ -138,6 +149,31 @@ export const zProcessPdfRequestSchema = zProcessAssetRequestSchema
 export const zImageTextResponseSchema = z.object({
   text: z.string().nullable(),
 });
+
+export const zFetchFeedRequestSchema = z.object({
+  jobId: z.string(),
+  url: z.string(),
+});
+
+export const zFetchFeedResponseSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("fetched"),
+    items: z.array(
+      z.object({
+        guid: z.string().optional(),
+        link: z.string().optional(),
+        title: z.string().optional(),
+        categories: z.array(z.string()).optional(),
+      }),
+    ),
+    statusCode: z.number(),
+  }),
+  z.object({
+    status: z.literal("failed"),
+    reason: z.string(),
+    statusCode: z.number().optional(),
+  }),
+]);
 
 const zJsonParts = {
   contentType: z.object({ contentType: z.string().nullable() }),
@@ -184,7 +220,7 @@ export class MultipartWriter {
   body(parts: Part[]): Buffer {
     return Buffer.concat([
       this.start(),
-      ...parts.map((part, i) =>
+      ...parts.flatMap((part, i) =>
         this.part(part, { last: i === parts.length - 1 }),
       ),
     ]);
@@ -199,9 +235,12 @@ export class MultipartWriter {
    * Each part ends with the boundary (and the CRLF or "--" after it) that the
    * parser needs to see before it yields the part. So the last part must be
    * written with last: true, which closes the body.
+   *
+   * Returns the part's chunks rather than one buffer, so a large payload isn't
+   * copied just to add the headers and boundary around it.
    */
-  part(part: Part, { last = false } = {}): Buffer {
-    return Buffer.concat([
+  part(part: Part, { last = false } = {}): Uint8Array[] {
+    return [
       Buffer.from(
         `Content-Disposition: form-data; name="${part.name}"\r\n` +
           `Content-Type: ${part.contentType}\r\n\r\n`,
@@ -211,7 +250,7 @@ export class MultipartWriter {
         ? Buffer.from(part.data, "utf8")
         : part.data,
       Buffer.from(`\r\n--${this.boundary}${last ? "--" : ""}\r\n`, "utf8"),
-    ]);
+    ];
   }
 }
 

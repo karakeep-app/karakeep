@@ -7,7 +7,17 @@ import * as schema from "./schema";
 export { db } from "./drizzle";
 export type { DB } from "./drizzle";
 export * as schema from "./schema";
-export { SqliteError } from "better-sqlite3";
+export {
+  aliasTable,
+  ciLike,
+  ciNotLike,
+  getDbDialect,
+  isUniqueConstraintError,
+  sqlByteLength,
+  sqlFalse,
+  sqlInstr,
+} from "./helpers";
+export type { DbDialect } from "./helpers";
 
 // This is exported here to avoid leaking better-sqlite types outside of this package.
 export type KarakeepDBTransaction = SQLiteTransaction<

@@ -6,11 +6,12 @@ import { useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import BookmarkListHeader from "@/components/bookmarks/BookmarkListHeader";
 import { DashboardSidebar } from "@/components/navigation/DashboardSidebar";
+import { SidebarToggleButton } from "@/components/navigation/SidebarToggleButton";
 import { horizontalSafeAreaLayout } from "@/components/navigation/screen-layout";
 import { getFormSheetSurfaceOptions } from "@/lib/form-sheet-options";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { isIOS26 } from "@/lib/ios";
-import { useShowSidebar } from "@/lib/responsive";
+import { useShowSidebar, useSidebarHidden } from "@/lib/responsive";
 import { useIsLoggedIn } from "@/lib/session";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { focusManager } from "@tanstack/react-query";
@@ -27,6 +28,11 @@ export default function Dashboard() {
   const { colors } = useColorScheme();
   const formSheetSurfaceOptions = getFormSheetSurfaceOptions(colors.sheet);
   const showSidebar = useShowSidebar();
+  // Screens pushed from the sidebar can hide it too, so they also offer to
+  // bring it back, next to their back button.
+  const sidebarToggleOptions = useSidebarHidden()
+    ? { headerLeft: () => <SidebarToggleButton />, headerBackVisible: true }
+    : {};
   const isLoggedIn = useIsLoggedIn();
   useEffect(() => {
     if (isLoggedIn !== undefined && !isLoggedIn) {
@@ -77,6 +83,7 @@ export default function Dashboard() {
           <Stack.Screen
             name="favourites"
             options={{
+              ...sidebarToggleOptions,
               headerTitle: t("lists_tab.favourites"),
               headerRight: () => <BookmarkListHeader />,
             }}
@@ -84,10 +91,16 @@ export default function Dashboard() {
           <Stack.Screen
             name="bookmarks/[slug]/index"
             options={{
+              ...sidebarToggleOptions,
               headerTitle: "",
               headerLargeTitle: false,
             }}
           />
+          <Stack.Screen
+            name="lists/[slug]/index"
+            options={sidebarToggleOptions}
+          />
+          <Stack.Screen name="tags/[slug]" options={sidebarToggleOptions} />
           <Stack.Screen
             name="bookmarks/new"
             options={{
@@ -257,8 +270,13 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="pending"
+            options={{ headerTitle: t("pending_bookmarks.list_title") }}
+          />
+          <Stack.Screen
             name="archive"
             options={{
+              ...sidebarToggleOptions,
               headerTitle: t("lists_tab.archive"),
               headerRight: () => <BookmarkListHeader />,
             }}

@@ -7,19 +7,18 @@ import {
   inArray,
   isNotNull,
   isNull,
-  like,
   lt,
   lte,
   ne,
+  not,
   notExists,
   notInArray,
-  not,
-  notLike,
   or,
   SQL,
   sql,
 } from "drizzle-orm";
 
+import { ciLike, ciNotLike, sqlFalse } from "@karakeep/db";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -41,7 +40,7 @@ import { AuthedContext } from "..";
 // deep, so combine conditions as a balanced tree (depth log2(N)) instead.
 function combineBalanced(op: typeof and | typeof or, conditions: SQL[]): SQL {
   if (conditions.length === 0) {
-    return sql`0`;
+    return sqlFalse();
   }
   if (conditions.length === 1) {
     return conditions[0];
@@ -78,7 +77,7 @@ export async function getBookmarksConditionFromMatcher(
               eq(bookmarkTags.userId, userId),
               // Case-insensitive match. It can't use the (userId, name) index
               // for the name part, but scanning a single user's tags is cheap.
-              sql`${bookmarkTags.name} = ${matcher.tagName} COLLATE NOCASE`,
+              sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
             ),
           ),
       );
@@ -103,7 +102,7 @@ export async function getBookmarksConditionFromMatcher(
 
       if (lists.length === 0) {
         // No matching lists
-        return sql`0`;
+        return sqlFalse();
       }
 
       // Use List model to resolve list membership (manual and smart)
@@ -118,7 +117,7 @@ export async function getBookmarksConditionFromMatcher(
       const inLists = combineBalanced(or, conditions);
       // Smart list conditions can evaluate to NULL (e.g. LIKE on a NULL
       // column), so coalesce before negating.
-      return matcher.inverse ? sql`coalesce(${inLists}, 0) = 0` : inLists;
+      return matcher.inverse ? sql`NOT COALESCE(${inLists}, false)` : inLists;
     }
     case "inlist": {
       const comp = matcher.inList ? exists : notExists;
@@ -154,7 +153,7 @@ export async function getBookmarksConditionFromMatcher(
       return eq(bookmarks.archived, matcher.archived);
     }
     case "url": {
-      const comp = matcher.inverse ? notLike : like;
+      const comp = matcher.inverse ? ciNotLike : ciLike;
       return or(
         exists(
           db
@@ -190,7 +189,7 @@ export async function getBookmarksConditionFromMatcher(
           .where(
             and(
               eq(bookmarkLinks.id, bookmarks.id),
-              like(bookmarkLinks.title, `%${matcher.title}%`),
+              ciLike(bookmarkLinks.title, `%${matcher.title}%`),
             ),
           ),
       );
@@ -198,12 +197,15 @@ export async function getBookmarksConditionFromMatcher(
         return and(
           or(
             isNull(bookmarks.title),
-            notLike(bookmarks.title, `%${matcher.title}%`),
+            ciNotLike(bookmarks.title, `%${matcher.title}%`),
           ),
           not(linkTitleMatches),
         )!;
       }
-      return or(like(bookmarks.title, `%${matcher.title}%`), linkTitleMatches)!;
+      return or(
+        ciLike(bookmarks.title, `%${matcher.title}%`),
+        linkTitleMatches,
+      )!;
     }
     case "favourited": {
       return eq(bookmarks.favourited, matcher.favourited);

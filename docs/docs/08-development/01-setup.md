@@ -30,30 +30,22 @@ Alternatively, you can use Docker Compose to run the full stack in containers â€
 
 ## Manual Setup
 
-Karakeep uses `node` version 24. To install it, you can use `nvm` [^1]
+Karakeep uses `node` version 26. To install it, you can use `nvm` [^1]
 
 ```
-$ nvm install 24
+$ nvm install 26
 ```
 
 Verify node version using this command:
 ```
 $ node --version
-v24.0.0
+v26.0.0
 ```
 
-Karakeep also makes use of `corepack`[^2]. If you have `node` installed, then `corepack` should already be
-installed on your machine, and you don't need to do anything. To verify the `corepack` is installed run:
+Install `pnpm` with npm. It switches itself to the version the repository pins in `package.json`:
 
 ```
-$ command -v corepack
-/home/<user>/.nvm/versions/node/v22.14.0/bin/corepack
-```
-
-To enable `corepack` run the following command:
-
-```
-$ corepack enable
+$ npm install -g pnpm
 ```
 
 Then, from the root of the repository, install the packages and dependencies using:
@@ -240,6 +232,3 @@ You can override the default `/data` mount by editing `DATA_DIR` in `.env` and b
 
 [^1]: [nvm](https://github.com/nvm-sh/nvm) is a node version manager. You can install it following [these
 instructions](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
-
-[^2]: [corepack](https://nodejs.org/api/corepack.html) is an experimental tool to help with managing versions of your
-package managers.

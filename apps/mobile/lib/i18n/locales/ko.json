@@ -46,7 +46,11 @@
     "server_connection": "서버 연결",
     "edit_details": "세부 정보 편집",
     "add_bookmarks": "북마크 추가",
-    "reader_settings": "리더 설정"
+    "reader_settings": "리더 설정",
+    "ai_settings": "AI 설정",
+    "tag_style": "태그 스타일",
+    "curated_tags": "선별된 태그",
+    "tagging_rules": "태깅 규칙"
   },
   "auth": {
     "email": "이메일",
@@ -118,6 +122,7 @@
     "menu_save_from_clipboard": "클립보드에서 저장",
     "menu_new_link_or_note": "새 링크 또는 노트",
     "menu_add_from_photos": "사진에서 추가",
+    "menu_save_from_other_apps": "다른 앱에서 저장",
     "empty_title": "아직 저장한 항목이 없습니다",
     "empty_subtitle": "링크를 붙여넣거나, 노트를 작성하거나, 다른 앱에서 Karakeep으로 공유하세요.",
     "empty_action": "첫 북마크 추가",
@@ -302,7 +307,18 @@
     "edit_toolbar_menu": "툴바 편집…",
     "unarchive_short": "보관 해제",
     "delete_permanent_message": "하이라이트와 노트도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
-    "delete_this_title": "이 북마크를 삭제할까요?"
+    "delete_this_title": "이 북마크를 삭제할까요?",
+    "recrawl": "다시 가져오기",
+    "recrawl_queued": "다시 크롤링이 대기열에 추가되었습니다",
+    "remove_from_list": "목록에서 제거",
+    "removed_from_list": "목록에서 제거되었습니다",
+    "saved_copies": "저장된 사본",
+    "save_copy": "사본 저장",
+    "save_pdf": "PDF로 저장",
+    "save_video": "동영상 저장",
+    "saving_copy": "사본을 저장하는 중",
+    "saving_pdf": "PDF를 저장하는 중",
+    "video_queued": "동영상 다운로드가 대기열에 추가되었습니다"
   },
   "manage_tags": {
     "no_tags_found": "태그를 찾을 수 없습니다",
@@ -449,6 +465,10 @@
     "toolbar_visible_empty": "표시되는 작업이 없습니다. 더보기 메뉴만 표시됩니다.",
     "toolbar_overflow": "더보기 메뉴 작업",
     "toolbar_overflow_empty": "더보기 메뉴 작업이 없습니다. 모든 작업이 도구 모음에 표시됩니다.",
+    "toolbar_move_up": "위로 이동",
+    "toolbar_move_down": "아래로 이동",
+    "toolbar_add": "도구 모음에 추가",
+    "toolbar_remove": "도구 모음에서 제거",
     "toolbar_reset": "기본값으로 재설정",
     "reader_font_family": "글꼴",
     "reader_preview": "미리 보기",
@@ -525,7 +545,23 @@
     "delete_account_confirm_title": "계정을 삭제할까요?",
     "delete_account_confirm_message": "이 서버에서 모든 북마크, 목록, 태그, 하이라이트가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
     "loading_ellipsis": "로드 중…",
-    "unknown_version": "알 수 없음"
+    "unknown_version": "알 수 없음",
+    "ai_language_default": "기본값({{language}})",
+    "ai_tagging_group": "태깅",
+    "ai_curated_tags_any": "제한 없음",
+    "ai_curated_tags_count_other": "태그 {{count}}개",
+    "ai_curated_tags_add": "태그 추가",
+    "ai_curated_tags_cleared": "선별된 태그를 지웠습니다",
+    "ai_rules_footer": "규칙은 AI가 북마크에 태그를 지정하거나 요약할 때 따르는 지침에 추가됩니다.",
+    "ai_add_rule": "규칙 추가",
+    "ai_new_rule": "새 규칙",
+    "ai_edit_rule": "규칙 수정",
+    "ai_rule_placeholder": "예: 레시피에 해당 요리 종류 태그 지정",
+    "ai_rule_hint": "규칙을 쉬운 말로 작성하세요.",
+    "ai_rule_not_found": "이 규칙은 더 이상 존재하지 않습니다.",
+    "ai_delete_rule": "규칙 삭제",
+    "ai_delete_rule_title": "이 규칙을 삭제할까요?",
+    "ai_delete_rule_message": "AI가 새 북마크에 더 이상 이 규칙을 따르지 않습니다."
   },
   "stats": {
     "no_pattern": "아직 패턴이 없습니다",
@@ -580,6 +616,29 @@
     "asset_uploads": "업로드",
     "asset_backups": "백업"
   },
+  "share_sheet": {
+    "title": "다른 앱에서 저장",
+    "guide_title": "모든 앱에서 저장",
+    "guide_subtitle": "공유 시트에 Karakeep을 추가하면 브라우저, YouTube 또는 다른 앱에서 링크를 복사하지 않고 저장할 수 있습니다.",
+    "steps_header": "설정 방법",
+    "ios_step_share_title": "공유 탭하기",
+    "ios_step_share_body": "Safari나 다른 앱에서 공유 버튼을 탭하세요.",
+    "ios_step_more_title": "더 보기 탭하기",
+    "ios_step_more_body": "앱 아이콘 줄을 끝까지 쓸어넘긴 다음 더 보기를 탭하세요.",
+    "ios_step_favorite_title": "Karakeep을 즐겨찾기에 추가",
+    "ios_step_favorite_body": "편집을 탭한 다음 Karakeep 옆의 +를 탭하세요. 맨 위로 드래그하면 항상 첫 번째로 표시됩니다.",
+    "android_step_share_title": "공유 탭하기",
+    "android_step_share_body": "Chrome이나 다른 앱에서 공유를 탭하세요.",
+    "android_step_find_title": "Karakeep 찾기",
+    "android_step_find_body": "Karakeep이 보일 때까지 앱 목록을 스크롤하세요.",
+    "android_step_pin_title": "고정하기",
+    "android_step_pin_body": "Karakeep을 길게 누른 다음 고정을 탭하면 맨 위에 유지됩니다. 일부 휴대전화에서는 지원되지 않습니다.",
+    "supported_types": "이제 공유 시트에서 Karakeep을 탭하면 저장됩니다. 링크, 텍스트, 사진, PDF를 저장할 수 있습니다.",
+    "tip_title": "모든 앱에서 저장",
+    "tip_body": "공유 시트에 Karakeep을 추가하면 링크를 복사하지 않고 저장할 수 있습니다.",
+    "tip_action": "방법 보기",
+    "tip_dismiss": "팁 닫기"
+  },
   "sharing": {
     "still_saving": "저장 중…",
     "dismiss": "닫기",
@@ -587,7 +646,27 @@
     "saved_existing": "다시 저장 완료!",
     "saved_subtitle": "컬렉션에 저장되었습니다",
     "manage": "관리",
-    "error_title": "이런!"
+    "error_title": "이런!",
+    "queued_title": "오프라인으로 저장됨",
+    "queued_subtitle": "서버에 연결되면 컬렉션에 추가됩니다"
+  },
+  "pending_bookmarks": {
+    "queued_toast": "이 기기에 저장되었습니다. 서버에 연결되면 동기화됩니다.",
+    "banner_other": "북마크 {{count}}개가 저장을 기다리고 있습니다.",
+    "banner_hint": "저장 대기 중인 항목을 표시합니다",
+    "flushed_other": "대기 중이던 북마크 {{count}}개를 저장했습니다",
+    "list_title": "동기화 대기 중",
+    "list_subtitle": "이 기기에 저장되었습니다. 서버에 연결되면 컬렉션에 추가됩니다.",
+    "list_subtitle_online": "지금 서버로 보내는 중입니다.",
+    "empty_title": "모두 처리됨",
+    "empty_subtitle": "서버에 연결할 수 없을 때 저장한 링크와 노트는 전송될 때까지 여기에서 대기합니다.",
+    "kind_link": "링크",
+    "kind_note": "노트",
+    "saved_ago": "{{time}} 저장됨",
+    "sending": "보내는 중…",
+    "remove_title": "대기열에서 제거할까요?",
+    "remove_message": "컬렉션에 추가되지 않습니다.",
+    "remove_label": "대기열에서 {{title}} 제거"
   },
   "offline_state": {
     "device_offline": "오프라인",
@@ -621,15 +700,6 @@
     "category_flags": "깃발",
     "results_other": "결과 {{count}}개",
     "choose_emoji_for": "목록 아이콘: {{icon}}. 이모지 선택"
-  },
-  "headers_modal": {
-    "title": "사용자 지정 헤더",
-    "description": "모든 API 요청과 함께 전송될 사용자 지정 HTTP 헤더를 추가합니다.",
-    "empty": "설정된 사용자 지정 헤더가 없습니다",
-    "add_new": "새 헤더 추가",
-    "name_placeholder": "헤더 이름 (예: X-Custom-Header)",
-    "value_placeholder": "헤더 값",
-    "add": "헤더 추가"
   },
   "profile": {
     "open_settings": "프로필 설정 열기",

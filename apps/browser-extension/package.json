@@ -19,14 +19,12 @@
     "@karakeep/trpc": "workspace:^0.1.0",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-popover": "^1.1.14",
-    "@radix-ui/react-select": "^2.2.5",
     "@radix-ui/react-slot": "^1.2.4",
     "@radix-ui/react-switch": "^1.2.5",
     "@tanstack/react-query": "5.90.2",
     "@tanstack/react-query-persist-client": "5.90.2",
     "@trpc/client": "^11.9.0",
     "@trpc/server": "^11.9.0",
-    "@trpc/tanstack-react-query": "^11.9.0",
     "@uidotdev/usehooks": "^2.4.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
@@ -38,7 +36,6 @@
     "single-file-core": "^1.5.84",
     "superjson": "^2.2.1",
     "tailwind-merge": "^2.2.1",
-    "tailwindcss-animate": "^1.0.7",
     "zod": "^4.2.0"
   },
   "devDependencies": {

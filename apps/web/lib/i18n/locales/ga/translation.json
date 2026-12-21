@@ -112,6 +112,7 @@
     "close_bulk_edit": "Dún an eagarthóireacht mhórchóir",
     "bulk_edit": "Eagarthóireacht mhórchóir",
     "manage_lists": "Bainistigh liostaí",
+    "move_to_list": "Bog go liosta",
     "remove_from_list": "Bain ón liosta",
     "save": "Sábháil",
     "add": "Cuir leis",
@@ -122,7 +123,6 @@
     "create": "Cruthaigh",
     "fetch_now": "Faigh anois",
     "summarize_with_ai": "Déan achoimre le hAI",
-    "edit_title": "Cuir teideal in eagar",
     "sign_out": "Sínigh amach",
     "merge": "Cumaisc",
     "cancel": "Cealaigh",
@@ -519,7 +519,7 @@
         "local_overrides_description": "Tá socruithe léitheora ag an ngléas seo atá difriúil ó do réamhshocruithe ginearálta:",
         "clear_defaults": "Glan gach réamhshocrú",
         "description": "Roghnaigh cuma an téacs sa radharc léitheora.",
-        "defaults_cleared": "Glanadh réamhshocruithe an léitheora",
+        "defaults_cleared": "Réamhshocruithe an léitheora glanta",
         "save_hint": "Sábháil socruithe don ghléas seo amháin nó sioncronaigh ar gach gléas.",
         "saved_everywhere_hint": "Sábháilte ar do ghléasanna go léir",
         "saved_with_device_hint": "Ní bhaineann roinnt socruithe ach leis an ngléas seo.",
@@ -756,7 +756,7 @@
       "managed_by_app_store": "Ceannaíodh do shíntiús tríd an App Store. Is féidir leat é a bhainistiú ó shocruithe síntiúis do chuntais Apple.",
       "managed_by_play_store": "Ceannaíodh do shíntiús trí Google Play. Is féidir leat é a bhainistiú ó shocruithe síntiúis an Google Play Store.",
       "managed_by_mobile_app": "Ceannaíodh do shíntiús tríd an aip shoghluaiste. Is féidir leat é a bhainistiú ó shocruithe síntiúis do ghléis.",
-      "subscription_canceled": "Cealaíodh do shíntiús agus tiocfaidh deireadh leis ar {{date}}. Is féidir leat liostáil arís am ar bith.",
+      "subscription_canceled": "Tá do shíntiús cealaithe agus tiocfaidh deireadh leis ar {{date}}. Is féidir leat liostáil arís am ar bith.",
       "usage_quotas": "Úsáid & cuótaí",
       "track_usage": "Rianaigh d'úsáid reatha i gcoinne theorainneacha do phlean.",
       "total_bookmarks_saved": "Iomlán na leabharmharcanna a sábháladh",
@@ -940,6 +940,8 @@
     "share_list": "Comhroinn an liosta",
     "new_nested_list": "Liosta neadaithe nua",
     "merge_list": "Cumaisc an liosta",
+    "move_from": "Ó {{list}}",
+    "already_in": "Ann cheana",
     "destination_list": "Liosta ceann scríbe",
     "delete_after_merge": "Scrios an bunliosta tar éis cumaisc",
     "no_destination": "Gan cheann scríbe",
@@ -1291,6 +1293,8 @@
       "refetch": "Cuireadh an athchrawláil sa scuaine",
       "full_page_archive": "Cóip á sábháil",
       "delete_from_list": "Baineadh an leabharmharc den liosta",
+      "moved_to_list": "Bogadh go {{list}}",
+      "moved_back": "Bogadh ar ais go {{list}}",
       "clipboard_copied": "Cóipeáladh an nasc",
       "clipboard_failed": "Níorbh fhéidir an nasc a chóipeáil",
       "archived": "Cartlannaíodh an leabharmharc",
@@ -1731,53 +1735,102 @@
     "view_on_github": "Féach ar GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Fillte {{year}}",
     "title": "{{year}} Fillte agat",
-    "subtitle": "Bliain in Karakeep",
-    "banner": {
-      "title": "Tá do Fillte 2025 réidh!",
-      "description": "Féach ar do bhliain i leabharmharcanna",
-      "view_now": "Féach anois"
-    },
-    "button": "Fillte 2025",
-    "loading": "Ag lódáil do chuid Fillte...",
-    "failed_to_load": "Theip ar lódáil do staitisticí Fillte",
-    "sections": {
-      "total_saves": {
-        "prefix": "Shábháil tú",
-        "suffix": "mír i mbliana",
-        "suffix_singular": "mír i mbliana"
-      },
-      "first_bookmark": {
-        "title": "Thosaigh do thuras",
-        "description": "An chéad sábháil agat in {{year}}:"
-      },
-      "top_domains": "Do phríomhshuíomhanna",
-      "top_tags": "Do phríomhchlibeanna",
-      "monthly_activity": "Do bhliain de shábhálacha",
-      "most_active_day": "An lá is gnóthaí agat",
-      "peak_times": {
-        "title": "Cathain a shábhálann tú",
-        "peak_hour": "Buaicuair",
-        "peak_day": "Buaiclá"
-      },
-      "how_you_save": "Conas a shábhálann tú",
-      "what_you_saved": "Cad a shábháil tú",
-      "summary": {
-        "favorites": "Ceanáin",
-        "tags_created": "Clibeanna cruthaithe",
-        "highlights": "Aibhsithe"
-      },
-      "types": {
-        "links": "Naisc",
-        "notes": "Nótaí",
-        "assets": "Sócmhainní"
-      }
-    },
+    "view": "Féach ar do Fillte {{year}}",
+    "loading": "Do bhliain á bailiú…",
+    "failed_to_load": "Níorbh fhéidir do Fillte {{year}} a lódáil. Bain triail eile as ar ball.",
+    "retry": "Bain triail eile as",
     "footer": "Déanta le Karakeep",
-    "share": "Comhroinn",
-    "download": "Íoslódáil",
+    "cover": {
+      "title": "Do bhliain, sábháilte.",
+      "hint": "Tapáil chun dul tríd."
+    },
+    "total": {
+      "before": "In {{year}}, shábháil tú",
+      "after_one": "rud ar fiú é a choinneáil.",
+      "after_other": "rud ar fiú iad a choinneáil.",
+      "after_two": "rud ar fiú iad a choinneáil.",
+      "after_few": "rud ar fiú iad a choinneáil.",
+      "after_many": "rud ar fiú iad a choinneáil.",
+      "links": "Naisc",
+      "notes": "Nótaí",
+      "files": "Comhaid"
+    },
+    "calendar": {
+      "after_one": "lá le sábháil amháin ar a laghad.",
+      "after_other": "lá le sábháil amháin ar a laghad.",
+      "streak_one": "Lá amháin an sraith ab fhaide a bhí agat.",
+      "streak_other": "{{count}} lá as a chéile an sraith ab fhaide a bhí agat.",
+      "busiest_one": "Ba é {{date}} an lá ba ghnóthaí agat, le sábháil amháin.",
+      "busiest_other": "Ba é {{date}} an lá ba ghnóthaí agat, le {{count}} sábháil.",
+      "busiest_two": "Ba é {{date}} an lá ba ghnóthaí agat, le {{count}} shábháil.",
+      "busiest_few": "Ba é {{date}} an lá ba ghnóthaí agat, le {{count}} shábháil.",
+      "busiest_many": "Ba é {{date}} an lá ba ghnóthaí agat, le {{count}} sábháil.",
+      "streak_two": "{{count}} lá as a chéile an sraith ab fhaide a bhí agat.",
+      "streak_few": "{{count}} lá as a chéile an sraith ab fhaide a bhí agat.",
+      "streak_many": "{{count}} lá as a chéile an sraith ab fhaide a bhí agat.",
+      "after_two": "lá le sábháil amháin ar a laghad.",
+      "after_few": "lá le sábháil amháin ar a laghad.",
+      "after_many": "lá le sábháil amháin ar a laghad.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "an uair a shábháil tú an méid is mó.",
+      "weekday": "Ba é {{day}} an lá ba ghnóthaí den tseachtain agat.",
+      "chart": "Sábhálacha de réir uair an chloig"
+    },
+    "sites": {
+      "title": "Na suíomhanna ar fhill tú orthu arís is arís eile",
+      "count_one": "sábháil amháin",
+      "count_other": "{{count}} sábháil",
+      "count_two": "{{count}} shábháil",
+      "count_few": "{{count}} shábháil",
+      "count_many": "{{count}} sábháil"
+    },
+    "tags": {
+      "title": "Cad a bhí ar d'intinn"
+    },
+    "sources": {
+      "title": "Conas a tháinig rudaí isteach",
+      "api": "API",
+      "web": "Aip ghréasáin",
+      "extension": "Breiseán brabhsálaí",
+      "cli": "CLI",
+      "mobile": "Aip shoghluaiste",
+      "singlefile": "SingleFile",
+      "rss": "Fothaí RSS",
+      "import": "Iompórtálacha",
+      "unknown": "Eile"
+    },
+    "extras": {
+      "first_save": "Thosaigh sé ar {{date}} le",
+      "first_save_untitled": "Thosaigh sé ar {{date}}.",
+      "favourites": "Ceanáin",
+      "highlights": "Aibhsithe",
+      "tags_created": "Clibeanna nua",
+      "lists_created": "Liostaí nua"
+    },
+    "summary": {
+      "saves": "Sábhálacha",
+      "active_days": "Laethanta gníomhacha",
+      "streak": "An sraith is faide",
+      "streak_value_one": "lá amháin",
+      "streak_value_other": "{{count}} lá",
+      "streak_value_two": "{{count}} lá",
+      "streak_value_few": "{{count}} lá",
+      "streak_value_many": "{{count}} lá",
+      "peak_hour": "Buaicuair",
+      "top_site": "Príomhshuíomh",
+      "top_tag": "Príomhchlib"
+    },
+    "share": "Comhroinn an cárta seo",
+    "download": "Sábháil an cárta seo mar íomhá",
+    "share_text": "Mo {{year}} in Karakeep",
     "close": "Dún",
-    "generating": "Ag giniúint..."
+    "previous": "An cárta roimhe seo",
+    "next": "An chéad chárta eile",
+    "go_to_card": "Téigh go cárta {{number}} as {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Aicearraí méarchláir",

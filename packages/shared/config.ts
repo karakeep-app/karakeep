@@ -143,6 +143,7 @@ const allEnv = z.object({
   INFERENCE_NUM_WORKERS: z.coerce.number().default(1),
   SEARCH_NUM_WORKERS: z.coerce.number().default(50),
   SEARCH_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
+  SEARCH_WARM_ON_FOCUS: stringBool("false"),
   WEBHOOK_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
@@ -237,6 +238,7 @@ const allEnv = z.object({
   ASSET_STORE_S3_ACCESS_KEY_ID: z.string().optional(),
   ASSET_STORE_S3_SECRET_ACCESS_KEY: z.string().optional(),
   ASSET_STORE_S3_FORCE_PATH_STYLE: stringBool("false"),
+  ASSET_STORE_S3_PRESIGNED_URLS: stringBool("false"),
 
   // Rate limiting configuration
   RATE_LIMITING_ENABLED: stringBool("false"),
@@ -351,6 +353,7 @@ const allEnv = z.object({
 
   // Database configuration
   DB_WAL_MODE: stringBool("false"),
+  DB_CACHE_SIZE_MB: z.coerce.number().int().positive().default(16),
 
   // OpenTelemetry tracing configuration
   OTEL_TRACING_ENABLED: stringBool("false"),
@@ -543,6 +546,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     search: {
       numWorkers: val.SEARCH_NUM_WORKERS,
       jobTimeoutSec: val.SEARCH_JOB_TIMEOUT_SEC,
+      warmOnFocus: val.SEARCH_WARM_ON_FOCUS,
     },
     logLevel: val.LOG_LEVEL,
     logNoColor: val.NO_COLOR,
@@ -599,6 +603,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         accessKeyId: val.ASSET_STORE_S3_ACCESS_KEY_ID,
         secretAccessKey: val.ASSET_STORE_S3_SECRET_ACCESS_KEY,
         forcePathStyle: val.ASSET_STORE_S3_FORCE_PATH_STYLE,
+        presignedUrls: val.ASSET_STORE_S3_PRESIGNED_URLS,
       },
     },
     prometheus: {
@@ -647,6 +652,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     database: {
       walMode: val.DB_WAL_MODE,
+      cacheSizeMb: val.DB_CACHE_SIZE_MB,
     },
     tracing: {
       enabled: val.OTEL_TRACING_ENABLED,
@@ -755,6 +761,7 @@ export const clientConfig = {
       serverConfig.experimentalFeatures.semanticSearch &&
       serverConfig.embedding.enableAutoIndexing &&
       serverConfig.embedding.isConfigured,
+    warmOnFocus: serverConfig.search.warmOnFocus,
   },
   stripe: {
     isConfigured: serverConfig.stripe.isConfigured,

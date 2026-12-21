@@ -1,5 +1,5 @@
 // The sandbox's routes, through the clients that call them. The routes' work
-// (yt-dlp, the asset parsing) is mocked.
+// (yt-dlp, the asset parsing, the feed fetching) is mocked.
 //
 // How failures cross the sandbox matters most: the work failing on its input
 // (which isn't retried, or is a skipped step) must stay distinguishable from
@@ -9,18 +9,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@karakeep/shared/config", () => ({
   default: {
+    maxAssetSizeMb: 10,
     sandbox: { url: "http://sandbox:4000", token: "token" },
     crawler: { numWorkers: 1, jobTimeoutSec: 60, downloadVideoTimeout: 60 },
     assetPreprocessing: { jobTimeoutSec: 60 },
   },
 }));
 vi.mock("../crawler/localCrawler", () => ({
-  localCrawler: { fetchAsset: vi.fn() },
+  localCrawler: { fetchAsset: vi.fn(), fetchBanner: vi.fn() },
   loadPage: vi.fn(),
   parsePage: vi.fn(),
 }));
 vi.mock("../video/localVideoDownloader", () => ({
   localVideoDownloader: { download: vi.fn() },
+}));
+// The feed route's timeout, short so that it can pass.
+vi.mock("../feed/common", () => ({ FEED_JOB_TIMEOUT_SEC: 0.05 }));
+vi.mock("../feed/localFeedFetcher", () => ({
+  localFeedFetcher: { fetch: vi.fn() },
 }));
 vi.mock("../assetPreprocessing/localAssetProcessor", () => ({
   localAssetProcessor: {
@@ -32,9 +38,13 @@ vi.mock("../assetPreprocessing/localAssetProcessor", () => ({
 import serverConfig from "@karakeep/shared/config";
 
 import type { AssetJob, PdfStepResult } from "../assetPreprocessing/common";
+import type { CrawlContext } from "../crawler/common";
 import { AssetProcessorUnavailableError } from "../assetPreprocessing/common";
 import { localAssetProcessor } from "../assetPreprocessing/localAssetProcessor";
 import { localCrawler } from "../crawler/localCrawler";
+import { localFeedFetcher } from "../feed/localFeedFetcher";
+import { remoteFeedFetcher } from "../feed/remoteFeedFetcher";
+import { remoteCrawler } from "../crawler/remoteCrawler";
 import { remoteAssetProcessor } from "../assetPreprocessing/remoteAssetProcessor";
 import { localVideoDownloader } from "../video/localVideoDownloader";
 import { remoteVideoDownloader } from "../video/remoteVideoDownloader";
@@ -143,6 +153,17 @@ describe("the sandbox's error statuses", () => {
         },
         url: "https://example.com/image.png",
         fileType: "image",
+      });
+      expect(res.status).toBe(504);
+    });
+
+    it("answers a feed fetch that it stopped with a 504", async () => {
+      vi.mocked(localFeedFetcher.fetch).mockImplementationOnce(
+        ({ abortSignal }) => untilAborted(abortSignal),
+      );
+      const res = await callSandbox("fetch-feed", {
+        jobId: "1",
+        url: "https://example.com/feed.xml",
       });
       expect(res.status).toBe(504);
     });
@@ -378,5 +399,169 @@ describe("/process-pdf", () => {
     await expect(collect()).rejects.toBeInstanceOf(
       AssetProcessorUnavailableError,
     );
+  });
+});
+
+describe("/fetch-feed", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const fetchFeed = () =>
+    remoteFeedFetcher.fetch({
+      jobId: "1",
+      url: "https://example.com/feed.xml",
+      abortSignal: new AbortController().signal,
+    });
+
+  beforeEach(() => {
+    // The client talks to the real routes.
+    fetchMock.mockImplementation((url, init) =>
+      Promise.resolve(
+        routes.request(String(url).replace(/^.*\/sandbox\/v1/, ""), init),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the feed's items", async () => {
+    const items = [
+      {
+        guid: "1",
+        link: "https://example.com/1",
+        title: "First",
+        categories: ["tech"],
+      },
+      { guid: "2", link: "https://example.com/2" },
+    ];
+    vi.mocked(localFeedFetcher.fetch).mockResolvedValueOnce({
+      status: "fetched",
+      items,
+      statusCode: 200,
+    });
+    await expect(fetchFeed()).resolves.toEqual({
+      status: "fetched",
+      items,
+      statusCode: 200,
+    });
+    expect(vi.mocked(localFeedFetcher.fetch)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        jobId: "1",
+        url: "https://example.com/feed.xml",
+      }),
+    );
+  });
+
+  it("reports a feed that failed to fetch without retrying", async () => {
+    const failed = {
+      status: "failed" as const,
+      reason: "The feed returned a non-success status: 404",
+      statusCode: 404,
+    };
+    vi.mocked(localFeedFetcher.fetch).mockResolvedValueOnce(failed);
+    await expect(fetchFeed()).resolves.toEqual(failed);
+  });
+
+  it("retries when the sandbox fails to do the work", async () => {
+    vi.mocked(localFeedFetcher.fetch).mockRejectedValueOnce(
+      new Error("ENOMEM"),
+    );
+    await expect(fetchFeed()).rejects.toBeInstanceOf(SandboxError);
+  });
+
+  it("retries when the sandbox is unreachable", async () => {
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(fetchFeed()).rejects.toThrow("fetch failed");
+  });
+});
+
+describe("/fetch-banner", () => {
+  const ctx = {
+    jobId: "1",
+    bookmarkId: "b",
+    userId: "u",
+    url: "https://example.com/",
+    runProxy: videoRequest.runProxy,
+    browserCrawlingEnabled: false,
+    abortSignal: new AbortController().signal,
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  } satisfies CrawlContext;
+  const bannerUrl = "https://example.com/banner.png";
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const webp = Buffer.from("RIFF\0\0\0\0WEBP");
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    // The client talks to the real routes.
+    fetchMock.mockImplementation((url, init) =>
+      Promise.resolve(
+        routes.request(String(url).replace(/^.*\/sandbox\/v1/, ""), init),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the banner that the sandbox downloaded and downscaled", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce({
+      image: webp,
+      contentType: "image/webp",
+    });
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toEqual({
+      image: webp,
+      contentType: "image/webp",
+    });
+    expect(vi.mocked(localCrawler.fetchBanner)).toHaveBeenLastCalledWith(
+      expect.anything(),
+      bannerUrl,
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("returns null when the banner isn't a usable image", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce(null);
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).resolves.toBeNull();
+  });
+
+  it("fails when the sandbox fails to download the banner", async () => {
+    vi.mocked(localCrawler.fetchBanner).mockRejectedValueOnce(
+      new Error("Failed to fetch: 403"),
+    );
+    await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).rejects.toThrow(
+      "Failed to fetch: 403",
+    );
+  });
+
+  describe("with a lower MAX_ASSET_SIZE_MB than the sandbox's", () => {
+    const config = serverConfig as { maxAssetSizeMb: number };
+    const maxAssetSizeMb = config.maxAssetSizeMb;
+    beforeEach(() => {
+      // 4 bytes.
+      config.maxAssetSizeMb = 4 / 1024 / 1024;
+    });
+    afterEach(() => {
+      config.maxAssetSizeMb = maxAssetSizeMb;
+    });
+
+    it("rejects a larger banner from the sandbox", async () => {
+      vi.mocked(localCrawler.fetchBanner).mockResolvedValueOnce({
+        image: png,
+        contentType: "image/png",
+      });
+      await expect(remoteCrawler.fetchBanner(ctx, bannerUrl)).rejects.toThrow(
+        "exceeds maximum allowed size",
+      );
+    });
+
+    it("doesn't send a data URI that's too large", async () => {
+      const dataUri = `data:image/png;base64,${Buffer.alloc(2048).toString("base64")}`;
+      await expect(remoteCrawler.fetchBanner(ctx, dataUri)).resolves.toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

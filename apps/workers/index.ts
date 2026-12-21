@@ -127,7 +127,7 @@ function isWorkerEnabled(name: WorkerName) {
  * Runs the worker as a stateless remote sandbox (SANDBOX_REMOTE_SERVER_ENABLED):
  * no queues, database or asset store, just the HTTP API that other workers
  * (configured with SANDBOX_REMOTE_URL) hand their untrusted work to: the
- * crawling, the video downloads and the asset preprocessing.
+ * crawling, the video downloads, the asset preprocessing and the feed fetching.
  */
 async function runAsSandbox(token: string) {
   const { localCrawler } = await import("./workers/crawler/localCrawler");

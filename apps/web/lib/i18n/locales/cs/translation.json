@@ -92,7 +92,6 @@
     "create": "Vytvořit",
     "fetch_now": "Načíst hned",
     "summarize_with_ai": "Shrnout pomocí AI",
-    "edit_title": "Upravit název",
     "sign_out": "Odhlásit se",
     "merge": "Sloučit",
     "cancel": "Zrušit",
@@ -117,6 +116,7 @@
     "close_bulk_edit": "Zavřít hromadnou úpravu",
     "bulk_edit": "Hromadná úprava",
     "manage_lists": "Spravovat seznamy",
+    "move_to_list": "Přesunout do seznamu",
     "remove_from_list": "Odebrat ze seznamu",
     "save": "Uložit",
     "add": "Přidat",
@@ -515,7 +515,7 @@
         "local_overrides_description": "Toto zařízení má nastavení čtečky, která se liší od výchozích:",
         "clear_defaults": "Smazat všechna výchozí nastavení",
         "description": "Vyber si, jak bude vypadat text v zobrazení čtečky.",
-        "defaults_cleared": "Výchozí nastavení čtečky byla vymazána",
+        "defaults_cleared": "Výchozí nastavení čtečky vymazána",
         "save_hint": "Uložit nastavení jen pro toto zařízení, nebo synchronizovat na všech zařízeních.",
         "saved_everywhere_hint": "Uloženo na všech tvých zařízeních",
         "saved_with_device_hint": "Některá nastavení platí jen pro toto zařízení.",
@@ -935,6 +935,8 @@
     "new_list": "Nový seznam",
     "edit_list": "Upravit seznam",
     "merge_list": "Sloučit seznam",
+    "move_from": "Ze seznamu {{list}}",
+    "already_in": "Už v seznamu",
     "destination_list": "Cílový seznam",
     "delete_after_merge": "Po sloučení smazat původní seznam",
     "no_destination": "Žádný cíl",
@@ -1277,6 +1279,8 @@
       "refetch": "Opětovné procházení zařazeno do fronty",
       "full_page_archive": "Ukládám kopii",
       "delete_from_list": "Záložka byla odebrána ze seznamu",
+      "moved_to_list": "Přesunuto do seznamu {{list}}",
+      "moved_back": "Vráceno do seznamu {{list}}",
       "clipboard_copied": "Odkaz zkopírován",
       "clipboard_failed": "Odkaz se nepodařilo zkopírovat",
       "archived": "Záložka byla archivována",
@@ -1364,7 +1368,7 @@
           "description": "Generování vektorových embeddingů záložek"
         }
       },
-      "monitor_and_manage": "Monitoruj a spravuj fronty úloh na pozadí a úlohy zpracování systému.",
+      "monitor_and_manage": "Sleduj a spravuj fronty úloh na pozadí a systémové úlohy zpracování.",
       "active": "Aktivní",
       "available_actions": "Dostupné akce",
       "status": {
@@ -1711,53 +1715,96 @@
     "view_on_github": "Zobrazit na GitHubu"
   },
   "wrapped": {
+    "sidebar_link": "{{year}} Wrapped",
     "title": "Tvůj {{year}} Wrapped",
-    "subtitle": "Rok v Karakeepu",
-    "banner": {
-      "title": "Tvůj 2025 Wrapped je připraven!",
-      "description": "Podívej se na svůj rok v záložkách",
-      "view_now": "Zobrazit nyní"
-    },
-    "button": "2025 Wrapped",
-    "loading": "Načítání tvého Wrapped...",
-    "failed_to_load": "Nepodařilo se načíst tvé statistiky Wrapped",
-    "sections": {
-      "total_saves": {
-        "prefix": "Uložil(a) jsi",
-        "suffix": "položek tento rok",
-        "suffix_singular": "položka tento rok"
-      },
-      "first_bookmark": {
-        "title": "Tvoje cesta začala",
-        "description": "První uložení v roce {{year}}:"
-      },
-      "top_domains": "Tvoje nejčastější weby",
-      "top_tags": "Tvoje nejčastější štítky",
-      "monthly_activity": "Tvůj rok v uložených položkách",
-      "most_active_day": "Tvůj nejaktivnější den",
-      "peak_times": {
-        "title": "Kdy ukládáš",
-        "peak_hour": "Nejaktivnější hodina",
-        "peak_day": "Nejaktivnější den"
-      },
-      "how_you_save": "Jak ukládáš",
-      "what_you_saved": "Co jsi uložil/a",
-      "summary": {
-        "favorites": "Oblíbené",
-        "tags_created": "Vytvořené štítky",
-        "highlights": "To nejdůležitější"
-      },
-      "types": {
-        "links": "Odkazy",
-        "notes": "Poznámky",
-        "assets": "Aktiva"
-      }
-    },
+    "view": "Podívej se na svůj {{year}} Wrapped",
+    "loading": "Shromažďujeme tvůj rok…",
+    "failed_to_load": "Tvůj {{year}} Wrapped se nepodařilo načíst. Zkus to za chvíli znovu.",
+    "retry": "Zkusit znovu",
     "footer": "Vyrobeno s Karakeep",
-    "share": "Sdílet",
-    "download": "Stáhnout",
+    "cover": {
+      "title": "Tvůj rok v záložkách.",
+      "hint": "Klepni a listuj dál."
+    },
+    "total": {
+      "before": "V roce {{year}} sis uložil/a",
+      "after_one": "věc, která stojí za uchování.",
+      "after_other": "věcí, které stojí za uchování.",
+      "after_few": "věci, které stojí za uchování.",
+      "after_many": "věci, které stojí za uchování.",
+      "links": "Odkazy",
+      "notes": "Poznámky",
+      "files": "Soubory"
+    },
+    "calendar": {
+      "after_one": "den s alespoň jedním uložením.",
+      "after_other": "dní s alespoň jedním uložením.",
+      "streak_one": "Tvoje nejdelší série byla {{count}} den.",
+      "streak_other": "Tvoje nejdelší série byla {{count}} dní v řadě.",
+      "busiest_one": "Tvůj nejrušnější den byl {{date}}: {{count}} uložení.",
+      "busiest_other": "Tvůj nejrušnější den byl {{date}}: {{count}} uložení.",
+      "busiest_few": "Tvůj nejrušnější den byl {{date}}: {{count}} uložení.",
+      "busiest_many": "Tvůj nejrušnější den byl {{date}}: {{count}} uložení.",
+      "streak_few": "Tvoje nejdelší série byla {{count}} dny v řadě.",
+      "streak_many": "Tvoje nejdelší série byla {{count}} dne v řadě.",
+      "after_few": "dny s alespoň jedním uložením.",
+      "after_many": "dne s alespoň jedním uložením.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "– tehdy jsi ukládal/a nejvíc.",
+      "weekday": "Tvůj nejrušnější den v týdnu: {{day}}.",
+      "chart": "Uložení podle hodiny dne"
+    },
+    "sites": {
+      "title": "Weby, ke kterým ses vracel/a",
+      "count_one": "{{count}} uložení",
+      "count_other": "{{count}} uložení",
+      "count_few": "{{count}} uložení",
+      "count_many": "{{count}} uložení"
+    },
+    "tags": {
+      "title": "Co ti leželo v hlavě"
+    },
+    "sources": {
+      "title": "Jak se sem věci dostaly",
+      "api": "API",
+      "web": "Webová aplikace",
+      "extension": "Rozšíření prohlížeče",
+      "cli": "CLI",
+      "mobile": "Mobilní aplikace",
+      "singlefile": "SingleFile",
+      "rss": "RSS kanály",
+      "import": "Importy",
+      "unknown": "Ostatní"
+    },
+    "extras": {
+      "first_save": "Všechno začalo {{date}} záložkou",
+      "first_save_untitled": "Všechno začalo {{date}}.",
+      "favourites": "Oblíbené",
+      "highlights": "Zvýraznění",
+      "tags_created": "Nové štítky",
+      "lists_created": "Nové seznamy"
+    },
+    "summary": {
+      "saves": "Uložení",
+      "active_days": "Aktivní dny",
+      "streak": "Nejdelší série",
+      "streak_value_one": "{{count}} den",
+      "streak_value_other": "{{count}} dní",
+      "streak_value_few": "{{count}} dny",
+      "streak_value_many": "{{count}} dne",
+      "peak_hour": "Nejaktivnější hodina",
+      "top_site": "Nejčastější web",
+      "top_tag": "Nejčastější štítek"
+    },
+    "share": "Sdílet tuto kartu",
+    "download": "Uložit kartu jako obrázek",
+    "share_text": "Můj rok {{year}} v Karakeepu",
     "close": "Zavřít",
-    "generating": "Generuji..."
+    "previous": "Předchozí karta",
+    "next": "Další karta",
+    "go_to_card": "Přejít na kartu {{number}} z {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Klávesové zkratky",

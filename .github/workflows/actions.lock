@@ -17,6 +17,7 @@ workflows:
         - 'docker/login-action@v3.7.0'
         - 'docker/setup-buildx-action@v3.12.0'
     '.github/workflows/ci.yml':
+        - 'actions/cache@v6.1.0'
         - 'actions/checkout@v4.3.1'
         - 'actions/setup-node@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
@@ -53,6 +54,11 @@ workflows:
         - 'actions/setup-node@v4.4.0'
         - 'pnpm/action-setup@v6.0.8'
 dependencies:
+    'actions/cache@v6.1.0':
+        ref: 'v6.1.0'
+        commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
+        owner_id: 44036562
+        repo_id: 215566462
     'actions/checkout@v4.3.1':
         ref: 'v4.3.1'
         commit: 'sha1-34e114876b0b11c390a56381ad16ebd13914f8d5'

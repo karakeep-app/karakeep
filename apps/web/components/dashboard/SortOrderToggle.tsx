@@ -18,8 +18,7 @@ import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
-import { useSortOrder } from "@/lib/userLocalSettings/bookmarksLayout";
-import { updateSortOrder } from "@/lib/userLocalSettings/userLocalSettings";
+import { useUserLocalSettings } from "@/lib/userLocalSettings/UserLocalSettingsProvider";
 import { Check, ListFilter, SortAsc, SortDesc } from "lucide-react";
 
 import type { ZSortOrder } from "@karakeep/shared/types/bookmarks";
@@ -32,9 +31,10 @@ export default function SortOrderToggle() {
   // Outside search, the order is the persisted user local setting. Updating it
   // re-renders the page on the server, which refetches the bookmarks in the
   // new order.
-  const savedSortOrder = useSortOrder();
-  const [optimisticSavedSortOrder, setOptimisticSavedSortOrder] =
-    useOptimistic(savedSortOrder);
+  const { settings, updateSettings } = useUserLocalSettings();
+  const [optimisticSavedSortOrder, setOptimisticSavedSortOrder] = useOptimistic(
+    settings.sortOrder,
+  );
   const [, startTransition] = useTransition();
 
   // Search has its own transient order, which defaults to relevance (see
@@ -54,9 +54,9 @@ export default function SortOrderToggle() {
     if (nextSortOrder === "relevance") {
       return;
     }
-    startTransition(async () => {
+    startTransition(() => {
       setOptimisticSavedSortOrder(nextSortOrder);
-      await updateSortOrder(nextSortOrder);
+      updateSettings({ sortOrder: nextSortOrder });
     });
   };
 

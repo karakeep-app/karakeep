@@ -34,13 +34,13 @@
     "close_bulk_edit": "Chiudi modifica massiva",
     "bulk_edit": "Modifica massiva",
     "manage_lists": "Gestisci liste",
+    "move_to_list": "Sposta in una lista",
     "remove_from_list": "Rimuovi dalla lista",
     "save": "Salva",
     "add": "Aggiungi",
     "create": "Crea",
     "fetch_now": "Recupera ora",
     "summarize_with_ai": "Riassumi con AI",
-    "edit_title": "Modifica titolo",
     "sign_out": "Esci",
     "close": "Chiudi",
     "merge": "Unisci",
@@ -736,7 +736,7 @@
       "managed_by_app_store": "Il tuo abbonamento è stato acquistato tramite l'App Store. Puoi gestirlo dalle impostazioni degli abbonamenti del tuo account Apple.",
       "managed_by_play_store": "Il tuo abbonamento è stato acquistato tramite Google Play. Puoi gestirlo dalle impostazioni degli abbonamenti del Google Play Store.",
       "managed_by_mobile_app": "Il tuo abbonamento è stato acquistato tramite l'app mobile. Puoi gestirlo dalle impostazioni degli abbonamenti del tuo dispositivo.",
-      "subscription_canceled": "Il tuo abbonamento è stato annullato e terminerà il {{date}}. Puoi riabbonarti in qualsiasi momento.",
+      "subscription_canceled": "Il tuo abbonamento è annullato e terminerà il {{date}}. Puoi riabbonarti in qualsiasi momento.",
       "usage_quotas": "Utilizzo e quote",
       "track_usage": "Tieni traccia del tuo utilizzo attuale rispetto ai limiti del tuo piano.",
       "total_bookmarks_saved": "Totale segnalibri salvati",
@@ -1180,6 +1180,8 @@
     "list_type": "Tipo di lista",
     "edit_list": "Modifica lista",
     "merge_list": "Unisci lista",
+    "move_from": "Da {{list}}",
+    "already_in": "Già presente",
     "destination_list": "Lista di destinazione",
     "delete_after_merge": "Elimina l'elenco originale dopo l'unione",
     "no_destination": "Nessuna destinazione",
@@ -1476,6 +1478,8 @@
       "refetch": "Nuova scansione messa in coda",
       "full_page_archive": "Salvataggio di una copia in corso",
       "delete_from_list": "Segnalibro rimosso dalla lista",
+      "moved_to_list": "Spostato in {{list}}",
+      "moved_back": "Riportato in {{list}}",
       "clipboard_copied": "Link copiato",
       "clipboard_failed": "Impossibile copiare il link",
       "archived": "Segnalibro archiviato",
@@ -1691,53 +1695,90 @@
     "view_on_github": "Visualizza su GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Riepilogo {{year}}",
     "title": "Il tuo riepilogo {{year}}",
-    "subtitle": "Un anno su Karakeep",
-    "banner": {
-      "title": "Il tuo riepilogo 2025 è pronto!",
-      "description": "Guarda il tuo anno in segnalibri",
-      "view_now": "Visualizza ora"
-    },
-    "button": "Riepilogo 2025",
-    "loading": "Caricamento del tuo riepilogo...",
-    "failed_to_load": "Impossibile caricare le statistiche del riepilogo",
-    "sections": {
-      "total_saves": {
-        "prefix": "Hai salvato",
-        "suffix": "elementi quest'anno",
-        "suffix_singular": "elemento quest'anno"
-      },
-      "first_bookmark": {
-        "title": "Il tuo viaggio è iniziato",
-        "description": "Primo salvataggio del {{year}}:"
-      },
-      "top_domains": "I tuoi siti principali",
-      "top_tags": "I tuoi tag principali",
-      "monthly_activity": "Il tuo anno di salvataggi",
-      "most_active_day": "Il tuo giorno più attivo",
-      "peak_times": {
-        "title": "Quando salvi",
-        "peak_hour": "Ora di picco",
-        "peak_day": "Giorno di picco"
-      },
-      "how_you_save": "Come salvi",
-      "what_you_saved": "Cosa hai salvato",
-      "summary": {
-        "favorites": "Preferiti",
-        "tags_created": "Tag creati",
-        "highlights": "In evidenza"
-      },
-      "types": {
-        "links": "Link",
-        "notes": "Note",
-        "assets": "Risorse"
-      }
-    },
+    "view": "Guarda il tuo riepilogo {{year}}",
+    "loading": "Stiamo raccogliendo il tuo anno…",
+    "failed_to_load": "Impossibile caricare il tuo riepilogo {{year}}. Riprova tra un momento.",
+    "retry": "Riprova",
     "footer": "Realizzato con Karakeep",
-    "share": "Condividi",
-    "download": "Scarica",
+    "cover": {
+      "title": "Il tuo anno, salvato.",
+      "hint": "Tocca per sfogliarlo."
+    },
+    "total": {
+      "before": "Nel {{year}} hai salvato",
+      "after_one": "cosa da tenere.",
+      "after_other": "cose da tenere.",
+      "after_many": "cose da tenere.",
+      "links": "Link",
+      "notes": "Note",
+      "files": "File"
+    },
+    "calendar": {
+      "after_one": "giorno con almeno un salvataggio.",
+      "after_other": "giorni con almeno un salvataggio.",
+      "streak_one": "La tua serie più lunga è stata di {{count}} giorno.",
+      "streak_other": "La tua serie più lunga è stata di {{count}} giorni di fila.",
+      "busiest_one": "Il tuo giorno più attivo: {{date}}, con {{count}} salvataggio.",
+      "busiest_other": "Il tuo giorno più attivo: {{date}}, con {{count}} salvataggi.",
+      "busiest_many": "Il tuo giorno più attivo: {{date}}, con {{count}} salvataggi.",
+      "streak_many": "La tua serie più lunga è stata di {{count}} giorni di fila.",
+      "after_many": "giorni con almeno un salvataggio.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "è l'ora in cui hai salvato di più.",
+      "weekday": "Il tuo giorno più attivo della settimana: {{day}}.",
+      "chart": "Salvataggi per ora del giorno"
+    },
+    "sites": {
+      "title": "I siti a cui tornavi sempre",
+      "count_one": "{{count}} salvataggio",
+      "count_other": "{{count}} salvataggi",
+      "count_many": "{{count}} salvataggi"
+    },
+    "tags": {
+      "title": "Cosa avevi in mente"
+    },
+    "sources": {
+      "title": "Da dove è arrivato tutto",
+      "api": "API",
+      "web": "App web",
+      "extension": "Estensione del browser",
+      "cli": "CLI",
+      "mobile": "App mobile",
+      "singlefile": "SingleFile",
+      "rss": "Feed RSS",
+      "import": "Importazioni",
+      "unknown": "Altro"
+    },
+    "extras": {
+      "first_save": "Tutto è iniziato il {{date}} con",
+      "first_save_untitled": "Tutto è iniziato il {{date}}.",
+      "favourites": "Preferiti",
+      "highlights": "Evidenziazioni",
+      "tags_created": "Nuovi tag",
+      "lists_created": "Nuove liste"
+    },
+    "summary": {
+      "saves": "Salvataggi",
+      "active_days": "Giorni attivi",
+      "streak": "Serie più lunga",
+      "streak_value_one": "{{count}} giorno",
+      "streak_value_other": "{{count}} giorni",
+      "streak_value_many": "{{count}} giorni",
+      "peak_hour": "Ora di picco",
+      "top_site": "Sito principale",
+      "top_tag": "Tag principale"
+    },
+    "share": "Condividi questa scheda",
+    "download": "Salva questa scheda come immagine",
+    "share_text": "Il mio {{year}} su Karakeep",
     "close": "Chiudi",
-    "generating": "Generazione in corso..."
+    "previous": "Scheda precedente",
+    "next": "Scheda successiva",
+    "go_to_card": "Vai alla scheda {{number}} di {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Scorciatoie da tastiera",

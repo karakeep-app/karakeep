@@ -558,13 +558,6 @@ async function getPotentiallyRelevantTags(
   if (!client) {
     return null;
   }
-  const userFilter = [
-    {
-      type: "eq" as const,
-      field: "userId" as const,
-      value: userId,
-    },
-  ];
   const similarBookmarkIds =
     embedding && embedding.length > 0
       ? await client
@@ -573,7 +566,7 @@ async function getPotentiallyRelevantTags(
             // Fetch one extra so we can drop the bookmark itself if it happens
             // to already be indexed, and still keep up to 10 neighbors.
             limit: 11,
-            filter: userFilter,
+            userId,
             rankingScoreThreshold: RELEVANT_TAG_SCORE_THRESHOLD,
           })
           .then((r) =>
@@ -586,7 +579,7 @@ async function getPotentiallyRelevantTags(
           .findSimilar({
             id: bookmarkId,
             limit: 10,
-            filter: userFilter,
+            userId,
           })
           .then((r) => r.hits.map((r) => r.id));
 

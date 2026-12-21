@@ -2,6 +2,8 @@ import type { LayoutChangeEvent } from "react-native";
 import { useState } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 
+import { useSettings } from "./settings";
+
 // Max width for single-column content (lists, forms, reading) so that rows
 // and lines don't stretch across the whole screen on tablets.
 export const READABLE_CONTENT_MAX_WIDTH = 720;
@@ -12,12 +14,36 @@ export const SIDEBAR_WIDTH = 260;
 const SIDEBAR_MIN_WINDOW_WIDTH = 800;
 
 /**
- * Whether the dashboard shows its sidebar instead of the tab bar. Reads the
+ * Whether the window is wide enough for the dashboard's sidebar. Reads the
  * window size on every render, so folding or resizing switches between them.
  */
-export function useShowSidebar() {
+export function useSidebarFits() {
   const { width } = useWindowDimensions();
   return Platform.OS === "ios" && width >= SIDEBAR_MIN_WINDOW_WIDTH;
+}
+
+/**
+ * Whether the dashboard shows its sidebar instead of the tab bar: the window
+ * fits it and it isn't hidden.
+ */
+export function useShowSidebar() {
+  const sidebarFits = useSidebarFits();
+  const showSidebar = useSettings(
+    (state) => state.settings.settings.showSidebar,
+  );
+  return sidebarFits && showSidebar;
+}
+
+/**
+ * Whether the window fits the sidebar but it's turned off, so the main
+ * screens offer a button to bring it back.
+ */
+export function useSidebarHidden() {
+  const sidebarFits = useSidebarFits();
+  const showSidebar = useSettings(
+    (state) => state.settings.settings.showSidebar,
+  );
+  return sidebarFits && !showSidebar;
 }
 
 /**

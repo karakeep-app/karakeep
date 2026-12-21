@@ -7,7 +7,7 @@ import { clearPersistedCache } from "./offlineCache";
 import { clearOfflineDownloadStorage } from "./offlineDownloadPrefs";
 import { clearOfflineLibrary } from "./offlineLibrary";
 import { resetOfflineDownloads } from "./offlineSync";
-import { clearPendingLinks } from "./pendingLinks";
+import { clearPendingBookmarks } from "./pendingBookmarks";
 import { resetPurchasesUser } from "./purchases";
 import useAppSettings from "./settings";
 
@@ -42,7 +42,7 @@ export function useSession() {
     // Queued under this sign-in, which the next one must not send. Cleared
     // once the key is gone, so a save failing in between can't queue after.
     await signedOut;
-    clearPendingLinks();
+    clearPendingBookmarks();
   }, [deleteKey, queryClient, settings, setSettings]);
 
   return {

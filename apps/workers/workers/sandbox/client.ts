@@ -12,10 +12,12 @@ export type SandboxEndpoint =
   | "probe-url"
   | "fetch-page"
   | "fetch-asset"
+  | "fetch-banner"
   | "archive-page"
   | "download-video"
   | "process-pdf"
-  | "read-image-text";
+  | "read-image-text"
+  | "fetch-feed";
 
 /** The remote sandbox responded with an error status. */
 export class SandboxError extends Error {

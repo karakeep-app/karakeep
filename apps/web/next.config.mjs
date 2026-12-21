@@ -7,6 +7,12 @@ const withBundleAnalyzer = bundleAnalyzer({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Every <Image> in the web app is already unoptimized; disabling Next's image
+  // optimizer ensures next-server never loads sharp/libvips, whose prebuilt
+  // Linux x64 binaries require x86-64-v2 (SSE4.2) and trap with SIGILL on older CPUs.
+  images: {
+    unoptimized: true,
+  },
   // tiktoken loads its WASM file relative to its own directory.
   serverExternalPackages: ["tiktoken"],
   turbopack: {
@@ -63,6 +69,9 @@ const nextConfig = {
   allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(","),
 
   agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default withBundleAnalyzer(nextConfig);

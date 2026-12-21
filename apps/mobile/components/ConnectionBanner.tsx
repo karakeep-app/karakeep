@@ -1,44 +1,70 @@
-import { View } from "react-native";
+import { Pressable } from "react-native";
+import { useRouter } from "expo-router";
+import ChevronRight from "@/components/ui/ChevronRight";
 import { Text } from "@/components/ui/Text";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
-import { usePendingLinkCount } from "@/lib/pendingLinks";
+import { usePendingBookmarkCount } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
-import { CloudOff, WifiOff } from "lucide-react-native";
+import { CloudOff, CloudUpload, WifiOff } from "lucide-react-native";
 
 /**
  * Says up front that the feed is a saved copy, rather than letting people find
- * out when an action fails.
+ * out when an action fails, and leads to anything still waiting to be sent.
  */
 export function ConnectionBanner() {
   const status = useConnectionStatus();
+  const router = useRouter();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
   const { settings } = useAppSettings();
-  const pendingCount = usePendingLinkCount(getOfflineLibraryScope(settings));
+  const pendingCount = usePendingBookmarkCount(
+    getOfflineLibraryScope(settings),
+  );
+  const unreachable =
+    status === "device-offline" || status === "server-unreachable";
 
-  if (status !== "device-offline" && status !== "server-unreachable") {
+  // Back online, the queue normally empties in moments; it stays visible if
+  // something holds it up, like rate limiting.
+  if (!unreachable && pendingCount === 0) {
     return null;
   }
 
-  const Icon = status === "device-offline" ? WifiOff : CloudOff;
+  const Icon =
+    status === "device-offline"
+      ? WifiOff
+      : status === "server-unreachable"
+        ? CloudOff
+        : CloudUpload;
+  const pendingText =
+    pendingCount > 0
+      ? t("pending_bookmarks.banner", { count: pendingCount })
+      : undefined;
+  const statusText =
+    status === "device-offline"
+      ? t("offline_state.banner_offline")
+      : status === "server-unreachable"
+        ? t("offline_state.banner_unreachable")
+        : undefined;
 
   return (
-    <View
-      accessibilityRole="alert"
-      className="mb-2.5 flex-row items-center gap-2 rounded-xl bg-card px-3 py-2"
+    <Pressable
+      accessibilityRole={pendingCount > 0 ? "button" : "alert"}
+      accessibilityHint={
+        pendingCount > 0 ? t("pending_bookmarks.banner_hint") : undefined
+      }
+      disabled={pendingCount === 0}
+      onPress={() => router.push("/dashboard/pending")}
+      className="mb-2.5 flex-row items-center gap-2 rounded-xl bg-card px-3 py-2 active:opacity-70"
       style={{ borderCurve: "continuous" }}
     >
       <Icon size={15} color={colors.grey} />
       <Text variant="footnote" color="tertiary" className="flex-1">
-        {status === "device-offline"
-          ? t("offline_state.banner_offline")
-          : t("offline_state.banner_unreachable")}
-        {pendingCount > 0 &&
-          ` ${t("pending_links.banner", { count: pendingCount })}`}
+        {[statusText, pendingText].filter(Boolean).join(" ")}
       </Text>
-    </View>
+      {pendingCount > 0 && <ChevronRight size={15} />}
+    </Pressable>
   );
 }

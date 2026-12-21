@@ -46,7 +46,11 @@
     "server_connection": "伺服器連線",
     "edit_details": "編輯詳細資訊",
     "add_bookmarks": "新增書籤",
-    "reader_settings": "閱讀器設定"
+    "reader_settings": "閱讀器設定",
+    "ai_settings": "AI 設定",
+    "tag_style": "標籤樣式",
+    "curated_tags": "精選標籤",
+    "tagging_rules": "標籤規則"
   },
   "auth": {
     "email": "電子郵件",
@@ -118,6 +122,7 @@
     "menu_save_from_clipboard": "從剪貼簿儲存",
     "menu_new_link_or_note": "新增連結或筆記",
     "menu_add_from_photos": "從照片新增",
+    "menu_save_from_other_apps": "從其他應用程式儲存",
     "empty_title": "尚未儲存任何內容",
     "empty_subtitle": "貼上連結、撰寫筆記，或從任何 App 分享到 Karakeep。",
     "empty_action": "新增第一個書籤",
@@ -302,7 +307,18 @@
     "edit_toolbar_menu": "編輯工具列…",
     "unarchive_short": "取消封存",
     "delete_permanent_message": "這也會移除它的重點標記和筆記。此操作無法復原。",
-    "delete_this_title": "要刪除此書籤嗎？"
+    "delete_this_title": "要刪除此書籤嗎？",
+    "recrawl": "重新抓取",
+    "recrawl_queued": "重新抓取已排入佇列",
+    "remove_from_list": "從清單移除",
+    "removed_from_list": "已從清單移除",
+    "saved_copies": "已儲存的副本",
+    "save_copy": "儲存副本",
+    "save_pdf": "儲存 PDF",
+    "save_video": "儲存影片",
+    "saving_copy": "正在儲存副本",
+    "saving_pdf": "正在儲存 PDF",
+    "video_queued": "影片下載已排入佇列"
   },
   "manage_tags": {
     "no_tags_found": "找不到標籤",
@@ -449,6 +465,10 @@
     "toolbar_visible_empty": "沒有顯示的操作，只會顯示溢位選單。",
     "toolbar_overflow": "溢位選單中的操作",
     "toolbar_overflow_empty": "溢位選單中沒有操作，所有操作都會顯示在工具列上。",
+    "toolbar_move_up": "上移",
+    "toolbar_move_down": "下移",
+    "toolbar_add": "加入工具列",
+    "toolbar_remove": "從工具列移除",
     "toolbar_reset": "重設為預設值",
     "reader_font_family": "字型",
     "reader_preview": "預覽",
@@ -525,7 +545,23 @@
     "delete_account_confirm_title": "要刪除你的帳號嗎？",
     "delete_account_confirm_message": "這將從此伺服器永久刪除你所有的書籤、清單、標籤和重點標記。此操作無法復原。",
     "loading_ellipsis": "載入中…",
-    "unknown_version": "未知"
+    "unknown_version": "未知",
+    "ai_language_default": "預設（{{language}}）",
+    "ai_tagging_group": "標記",
+    "ai_curated_tags_any": "不限",
+    "ai_curated_tags_count_other": "{{count}} 個標籤",
+    "ai_curated_tags_add": "新增標籤",
+    "ai_curated_tags_cleared": "已清除精選標籤",
+    "ai_rules_footer": "規則會加入 AI 為書籤加上標籤或產生摘要時所遵循的指示中。",
+    "ai_add_rule": "新增規則",
+    "ai_new_rule": "新規則",
+    "ai_edit_rule": "編輯規則",
+    "ai_rule_placeholder": "例如：為食譜加上所屬菜系的標籤",
+    "ai_rule_hint": "請用淺白的文字描述規則。",
+    "ai_rule_not_found": "此規則已不存在。",
+    "ai_delete_rule": "刪除規則",
+    "ai_delete_rule_title": "要刪除此規則嗎？",
+    "ai_delete_rule_message": "AI 將不再對新書籤遵循此規則。"
   },
   "stats": {
     "no_pattern": "尚無規律",
@@ -580,6 +616,29 @@
     "asset_uploads": "上傳",
     "asset_backups": "備份"
   },
+  "share_sheet": {
+    "title": "從其他應用程式儲存",
+    "guide_title": "從任何應用程式儲存",
+    "guide_subtitle": "將 Karakeep 加入分享選單後，即可從瀏覽器、YouTube 或其他任何應用程式儲存連結，不必複製。",
+    "steps_header": "設定方式",
+    "ios_step_share_title": "點一下「分享」",
+    "ios_step_share_body": "在 Safari 或其他任何應用程式中，點一下「分享」按鈕。",
+    "ios_step_more_title": "點一下「更多」",
+    "ios_step_more_body": "將應用程式圖像列滑到最後，然後點一下「更多」。",
+    "ios_step_favorite_title": "將 Karakeep 加入喜好項目",
+    "ios_step_favorite_body": "點一下「編輯」，再點一下 Karakeep 旁的 +。將它拖到最上方，就會一直排在第一個。",
+    "android_step_share_title": "輕觸「分享」",
+    "android_step_share_body": "在 Chrome 或其他任何應用程式中，輕觸「分享」。",
+    "android_step_find_title": "找到 Karakeep",
+    "android_step_find_body": "捲動應用程式清單，直到看見 Karakeep。",
+    "android_step_pin_title": "將它固定",
+    "android_step_pin_body": "按住 Karakeep，然後輕觸「固定」，讓它保持在最上方。並非所有手機都提供此功能。",
+    "supported_types": "之後在分享選單中點一下 Karakeep 即可儲存，支援連結、文字、照片和 PDF。",
+    "tip_title": "從任何應用程式儲存",
+    "tip_body": "將 Karakeep 加入分享選單，不必複製即可儲存連結。",
+    "tip_action": "查看做法",
+    "tip_dismiss": "關閉提示"
+  },
   "sharing": {
     "still_saving": "仍在儲存…",
     "dismiss": "關閉",
@@ -587,7 +646,27 @@
     "saved_existing": "再次收藏好了！",
     "saved_subtitle": "已儲存到您的收藏",
     "manage": "管理",
-    "error_title": "糟糕！"
+    "error_title": "糟糕！",
+    "queued_title": "已離線儲存",
+    "queued_subtitle": "連上伺服器後，就會加入您的收藏"
+  },
+  "pending_bookmarks": {
+    "queued_toast": "已儲存在這部裝置上，連上伺服器後就會同步。",
+    "banner_other": "{{count}} 個書籤正在等待儲存。",
+    "banner_hint": "顯示等待儲存的項目",
+    "flushed_other": "已儲存 {{count}} 個等待中的書籤",
+    "list_title": "等待同步",
+    "list_subtitle": "已儲存在這部裝置上。連上伺服器後，這些項目就會加入您的收藏。",
+    "list_subtitle_online": "正在傳送到您的伺服器。",
+    "empty_title": "全部完成",
+    "empty_subtitle": "無法連上伺服器時儲存的連結和筆記會在這裡等待，直到傳送完成。",
+    "kind_link": "連結",
+    "kind_note": "筆記",
+    "saved_ago": "{{time}}儲存",
+    "sending": "正在傳送…",
+    "remove_title": "要從佇列中移除嗎？",
+    "remove_message": "它不會被加入您的收藏。",
+    "remove_label": "從佇列中移除 {{title}}"
   },
   "offline_state": {
     "device_offline": "離線",
@@ -621,15 +700,6 @@
     "category_flags": "旗幟",
     "results_other": "{{count}} 個結果",
     "choose_emoji_for": "清單圖示：{{icon}}。選擇表情符號"
-  },
-  "headers_modal": {
-    "title": "自訂標頭",
-    "description": "新增自訂 HTTP 標頭，每個 API 請求都會傳送這些標頭。",
-    "empty": "尚未設定自訂標頭",
-    "add_new": "新增標頭",
-    "name_placeholder": "標頭名稱（例如 X-Custom-Header）",
-    "value_placeholder": "標頭值",
-    "add": "新增標頭"
   },
   "profile": {
     "open_settings": "開啟個人資料設定",

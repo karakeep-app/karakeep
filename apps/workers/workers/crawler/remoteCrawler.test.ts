@@ -44,7 +44,7 @@ function sandboxResponds() {
   controller.enqueue(writer.start());
   return {
     write: (part: Parameters<MultipartWriter["part"]>[0], last = false) =>
-      controller.enqueue(writer.part(part, { last })),
+      controller.enqueue(Buffer.concat(writer.part(part, { last }))),
     close: () => controller.close(),
   };
 }

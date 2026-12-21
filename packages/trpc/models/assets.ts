@@ -91,7 +91,7 @@ export class Asset {
       ctx.db
         .select({
           count: count(),
-          size: sql<number>`coalesce(sum(${assets.size}), 0)`,
+          size: sql<number>`coalesce(sum(${assets.size}), 0)`.mapWith(Number),
         })
         .from(assets)
         .where(eq(assets.userId, ctx.user.id)),
@@ -332,8 +332,9 @@ export class Asset {
           eq(assets.id, input.assetId),
           eq(assets.bookmarkId, input.bookmarkId),
         ),
-      );
-    if (result.changes == 0) {
+      )
+      .returning({ id: assets.id });
+    if (result.length === 0) {
       throw new TRPCError({ code: "NOT_FOUND" });
     }
     await deleteAsset({ userId: ctx.user.id, assetId: input.assetId }).catch(

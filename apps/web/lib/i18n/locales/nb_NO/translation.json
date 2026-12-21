@@ -281,6 +281,7 @@
     "close_bulk_edit": "Lukk masseredigering",
     "bulk_edit": "Masseredigering",
     "manage_lists": "Administrer lister",
+    "move_to_list": "Flytt til liste",
     "save": "Lagre",
     "add": "Legg til",
     "edit": "Rediger",
@@ -289,7 +290,6 @@
     "create": "Opprett",
     "fetch_now": "Hent nå",
     "summarize_with_ai": "Oppsummer med AI",
-    "edit_title": "Rediger tittel",
     "sign_out": "Logg ut",
     "close": "Lukk",
     "merge": "Slå sammen",
@@ -900,7 +900,7 @@
       "managed_by_app_store": "Abonnementet ditt ble kjøpt via App Store. Du kan administrere det i abonnementsinnstillingene for Apple-kontoen din.",
       "managed_by_play_store": "Abonnementet ditt ble kjøpt via Google Play. Du kan administrere det i abonnementsinnstillingene i Google Play Butikk.",
       "managed_by_mobile_app": "Abonnementet ditt ble kjøpt via mobilappen. Du kan administrere det i abonnementsinnstillingene på enheten din.",
-      "subscription_canceled": "Abonnementet ditt er kansellert og avsluttes {{date}}. Du kan abonnere på nytt når som helst.",
+      "subscription_canceled": "Abonnementet ditt er sagt opp og avsluttes {{date}}. Du kan abonnere på nytt når som helst.",
       "usage_quotas": "Bruk og kvoter",
       "track_usage": "Følg med på bruken din opp mot grensene i abonnementet.",
       "total_bookmarks_saved": "Totalt antall bokmerker lagret",
@@ -1098,6 +1098,8 @@
     "manual_list": "Manuell liste",
     "smart_list": "Smartliste",
     "merge_list": "Slå sammen liste",
+    "move_from": "Fra {{list}}",
+    "already_in": "Allerede i listen",
     "destination_list": "Målliste",
     "delete_after_merge": "Slett opprinnelig liste etter sammenslåing",
     "no_destination": "Ingen mål",
@@ -1431,6 +1433,8 @@
       "full_page_archive": "Lagrer en kopi",
       "refetch": "Ny gjennomsøking er satt i kø",
       "delete_from_list": "Bokmerket er fjernet fra listen",
+      "moved_to_list": "Flyttet til {{list}}",
+      "moved_back": "Flyttet tilbake til {{list}}",
       "clipboard_copied": "Lenken er kopiert",
       "clipboard_failed": "Kunne ikke kopiere lenken",
       "archived": "Bokmerket er arkivert",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Vis på GitHub"
   },
   "wrapped": {
+    "sidebar_link": "Oppsummering for {{year}}",
     "title": "Din samlede oppsummering for {{year}}",
-    "subtitle": "Et år i Karakeep",
-    "banner": {
-      "title": "Oppsummeringen din for 2025 er klar!",
-      "description": "Se året ditt i bokmerker",
-      "view_now": "Vis nå"
-    },
-    "button": "Oppsummering for 2025",
-    "loading": "Laster inn oppsummeringen din...",
-    "failed_to_load": "Kunne ikke laste inn oppsummeringsstatistikken din",
-    "sections": {
-      "total_saves": {
-        "prefix": "Du lagret",
-        "suffix": "ting i år",
-        "suffix_singular": "ting i år"
-      },
-      "first_bookmark": {
-        "title": "Reisen din begynte",
-        "description": "Første lagring i {{year}}:"
-      },
-      "top_domains": "Dine mest besøkte nettsteder",
-      "top_tags": "Dine mest brukte merker",
-      "monthly_activity": "Året ditt i lagringer",
-      "most_active_day": "Din mest aktive dag",
-      "peak_times": {
-        "title": "Når du lagrer",
-        "peak_hour": "Travleste time",
-        "peak_day": "Travleste dag"
-      },
-      "how_you_save": "Hvordan du lagrer",
-      "what_you_saved": "Hva du lagret",
-      "summary": {
-        "favorites": "Favoritter",
-        "tags_created": "Merker opprettet",
-        "highlights": "Høydepunkter"
-      },
-      "types": {
-        "links": "Lenker",
-        "notes": "Notater",
-        "assets": "Ressurser"
-      }
-    },
+    "view": "Se oppsummeringen din for {{year}}",
+    "loading": "Samler året ditt…",
+    "failed_to_load": "Kunne ikke laste inn oppsummeringen for {{year}}. Prøv igjen om litt.",
+    "retry": "Prøv igjen",
     "footer": "Laget med Karakeep",
-    "share": "Del",
-    "download": "Last ned",
+    "cover": {
+      "title": "Året ditt, lagret.",
+      "hint": "Trykk for å bla gjennom."
+    },
+    "total": {
+      "before": "I {{year}} lagret du",
+      "after_one": "ting verdt å ta vare på.",
+      "after_other": "ting verdt å ta vare på.",
+      "links": "Lenker",
+      "notes": "Notater",
+      "files": "Filer"
+    },
+    "calendar": {
+      "after_one": "dag med minst én lagring.",
+      "after_other": "dager med minst én lagring.",
+      "streak_one": "Den lengste rekken din var {{count}} dag.",
+      "streak_other": "Den lengste rekken din var {{count}} dager på rad.",
+      "busiest_one": "Den travleste dagen din var {{date}}, med {{count}} lagring.",
+      "busiest_other": "Den travleste dagen din var {{date}}, med {{count}} lagringer.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "var tidspunktet du lagret mest.",
+      "weekday": "Den travleste ukedagen din var {{day}}.",
+      "chart": "Lagringer per time på døgnet"
+    },
+    "sites": {
+      "title": "Nettstedene du stadig kom tilbake til",
+      "count_one": "{{count}} lagring",
+      "count_other": "{{count}} lagringer"
+    },
+    "tags": {
+      "title": "Det du hadde i tankene"
+    },
+    "sources": {
+      "title": "Hvordan ting fant veien inn",
+      "api": "API",
+      "web": "Nettapp",
+      "extension": "Nettleserutvidelse",
+      "cli": "CLI",
+      "mobile": "Mobilapp",
+      "singlefile": "SingleFile",
+      "rss": "RSS-feeder",
+      "import": "Importer",
+      "unknown": "Annet"
+    },
+    "extras": {
+      "first_save": "Det startet {{date}} med",
+      "first_save_untitled": "Det startet {{date}}.",
+      "favourites": "Favoritter",
+      "highlights": "Høydepunkter",
+      "tags_created": "Nye merker",
+      "lists_created": "Nye lister"
+    },
+    "summary": {
+      "saves": "Lagringer",
+      "active_days": "Aktive dager",
+      "streak": "Lengste rekke",
+      "streak_value_one": "{{count}} dag",
+      "streak_value_other": "{{count}} dager",
+      "peak_hour": "Travleste time",
+      "top_site": "Mest brukte nettsted",
+      "top_tag": "Mest brukte merke"
+    },
+    "share": "Del dette kortet",
+    "download": "Lagre dette kortet som bilde",
+    "share_text": "Mitt {{year}} i Karakeep",
     "close": "Lukk",
-    "generating": "Genererer…"
+    "previous": "Forrige kort",
+    "next": "Neste kort",
+    "go_to_card": "Gå til kort {{number}} av {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Tastatursnarveier",

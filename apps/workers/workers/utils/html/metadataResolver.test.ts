@@ -65,6 +65,43 @@ describe("resolveMetadata", () => {
     expect(resolved.lang).toBe("en");
   });
 
+  it("discards blocked render metadata when discardRender is true and keeps only probe fields", () => {
+    const resolvedWithProbe = resolveMetadata(
+      meta({
+        title: "Before you continue to YouTube",
+        description: "Cookie consent copy",
+        image: "https://consent.youtube.com/logo.png",
+        author: "Blocked Author",
+      }),
+      meta({
+        title: "MrBeast",
+        description: "Channel description",
+        image: "https://yt3.ggpht.com/banner.jpg",
+      }),
+      true,
+      { discardRender: true },
+    );
+    expect(resolvedWithProbe).toEqual(
+      meta({
+        title: "MrBeast",
+        description: "Channel description",
+        image: "https://yt3.ggpht.com/banner.jpg",
+      }),
+    );
+
+    const resolvedWithoutProbe = resolveMetadata(
+      meta({
+        title: "Just a moment...",
+        description: "Performing security verification",
+        publisher: "Cloudflare",
+      }),
+      null,
+      true,
+      { discardRender: true },
+    );
+    expect(resolvedWithoutProbe).toEqual(meta({}));
+  });
+
   it("does not mutate its inputs", () => {
     const render = meta({ title: null });
     const probe = meta({ title: "Probe Title" });

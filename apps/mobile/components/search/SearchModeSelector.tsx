@@ -54,13 +54,6 @@ export const SEARCH_MODE_PLACEHOLDER_KEYS: Record<
   semantic: "search.placeholder_semantic",
 };
 
-/** @deprecated Use SEARCH_MODE_PLACEHOLDER_KEYS with t() instead. */
-export const SEARCH_MODE_PLACEHOLDERS: Record<ZBookmarkSearchMode, string> = {
-  fts: "Search bookmarks",
-  hybrid: "Search by words or meaning...",
-  semantic: "Describe what you remember...",
-};
-
 export function SearchModeSelector({
   value,
   onValueChange,

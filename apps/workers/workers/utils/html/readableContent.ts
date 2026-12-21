@@ -155,6 +155,9 @@ function isPlaceholderDataImage(src: string): boolean {
   );
 }
 
+// Keep in sync with isBase64Placeholder in Defuddle's elements/images.js.
+const DEFUDDLE_BASE64_PLACEHOLDER_MAX_PAYLOAD_LENGTH_EXCLUSIVE = 133;
+
 // Defuddle promotes these even when the saved src already contains the image.
 const lazyCandidates = [
   "data-src",
@@ -242,7 +245,10 @@ function normalizeLazyLoadImages(
       for (const attr of lazyCandidates) img.removeAttribute(attr);
       // Defuddle drops short base64 images without an alternative, even when
       // the dimensions prove this is not a single-pixel placeholder.
-      if (currentSrc.length - (currentSrc.indexOf(",") + 1) < 133) {
+      const encodedLength = currentSrc.length - (currentSrc.indexOf(",") + 1);
+      if (
+        encodedLength < DEFUDDLE_BASE64_PLACEHOLDER_MAX_PAYLOAD_LENGTH_EXCLUSIVE
+      ) {
         img.setAttribute("data-src", currentSrc);
       }
       continue;

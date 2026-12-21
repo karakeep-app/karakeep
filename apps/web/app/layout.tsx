@@ -76,7 +76,7 @@ export default async function RootLayout({
           <Providers
             session={session}
             clientConfig={clientConfig}
-            userLocalSettings={await getUserLocalSettings()}
+            userLocalSettings={userSettings}
           >
             {children}
             <ReactQueryDevtools initialIsOpen={false} />

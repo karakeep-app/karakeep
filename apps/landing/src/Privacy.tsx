@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
           Karakeep - Privacy Policy
         </h1>
         <p className="text-base leading-relaxed text-gray-700">
-          <em className="italic">Effective date: 2026-02-15</em>
+          <em className="italic">Effective date: 2026-12-05</em>
         </p>
         <p className="text-base leading-relaxed text-gray-700">
           <strong>In short:</strong> we collect the minimum data needed to run
@@ -36,9 +36,9 @@ export default function PrivacyPolicy() {
           <li>
             <strong>Content you provide</strong>: links, notes, uploads, and
             other data you choose to save in the Service. We may process this
-            content, including via third-party artificial intelligence
-            providers, to provide features such as full-text search, automatic
-            tagging, and AI-powered summaries.
+            content, including via third-party providers (such as search and
+            artificial intelligence providers), to provide features such as
+            full-text search, automatic tagging, and AI-powered summaries.
           </li>
           <li>
             <strong>Billing and subscription data</strong>: plan status, billing
@@ -114,6 +114,10 @@ export default function PrivacyPolicy() {
           </li>
           <li>
             <strong>Stripe</strong> (payments and billing events).
+          </li>
+          <li>
+            <strong>turbopuffer</strong> (search indexing and search over your
+            saved content).
           </li>
           <li>
             <strong>OpenAI</strong> (content processing for features such as

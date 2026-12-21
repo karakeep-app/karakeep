@@ -27,12 +27,12 @@
     "close_bulk_edit": "Luk masseredigering",
     "bulk_edit": "Masseredigering",
     "manage_lists": "Administrer lister",
+    "move_to_list": "Flyt til liste",
     "remove_from_list": "Fjern fra liste",
     "add": "Tilføj",
     "create": "Opret",
     "fetch_now": "Hent nu",
     "summarize_with_ai": "Opsummer med AI",
-    "edit_title": "Rediger titel",
     "cancel": "Annuller",
     "ignore": "Ignorer",
     "unselect_all": "Fravælg alle",
@@ -1206,6 +1206,8 @@
     "search_query": "Søgestreng",
     "search_query_help": "Lær mere om sproget til søgeforespørgsler.",
     "merge_list": "Flet liste",
+    "move_from": "Fra {{list}}",
+    "already_in": "Allerede tilføjet",
     "destination_list": "Destinationsliste",
     "delete_after_merge": "Slet den oprindelige liste efter fletning",
     "no_destination": "Ingen destination",
@@ -1460,6 +1462,8 @@
       "refetch": "Ny gennemsøgning sat i kø",
       "full_page_archive": "Gemmer en kopi",
       "delete_from_list": "Bogmærke fjernet fra listen",
+      "moved_to_list": "Flyttet til {{list}}",
+      "moved_back": "Flyttet tilbage til {{list}}",
       "deleted": "Bogmærke slettet",
       "clipboard_copied": "Link kopieret",
       "clipboard_failed": "Linket kunne ikke kopieres",
@@ -1671,53 +1675,84 @@
     "view_on_github": "Se på GitHub"
   },
   "wrapped": {
+    "sidebar_link": "{{year}}-opsummering",
     "title": "Din {{year}}-opsummering",
-    "subtitle": "Et år i Karakeep",
-    "banner": {
-      "title": "Din opsummering for 2025 er klar!",
-      "description": "Se dit år i bogmærker",
-      "view_now": "Se nu"
-    },
-    "button": "2025-opsummering",
-    "loading": "Indlæser din opsummering...",
-    "failed_to_load": "Kunne ikke indlæse din opsummeringsstatistik",
-    "sections": {
-      "total_saves": {
-        "prefix": "Du gemte",
-        "suffix": "emner i år",
-        "suffix_singular": "emne i år"
-      },
-      "first_bookmark": {
-        "title": "Din rejse begyndte",
-        "description": "Første gemte i {{year}}:"
-      },
-      "top_domains": "Dine foretrukne websteder",
-      "top_tags": "Dine mest brugte tags",
-      "monthly_activity": "Dit år i gemte bogmærker",
-      "most_active_day": "Din mest aktive dag",
-      "peak_times": {
-        "title": "Hvornår du gemmer",
-        "peak_hour": "Travleste time",
-        "peak_day": "Travleste dag"
-      },
-      "how_you_save": "Hvordan du gemmer",
-      "what_you_saved": "Hvad du har gemt",
-      "summary": {
-        "favorites": "Favoritter",
-        "tags_created": "Oprettede tags",
-        "highlights": "Højdepunkter"
-      },
-      "types": {
-        "links": "Links",
-        "notes": "Noter",
-        "assets": "Aktiver"
-      }
-    },
+    "view": "Se din {{year}}-opsummering",
+    "loading": "Samler dit år…",
+    "failed_to_load": "Din {{year}}-opsummering kunne ikke indlæses. Prøv igen om lidt.",
+    "retry": "Prøv igen",
     "footer": "Lavet med Karakeep",
-    "share": "Del",
-    "download": "Hent",
+    "cover": {
+      "title": "Dit år, gemt.",
+      "hint": "Tryk for at bladre igennem."
+    },
+    "total": {
+      "before": "I {{year}} gemte du",
+      "after_one": "ting, der var værd at beholde.",
+      "after_other": "ting, der var værd at beholde.",
+      "links": "Links",
+      "notes": "Noter",
+      "files": "Filer"
+    },
+    "calendar": {
+      "after_one": "dag, hvor du gemte noget.",
+      "after_other": "dage, hvor du gemte noget.",
+      "streak_one": "Din længste stime var {{count}} dag.",
+      "streak_other": "Din længste stime var {{count}} dage i træk.",
+      "busiest_one": "Din travleste dag var den {{date}} med {{count}} gemt bogmærke.",
+      "busiest_other": "Din travleste dag var den {{date}} med {{count}} gemte bogmærker.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "var tidspunktet, hvor du gemte mest.",
+      "weekday": "Din travleste ugedag var {{day}}.",
+      "chart": "Gemte bogmærker pr. time på dagen"
+    },
+    "sites": {
+      "title": "De websteder, du vendte tilbage til igen og igen",
+      "count_one": "{{count}} bogmærke",
+      "count_other": "{{count}} bogmærker"
+    },
+    "tags": {
+      "title": "Det, du tænkte på"
+    },
+    "sources": {
+      "title": "Sådan fandt det hele vej ind",
+      "api": "API",
+      "web": "Webapp",
+      "extension": "Browserudvidelse",
+      "cli": "CLI",
+      "mobile": "Mobilapp",
+      "singlefile": "SingleFile",
+      "rss": "RSS-feeds",
+      "import": "Importer",
+      "unknown": "Andet"
+    },
+    "extras": {
+      "first_save": "Det begyndte den {{date}} med",
+      "first_save_untitled": "Det begyndte den {{date}}.",
+      "favourites": "Stjernemarkeringer",
+      "highlights": "Fremhævninger",
+      "tags_created": "Nye tags",
+      "lists_created": "Nye lister"
+    },
+    "summary": {
+      "saves": "Gemte",
+      "active_days": "Aktive dage",
+      "streak": "Længste stime",
+      "streak_value_one": "{{count}} dag",
+      "streak_value_other": "{{count}} dage",
+      "peak_hour": "Travleste time",
+      "top_site": "Topwebsted",
+      "top_tag": "Mest brugte tag"
+    },
+    "share": "Del dette kort",
+    "download": "Gem dette kort som billede",
+    "share_text": "Mit {{year}} i Karakeep",
     "close": "Luk",
-    "generating": "Genererer..."
+    "previous": "Forrige kort",
+    "next": "Næste kort",
+    "go_to_card": "Gå til kort {{number}} af {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "Tastaturgenveje",

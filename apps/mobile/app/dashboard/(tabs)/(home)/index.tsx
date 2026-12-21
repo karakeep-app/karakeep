@@ -18,8 +18,8 @@ import { showOrganizeToast, showUndoToast } from "@/components/ui/Toast";
 import {
   isKnownUnreachable,
   isUnreachableError,
-  queuePendingLink,
-} from "@/lib/pendingLinks";
+  queuePendingBookmark,
+} from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
@@ -127,12 +127,16 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
 
       const toastId = sonnerToast.loading(t("home.reading_clipboard_status"));
       let url: string | undefined;
-      const queueLink = (link: string) => {
-        queuePendingLink(settings, link);
-        sonnerToast(t("pending_links.queued_toast"), { id: toastId });
+      let contents = "";
+      const queue = () => {
+        queuePendingBookmark(
+          settings,
+          url ? { type: "link", url } : { type: "text", text: contents },
+        );
+        sonnerToast(t("pending_bookmarks.queued_toast"), { id: toastId });
       };
       try {
-        const contents = (await Clipboard.getStringAsync()).trim();
+        contents = (await Clipboard.getStringAsync()).trim();
         if (!contents) {
           sonnerToast.error(t("home.clipboard_empty"), { id: toastId });
           return;
@@ -149,8 +153,8 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           sonnerToast.loading(t("home.saving_note"), { id: toastId });
         }
 
-        if (url && isKnownUnreachable(connectionStatus)) {
-          queueLink(url);
+        if (isKnownUnreachable(connectionStatus)) {
+          queue();
           return;
         }
 
@@ -176,8 +180,9 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           );
         }
       } catch (e) {
-        if (url && isUnreachableError(e)) {
-          queueLink(url);
+        // Only set once the clipboard was read, so it was the save that failed.
+        if (contents && isUnreachableError(e)) {
+          queue();
           return;
         }
         sonnerToast.error(

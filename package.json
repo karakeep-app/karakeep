@@ -31,7 +31,7 @@
     "preflight:fix": "turbo run typecheck lint:fix format:fix"
   },
   "devDependencies": {
-    "@types/node": "^24",
+    "@types/node": "^26",
     "husky": "^9.0.11",
     "oxfmt": "^0.72.0",
     "oxlint": "^1.87.0",

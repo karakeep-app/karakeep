@@ -3,6 +3,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import ActionConfirmingDialog from "@/components/ui/action-confirming-dialog";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
+import { canGoBackInApp } from "@/lib/utils";
 
 import { useDeleteBookmark } from "@karakeep/shared-react/hooks//bookmarks";
 import { ZBookmark } from "@karakeep/shared/types/bookmarks";
@@ -61,7 +62,13 @@ export default function DeleteBookmarkConfirmationDialog({
       });
       setOpen(false);
       if (currentPath.includes(bookmark.id)) {
-        router.push("/dashboard/bookmarks");
+        // A preview opened from a list should bring the list back, not the
+        // inbox. A preview opened in a fresh tab has nothing to go back to.
+        if (canGoBackInApp()) {
+          router.back();
+        } else {
+          router.push("/dashboard/bookmarks");
+        }
       }
     },
     onError: () => {

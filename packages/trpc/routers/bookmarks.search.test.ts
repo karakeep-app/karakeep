@@ -173,6 +173,44 @@ describe("bookmark search modes", () => {
     expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
   });
 
+  test<CustomTestContext>("pages full-text results by asking for one extra hit", async ({
+    apiCallers,
+  }) => {
+    const [first, second] = await Promise.all(
+      ["paged one", "paged two"].map((text) =>
+        apiCallers[0].bookmarks.createBookmark({
+          type: BookmarkTypes.TEXT,
+          text,
+        }),
+      ),
+    );
+    searchMocks.search.mockResolvedValueOnce({
+      hits: [{ id: first.id }, { id: second.id }],
+      processingTimeMs: 1,
+    });
+    const page1 = await apiCallers[0].bookmarks.searchBookmarks({
+      text: "paged",
+      limit: 1,
+    });
+    expect(searchMocks.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 2, offset: 0 }),
+    );
+    expect(page1.bookmarks.map((item) => item.id)).toEqual([first.id]);
+    expect(page1.nextCursor).toEqual({ ver: 1, offset: 1 });
+
+    searchMocks.search.mockResolvedValueOnce({
+      hits: [{ id: second.id }],
+      processingTimeMs: 1,
+    });
+    const page2 = await apiCallers[0].bookmarks.searchBookmarks({
+      text: "paged",
+      limit: 1,
+      cursor: page1.nextCursor!,
+    });
+    expect(page2.bookmarks.map((item) => item.id)).toEqual([second.id]);
+    expect(page2.nextCursor).toBeNull();
+  });
+
   test<CustomTestContext>("fuses full-text and semantic rankings", async ({
     apiCallers,
   }) => {
@@ -217,18 +255,49 @@ describe("bookmark search modes", () => {
       expect.objectContaining({
         vector: [0.1, 0.2],
         limit: 100,
-        filter: [
-          {
-            type: "eq",
-            field: "userId",
-            value: expect.any(String),
-          },
-        ],
+        userId: expect.any(String),
+        filter: [],
       }),
     );
     expect(searchMocks.search).toHaveBeenCalledWith(
       expect.objectContaining({ limit: 100 }),
     );
+  });
+
+  test<CustomTestContext>("fuses full-text candidates in score order", async ({
+    apiCallers,
+  }) => {
+    const [newer, better] = await Promise.all(
+      ["newer match", "better match"].map((text) =>
+        apiCallers[0].bookmarks.createBookmark({
+          type: BookmarkTypes.TEXT,
+          text,
+        }),
+      ),
+    );
+    // Returned in date order, as the turbopuffer plugin does.
+    searchMocks.search.mockResolvedValue({
+      hits: [
+        { id: newer.id, score: 0.5 },
+        { id: better.id, score: 2 },
+      ],
+      processingTimeMs: 1,
+    });
+    searchMocks.vectorSearch.mockResolvedValue({
+      hits: [],
+      processingTimeMs: 1,
+    });
+    mockEmbeddingInfra();
+
+    const result = await apiCallers[0].bookmarks.searchBookmarks({
+      text: "match",
+      searchMode: "hybrid",
+    });
+
+    expect(result.bookmarks.map((item) => item.id)).toEqual([
+      better.id,
+      newer.id,
+    ]);
   });
 
   test<CustomTestContext>("falls back to full-text search when hybrid infrastructure is unavailable", async ({
@@ -254,7 +323,7 @@ describe("bookmark search modes", () => {
     expect(result.bookmarks.map((item) => item.id)).toEqual([bookmark.id]);
     expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
     expect(searchMocks.search).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 20, offset: 0 }),
+      expect.objectContaining({ limit: 21, offset: 0 }),
     );
   });
 
@@ -282,7 +351,7 @@ describe("bookmark search modes", () => {
 
     expect(result.bookmarks.map((item) => item.id)).toEqual([bookmark.id]);
     expect(searchMocks.search).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 20, offset: 0 }),
+      expect.objectContaining({ limit: 21, offset: 0 }),
     );
   });
 
@@ -317,7 +386,7 @@ describe("bookmark search modes", () => {
     );
     expect(searchMocks.search).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ limit: 10, offset: 40 }),
+      expect.objectContaining({ limit: 11, offset: 40 }),
     );
   });
 

@@ -13,6 +13,7 @@ import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
 import { bodyStream, postToSandbox } from "../sandbox/client";
+import { isDataUriTooLarge, readBanner } from "./banner";
 
 /** POSTs the request to the remote sandbox. Throws on an error status. */
 async function request(
@@ -118,9 +119,9 @@ export const remoteCrawler: Crawler = {
     for (;;) {
       const part = await nextPart(parts);
       if (part.name === "html") {
-        page.htmlContent = Buffer.from(part.bytes).toString("utf8");
+        page.htmlContent = Buffer.concat(part.content).toString("utf8");
       } else if (part.name === "screenshot" || part.name === "pdf") {
-        page[part.name] = Buffer.from(part.bytes);
+        page[part.name] = Buffer.concat(part.content);
       } else if (part.name === "capturesEnd" || part.name === "parsed") {
         // A sandbox older than "capturesEnd" sends "parsed" straight away.
         const parsed = (async () => {
@@ -146,6 +147,22 @@ export const remoteCrawler: Crawler = {
     return {
       contentType: response.headers.get("content-type") ?? "",
       body: bodyStream(response),
+    };
+  },
+
+  fetchBanner: async (ctx, url) => {
+    // Don't ship a data URI to the sandbox only for it to be rejected there.
+    if (url.startsWith("data:") && isDataUriTooLarge(ctx, url)) {
+      return null;
+    }
+    const response = await request("fetch-banner", ctx, { url });
+    if (response.status === 204) {
+      return null;
+    }
+    return {
+      // The sandbox's MAX_ASSET_SIZE_MB can be higher than the worker's.
+      image: await readBanner(ctx, bodyStream(response)),
+      contentType: response.headers.get("content-type") ?? "",
     };
   },
 

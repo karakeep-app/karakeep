@@ -11,6 +11,7 @@ import logger from "@karakeep/shared/logger";
 
 import type { VideoDownloader } from "./common";
 import { getProxyAgent, resolveValidatedRedirectUrl } from "../../network";
+import { subprocessEnv } from "../utils/subprocessEnv";
 import { deleteVideoFile, findVideoFile, VIDEO_TMP_FOLDER } from "./common";
 
 function prepareYtDlpArguments(
@@ -69,7 +70,11 @@ export const localVideoDownloader: VideoDownloader = {
       logger.info(
         `[VideoCrawler][${jobId}] Attempting to download a file from "${normalizedUrl}" to "${assetPath}" using the following arguments: "${ytDlpArguments}"`,
       );
-      await execa("yt-dlp", ytDlpArguments, { cancelSignal: abortSignal });
+      await execa("yt-dlp", ytDlpArguments, {
+        cancelSignal: abortSignal,
+        // The proxy, if any, is passed in the arguments.
+        ...subprocessEnv(),
+      });
     } catch (e) {
       const err = e as Error;
       if (

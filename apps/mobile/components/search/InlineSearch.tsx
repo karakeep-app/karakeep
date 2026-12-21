@@ -52,7 +52,10 @@ export default function InlineSearch({
             placeholder={t(SEARCH_MODE_PLACEHOLDER_KEYS[state.searchMode])}
             value={search}
             onChangeText={setSearch}
-            onFocus={() => setIsInputFocused(true)}
+            onFocus={() => {
+              setIsInputFocused(true);
+              state.warmSearch();
+            }}
             onBlur={() => {
               setIsInputFocused(false);
               state.commitTerm(search);

@@ -77,7 +77,7 @@ function isTagBoundaryChar(code: number): boolean {
  *   unquoted value and still close at the next `>`.
  * Returns -1 if unclosed.
  */
-function findStartTagEnd(html: string, start: number): number {
+export function findStartTagEnd(html: string, start: number): number {
   const len = html.length;
   // 0 = before attr name, 1 = attr name, 2 = after attr name,
   // 3 = before attr value, 4 = unquoted attr value
@@ -161,7 +161,7 @@ function matchesAsciiLowerTagAt(
  * `tagName` must consist strictly of lowercase ASCII letters (`a-z`).
  * Strictly linear across the document.
  */
-function findCloseTag(
+export function findCloseTag(
   html: string,
   tagName: string,
   contentStart: number,
@@ -197,10 +197,11 @@ function findScriptCloseTag(
   if (!firstClose) {
     return null;
   }
-  const firstComment = html.indexOf("<!--", contentStart);
-  if (firstComment === -1 || firstComment > firstClose.start) {
+  const relComment = html.slice(contentStart, firstClose.start).indexOf("<!--");
+  if (relComment === -1) {
     return firstClose;
   }
+  const firstComment = contentStart + relComment;
 
   const len = html.length;
   let escaped = false;

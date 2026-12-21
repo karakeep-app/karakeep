@@ -338,7 +338,14 @@ chrome.tabs.onActivated.addListener(async (tabActiveInfo) => {
   await checkAndUpdateIcon(tabActiveInfo.tabId);
 });
 
-chrome.tabs.onUpdated.addListener(async (tabId) => {
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
+  // Only re-check once a navigation finishes. Pages like Gmail update their
+  // title and favicon constantly, which shouldn't trigger a check each time.
+  const urlChangedWithoutStatus =
+    changeInfo.url !== undefined && changeInfo.status === undefined;
+  if (changeInfo.status !== "complete" && !urlChangedWithoutStatus) {
+    return;
+  }
   await checkAndUpdateIcon(tabId);
 });
 

@@ -117,7 +117,7 @@
     "offline_copies": "עותקים שמורים",
     "preserve_offline_archive": "שמירת עותק",
     "download_full_page_archive_file": "הורדת הדף השמור",
-    "preserve_as_pdf": "שמירה כ-PDF",
+    "preserve_as_pdf": "שמירת PDF",
     "preserve_video": "שמירת הווידאו",
     "download_pdf_file": "הורדת ה-PDF השמור",
     "edit_tags": "עריכת תגיות",
@@ -130,6 +130,7 @@
     "close_bulk_edit": "סגירת עריכה מרוכזת",
     "bulk_edit": "עריכה מרוכזת",
     "manage_lists": "ניהול רשימות",
+    "move_to_list": "העברה לרשימה",
     "remove_from_list": "הסרה מהרשימה",
     "save": "שמירה",
     "add": "הוספה",
@@ -143,7 +144,6 @@
     "create": "יצירה",
     "fetch_now": "אחזור כעת",
     "summarize_with_ai": "סיכום באמצעות AI",
-    "edit_title": "עריכת כותרת",
     "sign_out": "התנתקות",
     "close": "סגירה",
     "merge": "מיזוג",
@@ -251,7 +251,7 @@
         "using_default": "משתמש בברירת המחדל של הלקוח",
         "preview": "תצוגה מקדימה",
         "preview_text": "השועל החום המהיר קופץ מעל הכלב העצלן. כך ייראה הטקסט בתצוגת הקורא שלך.",
-        "defaults_cleared": "הגדרות ברירת המחדל של הקורא נוקו",
+        "defaults_cleared": "ברירות המחדל של הקורא נוקו",
         "local_overrides_title": "הגדרות ספציפיות למכשיר פעילות",
         "local_overrides_description": "למכשיר זה יש הגדרות קורא השונות מהגדרות ברירת המחדל הגלובליות שלך:",
         "local_overrides_cleared": "הגדרות המכשיר נוקו",
@@ -773,7 +773,7 @@
       "managed_by_app_store": "המנוי שלך נרכש דרך App Store. ניתן לנהל אותו מהגדרות המינויים בחשבון Apple שלך.",
       "managed_by_play_store": "המנוי שלך נרכש דרך Google Play. ניתן לנהל אותו מהגדרות המינויים בחנות Google Play.",
       "managed_by_mobile_app": "המנוי שלך נרכש דרך האפליקציה לנייד. ניתן לנהל אותו מהגדרות המינויים במכשיר שלך.",
-      "subscription_canceled": "המנוי שלך בוטל ויסתיים בתאריך {{date}}. ניתן להירשם מחדש בכל עת.",
+      "subscription_canceled": "המנוי שלך מבוטל ויסתיים ב-{{date}}. ניתן להירשם מחדש בכל עת.",
       "usage_quotas": "שימוש ומכסות",
       "track_usage": "עקוב אחר השימוש הנוכחי שלך ביחס למגבלות התוכנית.",
       "total_bookmarks_saved": "סה\"כ סימניות שנשמרו",
@@ -1146,6 +1146,8 @@
     "share_list": "שיתוף רשימה",
     "new_nested_list": "רשימה מקוננת חדשה",
     "merge_list": "מיזוג רשימה",
+    "move_from": "מ-{{list}}",
+    "already_in": "כבר ברשימה",
     "destination_list": "רשימת יעד",
     "delete_after_merge": "מחיקת הרשימה המקורית לאחר המיזוג",
     "no_destination": "אין יעד",
@@ -1601,6 +1603,8 @@
       "preserve_pdf": "שומר PDF",
       "preserve_video": "הורדת הווידאו נוספה לתור",
       "delete_from_list": "הסימנייה הוסרה מהרשימה",
+      "moved_to_list": "הסימנייה הועברה אל {{list}}",
+      "moved_back": "הסימנייה הוחזרה אל {{list}}",
       "clipboard_copied": "הקישור הועתק",
       "clipboard_failed": "לא ניתן היה להעתיק את הקישור",
       "archived": "הסימנייה הועברה לארכיון",
@@ -1691,53 +1695,90 @@
     "view_on_github": "לצפייה ב-GitHub"
   },
   "wrapped": {
+    "sidebar_link": "סיכום שנת {{year}}",
     "title": "סיכום שנת {{year}} שלך",
-    "subtitle": "שנה ב-Karakeep",
-    "banner": {
-      "title": "סיכום שנת 2025 שלך מוכן!",
-      "description": "ראו את השנה שלכם בסימניות",
-      "view_now": "צפייה עכשיו"
-    },
-    "button": "סיכום שנת 2025",
-    "loading": "טוען את הסיכום שלך...",
-    "failed_to_load": "טעינת נתוני הסיכום נכשלה",
-    "sections": {
-      "total_saves": {
-        "prefix": "שמרת",
-        "suffix": "פריטים השנה",
-        "suffix_singular": "פריט השנה"
-      },
-      "first_bookmark": {
-        "title": "המסע שלך התחיל",
-        "description": "שמירה ראשונה לשנת {{year}}:"
-      },
-      "top_domains": "האתרים המובילים שלך",
-      "top_tags": "התגיות המובילות שלך",
-      "monthly_activity": "השנה שלך בשמירות",
-      "most_active_day": "היום הפעיל ביותר שלך",
-      "peak_times": {
-        "title": "מתי אתה שומר",
-        "peak_hour": "שעת שיא",
-        "peak_day": "יום שיא"
-      },
-      "how_you_save": "איך אתה שומר",
-      "what_you_saved": "מה שמרת",
-      "summary": {
-        "favorites": "מועדפים",
-        "tags_created": "תגיות שנוצרו",
-        "highlights": "הדגשות"
-      },
-      "types": {
-        "links": "קישורים",
-        "notes": "הערות",
-        "assets": "נכסים"
-      }
-    },
+    "view": "צפייה בסיכום שנת {{year}} שלך",
+    "loading": "אוספים את השנה שלך…",
+    "failed_to_load": "לא ניתן לטעון את סיכום שנת {{year}} שלך. כדאי לנסות שוב בעוד רגע.",
+    "retry": "ניסיון חוזר",
     "footer": "נעשה באמצעות Karakeep",
-    "share": "שיתוף",
-    "download": "הורדה",
+    "cover": {
+      "title": "השנה שלך, שמורה.",
+      "hint": "אפשר להקיש כדי לדפדף."
+    },
+    "total": {
+      "before": "בשנת {{year}} שמרת",
+      "after_one": "דבר ששווה לשמור.",
+      "after_other": "דברים ששווה לשמור.",
+      "after_two": "דברים ששווה לשמור.",
+      "links": "קישורים",
+      "notes": "הערות",
+      "files": "קבצים"
+    },
+    "calendar": {
+      "after_one": "יום עם שמירה אחת לפחות.",
+      "after_other": "ימים עם שמירה אחת לפחות.",
+      "streak_one": "הרצף הארוך ביותר שלך היה יום אחד.",
+      "streak_other": "הרצף הארוך ביותר שלך היה {{count}} ימים ברציפות.",
+      "busiest_one": "היום העמוס ביותר שלך היה {{date}}, עם שמירה אחת.",
+      "busiest_other": "היום העמוס ביותר שלך היה {{date}}, עם {{count}} שמירות.",
+      "busiest_two": "היום העמוס ביותר שלך היה {{date}}, עם שתי שמירות.",
+      "streak_two": "הרצף הארוך ביותר שלך היה יומיים ברציפות.",
+      "after_two": "ימים עם שמירה אחת לפחות.",
+      "day": "{{date}}: {{count}}"
+    },
+    "rhythm": {
+      "after": "היא השעה שבה שמרת הכי הרבה.",
+      "weekday": "{{day}} היה היום העמוס ביותר שלך בשבוע.",
+      "chart": "שמירות לפי שעה ביום"
+    },
+    "sites": {
+      "title": "האתרים שחזרת אליהם שוב ושוב",
+      "count_one": "שמירה אחת",
+      "count_other": "{{count}} שמירות",
+      "count_two": "שתי שמירות"
+    },
+    "tags": {
+      "title": "מה העסיק אותך"
+    },
+    "sources": {
+      "title": "איך הדברים הגיעו לכאן",
+      "api": "API",
+      "web": "אפליקציית הרשת",
+      "extension": "תוסף הדפדפן",
+      "cli": "CLI",
+      "mobile": "האפליקציה לנייד",
+      "singlefile": "SingleFile",
+      "rss": "פידים של RSS",
+      "import": "ייבוא",
+      "unknown": "אחר"
+    },
+    "extras": {
+      "first_save": "הכול התחיל ב-{{date}} עם",
+      "first_save_untitled": "הכול התחיל ב-{{date}}.",
+      "favourites": "מועדפים",
+      "highlights": "הדגשות",
+      "tags_created": "תגיות חדשות",
+      "lists_created": "רשימות חדשות"
+    },
+    "summary": {
+      "saves": "שמירות",
+      "active_days": "ימים פעילים",
+      "streak": "הרצף הארוך ביותר",
+      "streak_value_one": "יום אחד",
+      "streak_value_other": "{{count}} ימים",
+      "streak_value_two": "יומיים",
+      "peak_hour": "שעת שיא",
+      "top_site": "האתר המוביל",
+      "top_tag": "התגית המובילה"
+    },
+    "share": "שיתוף הכרטיס",
+    "download": "שמירת הכרטיס כתמונה",
+    "share_text": "שנת {{year}} שלי ב-Karakeep",
     "close": "סגירה",
-    "generating": "מייצר..."
+    "previous": "הכרטיס הקודם",
+    "next": "הכרטיס הבא",
+    "go_to_card": "מעבר לכרטיס {{number}} מתוך {{total}}"
   },
   "keyboard_shortcuts": {
     "title": "קיצורי מקלדת",

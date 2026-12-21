@@ -1,9 +1,14 @@
-import MarkdownEditor from "@/components/ui/markdown/markdown-editor";
+import dynamic from "next/dynamic";
 import { MarkdownReadonly } from "@/components/ui/markdown/markdown-readonly";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
 
 import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+
+// Lexical is large, and only needed once someone edits.
+const MarkdownEditor = dynamic(
+  () => import("@/components/ui/markdown/markdown-editor"),
+);
 
 export function BookmarkMarkdownComponent({
   children: bookmark,

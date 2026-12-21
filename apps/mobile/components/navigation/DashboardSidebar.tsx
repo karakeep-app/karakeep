@@ -10,6 +10,7 @@ import {
   useSegments,
 } from "expo-router";
 import Logo from "@/components/Logo";
+import { SidebarToggleButton } from "@/components/navigation/SidebarToggleButton";
 import { TailwindResolver } from "@/components/TailwindResolver";
 import { Text } from "@/components/ui/Text";
 import { useServerVersion } from "@/lib/hooks";
@@ -355,7 +356,7 @@ export function DashboardSidebar() {
       style={{ width: SIDEBAR_WIDTH }}
       className="border-r border-border bg-card"
     >
-      <View className="px-5 pb-4 pt-3">
+      <View className="flex-row items-center justify-between pb-4 pl-5 pr-3 pt-3">
         <TailwindResolver
           className="color-foreground"
           comp={(styles) => (
@@ -366,6 +367,7 @@ export function DashboardSidebar() {
             />
           )}
         />
+        <SidebarToggleButton />
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 12 }}
