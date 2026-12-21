@@ -6,8 +6,8 @@ import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { eq } from "drizzle-orm";
 import { execa } from "execa";
-import type { RunProxyConfig } from "network";
-import { fetchWithProxy } from "network";
+import type { RunProxyConfig } from "../../network";
+import { fetchWithProxy } from "../../network";
 
 import { db } from "@karakeep/db";
 import { assets, bookmarkLinks } from "@karakeep/db/schema";

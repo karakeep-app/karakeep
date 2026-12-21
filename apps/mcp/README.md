@@ -39,6 +39,9 @@ with Karakeep from other tools.
 - Retrieving a single highlight (`get-highlight`)
 - Creating, updating, and deleting highlights (`create-highlight`, `update-highlight`, `delete-highlight`)
 
+**Feedback**
+- Reporting a problem or sending feedback to the server administrator (`submit-feedback`) — requires problem reports to be enabled on the server
+
 Currently, the MCP server only exposes tools (no resources).
 
 ## Usage with Claude Desktop

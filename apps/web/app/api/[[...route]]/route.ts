@@ -1,7 +1,7 @@
 import { createContextFromRequest } from "@/server/api/client";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { handle } from "hono/vercel";
+import { handle } from "@hono/vercel";
 
 import allApp from "@karakeep/api";
 import { Context } from "@karakeep/trpc";

@@ -61,7 +61,7 @@ const communityProjects: Listing[] = [
   },
   {
     name: "Obsidian Plugin",
-    description: "Sync your Karakeep bookmarks to Obsidian as markdown notes.",
+    description: "Sync your Karakeep bookmarks to Obsidian as Markdown notes.",
     url: "https://obsidian.md/plugins?id=hoarder-sync",
     badge: obsidianIcon,
   },

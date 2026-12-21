@@ -1,3 +1,7 @@
+import {
+  MAX_BOOKMARK_NOTE_LENGTH,
+  MAX_BOOKMARK_TEXT_LENGTH,
+} from "../types/bookmarks";
 import { MAX_LIST_NAME_LENGTH } from "../types/lists";
 import { ImportSource, ParsedImportFile, parseImportFile } from "./parsers";
 
@@ -246,8 +250,8 @@ export async function importBookmarksFromFile(
       type,
       url,
       title: bookmark.title,
-      content: textContent,
-      note: bookmark.notes,
+      content: textContent?.substring(0, MAX_BOOKMARK_TEXT_LENGTH),
+      note: bookmark.notes?.substring(0, MAX_BOOKMARK_NOTE_LENGTH),
       tags: bookmark.tags ?? [],
       listIds,
       sourceAddedAt: bookmark.addDate

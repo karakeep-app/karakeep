@@ -16,21 +16,6 @@ const optionalStringBool = () =>
     .transform((s) => s === "true")
     .optional();
 
-// Only asymmetric algorithms are supported here because ID tokens are verified
-// against the provider's JWKS. Do not add "none" or symmetric HS* algorithms.
-const oauthIdTokenSignedResponseAlg = z.enum([
-  "RS256",
-  "RS384",
-  "RS512",
-  "PS256",
-  "PS384",
-  "PS512",
-  "ES256",
-  "ES384",
-  "ES512",
-  "EdDSA",
-]);
-
 /**
  * The headers are pasted from a browser's devtools, so a Cookie among them is
  * the norm — which is why a malformed value is reported as a zod issue with a
@@ -96,6 +81,15 @@ const allEnv = z.object({
     .prefault("http://localhost:3000")
     .transform((s) => s.replace(/\/+$/, "")),
   NEXTAUTH_SECRET: z.string().optional(),
+  AUTH_TRUSTED_ORIGINS: z
+    .string()
+    .default("*")
+    .transform((val) =>
+      val
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
   DISABLE_SIGNUPS: stringBool("false"),
   DISABLE_PASSWORD_AUTH: stringBool("false"),
   OAUTH_AUTO_REDIRECT: stringBool("false"),
@@ -103,9 +97,10 @@ const allEnv = z.object({
   OAUTH_WELLKNOWN_URL: z.string().url().optional(),
   OAUTH_CLIENT_SECRET: z.string().optional(),
   OAUTH_CLIENT_ID: z.string().optional(),
-  OAUTH_ID_TOKEN_SIGNED_RESPONSE_ALG: oauthIdTokenSignedResponseAlg.optional(),
-  OAUTH_TIMEOUT: z.coerce.number().optional().default(3500),
   OAUTH_SCOPE: z.string().default("openid email profile"),
+  OAUTH_TOKEN_ENDPOINT_AUTH_METHOD: z
+    .enum(["client_secret_basic", "client_secret_post"])
+    .default("client_secret_basic"),
   OAUTH_PROVIDER_NAME: z.string().default("Custom Provider"),
   TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
@@ -115,6 +110,9 @@ const allEnv = z.object({
   OPENAI_TIMEOUT_SEC: z.coerce.number().positive().optional(),
   OPENAI_SERVICE_TIER: z.enum(["auto", "default", "flex"]).optional(),
   OPENAI_REASONING_EFFORT: z
+    .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
+    .optional(),
+  OPENAI_IMAGE_REASONING_EFFORT: z
     .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
     .optional(),
   OLLAMA_BASE_URL: z.string().url().optional(),
@@ -163,13 +161,30 @@ const allEnv = z.object({
   BROWSER_COOKIE_PATH: z.string().optional(),
   CRAWLER_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
   CRAWLER_NAVIGATE_TIMEOUT_SEC: z.coerce.number().default(30),
+  CRAWLER_CHALLENGE_WAIT_SEC: z.coerce.number().default(15),
+  CRAWLER_BROWSER_TIMEZONE: z
+    .string()
+    .refine(
+      (tz) => {
+        try {
+          new Intl.DateTimeFormat("en-US", { timeZone: tz });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "must be a valid IANA timezone (e.g. America/New_York)" },
+    )
+    .optional(),
   CRAWLER_NUM_WORKERS: z.coerce.number().default(1),
   INFERENCE_NUM_WORKERS: z.coerce.number().default(1),
-  SEARCH_NUM_WORKERS: z.coerce.number().default(1),
+  SEARCH_NUM_WORKERS: z.coerce.number().default(50),
   SEARCH_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
+  SEARCH_WARM_ON_FOCUS: stringBool("false"),
   WEBHOOK_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_NUM_WORKERS: z.coerce.number().default(1),
   ASSET_PREPROCESSING_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
+  ASSET_PREPROCESSING_PDF_PARSER_MEM_LIMIT_MB: z.coerce.number().default(1024),
   RULE_ENGINE_NUM_WORKERS: z.coerce.number().default(1),
   CRAWLER_DOWNLOAD_BANNER_IMAGE: stringBool("true"),
   CRAWLER_STORE_SCREENSHOT: stringBool("true"),
@@ -190,6 +205,7 @@ const allEnv = z.object({
   CRAWLER_INSTAGRAM_HEADERS_JSON: instagramHeadersSchema,
   CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE: z.coerce.number().default(50),
   CRAWLER_VIDEO_DOWNLOAD_TIMEOUT_SEC: z.coerce.number().default(10 * 60),
+  CRAWLER_VIDEO_DOWNLOAD_ON_DEMAND: optionalStringBool(),
   CRAWLER_ENABLE_ADBLOCKER: stringBool("true"),
   CRAWLER_ENABLE_AUTOCONSENT: stringBool("true"),
   CRAWLER_YTDLP_ARGS: z
@@ -208,6 +224,16 @@ const allEnv = z.object({
   CRAWLER_DOMAIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().min(1).optional(),
   CRAWLER_DOMAIN_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().min(1).optional(),
   CRAWLER_PREFLIGHT_USER_AGENT: z.string().optional(),
+  SANDBOX_REMOTE_SERVER_ENABLED: stringBool("false"),
+  SANDBOX_REMOTE_URL: z.string().url().optional(),
+  SANDBOX_REMOTE_TOKEN: z
+    .string()
+    // It's sent as a bearer token, so it must use the bearer token alphabet.
+    .regex(
+      /^[A-Za-z0-9._~+/-]+=*$/,
+      "SANDBOX_REMOTE_TOKEN can only contain letters, digits and . _ ~ + / - (optionally followed by =)",
+    )
+    .optional(),
   LOG_LEVEL: z.string().default("debug"),
   // https://no-color.org/: any nonempty value disables colors.
   NO_COLOR: z.string().optional().transform(Boolean),
@@ -227,6 +253,7 @@ const allEnv = z.object({
   // Legal
   TERMS_OF_SERVICE_URL: z.string().url().optional(),
   PRIVACY_POLICY_URL: z.string().url().optional(),
+  ALLOW_SIGNIN_PAGE_INDEXING: stringBool("false"),
 
   // Build only flag
   SERVER_VERSION: z.string().optional(),
@@ -246,6 +273,9 @@ const allEnv = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+
+  // Problem reports
+  PROBLEM_REPORTS_EMAIL: z.string().email().optional(),
   EMAIL_VERIFICATION_REQUIRED: stringBool("false"),
 
   // Asset storage configuration
@@ -255,9 +285,41 @@ const allEnv = z.object({
   ASSET_STORE_S3_ACCESS_KEY_ID: z.string().optional(),
   ASSET_STORE_S3_SECRET_ACCESS_KEY: z.string().optional(),
   ASSET_STORE_S3_FORCE_PATH_STYLE: stringBool("false"),
+  ASSET_STORE_S3_PRESIGNED_URLS: stringBool("false"),
 
   // Rate limiting configuration
   RATE_LIMITING_ENABLED: stringBool("false"),
+  // Comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-For entries
+  // are trusted when working out a request's client IP. "private" expands to
+  // the loopback and private-network ranges; "none" trusts nothing. Only
+  // needed for chains of proxies: the one connecting to Karakeep never shows
+  // up in the header. Defaults to "none" because trusting private ranges lets
+  // clients on them pick their own IP.
+  TRUSTED_PROXIES: z
+    .string()
+    .default("none")
+    .transform((val) =>
+      val
+        .split(",")
+        .map((p) => p.trim())
+        .filter((p) => p),
+    )
+    .pipe(
+      z.array(
+        z.union([
+          z.literal("private"),
+          z.literal("none"),
+          z.ipv4(),
+          z.ipv6(),
+          z.cidrv4(),
+          z.cidrv6(),
+        ]),
+        {
+          error:
+            'TRUSTED_PROXIES must be a comma-separated list of IPs, CIDR ranges, "private" or "none"',
+        },
+      ),
+    ),
 
   // Redis configuration
   REDIS_URL: z.string().url().optional(),
@@ -268,6 +330,28 @@ const allEnv = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(),
   STRIPE_YEARLY_PRICE_ID: z.string().optional(),
+
+  // RevenueCat (mobile in-app purchases) configuration
+  REVENUECAT_PROJECT_ID: z.string().optional(),
+  REVENUECAT_SECRET_API_KEY: z.string().optional(),
+  REVENUECAT_WEBHOOK_AUTH_TOKEN: z.string().optional(),
+  REVENUECAT_ENTITLEMENT_ID: z.string().default("pro"),
+  // App Store review and TestFlight purchase in the sandbox against the
+  // production server, so sandbox purchases need to grant the paid tier
+  // unless explicitly disabled.
+  REVENUECAT_ALLOW_SANDBOX_PURCHASES: stringBool("true"),
+  // The platforms whose mobile apps offer purchases (e.g. "ios,android").
+  // None by default, so app builds can ship before billing gets enabled.
+  REVENUECAT_PURCHASE_PLATFORMS: z
+    .string()
+    .prefault("")
+    .transform((val) =>
+      val
+        .split(",")
+        .map((p) => p.trim())
+        .filter((p) => p),
+    )
+    .pipe(z.array(z.enum(["ios", "android"]))),
 
   FREE_QUOTA_BOOKMARK_LIMIT: z.coerce.number().optional(),
   FREE_QUOTA_ASSET_SIZE_BYTES: z.coerce.number().optional(),
@@ -316,6 +400,7 @@ const allEnv = z.object({
 
   // Database configuration
   DB_WAL_MODE: stringBool("false"),
+  DB_CACHE_SIZE_MB: z.coerce.number().int().positive().default(16),
 
   // OpenTelemetry tracing configuration
   OTEL_TRACING_ENABLED: stringBool("false"),
@@ -351,6 +436,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       disableSignups: val.DISABLE_SIGNUPS,
       disablePasswordAuth: val.DISABLE_PASSWORD_AUTH,
       emailVerificationRequired: val.EMAIL_VERIFICATION_REQUIRED,
+      trustedOrigins: val.AUTH_TRUSTED_ORIGINS,
       oauth: {
         autoRedirect: val.OAUTH_AUTO_REDIRECT,
         allowDangerousEmailAccountLinking:
@@ -358,10 +444,9 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         wellKnownUrl: val.OAUTH_WELLKNOWN_URL,
         clientSecret: val.OAUTH_CLIENT_SECRET,
         clientId: val.OAUTH_CLIENT_ID,
-        idTokenSignedResponseAlg: val.OAUTH_ID_TOKEN_SIGNED_RESPONSE_ALG,
         scope: val.OAUTH_SCOPE,
+        tokenEndpointAuthMethod: val.OAUTH_TOKEN_ENDPOINT_AUTH_METHOD,
         name: val.OAUTH_PROVIDER_NAME,
-        timeout: val.OAUTH_TIMEOUT,
       },
       turnstile: {
         enabled: val.TURNSTILE_SITE_KEY !== undefined,
@@ -381,6 +466,10 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
           }
         : undefined,
     },
+    problemReports: {
+      enabled: !!val.PROBLEM_REPORTS_EMAIL,
+      email: val.PROBLEM_REPORTS_EMAIL,
+    },
     inference: {
       isConfigured: !!val.OPENAI_API_KEY || !!val.OLLAMA_BASE_URL,
       numWorkers: val.INFERENCE_NUM_WORKERS,
@@ -392,6 +481,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       openAITimeoutSec: val.OPENAI_TIMEOUT_SEC,
       openAIServiceTier: val.OPENAI_SERVICE_TIER,
       openAIReasoningEffort: val.OPENAI_REASONING_EFFORT,
+      openAIImageReasoningEffort: val.OPENAI_IMAGE_REASONING_EFFORT,
       ollamaBaseUrl: val.OLLAMA_BASE_URL,
       ollamaKeepAlive: val.OLLAMA_KEEP_ALIVE,
       chatModel: val.CHAT_MODEL ?? val.INFERENCE_TEXT_MODEL,
@@ -454,6 +544,8 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       browserCookiePath: val.BROWSER_COOKIE_PATH,
       jobTimeoutSec: val.CRAWLER_JOB_TIMEOUT_SEC,
       navigateTimeoutSec: val.CRAWLER_NAVIGATE_TIMEOUT_SEC,
+      challengeWaitSec: val.CRAWLER_CHALLENGE_WAIT_SEC,
+      browserTimezone: val.CRAWLER_BROWSER_TIMEZONE,
       downloadBannerImage: val.CRAWLER_DOWNLOAD_BANNER_IMAGE,
       storeScreenshot: val.CRAWLER_STORE_SCREENSHOT,
       fullPageScreenshot: val.CRAWLER_FULL_PAGE_SCREENSHOT,
@@ -471,6 +563,8 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       instagramHeaders: val.CRAWLER_INSTAGRAM_HEADERS_JSON,
       maxVideoDownloadSize: val.CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE,
       downloadVideoTimeout: val.CRAWLER_VIDEO_DOWNLOAD_TIMEOUT_SEC,
+      downloadVideoOnDemand:
+        val.CRAWLER_VIDEO_DOWNLOAD_ON_DEMAND ?? val.CRAWLER_VIDEO_DOWNLOAD,
       enableAdblocker: val.CRAWLER_ENABLE_ADBLOCKER,
       enableAutoconsent: val.CRAWLER_ENABLE_AUTOCONSENT,
       ytDlpArguments: val.CRAWLER_YTDLP_ARGS,
@@ -494,6 +588,11 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
           : null,
       preflightUserAgent: val.CRAWLER_PREFLIGHT_USER_AGENT,
     },
+    sandbox: {
+      serverEnabled: val.SANDBOX_REMOTE_SERVER_ENABLED,
+      url: val.SANDBOX_REMOTE_URL,
+      token: val.SANDBOX_REMOTE_TOKEN,
+    },
     ocr: {
       langs: val.OCR_LANGS,
       cacheDir: val.OCR_CACHE_DIR,
@@ -503,6 +602,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     search: {
       numWorkers: val.SEARCH_NUM_WORKERS,
       jobTimeoutSec: val.SEARCH_JOB_TIMEOUT_SEC,
+      warmOnFocus: val.SEARCH_WARM_ON_FOCUS,
     },
     logLevel: val.LOG_LEVEL,
     logNoColor: val.NO_COLOR,
@@ -520,6 +620,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       termsOfServiceUrl: val.TERMS_OF_SERVICE_URL,
       privacyPolicyUrl: val.PRIVACY_POLICY_URL,
     },
+    allowSigninPageIndexing: val.ALLOW_SIGNIN_PAGE_INDEXING,
     serverVersion: val.SERVER_VERSION,
     changelogVersion: val.CHANGELOG_VERSION,
     disableNewReleaseCheck: val.DISABLE_NEW_RELEASE_CHECK,
@@ -542,6 +643,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     assetPreprocessing: {
       numWorkers: val.ASSET_PREPROCESSING_NUM_WORKERS,
       jobTimeoutSec: val.ASSET_PREPROCESSING_JOB_TIMEOUT_SEC,
+      pdfParserMemLimitMb: val.ASSET_PREPROCESSING_PDF_PARSER_MEM_LIMIT_MB,
     },
     ruleEngine: {
       numWorkers: val.RULE_ENGINE_NUM_WORKERS,
@@ -557,6 +659,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         accessKeyId: val.ASSET_STORE_S3_ACCESS_KEY_ID,
         secretAccessKey: val.ASSET_STORE_S3_SECRET_ACCESS_KEY,
         forcePathStyle: val.ASSET_STORE_S3_FORCE_PATH_STYLE,
+        presignedUrls: val.ASSET_STORE_S3_PRESIGNED_URLS,
       },
     },
     prometheus: {
@@ -567,6 +670,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     rateLimiting: {
       enabled: val.RATE_LIMITING_ENABLED,
     },
+    trustedProxies: val.TRUSTED_PROXIES,
     redis: {
       url: val.REDIS_URL,
     },
@@ -577,6 +681,18 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       priceId: val.STRIPE_PRICE_ID,
       yearlyPriceId: val.STRIPE_YEARLY_PRICE_ID,
       isConfigured: !!val.STRIPE_SECRET_KEY && !!val.STRIPE_PUBLISHABLE_KEY,
+    },
+    revenueCat: {
+      projectId: val.REVENUECAT_PROJECT_ID,
+      secretApiKey: val.REVENUECAT_SECRET_API_KEY,
+      webhookAuthToken: val.REVENUECAT_WEBHOOK_AUTH_TOKEN,
+      entitlementId: val.REVENUECAT_ENTITLEMENT_ID,
+      allowSandboxPurchases: val.REVENUECAT_ALLOW_SANDBOX_PURCHASES,
+      purchasePlatforms: val.REVENUECAT_PURCHASE_PLATFORMS,
+      isConfigured:
+        !!val.REVENUECAT_PROJECT_ID &&
+        !!val.REVENUECAT_SECRET_API_KEY &&
+        !!val.REVENUECAT_WEBHOOK_AUTH_TOKEN,
     },
     quotas: {
       free: {
@@ -592,6 +708,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     database: {
       walMode: val.DB_WAL_MODE,
+      cacheSizeMb: val.DB_CACHE_SIZE_MB,
     },
     tracing: {
       enabled: val.OTEL_TRACING_ENABLED,
@@ -615,6 +732,15 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     });
     return z.NEVER;
   }
+  if (obj.problemReports.enabled && !obj.email.smtp) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "To enable problem reports (PROBLEM_REPORTS_EMAIL), SMTP settings must be configured",
+      fatal: true,
+    });
+    return z.NEVER;
+  }
   if (obj.auth.turnstile.enabled && !obj.auth.turnstile.secretKey) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -629,6 +755,15 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       code: z.ZodIssueCode.custom,
       message:
         "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT is required when OTEL_EVENT_LOGS_EXPORT_ENABLED is true",
+      fatal: true,
+    });
+    return z.NEVER;
+  }
+  if ((obj.sandbox.serverEnabled || obj.sandbox.url) && !obj.sandbox.token) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "SANDBOX_REMOTE_TOKEN is required when SANDBOX_REMOTE_SERVER_ENABLED or SANDBOX_REMOTE_URL is set",
       fatal: true,
     });
     return z.NEVER;
@@ -682,13 +817,24 @@ export const clientConfig = {
       serverConfig.experimentalFeatures.semanticSearch &&
       serverConfig.embedding.enableAutoIndexing &&
       serverConfig.embedding.isConfigured,
+    warmOnFocus: serverConfig.search.warmOnFocus,
   },
   stripe: {
     isConfigured: serverConfig.stripe.isConfigured,
   },
+  crawler: {
+    videoDownloadOnDemand: serverConfig.crawler.downloadVideoOnDemand,
+  },
+  revenueCat: {
+    isConfigured: serverConfig.revenueCat.isConfigured,
+    purchasePlatforms: serverConfig.revenueCat.purchasePlatforms,
+  },
   legal: {
     termsOfServiceUrl: serverConfig.legal.termsOfServiceUrl,
     privacyPolicyUrl: serverConfig.legal.privacyPolicyUrl,
+  },
+  problemReports: {
+    enabled: serverConfig.problemReports.enabled,
   },
   serverVersion: serverConfig.serverVersion,
   disableNewReleaseCheck: serverConfig.disableNewReleaseCheck,

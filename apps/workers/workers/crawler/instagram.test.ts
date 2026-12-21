@@ -7,13 +7,13 @@ import { Readable } from "node:stream";
 import { Response as NodeFetchResponse } from "node-fetch";
 
 vi.mock("execa", () => ({ execa: vi.fn() }));
-vi.mock("network", () => ({ fetchWithProxy: vi.fn() }));
+vi.mock("../../network", () => ({ fetchWithProxy: vi.fn() }));
 vi.mock("@karakeep/shared/inference", () => ({
   InferenceClientFactory: { build: vi.fn() },
 }));
 
 import { execa } from "execa";
-import { fetchWithProxy } from "network";
+import { fetchWithProxy } from "../../network";
 
 import serverConfig from "@karakeep/shared/config";
 import { InferenceClientFactory } from "@karakeep/shared/inference";

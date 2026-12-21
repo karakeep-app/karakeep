@@ -1,5 +1,5 @@
-import type { RunProxyConfig } from "network";
-import { fetchWithProxy } from "network";
+import type { RunProxyConfig } from "../../network";
+import { fetchWithProxy } from "../../network";
 
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";

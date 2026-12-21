@@ -184,8 +184,9 @@ install_karakeep() {
     sudo \
     unzip \
     gnupg \
-    graphicsmagick \
-    ghostscript \
+    fonts-urw-base35 \
+    poppler-data \
+    poppler-utils \
     ca-certificates
   if [[ "$OS" == "noble" ]]; then
     $shh apt-get install -y software-properties-common
@@ -197,19 +198,19 @@ install_karakeep() {
     curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/bin/yt-dlp && chmod +x /usr/bin/yt-dlp
   fi
 
-  curl -fsSL https://github.com/Y2Z/monolith/releases/latest/download/monolith-gnu-linux-x86_64 -o /usr/bin/monolith && chmod +x /usr/bin/monolith
-  curl -fsSLO https://github.com/meilisearch/meilisearch/releases/latest/download/meilisearch.deb
-  DEBIAN_FRONTEND=noninteractive $shh apt-get install -y ./meilisearch.deb && rm ./meilisearch.deb
+  curl -fsSL "https://github.com/Y2Z/monolith/releases/download/v2.11.6/monolith-cli-linux-$(uname -m)" -o /usr/bin/monolith
+  chmod +x /usr/bin/monolith
+  curl -fsSL "https://github.com/meilisearch/meilisearch/releases/download/v1.41.0/meilisearch-linux-$(uname -m | sed 's/x86_64/amd64/')" -o /usr/bin/meilisearch
+  chmod +x /usr/bin/meilisearch
   msg_done "Installed dependencies"
 
   msg_start "Installing Node.js..."
   mkdir -p /etc/apt/keyrings
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
+  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
   $shh apt-get update
   $shh apt-get install -y nodejs
-  # https://github.com/karakeep-app/karakeep/issues/967
-  $shh npm install -g corepack@latest
+  $shh npm install -g pnpm@11
   msg_done "Installed Node.js"
 
   msg_start "Installing $(app)${CYAN}, please wait...${CLR}"
@@ -221,7 +222,6 @@ install_karakeep() {
   curl -fsSLO "https://github.com/karakeep-app/karakeep/archive/refs/tags/v${RELEASE}.zip"
   unzip -q v"$RELEASE".zip
   mv karakeep-"$RELEASE" "$INSTALL_DIR" && cd "$APP_DIR"/web
-  corepack enable
   export NEXT_TELEMETRY_DISABLED=1
   export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
   export CI="true"
@@ -425,6 +425,11 @@ update_karakeep() {
     if [[ "$OS" == "bookworm" ]]; then
       $shh yt-dlp -U
     fi
+    # PDF screenshots need pdftoppm, which older installs don't have.
+    if ! command -v pdftoppm >/dev/null; then
+      $shh apt-get update
+      $shh apt-get install --no-install-recommends -y fonts-urw-base35 poppler-data poppler-utils
+    fi
     msg_start "Updating $(app) ${CYAN}to v${RELEASE}...${CLR}"
     sed -i "s|SERVER_VERSION=${PREV_RELEASE}|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
     rm -R "$INSTALL_DIR"
@@ -432,11 +437,11 @@ update_karakeep() {
     curl -fsSLO "https://github.com/karakeep-app/karakeep/archive/refs/tags/v${RELEASE}.zip"
     unzip -q v"$RELEASE".zip
     mv karakeep-"$RELEASE" "$INSTALL_DIR"
-    # https://github.com/karakeep-app/karakeep/issues/967
-    if [[ "$(corepack -v)" < "0.31.0" ]]; then
-      $shh npm install -g corepack@0.31.0
+    # Older installs got pnpm from corepack, whose shims block installing it with npm.
+    if command -v corepack >/dev/null; then
+      corepack disable
     fi
-    corepack enable
+    $shh npm install -g pnpm@11
     export NEXT_TELEMETRY_DISABLED=1
     export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
     export CI="true"

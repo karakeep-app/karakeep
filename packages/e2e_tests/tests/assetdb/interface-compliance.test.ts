@@ -386,7 +386,8 @@ describe.each([
       });
 
       expect(asset.length).toBe(largeContent.length);
-      expect(asset).toEqual(largeContent);
+      // toEqual compares 5MB element by element, which takes seconds.
+      expect(asset.equals(largeContent)).toBe(true);
     });
 
     it("should reject unsupported asset types", async () => {

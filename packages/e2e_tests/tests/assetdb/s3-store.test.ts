@@ -9,6 +9,7 @@ import {
   createS3Store,
   createTestAssetData,
   createTestBucket,
+  createTestImageData,
 } from "./assetdb-utils";
 
 describe("S3AssetStore - S3-Specific Behaviors", () => {
@@ -24,6 +25,31 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
 
   afterEach(async () => {
     await cleanupTestBucket(s3Client, bucketName);
+  });
+
+  it("serves cached full and range reads directly from a presigned URL", async () => {
+    const { userId, assetId, content, metadata } = createTestImageData();
+    await store.saveAsset({ userId, assetId, asset: content, metadata });
+    const cacheControl = "private, max-age=31536000, immutable";
+    const url = await store.getPresignedUrl({
+      userId,
+      assetId,
+      signingDate: new Date(),
+      expiresIn: 900,
+      cacheControl,
+    });
+
+    const full = await fetch(url);
+    expect(full.status).toBe(200);
+    expect(full.headers.get("cache-control")).toBe(cacheControl);
+    expect(full.headers.get("content-type")).toBe(metadata.contentType);
+    expect(Buffer.from(await full.arrayBuffer())).toEqual(content);
+
+    const partial = await fetch(url, { headers: { Range: "bytes=1-3" } });
+    expect(partial.status).toBe(206);
+    expect(Buffer.from(await partial.arrayBuffer())).toEqual(
+      content.subarray(1, 4),
+    );
   });
 
   describe("S3 Object Structure", () => {
