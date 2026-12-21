@@ -20,8 +20,8 @@ concurrency:
 env:
   IMAGE: ghcr.io/karakeep-app/karakeep-chrome
   # Google Chrome version (amd64); arm64 images use Debian's Chromium.
-  GOOGLE_CHROME_VERSION: 158.0.8127.88
-  IMAGE_REVISION: r2
+  GOOGLE_CHROME_VERSION: 159.0.8154.112
+  IMAGE_REVISION: r1
 
 jobs:
   metadata:

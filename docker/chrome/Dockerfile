@@ -4,7 +4,7 @@
 # Debian's Chromium. Google Chrome is preferred where available: bot-protection
 # vendors are much more suspicious of the Chromium build than of Chrome.
 ARG DEBIAN_DIGEST=sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
-ARG GOOGLE_CHROME_VERSION=158.0.8127.88
+ARG GOOGLE_CHROME_VERSION=159.0.8154.112
 
 FROM docker.io/library/debian:trixie-slim@${DEBIAN_DIGEST} AS base-amd64
 ARG GOOGLE_CHROME_VERSION
