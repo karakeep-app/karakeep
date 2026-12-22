@@ -1,77 +1,10 @@
-# Karakeep Project Overview
+# Karakeep
 
-This document provides context about the Karakeep project for the different agents.
+pnpm + Turborepo monorepo. Most business logic is in `packages/trpc`.
 
-## Project Overview
-
-Karakeep is a monorepo project managed with Turborepo. It is a "read-it-later" bookmarking application with a focus on collecting and organizing information. The project is built with a modern tech stack, including:
-
-- **Frontend:** Next.js, React, TypeScript, Tailwind CSS
-- **Backend:** Hono (a lightweight web framework), tRPC
-- **Database:** Drizzle ORM on SQLite
-- **Tooling:** Oxfmt, oxlint, tsrs (type checking, in place of `tsc`), Vitest, pnpm
-
-## Project Structure
-
-The project is organized into `apps` and `packages`:
-
-### Applications (`apps/`)
-
-- **`web`:** The main web application, built with Next.js.
-- **`browser-extension`:** The browser extension for saving content to Karakeep (Chrome, Firefox, Safari).
-- **`cli`:** A command-line interface for interacting with the service.
-- **`landing`:** A landing page for the project.
-- **`mobile`:** The iOS and Android app, built with Expo / React Native.
-- **`mcp`:** The Model Context Protocol (MCP) server to communicate with Karakeep.
-- **`workers`:** Background workers for processing tasks.
-
-### Packages (`packages/`)
-
-- **`api`:** The main API, built with Hono and tRPC.
-- **`db`:** Database schema and migrations, using Drizzle ORM.
-- **`e2e_tests`:** End-to-end tests for the project.
-- **`open-api`:** OpenAPI specifications for the API.
-- **`plugins`:** Pluggable backends (queue, asset store, search, rate limiting, vector store).
-- **`sdk`:** A software development kit for interacting with the API.
-- **`shared`:** Shared code and types between packages.
-- **`shared-react`:** Shared React components and hooks.
-- **`shared-server`:** Shared logic that's meant to be used on the server-side.
-- **`trpc`:** tRPC router and procedures. Most of the business logic is here.
-
-### Docs
-
-- **docs/docs/03-configuration.md**: Explains configuration options for the project.
-
-## Development Workflow
-
-- **Package Manager:** pnpm
-- **Build System:** Turborepo
-- **Code Formatting:** Oxfmt
-- **Linting:** oxlint
-- **Testing:** Vitest
-
-## Other info
-
-- This project uses shadcn/ui. The shadcn components in the web app are in `apps/web/components/ui`.
-- This project uses Tailwind CSS.
-- For the mobile app, we use [expo](https://expo.dev/).
-- Skills in `.agents/skills`: `dev-env` (run web + workers in a worktree and log in as the seeded user) and `fill-translations` (sync locales from English).
-
-### Common Commands
-
-- `pnpm typecheck`: Typecheck the codebase.
-- `pnpm lint`: Lint the codebase.
-- `pnpm lint:fix`: Fix linting issues.
-- `pnpm format`: Format the codebase.
-- `pnpm format:fix`: Fix formatting issues.
-- `pnpm test`: Run tests.
-- To scope any of the above to one package, pass a turbo filter: `pnpm typecheck --filter=@karakeep/web` (prefer this over `pnpm --filter`).
-- `pnpm db:generate --name description_of_schema_change`: db migration after making schema changes
-
-Starting services:
-- `pnpm dev:worktree`: Start web + workers in a git worktree, avoiding port and DB clashes with other worktrees. See the `dev-env` skill.
-- `pnpm web`: Start the web application (this doesn't return, unless you kill it).
-- `pnpm workers`: Starts the background workers (this doesn't return, unless you kill it).
+- Check a package with `pnpm typecheck --filter=@karakeep/<pkg>` (same for `lint`, `format`, `test`). Use this turbo filter, not `pnpm --filter`. `pnpm lint:fix` and `pnpm format:fix` fix what they can.
+- After changing `packages/db/schema.ts`, run `pnpm db:generate --name <what_changed>`.
+- `pnpm web` and `pnpm workers` never exit. Run them in the background. In a git worktree, use `pnpm dev:worktree` instead (see the `dev-env` skill).
 
 ## How to work in this repo
 

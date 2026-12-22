@@ -244,3 +244,24 @@ jobs:
           else
             echo "✅ Generated files are up to date!"
           fi
+  db-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: $/tooling/github/setup
+
+      - name: Generate migrations
+        run: pnpm db:generate
+
+      - name: Check for changes
+        run: |
+          if [[ -n "$(git status --porcelain packages/db)" ]]; then
+            echo "Error: packages/db/schema.ts has changes without a migration."
+            echo "Run: pnpm db:generate --name <description_of_change>"
+            git status --porcelain packages/db
+            exit 1
+          fi
