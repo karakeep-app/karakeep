@@ -120,7 +120,17 @@ async function createExtensionHarness(
     path.join(os.tmpdir(), "karakeep-ext-profile-"),
   );
 
-  let context: BrowserContext;
+  let context: BrowserContext | undefined;
+  const cleanup = async () => {
+    try {
+      await context?.close();
+    } finally {
+      await new Promise<void>((resolve) => siteServer.close(() => resolve()));
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    }
+  };
+
+  let serviceWorker: Worker;
   try {
     context = await chromium.launchPersistentContext(userDataDir, {
       channel: "chromium",
@@ -131,15 +141,14 @@ async function createExtensionHarness(
         `--load-extension=${extensionDir}`,
       ],
     });
+    let [sw] = context.serviceWorkers();
+    if (!sw) {
+      sw = await context.waitForEvent("serviceworker");
+    }
+    serviceWorker = sw;
   } catch (error) {
-    siteServer.close();
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    await cleanup();
     throw error;
-  }
-
-  let [serviceWorker] = context.serviceWorkers();
-  if (!serviceWorker) {
-    serviceWorker = await context.waitForEvent("serviceworker");
   }
   const extensionId = new URL(serviceWorker.url()).host;
 
@@ -228,11 +237,7 @@ async function createExtensionHarness(
       }, tabUrl);
     },
 
-    async close() {
-      await context.close();
-      await new Promise<void>((resolve) => siteServer.close(() => resolve()));
-      fs.rmSync(userDataDir, { recursive: true, force: true });
-    },
+    close: cleanup,
   };
 }
 

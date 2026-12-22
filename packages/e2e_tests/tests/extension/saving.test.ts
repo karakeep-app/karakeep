@@ -67,11 +67,16 @@ it.concurrent("auto-saves the active tab and supports editing title, note, tags,
   await expect(popup.getByText("Saved", { exact: true })).toBeVisible();
 
   // Attach a newly created tag and an existing tag
+  const tagsSection = popup
+    .locator("section")
+    .filter({ has: popup.getByRole("heading", { name: "Tags", exact: true }) });
   await popup.getByRole("combobox").filter({ hasText: "Add tag" }).click();
   const tagSearch = popup.getByPlaceholder("Search or create a tag…");
   await tagSearch.fill("fresh-tag");
   await popup.getByRole("option", { name: 'Create "fresh-tag"' }).click();
-  await expect(popup.getByText("fresh-tag", { exact: true })).toBeVisible();
+  await expect(
+    tagsSection.getByText("fresh-tag", { exact: true }),
+  ).toBeVisible();
 
   await tagSearch.fill("existing-tag");
   await popup
