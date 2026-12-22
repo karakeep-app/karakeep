@@ -8,6 +8,7 @@ import type {
   SearchOptions,
   SearchResponse,
 } from "@karakeep/shared/search";
+import { ciContains } from "@karakeep/db/helpers";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -62,27 +63,18 @@ export function parseTerms(query: string): SearchTerm[] {
   return terms;
 }
 
-function escapeLikePattern(term: string): string {
-  return term.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
-function likePattern(term: SearchTerm): string {
-  return `%${escapeLikePattern(term.text)}%`;
-}
-
 // COALESCE keeps NULL columns from turning an exclusion into NULL, which
 // would drop the row instead of keeping it.
-function columnMatches(column: SQLWrapper, pattern: string): SQL {
-  return sql`COALESCE(${column}, '') LIKE ${pattern} ESCAPE '\\'`;
+function columnMatches(column: SQLWrapper, text: string): SQL {
+  return ciContains(sql`COALESCE(${column}, '')`, text);
 }
 
 function termCondition(term: SearchTerm): SQL {
-  const pattern = likePattern(term);
   // A subquery rather than a join, so bookmarks with several tags aren't
   // returned more than once.
-  const tagMatches = sql`EXISTS (SELECT 1 FROM ${tagsOnBookmarks} INNER JOIN ${bookmarkTags} ON ${bookmarkTags.id} = ${tagsOnBookmarks.tagId} WHERE ${tagsOnBookmarks.bookmarkId} = ${bookmarks.id} AND ${columnMatches(bookmarkTags.name, pattern)})`;
+  const tagMatches = sql`EXISTS (SELECT 1 FROM ${tagsOnBookmarks} INNER JOIN ${bookmarkTags} ON ${bookmarkTags.id} = ${tagsOnBookmarks.tagId} WHERE ${tagsOnBookmarks.bookmarkId} = ${bookmarks.id} AND ${columnMatches(bookmarkTags.name, term.text)})`;
   const matches = or(
-    ...SEARCHED_COLUMNS.map((column) => columnMatches(column, pattern)),
+    ...SEARCHED_COLUMNS.map((column) => columnMatches(column, term.text)),
     tagMatches,
   )!;
   return term.exclude ? not(matches) : matches;
@@ -96,9 +88,8 @@ function scoreExpression(terms: SearchTerm[]): SQL<number> {
     return sql<number>`0`;
   }
   const termScores = included.map((term) => {
-    const pattern = likePattern(term);
     const inTitle = or(
-      ...TITLE_COLUMNS.map((column) => columnMatches(column, pattern)),
+      ...TITLE_COLUMNS.map((column) => columnMatches(column, term.text)),
     );
     return sql`(CASE WHEN ${inTitle} THEN 1 ELSE 0 END)`;
   });
