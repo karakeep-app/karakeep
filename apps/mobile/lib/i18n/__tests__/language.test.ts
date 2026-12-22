@@ -240,15 +240,22 @@ describe.each(TRANSLATIONS)("%s translation", (lang) => {
 
   it("keeps English's placeholders and tags", () => {
     const english = mobileStrings(FALLBACK_LANGUAGE);
-    const placeholders = (value: unknown) =>
-      (String(value).match(/\{\{[^}]+\}\}|<\/?\d+>/g) ?? []).sort().join(" ");
+    // Singular forms may spell out the number instead of `{{count}}`.
+    const placeholders = (key: string, value: unknown) => {
+      const all = String(value).match(/\{\{[^}]+\}\}|<\/?\d+>/g) ?? [];
+      const singular = /_(zero|one|two)$/.test(key);
+      return all
+        .filter((p) => !(singular && p === "{{count}}"))
+        .sort()
+        .join(" ");
+    };
     const broken = Object.entries(strings)
-      // Singular forms may spell out the number instead of `{{count}}`.
-      .filter(([key]) => !/_(zero|one|two)$/.test(key))
       .filter(([key, value]) => {
         const en =
           english[key] ?? english[key.replace(PLURAL_SUFFIX, "_other")];
-        return en !== undefined && placeholders(en) !== placeholders(value);
+        return (
+          en !== undefined && placeholders(key, en) !== placeholders(key, value)
+        );
       })
       .map(([key]) => key);
     expect(broken).toEqual([]);

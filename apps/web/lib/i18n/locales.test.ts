@@ -31,8 +31,11 @@ function load(locale: string) {
   );
 }
 
-function placeholders(s: string) {
-  return (s.match(PLACEHOLDER) ?? []).sort();
+// Singular forms may spell out the number instead of `{{count}}`.
+function placeholders(key: string, s: string) {
+  const all = s.match(PLACEHOLDER) ?? [];
+  const singular = /_(zero|one|two)$/.test(key);
+  return all.filter((p) => !(singular && p === "{{count}}")).sort();
 }
 
 const en = load("en");
@@ -57,14 +60,12 @@ describe.each(locales)("%s translation.json", (locale) => {
 
   it("keeps en's placeholders and tags", () => {
     const broken = Object.entries(strings)
-      // Singular forms may spell out the number instead of `{{count}}`.
-      .filter(([k]) => !/_(zero|one|two)$/.test(k))
       .filter(([k, v]) => {
         const s = source(k);
         return (
           typeof s === "string" &&
           typeof v === "string" &&
-          placeholders(s).join(" ") !== placeholders(v).join(" ")
+          placeholders(k, s).join(" ") !== placeholders(k, v).join(" ")
         );
       })
       .map(([k]) => k);
