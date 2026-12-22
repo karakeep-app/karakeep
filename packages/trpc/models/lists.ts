@@ -1,6 +1,16 @@
 import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, inArray, or, SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  or,
+  SQL,
+  sql,
+} from "drizzle-orm";
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
@@ -15,9 +25,11 @@ import {
   bookmarkLists,
   bookmarks,
   bookmarksInLists,
+  bookmarkTags,
   bookmarkTexts,
   listCollaborators,
   ruleEngineRulesTable,
+  tagsOnBookmarks,
   users,
 } from "@karakeep/db/schema";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
@@ -28,6 +40,7 @@ import {
   zNewBookmarkListSchema,
 } from "@karakeep/shared/types/lists";
 import { ZCursor } from "@karakeep/shared/types/pagination";
+import { Matcher } from "@karakeep/shared/types/search";
 import { getTextDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 import { switchCase } from "@karakeep/shared/utils/switch";
 
@@ -42,6 +55,10 @@ import { zRuleEngineRuleEventSchema } from "@karakeep/shared/types/rules";
 interface ListCollaboratorEntry {
   membershipId: string;
 }
+
+type ListSizeDescriptor =
+  | { id: string; type: "manual" }
+  | { id: string; type: "smart"; query: string | null };
 
 export abstract class List {
   protected constructor(
@@ -353,14 +370,48 @@ export abstract class List {
     return [...ownedLists, ...sharedLists];
   }
 
+  static async getAllSizes(ctx: AuthedContext): Promise<Map<string, number>> {
+    const [ownedLists, sharedLists] = await Promise.all([
+      ctx.db
+        .select({
+          id: bookmarkLists.id,
+          type: bookmarkLists.type,
+          query: bookmarkLists.query,
+        })
+        .from(bookmarkLists)
+        .where(eq(bookmarkLists.userId, ctx.user.id)),
+      ctx.db
+        .select({
+          id: listCollaborators.listId,
+        })
+        .from(listCollaborators)
+        .where(eq(listCollaborators.userId, ctx.user.id)),
+    ]);
+
+    const lists: ListSizeDescriptor[] = [
+      ...ownedLists.map((list) =>
+        list.type === "smart"
+          ? { id: list.id, type: "smart" as const, query: list.query }
+          : { id: list.id, type: "manual" as const },
+      ),
+      // Only manual lists can have collaborators.
+      ...sharedLists.map((list) => ({ id: list.id, type: "manual" as const })),
+    ];
+
+    return this.getSizes(ctx, lists);
+  }
+
   static async getSizes(
     ctx: AuthedContext,
-    lists: readonly (ManualList | SmartList)[],
+    lists: readonly ListSizeDescriptor[],
   ): Promise<Map<string, number>> {
     const manualListIds = lists
       .filter((list) => list.type === "manual")
       .map((list) => list.id);
-    const smartLists = lists.filter((list) => list.type === "smart");
+    const smartLists = lists.filter(
+      (list): list is Extract<ListSizeDescriptor, { type: "smart" }> =>
+        list.type === "smart",
+    );
 
     const [manualSizes, smartSizes] = await Promise.all([
       manualListIds.length > 0
@@ -374,9 +425,13 @@ export abstract class List {
             .groupBy(bookmarksInLists.listId)
         : Promise.resolve([]),
       Promise.all(
-        smartLists.map(
-          async (list) => [list.id, await list.getSize()] as const,
-        ),
+        smartLists.map(async (list) => {
+          const size =
+            list instanceof SmartList
+              ? await list.getSize()
+              : await SmartList.getSizeForQuery(ctx, list.id, list.query);
+          return [list.id, size] as const;
+        }),
       ),
     ]);
 
@@ -1159,17 +1214,68 @@ export class SmartList extends List {
     return results.map((r) => r.id);
   }
 
-  async getSize(): Promise<number> {
-    const results = await this.ctx.db
+  static async getSizeForQuery(
+    ctx: AuthedContext,
+    listId: string,
+    query: string | null,
+  ): Promise<number> {
+    invariant(query);
+    const parsedQuery = parseSearchQuery(query);
+    if (parsedQuery.result !== "full") {
+      throw new Error("Invalid smart list query");
+    }
+    if (!parsedQuery.matcher) {
+      return 0;
+    }
+    return await this.countByMatcher(ctx, listId, parsedQuery.matcher);
+  }
+
+  private static async countByMatcher(
+    ctx: AuthedContext,
+    listId: string,
+    matcher: Matcher,
+  ): Promise<number> {
+    // Fast path: count directly on tagsOnBookmarks without PK lookups into
+    // bookmarks. Tags are only ever attached to their owner's bookmarks, and
+    // DISTINCT avoids double-counting when case variants share a bookmark.
+    if (matcher.type === "tagName" && !matcher.inverse) {
+      const [result] = await ctx.db
+        .select({
+          count: countDistinct(tagsOnBookmarks.bookmarkId),
+        })
+        .from(tagsOnBookmarks)
+        .innerJoin(bookmarkTags, eq(tagsOnBookmarks.tagId, bookmarkTags.id))
+        .where(
+          and(
+            eq(bookmarkTags.userId, ctx.user.id),
+            sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
+          ),
+        );
+      return result.count;
+    }
+
+    const condition = await getBookmarksConditionFromMatcher(
+      ctx,
+      matcher,
+      new Set([listId]),
+    );
+    const [result] = await ctx.db
       .select({ count: count() })
       .from(bookmarks)
-      .where(
-        and(
-          eq(bookmarks.userId, this.ctx.user.id),
-          await this.getBookmarksCondition(),
-        ),
-      );
-    return results[0].count;
+      .where(and(eq(bookmarks.userId, ctx.user.id), condition));
+    return result.count;
+  }
+
+  async getSize(): Promise<number> {
+    const parsedQuery = this.getParsedQuery();
+    if (!parsedQuery.matcher) {
+      return 0;
+    }
+    return await SmartList.countByMatcher(
+      this.ctx,
+      this.list.id,
+      parsedQuery.matcher,
+    );
   }
 
   addBookmark(_bookmarkId: string): Promise<void> {
