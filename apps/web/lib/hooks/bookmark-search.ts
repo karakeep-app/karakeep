@@ -155,20 +155,19 @@ export function useDoBookmarkSearch() {
   } = useBookmarkSearchState();
   const pathname = usePathname();
   const gridQuery = useInBookmarkGridStore((state) => state.query);
-  const collection = getGridScope(gridQuery);
   const inSearchPage = useInSearchPageStore((val) => val.inSearchPage);
   const isInSearchPage = pathname === "/dashboard/search" || inSearchPage;
-  // Before the first keystroke, removing the chip should leave the user
-  // on the collection. The next collection visit starts scoped again.
+  const activeScope = isInSearchPage ? searchScope : getGridScope(gridQuery);
+  // Edits made before the URL catches up must already search globally.
+  // Stop overriding the scope once the URL clears it or we leave the page.
   const [dismissedOn, setDismissedOn] = useState<string>();
-  if (dismissedOn && dismissedOn !== pathname) {
+  if (
+    dismissedOn &&
+    (dismissedOn !== pathname || (isInSearchPage && !searchScope))
+  ) {
     setDismissedOn(undefined);
   }
-  const scope = isInSearchPage
-    ? searchScope
-    : dismissedOn
-      ? undefined
-      : collection;
+  const scope = dismissedOn ? undefined : activeScope;
   const timeoutId = useRef<ReturnType<typeof setTimeout>>(null);
   const [isNavigating, startTransition] = useTransition();
 
@@ -208,11 +207,11 @@ export function useDoBookmarkSearch() {
   );
 
   function removeScope(value: string) {
+    setDismissedOn(pathname);
     if (isInSearchPage || value) {
       navigateToSearch(value, searchMode);
     } else {
       cancelPendingSearch();
-      setDismissedOn(pathname);
     }
   }
 

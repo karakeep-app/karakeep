@@ -42,6 +42,29 @@ it("cancels a pending search when dismissing an empty scope", () => {
   expect(router.replace).not.toHaveBeenCalled();
 });
 
+it("keeps edits global while removing the scope from the URL", () => {
+  const scopedUrl = "/dashboard/search?q=a&scope=favourites";
+  history.replaceState(null, "", scopedUrl);
+  useInBookmarkGridStore.getState().setInBookmarkGrid(false);
+  const { result, rerender } = renderHook(useDoBookmarkSearch);
+
+  act(() => result.current.removeScope("a"));
+  expect(result.current.scope).toBeUndefined();
+  expect(router.replace).toHaveBeenCalledWith("/dashboard/search?q=a");
+  // Type before the first navigation commits, then let the debounce fire.
+  act(() => result.current.debounceSearch("ab"));
+  history.replaceState(null, "", "/dashboard/search?q=a");
+  rerender();
+  act(() => {
+    vi.runAllTimers();
+  });
+  expect(router.replace).toHaveBeenLastCalledWith("/dashboard/search?q=ab");
+
+  history.replaceState(null, "", scopedUrl);
+  rerender();
+  expect(result.current.scope).toEqual({ type: "favourites" });
+});
+
 it("replaces the first search if the grid changed during the debounce", () => {
   const { result } = renderHook(useDoBookmarkSearch);
   act(() => result.current.doSearch("a"));
