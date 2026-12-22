@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signUp } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
+import { useTranslation } from "@/lib/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { AlertCircle, Gift, UserX } from "lucide-react";
@@ -50,6 +51,7 @@ export default function SignUpForm({
   redirectUrl,
   hasReferralCookie = false,
 }: SignUpFormProps) {
+  const { t } = useTranslation();
   const form = useForm<z.infer<typeof zSignUpSchema>>({
     resolver: zodResolver(zSignUpSchema, humanAuthErrors),
     defaultValues: {
@@ -168,7 +170,7 @@ export default function SignUpForm({
               <Alert>
                 <Gift className="size-4" />
                 <AlertDescription>
-                  You were referred by a friend.
+                  {t("settings.subscription.referrals.signup_referred_notice")}
                 </AlertDescription>
               </Alert>
             )}

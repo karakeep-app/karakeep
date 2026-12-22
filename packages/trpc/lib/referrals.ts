@@ -1,5 +1,17 @@
 import { createHmac, randomBytes } from "node:crypto";
-import { and, asc, eq, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type Stripe from "stripe";
 
 import { isUniqueConstraintError } from "@karakeep/db";
@@ -521,20 +533,60 @@ export async function processMatureReferrals(
   const now = opts.now ?? new Date();
   const staleThreshold = new Date(now.getTime() - STALE_APPLYING_TIMEOUT_MS);
 
-  // Oldest due referrals first so earlier rewards are never starved.
+  // Exclude fresh pending_hold rows whose referrer already has an applying or
+  // retrying row so blocked rows can never fill the batch and starve recovery
+  // or other referrers. Prioritize rows already mid-flight/retrying first.
+  const blockedReferrerIds = db
+    .select({ referrerUserId: referrals.referrerUserId })
+    .from(referrals)
+    .where(
+      and(
+        isNotNull(referrals.referrerUserId),
+        or(
+          eq(referrals.status, "applying"),
+          and(
+            eq(referrals.status, "pending_hold"),
+            isNotNull(referrals.targetPeriodEnd),
+          ),
+        ),
+      ),
+    );
+
+  const dueRetry = or(
+    isNull(referrals.nextRetryAt),
+    lte(referrals.nextRetryAt, now),
+  );
+
   const candidates = await db.query.referrals.findMany({
     where: or(
-      and(
-        eq(referrals.status, "pending_hold"),
-        lte(referrals.eligibleAt, now),
-        or(isNull(referrals.nextRetryAt), lte(referrals.nextRetryAt, now)),
-      ),
       and(
         eq(referrals.status, "applying"),
         lte(referrals.modifiedAt, staleThreshold),
       ),
+      and(
+        eq(referrals.status, "pending_hold"),
+        isNotNull(referrals.targetPeriodEnd),
+        lte(referrals.eligibleAt, now),
+        dueRetry,
+      ),
+      and(
+        eq(referrals.status, "pending_hold"),
+        isNull(referrals.targetPeriodEnd),
+        lte(referrals.eligibleAt, now),
+        dueRetry,
+        or(
+          isNull(referrals.referrerUserId),
+          notInArray(referrals.referrerUserId, blockedReferrerIds),
+        ),
+      ),
     ),
-    orderBy: [asc(referrals.eligibleAt), asc(referrals.createdAt)],
+    orderBy: [
+      desc(
+        sql`case when ${referrals.status} = 'applying' or ${referrals.targetPeriodEnd} is not null then 1 else 0 end`,
+      ),
+      asc(referrals.eligibleAt),
+      asc(referrals.createdAt),
+    ],
     limit: 50,
   });
 
@@ -551,13 +603,7 @@ export async function processMatureReferrals(
           const currentSub = await stripeClient.subscriptions.retrieve(
             candidate.targetSubscriptionId,
           );
-          const currentEffectiveEnd = getStripeSubscriptionEffectiveEnd(
-            currentSub,
-            now,
-          );
-          if (
-            currentEffectiveEnd.getTime() >= candidate.targetPeriodEnd.getTime()
-          ) {
+          if (currentSub.metadata?.last_referral_reward_id === candidate.id) {
             const reconciled = await db
               .update(referrals)
               .set({
@@ -700,14 +746,18 @@ export async function processMatureReferrals(
       continue;
     }
 
-    const defer = async () => {
+    const defer = async (clearTarget = false) => {
       const baseTime = (claimed.eligibleAt ?? claimed.createdAt).getTime();
+      const targetReset = clearTarget
+        ? { targetSubscriptionId: null, targetPeriodEnd: null }
+        : {};
       if (now.getTime() - baseTime >= DEFERRED_REWARD_EXPIRY_MS) {
         await db
           .update(referrals)
           .set({
             status: "expired",
             nextRetryAt: null,
+            ...targetReset,
             modifiedAt: now,
           })
           .where(eq(referrals.id, claimed.id));
@@ -720,6 +770,7 @@ export async function processMatureReferrals(
         .set({
           status: "pending_hold",
           nextRetryAt: new Date(now.getTime() + INELIGIBLE_DEFER_MS),
+          ...targetReset,
           modifiedAt: now,
         })
         .where(eq(referrals.id, claimed.id));
@@ -727,46 +778,73 @@ export async function processMatureReferrals(
     };
 
     try {
-      // Only re-verify the referred user's payment if we haven't already locked
-      // in a Stripe extension target for this reward.
-      if (!claimed.targetPeriodEnd) {
-        const referredSub = await db.query.subscriptions.findFirst({
-          where: eq(subscriptions.userId, claimed.referredUserId),
-          columns: { status: true },
-        });
-        const referredStillActive =
-          referredSub?.status === "active" ||
-          referredSub?.status === "trialing";
-        const invoiceValid = claimed.qualifyingInvoiceId
-          ? await isQualifyingInvoiceStillValid(
-              stripeClient,
-              claimed.qualifyingInvoiceId,
-            )
-          : true;
+      let targetSubscriptionId = claimed.targetSubscriptionId;
+      let targetPeriodEnd = claimed.targetPeriodEnd;
+      let recoveredSub: Stripe.Subscription | null = null;
 
-        if (!referredStillActive || !invoiceValid) {
-          const reason = !invoiceValid ? "refunded" : "canceled_during_hold";
+      // If a previous attempt persisted a Stripe target, check Stripe's
+      // reward metadata receipt first so an already-applied extension is
+      // reconciled even after Stripe prunes the 24-hour idempotency key,
+      // without mistaking a normal paid renewal for a free month.
+      if (targetSubscriptionId && targetPeriodEnd) {
+        recoveredSub =
+          await stripeClient.subscriptions.retrieve(targetSubscriptionId);
+        if (recoveredSub.metadata?.last_referral_reward_id === claimed.id) {
           await db
             .update(referrals)
             .set({
-              status: "voided",
-              voidReason: reason,
+              status: "rewarded",
+              nextRetryAt: null,
+              rewardedAt: now,
               modifiedAt: now,
             })
             .where(eq(referrals.id, claimed.id));
           logEvent({
-            "event.name": "referral.voided",
-            "user.id": claimed.referredUserId,
+            "event.name": "referral.reward_applied",
+            "user.id": claimed.referrerUserId,
             "referral.id": claimed.id,
-            "referral.void_reason": reason,
           });
-          summary.voided++;
+          summary.applied++;
           continue;
         }
       }
 
-      let targetSubscriptionId = claimed.targetSubscriptionId;
-      let targetPeriodEnd = claimed.targetPeriodEnd;
+      // Stripe has not applied this reward yet; verify the referred user's
+      // payment is still active and unrefunded before extending.
+      const referredSub = await db.query.subscriptions.findFirst({
+        where: eq(subscriptions.userId, claimed.referredUserId),
+        columns: { status: true },
+      });
+      const referredStillActive =
+        referredSub?.status === "active" || referredSub?.status === "trialing";
+      const invoiceValid = claimed.qualifyingInvoiceId
+        ? await isQualifyingInvoiceStillValid(
+            stripeClient,
+            claimed.qualifyingInvoiceId,
+          )
+        : true;
+
+      if (!referredStillActive || !invoiceValid) {
+        const reason = !invoiceValid ? "refunded" : "canceled_during_hold";
+        await db
+          .update(referrals)
+          .set({
+            status: "voided",
+            voidReason: reason,
+            targetSubscriptionId: null,
+            targetPeriodEnd: null,
+            modifiedAt: now,
+          })
+          .where(eq(referrals.id, claimed.id));
+        logEvent({
+          "event.name": "referral.voided",
+          "user.id": claimed.referredUserId,
+          "referral.id": claimed.id,
+          "referral.void_reason": reason,
+        });
+        summary.voided++;
+        continue;
+      }
 
       if (!targetSubscriptionId || !targetPeriodEnd) {
         const eligibility = await getReferrerEligibility(
@@ -808,7 +886,7 @@ export async function processMatureReferrals(
 
         // Persist the target subscription & absolute trial_end BEFORE calling
         // Stripe so any crash or retry resends the exact same parameters with
-        // the same idempotency key and can reconcile even after key expiry.
+        // the same idempotency key.
         targetSubscriptionId = eligibility.stripeSubscriptionId;
         targetPeriodEnd = computedTarget;
         await db
@@ -819,44 +897,58 @@ export async function processMatureReferrals(
             modifiedAt: now,
           })
           .where(eq(referrals.id, claimed.id));
-      } else {
-        // Recovering a previously persisted target: check whether Stripe
-        // already applied it (handles recovery even after Stripe prunes the
-        // 24-hour idempotency key).
-        const currentSub =
-          await stripeClient.subscriptions.retrieve(targetSubscriptionId);
+      } else if (recoveredSub) {
+        if (
+          (recoveredSub.status !== "active" &&
+            recoveredSub.status !== "trialing") ||
+          recoveredSub.cancel_at_period_end
+        ) {
+          await defer(true);
+          continue;
+        }
+
+        // If a regular paid renewal advanced current_period_end past our
+        // unapplied target before this retry, advance targetPeriodEnd from the
+        // new period end so the referrer still gets a full free month.
         const currentEffectiveEnd = getStripeSubscriptionEffectiveEnd(
-          currentSub,
+          recoveredSub,
           now,
         );
         if (currentEffectiveEnd.getTime() >= targetPeriodEnd.getTime()) {
+          const recomputedTarget = addMonthsUtc(
+            currentEffectiveEnd,
+            REFERRAL_REWARD_MONTHS,
+          );
+          if (
+            recomputedTarget.getTime() - now.getTime() >
+            MAX_STRIPE_TRIAL_EXTENSION_MS
+          ) {
+            await defer(true);
+            continue;
+          }
+          targetPeriodEnd = recomputedTarget;
           await db
             .update(referrals)
             .set({
-              status: "rewarded",
-              nextRetryAt: null,
-              rewardedAt: now,
+              targetPeriodEnd,
               modifiedAt: now,
             })
             .where(eq(referrals.id, claimed.id));
-          logEvent({
-            "event.name": "referral.reward_applied",
-            "user.id": claimed.referrerUserId,
-            "referral.id": claimed.id,
-          });
-          summary.applied++;
-          continue;
         }
       }
 
+      const targetUnix = Math.floor(targetPeriodEnd.getTime() / 1000);
       await stripeClient.subscriptions.update(
         targetSubscriptionId,
         {
-          trial_end: Math.floor(targetPeriodEnd.getTime() / 1000),
+          trial_end: targetUnix,
           proration_behavior: "none",
+          metadata: {
+            last_referral_reward_id: claimed.id,
+          },
         },
         {
-          idempotencyKey: `referral_reward_${claimed.id}`,
+          idempotencyKey: `referral_reward_${claimed.id}_${targetUnix}`,
         },
       );
 
@@ -892,10 +984,24 @@ export async function processMatureReferrals(
       }
 
       summary.applied++;
-    } catch {
+    } catch (error) {
       const nextAttempt = claimed.attemptCount + 1;
       const exhausted = nextAttempt >= MAX_REWARD_ATTEMPTS;
       const backoffMs = 5 * 60 * 1000 * Math.pow(2, nextAttempt - 1);
+      const errorCode =
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : error instanceof Error
+            ? error.name
+            : "unknown";
+
+      console.error(
+        `Failed to apply referral reward ${claimed.id} (attempt ${nextAttempt}/${MAX_REWARD_ATTEMPTS}):`,
+        error,
+      );
 
       await db
         .update(referrals)
@@ -913,6 +1019,7 @@ export async function processMatureReferrals(
         "referral.id": claimed.id,
         "referral.attempt_count": nextAttempt,
         "referral.exhausted": exhausted,
+        "referral.error_code": errorCode,
       });
 
       summary.failed++;

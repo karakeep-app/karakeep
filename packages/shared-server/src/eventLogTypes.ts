@@ -252,6 +252,7 @@ type EventLogInternal =
       "referral.id": string;
       "referral.attempt_count": number;
       "referral.exhausted": boolean;
+      "referral.error_code"?: string;
     };
 
 interface CommonEventLogFields {

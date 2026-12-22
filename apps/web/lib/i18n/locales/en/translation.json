@@ -801,7 +801,8 @@
         "ineligible_canceled": "Resubscribe to reactivate your referral link and earn free months.",
         "invite_page_title": "You're invited to Karakeep",
         "invite_page_description": "The bookmark everything app with AI tagging and full-text search.",
-        "invite_page_cta": "Continue to sign up"
+        "invite_page_cta": "Continue to sign up",
+        "signup_referred_notice": "You were referred by a friend."
       }
     },
     "import_sessions": {

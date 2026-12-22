@@ -48,6 +48,7 @@ function makeMockStripe(
     cancel_at_period_end?: boolean;
     current_period_end?: number;
     trial_end?: number | null;
+    metadata?: Record<string, string>;
     invoiceRefunded?: boolean;
   } = {},
 ) {
@@ -56,26 +57,36 @@ function makeMockStripe(
     Math.floor(Date.UTC(2026, 4, 15, 12, 0, 0) / 1000);
   let status: Stripe.Subscription.Status = opts.status ?? "active";
   let trialEnd: number | null = opts.trial_end ?? null;
+  let metadata: Record<string, string> = { ...opts.metadata };
 
   const retrieveSub = vi.fn().mockImplementation(async () => ({
     id: "sub_referrer",
     status,
     cancel_at_period_end: opts.cancel_at_period_end ?? false,
     trial_end: trialEnd,
+    metadata,
     items: {
       data: [{ current_period_end: periodEnd }],
     },
   }));
   const updateSub = vi
     .fn()
-    .mockImplementation(async (_id: string, params: { trial_end?: number }) => {
-      if (typeof params.trial_end === "number") {
-        periodEnd = params.trial_end;
-        trialEnd = params.trial_end;
-        status = "trialing";
-      }
-      return {};
-    });
+    .mockImplementation(
+      async (
+        _id: string,
+        params: { trial_end?: number; metadata?: Record<string, string> },
+      ) => {
+        if (typeof params.trial_end === "number") {
+          periodEnd = params.trial_end;
+          trialEnd = params.trial_end;
+          status = "trialing";
+        }
+        if (params.metadata) {
+          metadata = { ...metadata, ...params.metadata };
+        }
+        return {};
+      },
+    );
   const retrieveInvoice = vi.fn().mockResolvedValue({
     id: "in_friend",
     status: "paid",
@@ -392,6 +403,7 @@ describe("Referral lifecycle", () => {
       status: "trialing",
       current_period_end: Math.floor(jun15.getTime() / 1000),
       trial_end: Math.floor(jun15.getTime() / 1000),
+      metadata: { last_referral_reward_id: attr.referralId! },
     });
 
     const summary = await processMatureReferrals(db, {
