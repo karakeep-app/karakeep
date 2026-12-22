@@ -28,6 +28,9 @@ jobs:
           persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3.12.0
+        with:
+          # The runner is thrown away, so don't spend time removing the builder.
+          cleanup: false
 
       - name: Login to Github Registry
         uses: docker/login-action@v3.7.0
@@ -58,29 +61,7 @@ jobs:
     permissions:
       packages: write
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: karakeep-web
-            tags_latest: ghcr.io/hoarder-app/hoarder-web:latest,ghcr.io/karakeep-app/karakeep-web:latest
-            tags_release: ghcr.io/hoarder-app/hoarder-web:${{ github.event.release.name }},ghcr.io/karakeep-app/karakeep-web:${{ github.event.release.name }},ghcr.io/hoarder-app/hoarder-web:release,ghcr.io/karakeep-app/karakeep-web:release
-          - name: karakeep-workers
-            tags_latest: ghcr.io/hoarder-app/hoarder-workers:latest,ghcr.io/karakeep-app/karakeep-workers:latest
-            tags_release: ghcr.io/hoarder-app/hoarder-workers:${{ github.event.release.name }},ghcr.io/karakeep-app/karakeep-workers:${{ github.event.release.name }},ghcr.io/hoarder-app/hoarder-workers:release,ghcr.io/karakeep-app/karakeep-workers:release
-          - name: karakeep-cli
-            tags_latest: ghcr.io/hoarder-app/hoarder-cli:latest,ghcr.io/karakeep-app/karakeep-cli:latest
-            tags_release: ghcr.io/hoarder-app/hoarder-cli:${{ github.event.release.name }},ghcr.io/karakeep-app/karakeep-cli:${{ github.event.release.name }},ghcr.io/hoarder-app/hoarder-cli:release,ghcr.io/karakeep-app/karakeep-cli:release
-          - name: karakeep-mcp
-            tags_latest: ghcr.io/karakeep-app/karakeep-mcp:latest
-            tags_release: ghcr.io/karakeep-app/karakeep-mcp:${{ github.event.release.name }},ghcr.io/karakeep-app/karakeep-mcp:release
-          - name: karakeep-aio
-            tags_latest: ghcr.io/hoarder-app/hoarder:latest,ghcr.io/karakeep-app/karakeep:latest
-            tags_release: ghcr.io/hoarder-app/hoarder:${{ github.event.release.name }},ghcr.io/karakeep-app/karakeep:${{ github.event.release.name }},ghcr.io/hoarder-app/hoarder:release,ghcr.io/karakeep-app/karakeep:release
     steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3.12.0
-
       - name: Login to Github Registry
         uses: docker/login-action@v3.7.0
         with:
@@ -88,35 +69,38 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GHCR_GITHUB_PAT }}
 
-      - name: Create manifests for ${{ matrix.name }}
+      # Pushes to main get the 'latest' manifests, releases get the
+      # release-specific ones.
+      - name: Create manifests
         env:
-          TAGS_LATEST: ${{ matrix.tags_latest }}
-          TAGS_RELEASE: ${{ matrix.tags_release }}
-          IS_RELEASE: ${{ github.event_name == 'release' }}
-          IS_PUSH: ${{ github.event_name == 'push' }}
+          IMAGES: >-
+            ghcr.io/hoarder-app/hoarder-web
+            ghcr.io/karakeep-app/karakeep-web
+            ghcr.io/hoarder-app/hoarder-workers
+            ghcr.io/karakeep-app/karakeep-workers
+            ghcr.io/hoarder-app/hoarder-cli
+            ghcr.io/karakeep-app/karakeep-cli
+            ghcr.io/karakeep-app/karakeep-mcp
+            ghcr.io/hoarder-app/hoarder
+            ghcr.io/karakeep-app/karakeep
+          TAGS: ${{ github.event_name == 'release' && format('{0} release', github.event.release.name) || 'latest' }}
         run: |
           set -euo pipefail
 
-          create_manifest() {
-            local tag="$1"
-            docker buildx imagetools create \
-              -t "${tag}" \
-              "${tag}-amd64" \
-              "${tag}-arm64"
-          }
-
-          # Only create 'latest' manifests on pushes to main
-          if [[ "${IS_PUSH}" == "true" ]]; then
-            IFS=',' read -ra latest_tags <<< "${TAGS_LATEST}"
-            for tag in "${latest_tags[@]}"; do
-              create_manifest "$tag"
+          pids=()
+          for image in $IMAGES; do
+            for tag in $TAGS; do
+              docker buildx imagetools create \
+                -t "${image}:${tag}" \
+                "${image}:${tag}-amd64" \
+                "${image}:${tag}-arm64" &
+              pids+=($!)
             done
-          fi
+          done
 
-          # Only create release-specific manifests on releases
-          if [[ "${IS_RELEASE}" == "true" ]]; then
-            IFS=',' read -ra release_tags <<< "${TAGS_RELEASE}"
-            for tag in "${release_tags[@]}"; do
-              create_manifest "$tag"
-            done
-          fi
+          # A bare wait ignores failures, so wait for each one.
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          exit "$failed"
