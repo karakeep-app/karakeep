@@ -1,6 +1,6 @@
 // The registry of site adapters. To teach the parser about a site, add (or
 // extend) its adapter here rather than adding host checks to the generic
-// pipeline stages. See ../README.md.
+// pipeline stages.
 import type { SiteAdapter } from "./types";
 import { getHostname } from "../url";
 import { amazon } from "./amazon";

@@ -4,6 +4,8 @@
     "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json",
     "types": ["nativewind/types", "react-native"],
     "incremental": true,
+    // Hermes lacks the ES2023 array methods (toSorted, findLast, ...).
+    "lib": ["DOM", "ES2022"],
     "strict": true,
     "paths": {
       "@/*": ["./*"]

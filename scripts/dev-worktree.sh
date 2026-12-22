@@ -57,6 +57,11 @@ setup() {
         (cd tools/seed-snapshot && node --import tsx src/apply.ts --dev)
     fi
 
+    if [ -e packages/db/db.db ]; then
+        log "Warning: packages/db/db.db exists, so something ran migrations with an empty DATA_DIR."
+        log "Scripts must import \"dotenv/config\" before @karakeep/shared/config. Delete the file once fixed."
+    fi
+
     log "Migrating the database"
     (cd packages/db && node --import tsx migrate.ts)
     log "Migrating the queue"
@@ -95,6 +100,20 @@ cleanup() {
     wait 2>/dev/null || true
 }
 
+# Explains the known causes of a crash, from the dead process's log.
+print_hints() {
+    local file="$1"
+    if grep -q "EMFILE" "$file"; then
+        log "Hint: native file watching is blocked (e.g. by a sandbox). Keep WATCHPACK_POLLING=true, and don't run 'pnpm workers' (node --watch) here."
+    fi
+    if grep -q "listen EPERM.*tsx" "$file"; then
+        log "Hint: the tsx CLI's IPC socket is blocked (e.g. by a sandbox). Run files with 'node --import tsx <file>' instead."
+    fi
+    if grep -qE "EADDRINUSE" "$file"; then
+        log "Hint: the port was taken after it was picked. Run again, or set PORT."
+    fi
+}
+
 # Prints the tail of the log of whichever process died and exits.
 fail_if_dead() {
     local name pid
@@ -103,6 +122,7 @@ fail_if_dead() {
         if ! kill -0 "$pid" 2>/dev/null; then
             log "The $name process exited. Last lines of $LOG_DIR/$name.log:"
             tail -n 30 "$LOG_DIR/$name.log"
+            print_hints "$LOG_DIR/$name.log"
             exit 1
         fi
     done

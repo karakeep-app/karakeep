@@ -200,12 +200,13 @@ describe("English source strings", () => {
 describe.each(SUPPORTED_LANGUAGES)("%s plural forms", (lang) => {
   it("define exactly the categories the language uses", () => {
     const { plurals } = splitPlurals(Object.keys(mobileStrings(lang)));
-    const expected = new Intl.PluralRules(getLanguageTag(lang))
-      .resolvedOptions()
-      .pluralCategories.toSorted();
+    const expected = [
+      ...new Intl.PluralRules(getLanguageTag(lang)).resolvedOptions()
+        .pluralCategories,
+    ].sort();
     expect(plurals.size).toBeGreaterThan(0);
     for (const [base, categories] of plurals) {
-      expect([...categories].toSorted(), base).toEqual(expected);
+      expect([...categories].sort(), base).toEqual(expected);
     }
   });
 });
@@ -228,6 +229,29 @@ describe.each(TRANSLATIONS)("%s translation", (lang) => {
       .filter(([, value]) => typeof value !== "string" || value.length === 0)
       .map(([key]) => key);
     expect(empty).toEqual([]);
+  });
+
+  // Keeps diffs small: new keys go next to their English sibling.
+  it("lists keys in English's order", () => {
+    const order = Object.keys(mobileStrings(FALLBACK_LANGUAGE));
+    const shared = Object.keys(strings).filter((key) => order.includes(key));
+    expect(shared).toEqual(order.filter((key) => key in strings));
+  });
+
+  it("keeps English's placeholders and tags", () => {
+    const english = mobileStrings(FALLBACK_LANGUAGE);
+    const placeholders = (value: unknown) =>
+      (String(value).match(/\{\{[^}]+\}\}|<\/?\d+>/g) ?? []).sort().join(" ");
+    const broken = Object.entries(strings)
+      // Singular forms may spell out the number instead of `{{count}}`.
+      .filter(([key]) => !/_(zero|one|two)$/.test(key))
+      .filter(([key, value]) => {
+        const en =
+          english[key] ?? english[key.replace(PLURAL_SUFFIX, "_other")];
+        return en !== undefined && placeholders(en) !== placeholders(value);
+      })
+      .map(([key]) => key);
+    expect(broken).toEqual([]);
   });
 
   it("is applied at runtime and switches back", async () => {
