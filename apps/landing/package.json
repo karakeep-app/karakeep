@@ -16,7 +16,7 @@
     "typecheck": "astro sync && tsrs --noEmit"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.4.7",
+    "@astrojs/markdown-satteri": "0.4.7",
     "@astrojs/react": "^6.0.6",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
