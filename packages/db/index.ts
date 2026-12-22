@@ -9,8 +9,9 @@ export type { DB } from "./drizzle";
 export * as schema from "./schema";
 export {
   aliasTable,
+  ciContains,
   ciLike,
-  ciNotLike,
+  ciNotContains,
   getDbDialect,
   isUniqueConstraintError,
   sqlByteLength,

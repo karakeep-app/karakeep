@@ -537,6 +537,111 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result.sort()).toEqual(["b3", "b5"]);
   });
 
+  describe("LIKE special characters", () => {
+    // For each special character, a value containing it and a decoy that only
+    // matches if the character isn't escaped (or, for `\\`, is dropped).
+    const cases = [
+      { char: "_", literal: "Hello_World", decoy: "Hello-World" },
+      { char: "%", literal: "100%25 rye", decoy: "100 and 25 rye" },
+      { char: "\\", literal: "back\\slash", decoy: "backslash" },
+    ];
+
+    it.each(cases)(
+      "should match $char literally in url matcher",
+      async ({ literal, decoy }) => {
+        await mockCtx.db.delete(bookmarks);
+        await mockCtx.db.insert(bookmarks).values([
+          { id: "link", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "linkDecoy", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "asset", type: BookmarkTypes.ASSET, userId: testUserId },
+          { id: "assetDecoy", type: BookmarkTypes.ASSET, userId: testUserId },
+        ]);
+        await mockCtx.db.insert(bookmarkLinks).values([
+          { id: "link", url: `https://example.com/${literal}/1` },
+          { id: "linkDecoy", url: `https://example.com/${decoy}/1` },
+        ]);
+        await mockCtx.db.insert(bookmarkAssets).values([
+          {
+            id: "asset",
+            assetType: "image",
+            assetId: "a1",
+            sourceUrl: `https://example.com/${literal}/2`,
+          },
+          {
+            id: "assetDecoy",
+            assetType: "image",
+            assetId: "a2",
+            sourceUrl: `https://example.com/${decoy}/2`,
+          },
+        ]);
+
+        // Lowercased to check that matching stays case-insensitive.
+        const url = literal.toLowerCase();
+        const matches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "url",
+          url,
+          inverse: false,
+        });
+        expect(matches.sort()).toEqual(["asset", "link"]);
+        const inverseMatches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "url",
+          url,
+          inverse: true,
+        });
+        expect(inverseMatches.sort()).toEqual(["assetDecoy", "linkDecoy"]);
+      },
+    );
+
+    it.each(cases)(
+      "should match $char literally in title matcher",
+      async ({ literal, decoy }) => {
+        await mockCtx.db.delete(bookmarks);
+        await mockCtx.db.insert(bookmarks).values([
+          {
+            id: "text",
+            type: BookmarkTypes.TEXT,
+            userId: testUserId,
+            title: `A ${literal} note`,
+          },
+          {
+            id: "textDecoy",
+            type: BookmarkTypes.TEXT,
+            userId: testUserId,
+            title: `A ${decoy} note`,
+          },
+          { id: "link", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "linkDecoy", type: BookmarkTypes.LINK, userId: testUserId },
+        ]);
+        await mockCtx.db.insert(bookmarkLinks).values([
+          {
+            id: "link",
+            url: "https://example.com/1",
+            title: `A ${literal} page`,
+          },
+          {
+            id: "linkDecoy",
+            url: "https://example.com/2",
+            title: `A ${decoy} page`,
+          },
+        ]);
+
+        const title = literal.toLowerCase();
+        const matches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "title",
+          title,
+          inverse: false,
+        });
+        expect(matches.sort()).toEqual(["link", "text"]);
+        const inverseMatches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "title",
+          title,
+          inverse: true,
+        });
+        expect(inverseMatches.sort()).toEqual(["linkDecoy", "textDecoy"]);
+      },
+    );
+  });
+
   it("should handle dateAfter matcher", async () => {
     const matcher: Matcher = {
       type: "dateAfter",
