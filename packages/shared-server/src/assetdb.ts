@@ -4,7 +4,7 @@ import type {
   PresignedAssetRequest,
 } from "@karakeep/shared/assetdb";
 import { PluginManager, PluginType } from "@karakeep/shared/plugins";
-import type { QuotaApproved } from "@karakeep/shared/storageQuota";
+import type { QuotaApproved } from "./storageQuota";
 
 import { loadAllPlugins } from "./plugins";
 

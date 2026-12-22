@@ -34,14 +34,14 @@ import serverConfig from "@karakeep/shared/config";
 import {
   EmbeddingClientFactory,
   InferenceClientFactory,
-} from "@karakeep/shared/inference";
+} from "@karakeep/shared-server/inference";
 import logger from "@karakeep/shared/logger";
-import { buildSummaryPrompt } from "@karakeep/shared/prompts.server";
+import { buildSummaryPrompt } from "@karakeep/shared-server/prompts";
 import { EnqueueOptions } from "@karakeep/shared/queueing";
 import { getRateLimitClient } from "@karakeep/shared/ratelimiting";
 import { FilterQuery, getSearchClient } from "@karakeep/shared/search";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
-import { buildSummarizationInput } from "@karakeep/shared/summarization";
+import { buildSummarizationInput } from "@karakeep/shared-server/summarization";
 import type {
   ZBookmarkContent,
   ZBookmarkSource,

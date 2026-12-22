@@ -18,14 +18,19 @@
     "@opentelemetry/sdk-trace-node": "^2.2.0",
     "@opentelemetry/semantic-conventions": "^1.38.0",
     "@opentelemetry/winston-transport": "^0.23.0",
-    "@trpc/server": "^11.9.0",
     "drizzle-orm": "^0.45.4",
+    "html-to-text": "^9.0.5",
+    "ollama": "^0.5.14",
+    "openai": "^6.34.0",
     "sharp": "^0.35.5",
+    "tiktoken": "^1.0.22",
+    "undici": "^6.28.1",
     "winston": "^3.11.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
+    "@types/html-to-text": "^9.0.4",
     "tsrs": "^7.1.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
@@ -40,6 +45,21 @@
   },
   "main": "index.ts",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./assetdb": "./src/assetdb.ts",
+    "./bannerImages": "./src/bannerImages.ts",
+    "./customFetch": "./src/customFetch.ts",
+    "./eventLogger": "./src/eventLogger.ts",
+    "./eventLogTypes": "./src/eventLogTypes.ts",
+    "./htmlToPlainText": "./src/htmlToPlainText.ts",
+    "./inference": "./src/inference.ts",
+    "./plugins": "./src/plugins.ts",
+    "./prompts": "./src/prompts.ts",
+    "./queues": "./src/queues.ts",
+    "./quota": "./src/services/quotaService.ts",
+    "./signedTokens": "./src/signedTokens.ts",
+    "./storageQuota": "./src/storageQuota.ts",
+    "./summarization": "./src/summarization.ts",
+    "./tracing": "./src/tracing.ts"
   }
 }

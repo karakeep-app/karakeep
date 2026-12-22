@@ -198,7 +198,7 @@ The tool currently tests only:
 
 This tool leverages Karakeep's shared infrastructure:
 - **API Client**: Uses `@karakeep/sdk` for type-safe API interactions with proper authentication
-- **Inference**: Reuses `@karakeep/shared/inference` for OpenAI client with structured output support
+- **Inference**: Reuses `@karakeep/shared-server/inference` for OpenAI client with structured output support
 - **Prompts**: Uses `@karakeep/shared/prompts` for consistent tagging prompt generation with token management
 - No code duplication - all core functionality is shared with the main Karakeep application
 

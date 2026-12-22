@@ -1,4 +1,4 @@
-import { BookmarkTypes } from "./types/bookmarks";
+import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 /**
  * The bookmark fields summarization needs. Declared explicitly rather than

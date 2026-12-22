@@ -3,9 +3,10 @@ import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
-import serverConfig from "./config";
+import serverConfig from "@karakeep/shared/config";
+import logger from "@karakeep/shared/logger";
+
 import { createCustomFetch } from "./customFetch";
-import logger from "./logger";
 
 export interface InferenceResponse {
   response: string;

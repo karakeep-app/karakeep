@@ -19,8 +19,8 @@ import {
 } from "@karakeep/db/schema";
 import * as sharedServer from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import type { InferenceClient } from "@karakeep/shared/inference";
-import { InferenceClientFactory } from "@karakeep/shared/inference";
+import type { InferenceClient } from "@karakeep/shared-server/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import { WebhooksService } from "../models/webhooks.service";

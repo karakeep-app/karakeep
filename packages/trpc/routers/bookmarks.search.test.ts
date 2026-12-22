@@ -19,7 +19,7 @@ const originalSemanticSearchFeature =
   serverConfig.experimentalFeatures.semanticSearch;
 const originalEmbeddingAutoIndexing = serverConfig.embedding.enableAutoIndexing;
 
-vi.mock("@karakeep/shared/inference", () => ({
+vi.mock("@karakeep/shared-server/inference", () => ({
   EmbeddingClientFactory: {
     build: searchMocks.buildEmbeddingClient,
   },

@@ -1,8 +1,11 @@
 import { setImmediate } from "node:timers/promises";
 import type { Tiktoken } from "tiktoken/lite";
 
-import type { ZTagStyle } from "./types/users";
-import { constructSummaryPrompt, constructTextTaggingPrompt } from "./prompts";
+import type { ZTagStyle } from "@karakeep/shared/types/users";
+import {
+  constructSummaryPrompt,
+  constructTextTaggingPrompt,
+} from "@karakeep/shared/prompts";
 
 // BPE is quadratic on long runs without breaks (e.g. unspaced Chinese or Thai)
 // and blocks the event loop, so text is encoded in chunks of this many chars.

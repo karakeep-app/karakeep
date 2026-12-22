@@ -20,7 +20,7 @@ import {
 } from "@karakeep/db/schema";
 import { deleteAsset } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import { createSignedToken } from "@karakeep/shared/signedTokens";
+import { createSignedToken } from "@karakeep/shared-server/signedTokens";
 import { zAssetSignedTokenSchema } from "@karakeep/shared/types/assets";
 import { zAssetTypesSchema } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";

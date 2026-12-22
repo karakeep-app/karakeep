@@ -39,7 +39,7 @@ import {
 } from "@karakeep/shared-server";
 
 import { WebhooksService } from "./webhooks.service";
-import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
+import { getAlignedExpiry } from "@karakeep/shared-server/signedTokens";
 import {
   BookmarkTypes,
   DEFAULT_NUM_BOOKMARKS_PER_PAGE,
@@ -58,7 +58,7 @@ import {
   getBookmarkLinkAssetIdOrUrl,
   getBookmarkTitle,
 } from "@karakeep/shared/utils/bookmarkUtils";
-import { htmlToPlainText } from "@karakeep/shared/utils/htmlUtils";
+import { htmlToPlainText } from "@karakeep/shared-server/htmlToPlainText";
 
 import { AuthedContext } from "..";
 import { mapDBAssetTypeToUserType } from "../lib/attachments";

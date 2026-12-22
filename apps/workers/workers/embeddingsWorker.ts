@@ -10,7 +10,7 @@ import {
   zEmbeddingsRequestSchema,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import { EmbeddingClientFactory } from "@karakeep/shared/inference";
+import { EmbeddingClientFactory } from "@karakeep/shared-server/inference";
 import logger from "@karakeep/shared/logger";
 import {
   DequeuedJob,
