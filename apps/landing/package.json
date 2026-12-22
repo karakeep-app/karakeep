@@ -16,12 +16,12 @@
     "typecheck": "astro sync && tsrs --noEmit"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.3.8",
+    "@astrojs/markdown-satteri": "0.4.7",
     "@astrojs/react": "^6.0.6",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
     "@radix-ui/react-slot": "^1.2.4",
-    "astro": "^7.2.8",
+    "astro": "^7.4.7",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "lucide-react": "^0.501.0",
