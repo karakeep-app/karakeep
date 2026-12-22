@@ -9,7 +9,7 @@ Karakeep is a monorepo project managed with Turborepo. It is a "read-it-later" b
 - **Frontend:** Next.js, React, TypeScript, Tailwind CSS
 - **Backend:** Hono (a lightweight web framework), tRPC
 - **Database:** Drizzle ORM on SQLite
-- **Tooling:** Oxfmt, oxlint, Vitest, pnpm
+- **Tooling:** Oxfmt, oxlint, tsrs (type checking, in place of `tsc`), Vitest, pnpm
 
 ## Project Structure
 

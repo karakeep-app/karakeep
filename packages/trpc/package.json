@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
     "lint": "oxlint --ignore-path=../../.gitignore .",
@@ -33,7 +33,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/nodemailer": "^6.4.17",
     "@types/turndown": "^5.0.5",
-    "typescript": "^7.0.2",
+    "tsrs": "^7.1.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
   }

@@ -15,7 +15,7 @@
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
     "lint": "oxlint --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.10",
@@ -26,6 +26,6 @@
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "typescript": "^7.0.2"
+    "tsrs": "^7.1.0"
   }
 }

@@ -69,8 +69,8 @@
     "@types/jsdom": "^30.0.0",
     "@types/node-cron": "^3.0.11",
     "tsdown": "^0.12.9",
+    "tsrs": "^7.1.0",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2",
     "vitest": "^4.1.11"
   },
   "scripts": {
@@ -85,6 +85,6 @@
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   }
 }
