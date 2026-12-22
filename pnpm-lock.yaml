@@ -1714,6 +1714,12 @@ importers:
 
   tools/seed-snapshot:
     dependencies:
+      '@karakeep/db':
+        specifier: workspace:^0.1.0
+        version: link:../../packages/db
+      '@karakeep/plugins':
+        specifier: workspace:*
+        version: link:../../packages/plugins
       '@karakeep/shared':
         specifier: workspace:^0.1.0
         version: link:../../packages/shared

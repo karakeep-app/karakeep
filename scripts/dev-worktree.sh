@@ -52,15 +52,21 @@ setup() {
         fi
     done
 
+    local fresh_seed=false
     if [ ! -d data ]; then
         log "Applying the seed snapshot"
         (cd tools/seed-snapshot && node --import tsx src/apply.ts)
+        fresh_seed=true
     fi
 
     log "Migrating the database"
     (cd packages/db && node --import tsx migrate.ts)
     log "Migrating the queue"
     (cd apps/workers && node --import tsx scripts/migrateQueue.ts)
+    if [ "$fresh_seed" = true ]; then
+        log "Adding illustrated bookmarks to the dev snapshot"
+        (cd tools/seed-snapshot && DATA_DIR="$ROOT/data" node --import tsx src/dev-bookmarks.ts)
+    fi
 }
 
 port_in_use() {
@@ -160,7 +166,7 @@ start() {
 Karakeep is ready at $NEXTAUTH_URL
 
 Seed users (password: test1234):
-  test1@example.com  admin, 24 bookmarks, owns a shared list
+  test1@example.com  admin, 33 bookmarks, owns a shared list
   test2@example.com  user, 7 bookmarks, collaborator on test1's list
   test3@example.com  user, no data
 
