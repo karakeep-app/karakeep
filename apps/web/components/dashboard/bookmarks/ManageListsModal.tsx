@@ -50,19 +50,11 @@ export default function ManageListsModal({
   open,
   setOpen,
   moveFrom,
-  createListOpen,
-  setCreateListOpen,
-  createListName,
-  setCreateListName,
 }: {
   bookmarkId: string;
   open: boolean;
   setOpen: (open: boolean) => void;
   moveFrom?: ZBookmarkList;
-  createListOpen: boolean;
-  setCreateListOpen: (open: boolean) => void;
-  createListName: string;
-  setCreateListName: (name: string) => void;
 }) {
   const api = useTRPC();
   const { t } = useTranslation();
@@ -70,6 +62,10 @@ export default function ManageListsModal({
   const demoMode = !!useClientConfig().demoMode;
   const isTouch = useMediaQuery("(pointer: coarse)");
   const [search, setSearch] = useState("");
+  // The create dialog takes over from this one, and opens once this one has
+  // closed and handed focus back, so that it isn't taken from its name field.
+  const [isCreatingList, setIsCreatingList] = useState(false);
+  const [createListOpen, setCreateListOpen] = useState(false);
 
   const { data: allLists, isPending: isAllListsPending } = useBookmarkLists(
     undefined,
@@ -163,19 +159,16 @@ export default function ManageListsModal({
 
   return (
     <>
-      <Dialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          setOpen(nextOpen);
-          if (!nextOpen) {
-            setSearch("");
-          }
-        }}
-      >
+      <Dialog open={open && !isCreatingList} onOpenChange={setOpen}>
         <DialogContent
           className="gap-0 overflow-hidden p-0 sm:max-w-sm"
           // The search takes the focus once it's there, rather than the close button
           onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={() => {
+            if (isCreatingList) {
+              setCreateListOpen(true);
+            }
+          }}
         >
           <DialogHeader className="p-4 pr-12">
             <DialogTitle>
@@ -251,11 +244,7 @@ export default function ManageListsModal({
                       keywords={[createListLabel, trimmedSearch]}
                       disabled={demoMode}
                       className="cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
-                      onSelect={() => {
-                        setCreateListName(trimmedSearch);
-                        setOpen(false);
-                        setCreateListOpen(true);
-                      }}
+                      onSelect={() => setIsCreatingList(true)}
                     >
                       <Plus className="size-4 shrink-0" />
                       <span className="min-w-0 truncate">
@@ -271,12 +260,17 @@ export default function ManageListsModal({
       </Dialog>
       <EditListModal
         open={createListOpen}
-        setOpen={setCreateListOpen}
-        prefill={{ name: createListName || undefined, type: "manual" }}
+        // The parent unmounts this modal once it's closed, so it only closes
+        // along with the create dialog that takes over from it.
+        setOpen={(nextOpen) => {
+          setCreateListOpen(nextOpen);
+          if (!nextOpen) {
+            setOpen(false);
+          }
+        }}
+        prefill={{ name: trimmedSearch || undefined, type: "manual" }}
         manualOnly
         onCreated={(list) => {
-          setSearch("");
-          setCreateListName("");
           // Smart lists don't take bookmarks by hand, so only add the manual ones.
           if (list.type === "manual") {
             addToList({ bookmarkId, listId: list.id });
@@ -285,32 +279,4 @@ export default function ManageListsModal({
       />
     </>
   );
-}
-
-export function useManageListsModal(
-  bookmarkId: string,
-  moveFrom?: ZBookmarkList,
-) {
-  const [open, setOpen] = useState(false);
-  // Kept here rather than in the modal so it stays mounted while the create
-  // dialog takes over, and the list editor inside it can open.
-  const [createListOpen, setCreateListOpen] = useState(false);
-  const [createListName, setCreateListName] = useState("");
-
-  return {
-    open,
-    setOpen,
-    content: (open || createListOpen) && (
-      <ManageListsModal
-        bookmarkId={bookmarkId}
-        open={open}
-        setOpen={setOpen}
-        moveFrom={moveFrom}
-        createListOpen={createListOpen}
-        setCreateListOpen={setCreateListOpen}
-        createListName={createListName}
-        setCreateListName={setCreateListName}
-      />
-    ),
-  };
 }
