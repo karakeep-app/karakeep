@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookmarkedTextEditor } from "@/components/dashboard/bookmarks/BookmarkedTextEditor";
+import type { ActiveBookmarkDialog } from "@/components/dashboard/bookmarks/BookmarkOptions";
+import { BookmarkOptionsDialogs } from "@/components/dashboard/bookmarks/BookmarkOptions";
 import { BookmarkTagsEditor } from "@/components/dashboard/bookmarks/BookmarkTagsEditor";
 import { useArchiveBookmarkWithUndo } from "@/components/dashboard/bookmarks/useArchiveBookmarkWithUndo";
 import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHeading";
@@ -42,6 +43,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import {
@@ -390,10 +392,15 @@ export default function BookmarkPreview({
   const router = useRouter();
   const isWide = useIsWide();
   const isPhone = useMediaQuery("(max-width: 639px)");
+  const withinListContext = useBookmarkListContext();
   const [ownActiveTab, setOwnActiveTab] = useState<string>("content");
   const [ownSidebarCollapsed, setOwnSidebarCollapsed] = useState(false);
-  // Kept out of the layouts, so that crossing the breakpoint keeps the draft.
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  // Kept out of the responsive layouts so rotating or resizing across 640px/1024px
+  // preserves open editors and their unsaved drafts.
+  const [activeDialog, setActiveDialog] = useState<{
+    bookmarkId: string;
+    dialog: ActiveBookmarkDialog;
+  } | null>(null);
   const activeTab = view?.activeTab ?? ownActiveTab;
   const setActiveTab = view?.setActiveTab ?? setOwnActiveTab;
   const sidebarCollapsed = view?.sidebarCollapsed ?? ownSidebarCollapsed;
@@ -512,7 +519,15 @@ export default function BookmarkPreview({
           <TextContentSection
             key={bookmark.id}
             bookmark={bookmark}
-            onEdit={isOwner ? () => setEditingNoteId(bookmark.id) : undefined}
+            onEdit={
+              isOwner
+                ? () =>
+                    setActiveDialog({
+                      bookmarkId: bookmark.id,
+                      dialog: "text-editor",
+                    })
+                : undefined
+            }
           />
         );
       case BookmarkTypes.ASSET:
@@ -564,6 +579,11 @@ export default function BookmarkPreview({
     </div>
   );
 
+  const openDialog = (dialog: ActiveBookmarkDialog) =>
+    setActiveDialog({ bookmarkId: bookmark.id, dialog });
+  const currentDialog =
+    activeDialog?.bookmarkId === bookmark.id ? activeDialog.dialog : null;
+
   return (
     <>
       {/* Render original layout for wide screens (kept in SSR until hydrated, then inactive branch unmounts) */}
@@ -594,6 +614,7 @@ export default function BookmarkPreview({
                     bookmark={bookmark}
                     className="shrink-0 gap-0.5"
                     tooltipSide="bottom"
+                    onOpenDialog={openDialog}
                   />
                 )}
               </>
@@ -710,7 +731,7 @@ export default function BookmarkPreview({
               {detailsSection}
               {isOwner && isWide === false && !isPhone && (
                 <div className="mt-3 border-t pt-3 max-sm:hidden">
-                  <ActionBar bookmark={bookmark} />
+                  <ActionBar bookmark={bookmark} onOpenDialog={openDialog} />
                 </div>
               )}
             </TabsContent>
@@ -730,18 +751,23 @@ export default function BookmarkPreview({
                 </div>
               )}
               {isOwner && isWide === false && isPhone && (
-                <ActionBar bookmark={bookmark} className="gap-0" />
+                <ActionBar
+                  bookmark={bookmark}
+                  className="gap-0"
+                  onOpenDialog={openDialog}
+                />
               )}
             </div>
           )}
         </div>
       )}
-      {isOwner && bookmark.content.type === BookmarkTypes.TEXT && (
-        <BookmarkedTextEditor
+      {isOwner && (
+        <BookmarkOptionsDialogs
           key={bookmark.id}
           bookmark={bookmark}
-          open={editingNoteId === bookmark.id}
-          setOpen={(open) => setEditingNoteId(open ? bookmark.id : null)}
+          activeDialog={currentDialog}
+          onClose={() => setActiveDialog(null)}
+          withinListContext={withinListContext}
         />
       )}
     </>

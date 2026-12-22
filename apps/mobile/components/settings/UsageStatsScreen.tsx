@@ -47,6 +47,7 @@ type UserStats = z.infer<typeof zUserStatsResponseSchema>;
 
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const countFormatters = new Map<string, Intl.NumberFormat>();
+const hourFormatters = new Map<string, Intl.DateTimeFormat>();
 const dayNamesCache = new Map<string, string[]>();
 
 function getNumberFormatter() {
@@ -124,9 +125,14 @@ function formatBytes(bytes: number) {
 }
 
 function formatHour(hour: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-  }).format(new Date(2024, 0, 7, hour));
+  let fmt = hourFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+    });
+    hourFormatters.set(locale, fmt);
+  }
+  return fmt.format(new Date(2024, 0, 7, hour));
 }
 
 type AssetTypeLabelKey =

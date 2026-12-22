@@ -90,7 +90,7 @@ import ManageListsModal from "./ManageListsModal";
 import TagModal from "./TagModal";
 import { useArchiveBookmarkWithUndo } from "./useArchiveBookmarkWithUndo";
 
-type ActiveBookmarkDialog =
+export type ActiveBookmarkDialog =
   | "manage-lists"
   | "move-to-list"
   | "tags"
@@ -157,6 +157,98 @@ function SheetAction({
   );
 }
 
+export function BookmarkOptionsDialogs({
+  bookmark,
+  activeDialog,
+  onClose,
+  withinListContext,
+}: {
+  bookmark: ZBookmark;
+  activeDialog: ActiveBookmarkDialog | null;
+  onClose: () => void;
+  withinListContext?: ZBookmarkList;
+}) {
+  const setOpen = (open: boolean) => {
+    if (!open) {
+      onClose();
+    }
+  };
+
+  return (
+    <>
+      {activeDialog === "manage-lists" && (
+        <ManageListsModal bookmarkId={bookmark.id} open setOpen={setOpen} />
+      )}
+      {activeDialog === "move-to-list" && (
+        <ManageListsModal
+          bookmarkId={bookmark.id}
+          open
+          setOpen={setOpen}
+          moveFrom={withinListContext}
+        />
+      )}
+      {activeDialog === "tags" && (
+        <TagModal bookmark={bookmark} open setOpen={setOpen} />
+      )}
+      {activeDialog === "edit" && (
+        <EditBookmarkDialog bookmark={bookmark} open setOpen={setOpen} />
+      )}
+      {activeDialog === "delete" && (
+        <DeleteBookmarkConfirmationDialog
+          bookmark={bookmark}
+          open
+          setOpen={setOpen}
+        />
+      )}
+      {activeDialog === "text-editor" && (
+        <BookmarkedTextEditor bookmark={bookmark} open setOpen={setOpen} />
+      )}
+    </>
+  );
+}
+
+function getBookmarkOptionVisibility({
+  bookmark,
+  isOwner,
+  showPreviewAction,
+  listId,
+  withinListContext,
+}: {
+  bookmark: ZBookmark;
+  isOwner: boolean;
+  showPreviewAction: boolean;
+  listId?: string;
+  withinListContext?: ZBookmarkList;
+}) {
+  const isManualList = withinListContext?.type === "manual";
+  const hasListEditRole =
+    withinListContext?.userRole === "editor" ||
+    withinListContext?.userRole === "owner";
+
+  return {
+    refresh: isOwner && bookmark.content.type === BookmarkTypes.LINK,
+    preview: showPreviewAction,
+    select: isOwner,
+    edit: isOwner,
+    "edit-tags": isOwner,
+    "open-editor": isOwner && bookmark.content.type === BookmarkTypes.TEXT,
+    favorite: isOwner,
+    archive: isOwner,
+    "copy-link": bookmark.content.type === BookmarkTypes.LINK,
+    "manage-lists": isOwner,
+    "move-to-list": Boolean(
+      isOwner && !!listId && isManualList && hasListEditRole,
+    ),
+    "remove-from-list": Boolean(
+      (isOwner || hasListEditRole) && !!listId && isManualList,
+    ),
+    "offline-copies": isOwner && bookmark.content.type === BookmarkTypes.LINK,
+    "download-asset": isOwner && bookmark.content.type === BookmarkTypes.ASSET,
+    "replace-banner": isOwner,
+    delete: isOwner,
+  } as const;
+}
+
 function hasVisibleBookmarkOptions({
   bookmark,
   isOwner,
@@ -172,62 +264,17 @@ function hasVisibleBookmarkOptions({
   listId?: string;
   withinListContext?: ZBookmarkList;
 }) {
-  const isHidden = (id: string) => hiddenActions?.includes(id) ?? false;
-  const canEditList = Boolean(
-    !!listId &&
-    withinListContext?.type === "manual" &&
-    (withinListContext.userRole === "editor" ||
-      withinListContext.userRole === "owner"),
+  const visibility = getBookmarkOptionVisibility({
+    bookmark,
+    isOwner,
+    showPreviewAction,
+    listId,
+    withinListContext,
+  });
+
+  return Object.entries(visibility).some(
+    ([id, visible]) => visible && !hiddenActions?.includes(id),
   );
-
-  if (isOwner) {
-    const alwaysOwnerActionIds = [
-      "select",
-      "edit",
-      "edit-tags",
-      "favorite",
-      "archive",
-      "manage-lists",
-      "replace-banner",
-      "delete",
-    ];
-    if (alwaysOwnerActionIds.some((id) => !isHidden(id))) {
-      return true;
-    }
-    if (
-      bookmark.content.type === BookmarkTypes.LINK &&
-      (!isHidden("refresh") || !isHidden("offline-copies"))
-    ) {
-      return true;
-    }
-    if (
-      bookmark.content.type === BookmarkTypes.TEXT &&
-      !isHidden("open-editor")
-    ) {
-      return true;
-    }
-    if (
-      bookmark.content.type === BookmarkTypes.ASSET &&
-      !isHidden("download-asset")
-    ) {
-      return true;
-    }
-    if (canEditList && !isHidden("move-to-list")) {
-      return true;
-    }
-  }
-
-  if (showPreviewAction && !isHidden("preview")) {
-    return true;
-  }
-  if (bookmark.content.type === BookmarkTypes.LINK && !isHidden("copy-link")) {
-    return true;
-  }
-  if (canEditList && !isHidden("remove-from-list")) {
-    return true;
-  }
-
-  return false;
 }
 
 /**
@@ -459,11 +506,19 @@ function BookmarkOptionsMenu({
     }
   };
 
+  const visibility = getBookmarkOptionVisibility({
+    bookmark,
+    isOwner,
+    showPreviewAction,
+    listId,
+    withinListContext,
+  });
+
   const recrawlAction: ActionItem = {
     id: "refresh",
     title: t("actions.recrawl"),
     icon: <RotateCw className="size-4" />,
-    visible: isOwner && bookmark.content.type === BookmarkTypes.LINK,
+    visible: visibility.refresh,
     disabled: demoMode,
     onClick: () => crawlBookmarkMutator.mutate({ bookmarkId: bookmark.id }),
   };
@@ -480,7 +535,7 @@ function BookmarkOptionsMenu({
         id: "preview",
         title: t("actions.preview"),
         icon: <Maximize2 className="size-4" />,
-        visible: showPreviewAction,
+        visible: visibility.preview,
         disabled: false,
         onClick: () => router.push(`/dashboard/preview/${bookmark.id}`),
       },
@@ -489,7 +544,7 @@ function BookmarkOptionsMenu({
         title: t("actions.select"),
         icon: <Square className="size-4" />,
         // Phones and keyboards don't get the hover toolbar it's also on
-        visible: isOwner,
+        visible: visibility.select,
         disabled: false,
         onClick: () => enableBulkEditForBookmark(bookmark.id),
       },
@@ -497,7 +552,7 @@ function BookmarkOptionsMenu({
         id: "edit",
         title: t("actions.edit_details"),
         icon: <Pencil className="size-4" />,
-        visible: isOwner,
+        visible: visibility.edit,
         disabled: false,
         onClick: () => onRequestDialog("edit"),
       },
@@ -505,7 +560,7 @@ function BookmarkOptionsMenu({
         id: "edit-tags",
         title: t("actions.edit_tags"),
         icon: <Tag className="size-4" />,
-        visible: isOwner,
+        visible: visibility["edit-tags"],
         disabled: demoMode,
         onClick: () => onRequestDialog("tags"),
       },
@@ -513,7 +568,7 @@ function BookmarkOptionsMenu({
         id: "open-editor",
         title: t("actions.edit_note"),
         icon: <SquarePen className="size-4" />,
-        visible: isOwner && bookmark.content.type === BookmarkTypes.TEXT,
+        visible: visibility["open-editor"],
         disabled: false,
         onClick: () => onRequestDialog("text-editor"),
       },
@@ -528,7 +583,7 @@ function BookmarkOptionsMenu({
             favourited={bookmark.favourited}
           />
         ),
-        visible: isOwner,
+        visible: visibility.favorite,
         disabled: demoMode,
         onClick: () =>
           updateBookmarkMutator.mutate({
@@ -544,7 +599,7 @@ function BookmarkOptionsMenu({
         icon: (
           <ArchivedActionIcon className="size-4" archived={bookmark.archived} />
         ),
-        visible: isOwner,
+        visible: visibility.archive,
         disabled: demoMode,
         onClick: () => setArchived(linkId, !bookmark.archived),
       },
@@ -554,7 +609,7 @@ function BookmarkOptionsMenu({
         id: "copy-link",
         title: t("actions.copy_link"),
         icon: <Link className="size-4" />,
-        visible: bookmark.content.type === BookmarkTypes.LINK,
+        visible: visibility["copy-link"],
         disabled: !isClipboardAvailable,
         onClick: async () => {
           try {
@@ -571,7 +626,7 @@ function BookmarkOptionsMenu({
         id: "manage-lists",
         title: t("actions.manage_lists"),
         icon: <List className="size-4" />,
-        visible: isOwner,
+        visible: visibility["manage-lists"],
         disabled: false,
         onClick: () => onRequestDialog("manage-lists"),
       },
@@ -581,13 +636,7 @@ function BookmarkOptionsMenu({
         icon: <FolderInput className="size-4" />,
         // Adding to the new list requires owning the bookmark, and removing
         // from the current one requires edit access to it.
-        visible: Boolean(
-          isOwner &&
-          !!listId &&
-          withinListContext?.type === "manual" &&
-          (withinListContext.userRole === "editor" ||
-            withinListContext.userRole === "owner"),
-        ),
+        visible: visibility["move-to-list"],
         disabled: demoMode,
         onClick: () => onRequestDialog("move-to-list"),
       },
@@ -595,15 +644,7 @@ function BookmarkOptionsMenu({
         id: "remove-from-list",
         title: t("actions.remove_from_list"),
         icon: <ListX className="size-4" />,
-        visible: Boolean(
-          (isOwner ||
-            (withinListContext &&
-              (withinListContext.userRole === "editor" ||
-                withinListContext.userRole === "owner"))) &&
-          !!listId &&
-          !!withinListContext &&
-          withinListContext.type === "manual",
-        ),
+        visible: visibility["remove-from-list"],
         disabled: demoMode,
         onClick: () =>
           removeFromListMutator.mutate({
@@ -617,7 +658,7 @@ function BookmarkOptionsMenu({
         id: "offline-copies",
         title: t("actions.offline_copies"),
         icon: <HardDriveDownload className="size-4" />,
-        visible: isOwner && bookmark.content.type === BookmarkTypes.LINK,
+        visible: visibility["offline-copies"],
         items: [
           {
             id: "download-full-page",
@@ -695,7 +736,7 @@ function BookmarkOptionsMenu({
         id: "download-asset",
         title: t("actions.download"),
         icon: <Download className="size-4" />,
-        visible: isOwner && bookmark.content.type === BookmarkTypes.ASSET,
+        visible: visibility["download-asset"],
         disabled: false,
         onClick: () => {
           const asset = bookmark.content as ZBookmarkedAsset;
@@ -708,7 +749,7 @@ function BookmarkOptionsMenu({
           ? t("actions.replace_banner")
           : t("actions.add_banner"),
         icon: <ImagePlus className="size-4" />,
-        visible: isOwner,
+        visible: visibility["replace-banner"],
         disabled: demoMode || isAttaching || isReplacing,
         onClick: () => bannerFileInputRef.current?.click(),
       },
@@ -718,7 +759,7 @@ function BookmarkOptionsMenu({
         id: "delete",
         title: t("actions.delete"),
         icon: <Trash2 className="size-4" />,
-        visible: isOwner,
+        visible: visibility.delete,
         disabled: demoMode,
         variant: "destructive",
         onClick: () => onRequestDialog("delete"),
@@ -820,6 +861,7 @@ export default function BookmarkOptions({
   showPreviewAction = false,
   trigger,
   triggerTooltip,
+  onOpenDialog,
 }: {
   bookmark: ZBookmark;
   // Ids of top-level actions to leave out of the menu
@@ -833,6 +875,9 @@ export default function BookmarkOptions({
     side?: React.ComponentProps<typeof TooltipContent>["side"];
     delayDuration?: number;
   };
+  // When set, the parent owns rendering BookmarkOptionsDialogs (e.g. outside
+  // responsive layout branches so rotating/resizing preserves open drafts).
+  onOpenDialog?: (dialog: ActiveBookmarkDialog) => void;
 }) {
   const { t } = useTranslation();
   const isPhone = useMediaQuery("(max-width: 639px)");
@@ -857,8 +902,13 @@ export default function BookmarkOptions({
   // rendered.
   const openPendingDialog = () => {
     if (pendingDialog.current) {
-      setActiveDialog(pendingDialog.current);
+      const dialog = pendingDialog.current;
       pendingDialog.current = null;
+      if (onOpenDialog) {
+        onOpenDialog(dialog);
+      } else {
+        setActiveDialog(dialog);
+      }
     }
   };
   const handleMenuOpenChange = (open: boolean) => {
@@ -895,11 +945,6 @@ export default function BookmarkOptions({
     label: t("actions.more_options"),
     delayDuration: 300,
   };
-  const closeDialog = (open: boolean) => {
-    if (!open) {
-      setActiveDialog(null);
-    }
-  };
 
   const menuBody = activated && (
     <BookmarkOptionsMenu
@@ -918,32 +963,13 @@ export default function BookmarkOptions({
 
   return (
     <>
-      {activeDialog === "manage-lists" && (
-        <ManageListsModal bookmarkId={bookmark.id} open setOpen={closeDialog} />
-      )}
-      {activeDialog === "move-to-list" && (
-        <ManageListsModal
-          bookmarkId={bookmark.id}
-          open
-          setOpen={closeDialog}
-          moveFrom={withinListContext}
-        />
-      )}
-      {activeDialog === "tags" && (
-        <TagModal bookmark={bookmark} open setOpen={closeDialog} />
-      )}
-      {activeDialog === "edit" && (
-        <EditBookmarkDialog bookmark={bookmark} open setOpen={closeDialog} />
-      )}
-      {activeDialog === "delete" && (
-        <DeleteBookmarkConfirmationDialog
+      {!onOpenDialog && (
+        <BookmarkOptionsDialogs
           bookmark={bookmark}
-          open
-          setOpen={closeDialog}
+          activeDialog={activeDialog}
+          onClose={() => setActiveDialog(null)}
+          withinListContext={withinListContext}
         />
-      )}
-      {activeDialog === "text-editor" && (
-        <BookmarkedTextEditor bookmark={bookmark} open setOpen={closeDialog} />
       )}
       {isPhone ? (
         <Dialog open={menuOpen} onOpenChange={handleMenuOpenChange}>

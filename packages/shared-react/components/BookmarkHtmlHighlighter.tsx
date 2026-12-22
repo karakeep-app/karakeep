@@ -403,9 +403,8 @@ const BookmarkHTMLHighlighter = forwardRef<
       window.matchMedia("(pointer: coarse)").matches,
   )[0];
 
-  // Apply existing highlights when component mounts or highlights change.
-  // React rewrites innerHTML whenever this object's identity changes, which
-  // would wipe the selection and the drawn highlights on every render.
+  // Apply existing highlights only when the HTML, highlights, or desktop
+  // pending preview change — avoiding DOM span teardown/rebuild on unrelated renders.
   const stableHtml = useMemo(() => ({ __html: htmlContent }), [htmlContent]);
   const appliedHtmlRef = useRef<string | null>(null);
   const appliedHighlightsKey = useRef<string | null>(null);
