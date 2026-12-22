@@ -64,9 +64,9 @@ const UserRow = memo(function UserRow({
         {u.bookmarkQuota ?? t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">
-        {formatBytes(stats.assetSizes)} /{" "}
+        {formatBytes(stats.assetSizes, { fixedDecimals: true })} /{" "}
         {u.storageQuota
-          ? formatBytes(u.storageQuota)
+          ? formatBytes(u.storageQuota, { fixedDecimals: true })
           : t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">

@@ -13,6 +13,7 @@ import { db } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
+  backupsTable,
   bookmarksInLists,
   users,
 } from "@karakeep/db/schema";
@@ -214,6 +215,8 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
       ? Backup.fromId(ctx, backupId)
       : Backup.create(ctx));
     backup = backupInstance;
+    // Attach backupId so Liteque's onError can mark timed-out scheduled backups as failed.
+    req.data.backupId = backupInstance.id;
     addLogFields<"backupWorker.run">({ "backup.id": backupInstance.id });
 
     const bookmarkCount = await streamBookmarksToJsonFile(
@@ -267,22 +270,34 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
     });
 
     try {
-      await db.insert(assets).values({
-        id: assetId,
-        assetType: AssetTypes.BACKUP,
-        size: compressedSize,
-        contentType: "application/zip",
-        fileName: fileName,
-        bookmarkId: null,
-        userId: userId,
-      });
+      // Step 4 & 5: Insert asset and update backup atomically so a failure never leaves an orphaned asset row
+      await db.transaction((tx) => {
+        tx.insert(assets)
+          .values({
+            id: assetId,
+            assetType: AssetTypes.BACKUP,
+            size: compressedSize,
+            contentType: "application/zip",
+            fileName: fileName,
+            bookmarkId: null,
+            userId: userId,
+          })
+          .run();
 
-      // Step 5: Update backup record
-      await backupInstance.update({
-        size: compressedSize,
-        bookmarkCount: bookmarkCount,
-        status: "success",
-        assetId,
+        tx.update(backupsTable)
+          .set({
+            size: compressedSize,
+            bookmarkCount: bookmarkCount,
+            status: "success",
+            assetId,
+          })
+          .where(
+            and(
+              eq(backupsTable.id, backupInstance.id),
+              eq(backupsTable.userId, userId),
+            ),
+          )
+          .run();
       });
     } catch (dbError) {
       await silentDeleteAsset(userId, assetId);

@@ -18,6 +18,8 @@ describe("formatBytes", () => {
     expect(formatBytes(512, { decimals: 1, shortBytesUnit: true })).toBe(
       "512 B",
     );
+    expect(formatBytes(1024 * 1024, { fixedDecimals: true })).toBe("1.00 MB");
+    expect(formatBytes(0, { fixedDecimals: true })).toBe("0 Bytes");
   });
 
   it("supports locale-aware formatting", () => {

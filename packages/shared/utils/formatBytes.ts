@@ -41,6 +41,7 @@ function getCachedNumberFormatter(
 
 export interface FormatBytesOptions {
   decimals?: number;
+  fixedDecimals?: boolean;
   shortBytesUnit?: boolean;
   locale?: string;
   useLocale?: boolean;
@@ -74,5 +75,6 @@ export function formatBytes(
     return `${formatted} ${units[i]}`;
   }
 
-  return `${parseFloat(value.toFixed(decimals))} ${units[i]}`;
+  const fixed = value.toFixed(decimals);
+  return `${resolved.fixedDecimals ? fixed : parseFloat(fixed)} ${units[i]}`;
 }

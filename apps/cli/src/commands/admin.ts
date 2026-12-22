@@ -91,7 +91,7 @@ usersCmd
           };
 
           const numBookmarksDisplay = `${stats.numBookmarks} / ${user.bookmarkQuota?.toString() ?? "Unlimited"}`;
-          const assetSizesDisplay = `${formatBytes(stats.assetSizes)} / ${user.storageQuota ? formatBytes(user.storageQuota) : "Unlimited"}`;
+          const assetSizesDisplay = `${formatBytes(stats.assetSizes, { fixedDecimals: true })} / ${user.storageQuota ? formatBytes(user.storageQuota, { fixedDecimals: true }) : "Unlimited"}`;
 
           data.push([
             user.id,
@@ -346,7 +346,7 @@ bookmarksCmd
           debugInfo.assets.forEach((asset) => {
             assetsData.push([
               asset.assetType,
-              formatBytes(asset.size),
+              formatBytes(asset.size, { fixedDecimals: true }),
               asset.url ?? "N/A",
             ]);
           });
