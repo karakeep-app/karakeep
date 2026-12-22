@@ -1,5 +1,6 @@
-# The web, web-remote and sandbox services run the same aio image. Only web
-# builds it; the others reuse it, so it is built and exported once.
+# The web, web-remote, web-billing, sandbox and stripe-proxy services run the
+# same aio image. Only web builds it; the others reuse it, so it is built and
+# exported once.
 x-karakeep: &karakeep
   image: karakeep-e2e:local
   restart: unless-stopped
@@ -61,6 +62,33 @@ services:
       CRAWLER_VIDEO_DOWNLOAD: "true"
       SANDBOX_REMOTE_URL: http://sandbox:4000
       SANDBOX_REMOTE_TOKEN: e2e-sandbox-token
+  # A Karakeep instance with Stripe billing and tight tier quotas enabled,
+  # pointed at stripe-proxy -> stripe-mock so billing E2E tests don't affect
+  # the default web instance or its quotas.
+  web-billing:
+    <<: *karakeep
+    # Built by web.
+    pull_policy: never
+    depends_on:
+      stripe-proxy:
+        condition: service_healthy
+    ports:
+      - "${KARAKEEP_BILLING_PORT:-3002}:3000"
+    environment:
+      DATA_DIR: /tmp
+      DB_WAL_MODE: "true"
+      NEXTAUTH_SECRET: secret
+      NEXTAUTH_URL: http://localhost:${KARAKEEP_BILLING_PORT:-3002}
+      STRIPE_SECRET_KEY: sk_test_karakeepe2e
+      STRIPE_PUBLISHABLE_KEY: pk_test_karakeepe2e
+      STRIPE_WEBHOOK_SECRET: whsec_karakeep_e2e
+      STRIPE_PRICE_ID: price_monthly_test
+      STRIPE_YEARLY_PRICE_ID: price_yearly_test
+      STRIPE_API_BASE_URL: http://stripe-proxy:12113
+      FREE_QUOTA_BOOKMARK_LIMIT: 2
+      FREE_QUOTA_ASSET_SIZE_BYTES: 1024
+      FREE_BROWSER_CRAWLING_ENABLED: "false"
+      PAID_BROWSER_CRAWLING_ENABLED: "true"
   # The remote sandbox: just the workers process, in sandbox server mode. The
   # settings for how pages are fetched and captured, videos are downloaded and
   # assets are parsed are read here.
@@ -165,6 +193,35 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  stripe-mock:
+    image: stripe/stripe-mock:v0.208.0
+    restart: unless-stopped
+  stripe-proxy:
+    <<: *karakeep
+    # Built by web.
+    pull_policy: never
+    user: node
+    depends_on:
+      - stripe-mock
+    ports:
+      - "${STRIPE_PROXY_PORT:-12113}:12113"
+    volumes:
+      - ./setup/stripe-mock/proxy.mjs:/stripe-mock/proxy.mjs:ro
+    entrypoint: ["node", "/stripe-mock/proxy.mjs"]
+    environment:
+      PORT: "12113"
+      STRIPE_MOCK_URL: http://stripe-mock:12111
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - --no-verbose
+        - --tries=1
+        - --spider
+        - http://127.0.0.1:12113/__test/health
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 networks:
   default:

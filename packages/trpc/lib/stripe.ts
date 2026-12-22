@@ -11,10 +11,26 @@ import serverConfig from "@karakeep/shared/config";
 import type { Context } from "../index";
 import { applyUserTierQuotas, isPaidStatus } from "./subscriptionEntitlements";
 
+function parseStripeApiBaseUrl(
+  baseUrl: string | undefined,
+): Pick<Stripe.StripeConfig, "host" | "port" | "protocol"> {
+  if (!baseUrl) {
+    return {};
+  }
+  const url = new URL(baseUrl);
+  const protocol = url.protocol === "http:" ? "http" : "https";
+  return {
+    host: url.hostname,
+    port: url.port ? Number(url.port) : protocol === "http" ? 80 : 443,
+    protocol,
+  };
+}
+
 export const stripe = serverConfig.stripe.secretKey
   ? new Stripe(serverConfig.stripe.secretKey, {
       // @ts-expect-error overrides the pinned API version
       apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
+      ...parseStripeApiBaseUrl(serverConfig.stripe.apiBaseUrl),
     })
   : null;
 

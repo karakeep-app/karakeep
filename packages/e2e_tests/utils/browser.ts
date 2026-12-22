@@ -128,8 +128,9 @@ export async function waitForTaggingToFinish(
   );
 }
 
-export async function createWebTestUser() {
-  const trpc = getTrpcClient(await createTestUser());
+export async function createWebTestUser(port?: number) {
+  const portStr = port !== undefined ? port.toString() : undefined;
+  const trpc = getTrpcClient(await createTestUser(undefined, portStr), portStr);
   const { email } = await trpc.users.whoami.query();
   if (!email) {
     throw new Error("The test user must have an email address");

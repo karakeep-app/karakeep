@@ -283,6 +283,25 @@ const allEnv = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(),
   STRIPE_YEARLY_PRICE_ID: z.string().optional(),
+  STRIPE_API_BASE_URL: z
+    .string()
+    .url()
+    .refine(
+      (s) => {
+        const url = new URL(s);
+        return (
+          (url.protocol === "http:" || url.protocol === "https:") &&
+          url.pathname === "/" &&
+          !url.search &&
+          !url.hash
+        );
+      },
+      {
+        message:
+          "STRIPE_API_BASE_URL must be an http(s) origin without a path, query, or hash",
+      },
+    )
+    .optional(),
 
   // Referral program configuration (opt-in; requires Stripe billing)
   REFERRALS_ENABLED: stringBool("false"),
@@ -627,6 +646,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       webhookSecret: val.STRIPE_WEBHOOK_SECRET,
       priceId: val.STRIPE_PRICE_ID,
       yearlyPriceId: val.STRIPE_YEARLY_PRICE_ID,
+      apiBaseUrl: val.STRIPE_API_BASE_URL,
       isConfigured: !!val.STRIPE_SECRET_KEY && !!val.STRIPE_PUBLISHABLE_KEY,
     },
     referrals: {
