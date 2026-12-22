@@ -82,8 +82,15 @@ export function toggleInline(
   };
 }
 
-/** Whether `marker` makes the selection italic, from inside or around it. */
-function isItalic(text: string, { start, end }: Selection, marker: string) {
+/**
+ * Counts the emphasis markers that wrap the selection, first the ones around it
+ * and then the ones at its edges. One is italic, two bold and three both.
+ */
+function countWrapping(
+  text: string,
+  { start, end }: Selection,
+  marker: "*" | "_",
+) {
   const countFrom = (pos: number, step: 1 | -1) => {
     let count = 0;
     while (text[pos + count * step] === marker) {
@@ -91,10 +98,26 @@ function isItalic(text: string, { start, end }: Selection, marker: string) {
     }
     return count;
   };
-  const around = Math.min(countFrom(start - 1, -1), countFrom(end, 1));
-  const inside = Math.min(countFrom(start, 1), countFrom(end - 1, -1));
-  // One marker is italic and three are bold italic, but two are only bold.
-  return around % 2 === 1 || inside % 2 === 1;
+  // Underscores next to a word character are literal, as in snake_case.
+  const isLiteral = (before: number, after: number) =>
+    marker === "_" && (isWordChar(text[before]) || isWordChar(text[after]));
+
+  const before = countFrom(start - 1, -1);
+  const after = countFrom(end, 1);
+  return [
+    isLiteral(start - 1 - before, end + after) ? 0 : Math.min(before, after),
+    isLiteral(start - 1, end)
+      ? 0
+      : Math.min(countFrom(start, 1), countFrom(end - 1, -1)),
+  ];
+}
+
+/** Toggles bold. New bold uses `**`, but `__` is removed too. */
+export function toggleBold(text: string, selection: Selection): EditResult {
+  const hasUnderscores = countWrapping(text, selection, "_").some(
+    (count) => count >= 2,
+  );
+  return toggleInline(text, selection, hasUnderscores ? "__" : "**");
 }
 
 /**
@@ -103,8 +126,8 @@ function isItalic(text: string, { start, end }: Selection, marker: string) {
  */
 export function toggleItalic(text: string, selection: Selection): EditResult {
   const { start, end } = selection;
-  for (const marker of ["*", "_"]) {
-    if (isItalic(text, selection, marker)) {
+  for (const marker of ["*", "_"] as const) {
+    if (countWrapping(text, selection, marker).some((n) => n % 2 === 1)) {
       return toggleInline(text, selection, marker);
     }
   }

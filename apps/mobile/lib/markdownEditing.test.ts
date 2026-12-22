@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   continueList,
   insertLink,
+  toggleBold,
   toggleInline,
   toggleItalic,
   toggleLineFormat,
@@ -38,6 +39,27 @@ describe("toggleInline", () => {
   });
 });
 
+describe("toggleBold", () => {
+  const bold = (text: string, start: number, end: number) =>
+    toggleBold(text, { start, end }).text;
+
+  it("uses stars", () => {
+    expect(bold("a word", 2, 6)).toBe("a **word**");
+    expect(bold("a **word**", 4, 8)).toBe("a word");
+    expect(bold("_word_", 1, 5)).toBe("_**word**_");
+  });
+
+  it("removes underscores", () => {
+    expect(bold("__word__", 2, 6)).toBe("word");
+    expect(bold("__word__", 0, 8)).toBe("word");
+    expect(bold("___word___", 3, 7)).toBe("_word_");
+  });
+
+  it("keeps literal underscores inside a word", () => {
+    expect(bold("a__b__c", 3, 4)).toBe("a__**b**__c");
+  });
+});
+
 describe("toggleItalic", () => {
   const italic = (text: string, start: number, end: number) =>
     toggleItalic(text, { start, end }).text;
@@ -62,6 +84,11 @@ describe("toggleItalic", () => {
     expect(italic("*word*", 0, 6)).toBe("word");
     expect(italic("_word_", 0, 6)).toBe("word");
     expect(italic("**word**", 0, 8)).toBe("_**word**_");
+  });
+
+  it("keeps literal underscores inside a word", () => {
+    expect(italic("snake_case_name", 6, 10)).toBe("snake_*case*_name");
+    expect(italic("snake_case_name", 5, 11)).toBe("snake*_case_*name");
   });
 
   it("keeps bold written with underscores", () => {

@@ -38,6 +38,15 @@ export default function BookmarkTextView({
 
   const initialText = bookmark.content.text;
   const [content, setContent] = useState(initialText);
+  // The note can open from the cache and get newer text afterwards. Follow it
+  // unless there are unsaved edits.
+  const [prevInitialText, setPrevInitialText] = useState(initialText);
+  if (initialText !== prevInitialText) {
+    setPrevInitialText(initialText);
+    if (!isEditing || content === prevInitialText) {
+      setContent(initialText);
+    }
+  }
   useDiscardGuard(isEditing && content !== initialText);
 
   const { mutate, isPending } = useUpdateBookmark({

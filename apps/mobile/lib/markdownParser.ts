@@ -104,11 +104,11 @@ function parseInline(
   }
 
   // Links and images: [label](url "title"). The label stays styleable, the
-  // rest is syntax. Labels can't contain `[`, or a line full of them would be
-  // rescanned from every one.
+  // rest is syntax. Labels can't contain `[` and URLs are capped, or a line full
+  // of unclosed links would be rescanned from every one.
   text = masked.join("");
   const linkRe =
-    /(!?\[)([^[\]\uE000]+)(\]\([^)\s\uE000]*(?:\s+"[^"\uE000]*")?\))/g;
+    /(!?\[)([^[\]\uE000]+)(\]\([^)\s\uE000]{0,2000}(?:\s+"[^"\uE000]*")?\))/g;
   while ((match = linkRe.exec(text)) !== null) {
     const s = match.index;
     const open = match[1]!.length;
@@ -137,11 +137,12 @@ function parseInline(
   }
 
   // Emphasis, longest delimiters first so `***x***` isn't read as `*` + `**`.
+  // Lengths are capped because an unclosed delimiter is searched to the limit.
   parseDelimited(
     masked,
     start,
     ranges,
-    /\*\*\*(?=[^\s*])[^\n]*?[^\s*]\*\*\*|\*\*\*[^\s*]\*\*\*/g,
+    /\*\*\*(?=[^\s*])[^\n]{0,1000}?[^\s*]\*\*\*|\*\*\*[^\s*]\*\*\*/g,
     3,
     ["bold", "italic"],
     true,
@@ -150,7 +151,7 @@ function parseInline(
     masked,
     start,
     ranges,
-    /___(?=[^\s_])[^\n]*?[^\s_]___|___[^\s_]___/g,
+    /___(?=[^\s_])[^\n]{0,1000}?[^\s_]___|___[^\s_]___/g,
     3,
     ["bold", "italic"],
     false,
@@ -159,7 +160,7 @@ function parseInline(
     masked,
     start,
     ranges,
-    /\*\*(?=[^\s*])[^\n]*?[^\s]\*\*|\*\*[^\s*]\*\*/g,
+    /\*\*(?=[^\s*])[^\n]{0,1000}?[^\s]\*\*|\*\*[^\s*]\*\*/g,
     2,
     ["bold"],
     true,
@@ -168,7 +169,7 @@ function parseInline(
     masked,
     start,
     ranges,
-    /__(?=[^\s_])[^\n]*?[^\s]__|__[^\s_]__/g,
+    /__(?=[^\s_])[^\n]{0,1000}?[^\s]__|__[^\s_]__/g,
     2,
     ["bold"],
     false,
@@ -177,7 +178,7 @@ function parseInline(
     masked,
     start,
     ranges,
-    /~~(?=[^\s~])[^\n]*?[^\s~]~~|~~[^\s~]~~/g,
+    /~~(?=[^\s~])[^\n]{0,1000}?[^\s~]~~|~~[^\s~]~~/g,
     2,
     ["strikethrough"],
     true,

@@ -9,6 +9,7 @@ import * as Haptics from "expo-haptics";
 import {
   continueList,
   insertLink,
+  toggleBold,
   toggleInline,
   toggleItalic,
   toggleLineFormat,
@@ -47,7 +48,7 @@ const TOOLBAR_ACTIONS = [
     Icon: Heading,
     apply: lineAction("heading"),
   },
-  { labelKey: "bookmarks.format_bold", Icon: Bold, apply: inlineAction("**") },
+  { labelKey: "bookmarks.format_bold", Icon: Bold, apply: toggleBold },
   {
     labelKey: "bookmarks.format_italic",
     Icon: Italic,

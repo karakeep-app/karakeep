@@ -8,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import BookmarkAssetView from "@/components/bookmarks/BookmarkAssetView";
 import BookmarkLinkTypeSelector, {
   BookmarkLinkType,
@@ -56,6 +57,7 @@ export default function BookmarkView() {
   const { t } = useTranslation();
   const api = useTRPC();
 
+  const headerHeight = useHeaderHeight();
   const [isEditingText, setIsEditingText] = useState(false);
   const [isChromeHidden, setIsChromeHidden] = useState(false);
   const toolbarStyle = useAnimatedStyle(() => ({
@@ -168,8 +170,9 @@ export default function BookmarkView() {
       // well leaves a visible gap below the toolbar on Android and legacy iOS.
       style={{ flex: 1 }}
       behavior="height"
-      // Accounts for the navigation header above this view.
-      automaticOffset
+      // `automaticOffset` can measure this view before Android has placed the
+      // header, which leaves the end of the view behind the keyboard.
+      keyboardVerticalOffset={headerHeight}
     >
       {settings.keepScreenOnWhileReading && <KeepScreenOn />}
       <Stack.Screen
