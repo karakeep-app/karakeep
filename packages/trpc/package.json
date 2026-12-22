@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build:types": "tsrs -p tsconfig.dts.json",
+    "dev": "tsrs -p tsconfig.dts.json --watch --preserveWatchOutput",
     "typecheck": "tsrs --noEmit",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",

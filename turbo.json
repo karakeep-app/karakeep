@@ -15,6 +15,7 @@
       ],
       "outputs": [
         "dist/**/*.d.ts",
+        "dist/**/*.d.ts.map",
         "node_modules/.cache/tsbuildinfo.dts.json"
       ]
     },
