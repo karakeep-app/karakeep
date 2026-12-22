@@ -6,9 +6,9 @@
     "compare-models": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc && chmod +x dist/index.js",
+    "build": "tsrs && chmod +x dist/index.js",
     "run": "node --env-file=./.env --import tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@karakeep/sdk": "workspace:^",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@types/node": "^26",
-    "tsx": "^4.23.13",
-    "typescript": "^7.1.2"
+    "tsrs": "^7.1.0",
+    "tsx": "^4.23.13"
   }
 }

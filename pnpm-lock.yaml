@@ -20,7 +20,7 @@ overrides:
   '@types/react': 19.3.0
   '@types/react-dom': 19.3.0
 
-pnpmfileChecksum: sha256-li5QSvbyxAAdY3nW3pVPsEA5oTvyakT0VRVO0VjFfhw=
+pnpmfileChecksum: sha256-J+6n4x0NfmeI3bQzuxBQYsMm7bx5AnvKT4Qr56FgGoU=
 
 patchedDependencies:
   '@react-native-menu/menu@2.0.0': 6dd0aa63e24fcd6cbc3e458eb8dc7e82a2a9a2ba426b6ce9b9ecd84542ff600d
@@ -155,9 +155,9 @@ importers:
       tailwindcss:
         specifier: ^3.4.1
         version: 3.4.1
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite:
         specifier: ^8.3.0
         version: 8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3)
@@ -197,12 +197,12 @@ importers:
       table:
         specifier: ^6.8.2
         version: 6.9.0
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vite:
         specifier: ^8.3.0
         version: 8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3)
@@ -279,9 +279,9 @@ importers:
       tailwindcss:
         specifier: ^3.4.1
         version: 3.4.1
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite:
         specifier: ^8.3.0
         version: 8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3)
@@ -316,12 +316,12 @@ importers:
       '@types/turndown':
         specifier: ^5.0.5
         version: 5.0.5
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vite:
         specifier: ^8.3.0
         version: 8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3)
@@ -581,6 +581,9 @@ importers:
       tailwindcss:
         specifier: ^3.4.1
         version: 3.4.1
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -873,6 +876,9 @@ importers:
       tailwindcss:
         specifier: ^3.4.1
         version: 3.4.1
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1071,13 +1077,13 @@ importers:
         version: 3.0.11
       tsdown:
         specifier: ^0.12.9
-        version: 0.12.9(supports-color@8.1.1)(typescript@7.1.2)
+        version: 0.12.9(supports-color@8.1.1)
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vitest:
         specifier: ^4.1.11
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@26.6.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1127,9 +1133,9 @@ importers:
       '@docusaurus/types':
         specifier: 3.10.2
         version: 3.10.2(@swc/core@1.16.2(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.28))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.28)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
 
   packages/api:
     dependencies:
@@ -1185,9 +1191,9 @@ importers:
       '@types/rss':
         specifier: ^0.0.32
         version: 0.0.32
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vitest:
         specifier: ^4.1.11
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@26.6.1)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1219,12 +1225,12 @@ importers:
       oxlint:
         specifier: ^1.87.0
         version: 1.87.0
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
 
   packages/db:
     dependencies:
@@ -1259,12 +1265,12 @@ importers:
       rolldown:
         specifier: ^1.2.16
         version: 1.2.16
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
 
   packages/e2e_tests:
     dependencies:
@@ -1305,9 +1311,9 @@ importers:
       playwright:
         specifier: ^1.66.0
         version: 1.66.0
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1330,12 +1336,12 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
 
   packages/plugins:
     dependencies:
@@ -1376,9 +1382,9 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1398,12 +1404,12 @@ importers:
       '@tsconfig/node22':
         specifier: ^22.0.0
         version: 22.0.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vite:
         specifier: ^8.3.0
         version: 8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3)
@@ -1453,9 +1459,9 @@ importers:
       '@types/html-to-text':
         specifier: ^9.0.4
         version: 9.0.4
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1517,9 +1523,9 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
 
   packages/shared-server:
     dependencies:
@@ -1581,9 +1587,9 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1648,9 +1654,9 @@ importers:
       '@types/turndown':
         specifier: ^5.0.5
         version: 5.0.5
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.1)(esbuild@0.28.2)(jiti@2.4.2)(sass@1.102.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.8.3))
@@ -1683,9 +1689,9 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../typescript
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
 
   tooling/typescript:
     devDependencies:
@@ -1711,12 +1717,12 @@ importers:
       '@types/node':
         specifier: ^26
         version: 26.6.1
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
 
   tools/seed-snapshot:
     dependencies:
@@ -1739,12 +1745,12 @@ importers:
       oxlint:
         specifier: ^1.87.0
         version: 1.87.0
+      tsrs:
+        specifier: ^7.1.0
+        version: 7.1.0
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
 
 packages:
 
@@ -7547,6 +7553,58 @@ packages:
 
   '@tsconfig/node22@22.0.2':
     resolution: {integrity: sha512-Kmwj4u8sDRDrMYRoN9FDEcXD8UpBSaPQQ24Gz+Gamqfm7xxn+GBR7ge/Z7pK8OXNGyUzbSwJj+TH6B+DS/epyA==}
+
+  '@tsrs/darwin-arm64@7.1.0':
+    resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tsrs/darwin-x64@7.1.0':
+    resolution: {integrity: sha512-wN2Rc18yxrbfIg6GEultdmr7pGNlQYFUElk/5vpqJ0lhfjgb0oUhKHlucjLkDlhP85KoNuU6ZhSBTAyi5qQB4g==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tsrs/linux-arm64-gnu@7.1.0':
+    resolution: {integrity: sha512-/Ej76GLto1RIHJsQIKnkCqis0aIVi6BK0Y5WE+ZOAXCTlHiOOZFoQJP4BelIF5hM3wcO430xw/SkemjiuILPJw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-arm64-musl@7.1.0':
+    resolution: {integrity: sha512-ZK48+7ARSUJUQyEXZIPZb0lEYJa8sBkKOMzQybIxZg64yjFTvGomKb66n8dOJ+lywCm74J7SpJ3YxeZ5JTdqxA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/linux-x64-gnu@7.1.0':
+    resolution: {integrity: sha512-V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-x64-musl@7.1.0':
+    resolution: {integrity: sha512-dWMDccdQ+/IRiwZ11dveCcTPSxAD+p97y8cYwa8gzolhITRUonSZeiHSZV5mTaCZ80yimL3BWWPjnAyMctFTrA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/win32-arm64@7.1.0':
+    resolution: {integrity: sha512-FNWE/8OiAMT/319tn12G2hPGETL9oVcJcK7E6KZg2JcQIntRaqrlhWgcSB3TRlYNN2WVqcTZPzKT3LCF/qfYPg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@tsrs/win32-x64@7.1.0':
+    resolution: {integrity: sha512-t8CVwCVu05ytGwcYdUv488VlPK/bOIiyO/6M/HCXVrW6vB/g8Yu2V82tpiqDzrOwb3C3BcCkEHTcIUFJfvgnKQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
 
   '@turbo/darwin-64@2.10.13':
     resolution: {integrity: sha512-m5DBcpkxmcKpEJHHFUfqf9GLUjSmw3cDnBJM9nghPW3kjCNb5OyNKmzG7/yT5x5AwzOO+HMwKN+UI4iVKL87YA==}
@@ -15132,6 +15190,11 @@ packages:
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
+
+  tsrs@7.1.0:
+    resolution: {integrity: sha512-6jCusprYTL125HEU/mbIkbNgGSz7WUCS5Hc6hWdRMffyNhJLOp/C0g83wl6To6woL+zIc7PKpHbMWSkQU+1DFA==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
 
   tsx@4.23.13:
     resolution: {integrity: sha512-BL5MGkRln6aDYhb0xbQlEAGw743BaZYWdbWtdJOBriYJboKgUUYCadFp2/FpBBZquBC/ezNBn7wMMPx7FDZUDw==}
@@ -22783,6 +22846,30 @@ snapshots:
       react-dom: 19.3.0(react@19.3.0)
 
   '@tsconfig/node22@22.0.2': {}
+
+  '@tsrs/darwin-arm64@7.1.0':
+    optional: true
+
+  '@tsrs/darwin-x64@7.1.0':
+    optional: true
+
+  '@tsrs/linux-arm64-gnu@7.1.0':
+    optional: true
+
+  '@tsrs/linux-arm64-musl@7.1.0':
+    optional: true
+
+  '@tsrs/linux-x64-gnu@7.1.0':
+    optional: true
+
+  '@tsrs/linux-x64-musl@7.1.0':
+    optional: true
+
+  '@tsrs/win32-arm64@7.1.0':
+    optional: true
+
+  '@tsrs/win32-x64@7.1.0':
+    optional: true
 
   '@turbo/darwin-64@2.10.13':
     optional: true
@@ -30444,7 +30531,7 @@ snapshots:
 
   reusify@1.1.0: {}
 
-  rolldown-plugin-dts@0.13.14(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.1.2):
+  rolldown-plugin-dts@0.13.14(rolldown@1.2.16)(supports-color@8.1.1):
     dependencies:
       '@babel/generator': 7.29.8
       '@babel/parser': 7.29.8
@@ -30455,8 +30542,6 @@ snapshots:
       dts-resolver: 2.1.1
       get-tsconfig: 4.14.3
       rolldown: 1.2.16
-    optionalDependencies:
-      typescript: 7.1.2
     transitivePeerDependencies:
       - oxc-resolver
       - supports-color
@@ -31471,7 +31556,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
 
-  tsdown@0.12.9(supports-color@8.1.1)(typescript@7.1.2):
+  tsdown@0.12.9(supports-color@8.1.1):
     dependencies:
       ansis: 4.1.0
       cac: 6.7.14
@@ -31481,13 +31566,11 @@ snapshots:
       empathic: 2.0.0
       hookable: 5.5.3
       rolldown: 1.2.16
-      rolldown-plugin-dts: 0.13.14(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.1.2)
+      rolldown-plugin-dts: 0.13.14(rolldown@1.2.16)(supports-color@8.1.1)
       semver: 7.7.2
       tinyexec: 1.0.1
       tinyglobby: 0.2.14
       unconfig: 7.3.2
-    optionalDependencies:
-      typescript: 7.1.2
     transitivePeerDependencies:
       - '@typescript/native-preview'
       - oxc-resolver
@@ -31497,6 +31580,17 @@ snapshots:
   tslib@1.14.1: {}
 
   tslib@2.8.1: {}
+
+  tsrs@7.1.0:
+    optionalDependencies:
+      '@tsrs/darwin-arm64': 7.1.0
+      '@tsrs/darwin-x64': 7.1.0
+      '@tsrs/linux-arm64-gnu': 7.1.0
+      '@tsrs/linux-arm64-musl': 7.1.0
+      '@tsrs/linux-x64-gnu': 7.1.0
+      '@tsrs/linux-x64-musl': 7.1.0
+      '@tsrs/win32-arm64': 7.1.0
+      '@tsrs/win32-x64': 7.1.0
 
   tsx@4.23.13:
     dependencies:

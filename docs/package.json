@@ -12,7 +12,7 @@
     "serve": "docusaurus serve",
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "gen-api": "rm -r docs/api && pnpm docusaurus gen-api-docs all && echo '{ \"label\": \"API\" }' > docs/api/_category_.json"
   },
   "dependencies": {
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "typescript": "^7.1.2"
+    "tsrs": "^7.1.0"
   },
   "browserslist": {
     "production": [

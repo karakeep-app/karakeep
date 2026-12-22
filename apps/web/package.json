@@ -13,7 +13,7 @@
     "lint": "oxlint --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
     "test": "vitest",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsrs --noEmit",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore ."
   },
@@ -114,6 +114,7 @@
     "portless": "^0.10.3",
     "postcss": "^8.5.28",
     "tailwindcss": "^3.4.1",
+    "tsrs": "^7.1.0",
     "typescript": "^7.1.2",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"

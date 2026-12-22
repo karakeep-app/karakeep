@@ -13,7 +13,7 @@
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "typecheck": "astro sync && tsc --noEmit"
+    "typecheck": "astro sync && tsrs --noEmit"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.3.8",
@@ -39,7 +39,7 @@
     "portless": "^0.10.3",
     "postcss": "^8.5.28",
     "tailwindcss": "^3.4.1",
-    "typescript": "^7.1.2",
+    "tsrs": "^7.1.0",
     "vite": "^8.3.0",
     "vite-plugin-svgr": "^4.3.0"
   }
