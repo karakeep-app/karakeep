@@ -266,9 +266,9 @@ export function buildSandboxRoutes(token: string) {
     .use(bearerAuth({ token }))
     .post("/probe-url", (c) =>
       multipart(c, zProbeRequestSchema, async (request, ctx, write) => {
-        const { contentType, metadata } =
+        const { contentType, finalUrl, metadata } =
           await localCrawler.getContentTypeAndMetadata(ctx, request);
-        await write(jsonPart("contentType", { contentType }));
+        await write(jsonPart("contentType", { contentType, finalUrl }));
         return jsonPart("metadata", await metadata);
       }),
     )

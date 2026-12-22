@@ -10,7 +10,7 @@
 // archive) and /archive-page take, and a "file" part for the asset that
 // /process-pdf and /read-image-text take. The remote sandbox responds with:
 //
-//   /probe-url:       multipart parts: contentType, metadata
+//   /probe-url:       multipart parts: contentType (and finalUrl), metadata
 //   /fetch-page:      multipart parts: page, [html], [screenshot], [pdf],
 //                     capturesEnd, parsed (capturesEnd follows the last of the
 //                     captures, the html, screenshot and pdf parts)
@@ -176,7 +176,11 @@ export const zFetchFeedResponseSchema = z.discriminatedUnion("status", [
 ]);
 
 const zJsonParts = {
-  contentType: z.object({ contentType: z.string().nullable() }),
+  contentType: z.object({
+    contentType: z.string().nullable(),
+    // Optional so a sandbox that predates it still works.
+    finalUrl: z.string().optional(),
+  }),
   metadata: parseSubprocessMetadataSchema.nullable(),
   page: z.object({ statusCode: z.number(), url: z.string() }),
   capturesEnd: z.object({}),

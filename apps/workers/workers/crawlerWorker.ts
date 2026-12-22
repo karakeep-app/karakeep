@@ -66,6 +66,7 @@ import {
 } from "@karakeep/shared/queueing";
 import { getRateLimitClient } from "@karakeep/shared/ratelimiting";
 import { tryCatch } from "@karakeep/shared/tryCatch";
+import { resolveShortenedBookmarkUrl } from "@karakeep/shared/utils/url";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
 
@@ -351,25 +352,37 @@ async function runCrawler(
   // it — reload it from the bookmark row instead.
   const reuseStoredProbeMetadata =
     job.runNumber > 0 && probeMetadataAt !== null;
-  const { contentType, metadata: probeMetadata }: UrlProbeResult =
-    precrawledArchiveAssetId
-      ? { contentType: ASSET_TYPES.TEXT_HTML, metadata: Promise.resolve(null) }
-      : await crawler.getContentTypeAndMetadata(ctx, {
-          skipMetadataExtraction: reuseStoredProbeMetadata,
-        });
+  const {
+    contentType,
+    finalUrl,
+    metadata: probeMetadata,
+  }: UrlProbeResult = precrawledArchiveAssetId
+    ? {
+        contentType: ASSET_TYPES.TEXT_HTML,
+        finalUrl: url,
+        metadata: Promise.resolve(null),
+      }
+    : await crawler.getContentTypeAndMetadata(ctx, {
+        skipMetadataExtraction: reuseStoredProbeMetadata,
+      });
   job.abortSignal.throwIfAborted();
+
+  // For asset bookmarks the shortener is resolved via the content-type probe's
+  // redirect target (there's no browser crawl to derive it from). The HTML path
+  // resolves separately inside crawlAndParseUrl via the browser URL.
+  const assetUrl = resolveShortenedBookmarkUrl(url, finalUrl) ?? url;
 
   // Link bookmarks get transformed into asset bookmarks if they point to a supported asset instead of a webpage
   const isPdf = contentType === ASSET_TYPES.APPLICATION_PDF;
 
   if (isPdf) {
-    await handleAsAssetBookmark(ctx, "pdf");
+    await handleAsAssetBookmark(ctx, "pdf", assetUrl);
   } else if (
     contentType &&
     IMAGE_ASSET_TYPES.has(contentType) &&
     SUPPORTED_UPLOAD_ASSET_TYPES.has(contentType)
   ) {
-    await handleAsAssetBookmark(ctx, "image");
+    await handleAsAssetBookmark(ctx, "image", assetUrl);
   } else {
     // Chain the early metadata write onto the (still running) probe
     // extraction so a title/thumbnail lands as soon as it's ready, while the
@@ -406,7 +419,7 @@ async function runCrawler(
       probeMetadataPromise,
     });
 
-    await enqueuePostCrawlJobs(ctx, job);
+    await enqueuePostCrawlJobs(ctx, job, page.effectiveUrl);
 
     // Do the archival as a separate last step as it has the potential for failure.
     // Skip archiving blocked/challenge pages so we don't store a bot wall (or
@@ -594,8 +607,12 @@ async function loadStoredProbeMetadata(
  */
 const handleAsAssetBookmark = traced(
   "handleAsAssetBookmark",
-  async (ctx: CrawlContext, assetType: "image" | "pdf") => {
-    const { url, userId, jobId, bookmarkId } = ctx;
+  async (
+    ctx: CrawlContext,
+    assetType: "image" | "pdf",
+    url: string = ctx.url,
+  ) => {
+    const { userId, jobId, bookmarkId } = ctx;
     setSpanAttributes({ "asset.type": assetType });
     const downloaded = await downloadAndStoreFile(ctx, url, assetType);
     if (!downloaded) {
@@ -683,7 +700,12 @@ const crawlAndParseUrl = traced(
   async (
     ctx: CrawlContext,
     args: CrawlAndParseUrlArgs,
-  ): Promise<{ htmlContent: string; url: string; renderBlocked: boolean }> => {
+  ): Promise<{
+    htmlContent: string;
+    url: string;
+    effectiveUrl: string;
+    renderBlocked: boolean;
+  }> => {
     const { userId, jobId, bookmarkId, abortSignal, runProxy, log } = ctx;
     const {
       oldAssets,
@@ -856,6 +878,17 @@ const crawlAndParseUrl = traced(
     const datePublished = parseDate(meta.datePublished);
     const dateModified = parseDate(meta.dateModified);
 
+    // Replace a known shortener (search.app/share.google) with its resolved
+    // destination so the bookmark reflects the real URL. See issue #2235.
+    const resolvedUrl = resolveShortenedBookmarkUrl(ctx.url, browserUrl);
+    if (resolvedUrl) {
+      log.info(
+        `Resolved shortened URL "${truncateUrl(ctx.url)}" to "${truncateUrl(
+          resolvedUrl,
+        )}". Updating the bookmark URL.`,
+      );
+    }
+
     // Phase 1: Write metadata immediately for fast user feedback.
     // Content and asset storage happen later and can be slow (banner
     // image download, screenshot/pdf upload, etc.).
@@ -866,6 +899,7 @@ const crawlAndParseUrl = traced(
       .set(
         renderBlocked
           ? {
+              ...(resolvedUrl ? { url: resolvedUrl } : {}),
               ...(meta.title ? { title: meta.title } : {}),
               ...(meta.description ? { description: meta.description } : {}),
               ...(imageUrl ? { imageUrl } : {}),
@@ -877,6 +911,7 @@ const crawlAndParseUrl = traced(
               ...(dateModified ? { dateModified } : {}),
             }
           : {
+              ...(resolvedUrl ? { url: resolvedUrl } : {}),
               title: meta.title,
               description: meta.description,
               // Don't store data URIs as they're not valid URLs and are usually quite large
@@ -1058,6 +1093,9 @@ const crawlAndParseUrl = traced(
     return {
       htmlContent,
       url: browserUrl,
+      // Reflects any shortener resolution so downstream jobs (e.g. video) use
+      // the real destination, not the opaque short link.
+      effectiveUrl: resolvedUrl ?? ctx.url,
       renderBlocked,
     };
   },
@@ -1234,8 +1272,9 @@ const storeOfflineCopies = traced(
 async function enqueuePostCrawlJobs(
   ctx: CrawlContext,
   job: DequeuedJob<ZCrawlLinkRequest>,
+  url: string,
 ): Promise<void> {
-  const { bookmarkId, userId, url } = ctx;
+  const { bookmarkId, userId } = ctx;
   // Propagate priority to child jobs
   const enqueueOpts: EnqueueOptions = {
     priority: job.priority,
