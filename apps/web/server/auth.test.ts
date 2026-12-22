@@ -817,4 +817,117 @@ describe("referral attribution", () => {
     });
     expect(refRow).toBeUndefined();
   });
+
+  test("attributes referral from cookie on OAuth signup and clears the cookie", async () => {
+    const ISSUER = "https://idp.example.com";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
+        if (url.pathname === "/.well-known/openid-configuration") {
+          return Response.json({
+            issuer: ISSUER,
+            authorization_endpoint: `${ISSUER}/authorize`,
+            token_endpoint: `${ISSUER}/token`,
+            userinfo_endpoint: `${ISSUER}/userinfo`,
+          });
+        }
+        if (url.pathname === "/token") {
+          return Response.json({ access_token: "at", token_type: "Bearer" });
+        }
+        if (url.pathname === "/userinfo") {
+          return Response.json({
+            sub: "oauth-referred-sub",
+            email: "oauth-friend@example.com",
+            email_verified: true,
+            name: "OAuth Friend",
+          });
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+
+    try {
+      const { auth, call, db } = await setup({
+        OAUTH_WELLKNOWN_URL: `${ISSUER}/.well-known/openid-configuration`,
+        OAUTH_CLIENT_ID: "karakeep",
+        OAUTH_CLIENT_SECRET: "secret",
+        STRIPE_SECRET_KEY: "sk_test_123",
+        STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+        REFERRALS_ENABLED: "true",
+      });
+
+      const referrerRes = await call("/sign-up/email", {
+        body: {
+          name: "Alice Referrer",
+          email: "alice-oauth@example.com",
+          password: "password1234",
+        },
+      });
+      expect(referrerRes.status).toBe(200);
+      const referrer = await db.query.users.findFirst({
+        where: eq(users.email, "alice-oauth@example.com"),
+      });
+      await db.insert(subscriptions).values({
+        userId: referrer!.id,
+        stripeCustomerId: "cus_alice_oauth",
+        stripeSubscriptionId: "sub_alice_oauth",
+        status: "active",
+        tier: "paid",
+      });
+      await db.insert(referralCodes).values({
+        userId: referrer!.id,
+        code: "M8N4P9QR",
+      });
+
+      const start = await auth.handler(
+        new Request(`${BASE_URL}/api/auth/sign-in/social`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: BASE_URL },
+          body: JSON.stringify({ provider: "custom", callbackURL: "/" }),
+        }),
+      );
+      const { url } = z.object({ url: z.string() }).parse(await start.json());
+      const state = new URL(url).searchParams.get("state") ?? "";
+      const oauthCookies = start.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+
+      const callback = await auth.handler(
+        new Request(
+          `${BASE_URL}/api/auth/callback/custom?code=the-code&state=${state}`,
+          {
+            headers: {
+              cookie: `${oauthCookies}; ${REFERRAL_COOKIE_NAME}=M8N4P9QR`,
+            },
+          },
+        ),
+      );
+      expect(callback.status).toBe(302);
+
+      const friend = await db.query.users.findFirst({
+        where: eq(users.email, "oauth-friend@example.com"),
+      });
+      expect(friend).toBeDefined();
+      const refRow = await db.query.referrals.findFirst({
+        where: eq(referrals.referredUserId, friend!.id),
+      });
+      expect(refRow?.referrerUserId).toBe(referrer!.id);
+      expect(refRow?.status).toBe("signed_up");
+
+      expect(
+        callback.headers
+          .getSetCookie()
+          .some(
+            (c) =>
+              c.startsWith(`${REFERRAL_COOKIE_NAME}=`) &&
+              c.includes("Max-Age=0"),
+          ),
+      ).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

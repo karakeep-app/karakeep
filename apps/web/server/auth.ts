@@ -656,10 +656,15 @@ export const auth = betterAuth({
       if (ctx.path === "/change-password" && !isAPIError(returned)) {
         logEvent({ "event.name": "user.password_change" });
       }
+      // Successful OAuth callbacks redirect via `APIError("FOUND")` while
+      // populating `ctx.context.newSession`, so check `newSession` rather than
+      // `!isAPIError(returned)` for `/callback/*`.
+      const isSuccessfulSignUpOrCallback =
+        (ctx.path === "/sign-up/email" && !isAPIError(returned)) ||
+        (ctx.path.startsWith("/callback/") && Boolean(ctx.context.newSession));
       if (
         serverConfig.referrals.enabled &&
-        (ctx.path === "/sign-up/email" || ctx.path.startsWith("/callback/")) &&
-        !isAPIError(returned) &&
+        isSuccessfulSignUpOrCallback &&
         getRawCookieValue(ctx.headers?.get("cookie"), REFERRAL_COOKIE_NAME) !==
           null
       ) {
