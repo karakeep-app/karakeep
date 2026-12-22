@@ -158,7 +158,8 @@ export default function ManageListsModal({
     : t("lists.create_new");
   const hasExactMatch = editablePaths?.some(
     (path) =>
-      path[path.length - 1].name.toLowerCase() === trimmedSearch.toLowerCase(),
+      path[path.length - 1].name.trim().toLowerCase() ===
+      trimmedSearch.toLowerCase(),
   );
 
   return (
