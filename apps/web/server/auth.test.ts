@@ -1131,8 +1131,14 @@ describe("mcp server", () => {
     const { authorization } = await connect(ctx, "user@example.com");
     const request = (origin: string) =>
       ctx.callTool("get-lists", {}, { authorization, origin });
-    expect((await request("https://evil.example.com")).status).toBe(403);
-    expect((await request("null")).status).toBe(403);
+    for (const origin of [
+      "https://evil.example.com",
+      "http://localhost:4000",
+      "https://localhost:3000",
+      "null",
+    ]) {
+      expect((await request(origin)).status).toBe(403);
+    }
     expect((await request(BASE_URL)).status).toBe(200);
   });
 

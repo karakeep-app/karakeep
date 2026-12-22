@@ -1,10 +1,7 @@
 import { auth, MCP_RESOURCE } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 import { requireMcpAuth } from "@better-auth/mcp";
-import {
-  createMcpHandler,
-  originValidationResponse,
-} from "@modelcontextprotocol/server";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
@@ -52,11 +49,9 @@ async function handler(request: Request) {
   }
   // Required by the MCP spec against DNS rebinding. Only browsers send an
   // Origin, other clients aren't affected.
-  const invalidOrigin = originValidationResponse(request, [
-    new URL(MCP_RESOURCE).hostname,
-  ]);
-  if (invalidOrigin) {
-    return invalidOrigin;
+  const origin = request.headers.get("origin");
+  if (origin !== null && origin !== new URL(MCP_RESOURCE).origin) {
+    return new Response(null, { status: 403 });
   }
 
   return requireMcpAuth(
