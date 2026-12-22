@@ -34,7 +34,10 @@ import { switchCase } from "@karakeep/shared/utils/switch";
 import { AuthedContext, Context } from "..";
 import { buildImpersonatingAuthedContext } from "../lib/impersonate";
 import { RuleEngine } from "../lib/ruleEngine";
-import { getBookmarksConditionFromMatcher } from "../lib/search";
+import {
+  BookmarkConditionOptions,
+  getBookmarksConditionFromMatcher,
+} from "../lib/search";
 import { Bookmark } from "./bookmarks";
 import { ListInvitation } from "./listInvitations";
 import { zRuleEngineRuleEventSchema } from "@karakeep/shared/types/rules";
@@ -1015,7 +1018,10 @@ export abstract class List {
   abstract getBookmarkIds(): Promise<string[]>;
   // A condition on the `bookmarks` table matching the list's bookmarks. It
   // doesn't scope by user, so callers must also filter on `bookmarks.userId`.
-  abstract getBookmarksCondition(visitedListIds?: Set<string>): Promise<SQL>;
+  abstract getBookmarksCondition(
+    visitedListIds?: Set<string>,
+    options?: BookmarkConditionOptions,
+  ): Promise<SQL>;
   abstract getSize(): Promise<number>;
   abstract addBookmark(bookmarkId: string): Promise<void>;
   abstract removeBookmark(bookmarkId: string): Promise<void>;
@@ -1123,6 +1129,7 @@ export class SmartList extends List {
 
   async getBookmarksCondition(
     visitedListIds = new Set<string>(),
+    options?: BookmarkConditionOptions,
   ): Promise<SQL> {
     if (visitedListIds.size >= SmartList.MAX_VISITED_LISTS) {
       return sqlFalse();
@@ -1143,6 +1150,7 @@ export class SmartList extends List {
       this.ctx,
       parsedQuery.matcher,
       newVisitedListIds,
+      options,
     );
   }
 
@@ -1219,7 +1227,10 @@ export class ManualList extends List {
     return results.map((r) => r.id);
   }
 
-  async getBookmarksCondition(_visitedListIds?: Set<string>): Promise<SQL> {
+  async getBookmarksCondition(
+    _visitedListIds?: Set<string>,
+    _options?: BookmarkConditionOptions,
+  ): Promise<SQL> {
     return inArray(
       bookmarks.id,
       this.ctx.db

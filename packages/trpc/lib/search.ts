@@ -51,6 +51,15 @@ function combineBalanced(op: typeof and | typeof or, conditions: SQL[]): SQL {
   )!;
 }
 
+export interface BookmarkConditionOptions {
+  // When true, the caller scans bookmarks in index order with a LIMIT (e.g.
+  // paginated getBookmarks), so correlated EXISTS on positive tagName and
+  // hasHighlights avoids materializing a LIST SUBQUERY + TEMP B-TREE sort.
+  // Unpaginated callers (COUNT(*), getBookmarkIdsFromMatcher) leave this false
+  // so SQLite can drive from selective tag/highlight indexes via IN.
+  preferOrderedScan?: boolean;
+}
+
 // Builds a condition on the `bookmarks` table that matches the bookmarks
 // selected by `matcher`. The condition doesn't scope by user, so it must be
 // applied to a query that already filters on `bookmarks.userId`.
@@ -58,16 +67,15 @@ export async function getBookmarksConditionFromMatcher(
   ctx: AuthedContext,
   matcher: Matcher,
   visitedListIds = new Set<string>(),
+  options: BookmarkConditionOptions = {},
 ): Promise<SQL> {
   const { db } = ctx;
   const userId = ctx.user.id;
 
   switch (matcher.type) {
     case "tagName": {
-      // Resolve tag IDs up front so the outer bookmarks query can walk
-      // bookmarks_userId_lastSavedAt_id_idx in order and probe
-      // tagsOnBookmarks's covering index instead of materializing a LIST
-      // SUBQUERY + TEMP B-TREE sort.
+      // Resolve tag IDs up front to avoid joining bookmarkTags inside the
+      // subquery and to short-circuit missing tags.
       const matchingTags = await db
         .select({ id: bookmarkTags.id })
         .from(bookmarkTags)
@@ -89,14 +97,25 @@ export async function getBookmarksConditionFromMatcher(
         tagIds.length === 1
           ? eq(tagsOnBookmarks.tagId, tagIds[0])
           : inArray(tagsOnBookmarks.tagId, tagIds);
-      const comp = matcher.inverse ? notExists : exists;
-      return comp(
+
+      if (matcher.inverse || options.preferOrderedScan) {
+        const comp = matcher.inverse ? notExists : exists;
+        return comp(
+          db
+            .select({ id: tagsOnBookmarks.bookmarkId })
+            .from(tagsOnBookmarks)
+            .where(
+              and(eq(tagsOnBookmarks.bookmarkId, bookmarks.id), tagCondition),
+            ),
+        );
+      }
+
+      return inArray(
+        bookmarks.id,
         db
           .select({ id: tagsOnBookmarks.bookmarkId })
           .from(tagsOnBookmarks)
-          .where(
-            and(eq(tagsOnBookmarks.bookmarkId, bookmarks.id), tagCondition),
-          ),
+          .where(tagCondition),
       );
     }
     case "tagged": {
@@ -147,7 +166,7 @@ export async function getBookmarksConditionFromMatcher(
       const conditions = await Promise.all(
         lists.map(async (list) => {
           const listModel = await List.fromId(ctx, list.id);
-          return await listModel.getBookmarksCondition(visitedListIds);
+          return await listModel.getBookmarksCondition(visitedListIds, options);
         }),
       );
       const inLists = combineBalanced(or, conditions);
@@ -277,17 +296,27 @@ export async function getBookmarksConditionFromMatcher(
         : or(isNull(bookmarks.note), eq(bookmarks.note, ""))!;
     }
     case "hasHighlights": {
-      const comp = matcher.hasHighlights ? exists : notExists;
-      return comp(
+      if (!matcher.hasHighlights || options.preferOrderedScan) {
+        const comp = matcher.hasHighlights ? exists : notExists;
+        return comp(
+          db
+            .select({ id: highlights.bookmarkId })
+            .from(highlights)
+            .where(
+              and(
+                eq(highlights.bookmarkId, bookmarks.id),
+                eq(highlights.userId, userId),
+              ),
+            ),
+        );
+      }
+
+      return inArray(
+        bookmarks.id,
         db
           .select({ id: highlights.bookmarkId })
           .from(highlights)
-          .where(
-            and(
-              eq(highlights.bookmarkId, bookmarks.id),
-              eq(highlights.userId, userId),
-            ),
-          ),
+          .where(eq(highlights.userId, userId)),
       );
     }
     case "dateAfter": {
@@ -343,7 +372,7 @@ export async function getBookmarksConditionFromMatcher(
     case "and": {
       const conditions = await Promise.all(
         matcher.matchers.map((m) =>
-          getBookmarksConditionFromMatcher(ctx, m, visitedListIds),
+          getBookmarksConditionFromMatcher(ctx, m, visitedListIds, options),
         ),
       );
       return combineBalanced(and, conditions);
@@ -351,7 +380,7 @@ export async function getBookmarksConditionFromMatcher(
     case "or": {
       const conditions = await Promise.all(
         matcher.matchers.map((m) =>
-          getBookmarksConditionFromMatcher(ctx, m, visitedListIds),
+          getBookmarksConditionFromMatcher(ctx, m, visitedListIds, options),
         ),
       );
       return combineBalanced(or, conditions);

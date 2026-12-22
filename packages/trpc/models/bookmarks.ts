@@ -468,7 +468,9 @@ export class Bookmark extends BareBookmark {
     if (input.listId) {
       const list = await List.fromId(ctx, input.listId);
       if (list.type === "smart") {
-        smartListCondition = await list.getBookmarksCondition();
+        smartListCondition = await list.getBookmarksCondition(undefined, {
+          preferOrderedScan: true,
+        });
         delete input.listId;
       }
     }

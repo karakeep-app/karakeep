@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
@@ -19,7 +20,10 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { Matcher } from "@karakeep/shared/types/search";
 
 import { AuthedContext } from "../..";
-import { getBookmarkIdsFromMatcher } from "../search";
+import {
+  getBookmarkIdsFromMatcher,
+  getBookmarksConditionFromMatcher,
+} from "../search";
 
 let mockCtx: AuthedContext;
 let testUserId: string;
@@ -810,6 +814,7 @@ describe("getBookmarkIdsFromMatcher", () => {
     await mockCtx.db.insert(rssFeedImportsTable).values([
       { id: "imp4", entryId: "entry4", rssFeedId: "f1", bookmarkId: null },
       { id: "imp5", entryId: "entry5", rssFeedId: "f3", bookmarkId: "b2" },
+      { id: "imp6", entryId: "entry6", rssFeedId: "f-other", bookmarkId: "b1" },
     ]);
 
     expect(
@@ -849,6 +854,53 @@ describe("getBookmarkIdsFromMatcher", () => {
         })
       ).sort(),
     ).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+  });
+
+  it("should match identical results with preferOrderedScan=true for tagName and hasHighlights", async () => {
+    await mockCtx.db
+      .insert(bookmarkTags)
+      .values({ id: "t5", userId: testUserId, name: "TAG1" });
+    await mockCtx.db
+      .insert(tagsOnBookmarks)
+      .values({ bookmarkId: "b2", tagId: "t5", attachedBy: "human" });
+    await mockCtx.db.insert(highlights).values({
+      id: "h3",
+      bookmarkId: "b3",
+      userId: testUserId,
+      startOffset: 5,
+      endOffset: 10,
+      text: "is a",
+    });
+
+    const runOrdered = async (matcher: Matcher) => {
+      const cond = await getBookmarksConditionFromMatcher(
+        mockCtx,
+        matcher,
+        undefined,
+        { preferOrderedScan: true },
+      );
+      const rows = await mockCtx.db
+        .select({ id: bookmarks.id })
+        .from(bookmarks)
+        .where(and(eq(bookmarks.userId, testUserId), cond));
+      return rows.map((r) => r.id).sort();
+    };
+
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: false }),
+    ).toEqual(["b1", "b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag2", inverse: false }),
+    ).toEqual(["b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: true }),
+    ).toEqual(["b3", "b4", "b5", "b6"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: true }),
+    ).toEqual(["b3"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: false }),
+    ).toEqual(["b1", "b2", "b4", "b5", "b6"]);
   });
 
   it("should throw error for unknown matcher type", async () => {
