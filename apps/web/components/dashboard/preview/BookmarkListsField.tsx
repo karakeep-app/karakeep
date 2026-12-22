@@ -110,6 +110,11 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
   const createListLabel = trimmedSearch
     ? t("lists.create_named", { name: trimmedSearch })
     : t("lists.create_new");
+  const hasExactMatch = editablePaths?.some(
+    (path) =>
+      path[path.length - 1].name.trim().toLowerCase() ===
+      trimmedSearch.toLowerCase(),
+  );
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 max-sm:gap-y-3 [@media(pointer:coarse)]:gap-y-3">
@@ -187,21 +192,23 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
                     </CommandItem>
                   );
                 })}
-                {/* The value must track the search, otherwise cmdk keeps stale keywords and filters this row out. */}
-                <CommandItem
-                  value={createListLabel}
-                  keywords={[createListLabel, trimmedSearch]}
-                  disabled={demoMode}
-                  className="cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
-                  onSelect={() => {
-                    setCreateListName(trimmedSearch);
-                    setOpen(false);
-                    setCreateListOpen(true);
-                  }}
-                >
-                  <Plus className="size-4 shrink-0" />
-                  <span className="min-w-0 truncate">{createListLabel}</span>
-                </CommandItem>
+                {!hasExactMatch && (
+                  // The value must track the search, otherwise cmdk keeps stale keywords and filters this row out.
+                  <CommandItem
+                    value={createListLabel}
+                    keywords={[createListLabel, trimmedSearch]}
+                    disabled={demoMode}
+                    className="cursor-pointer max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
+                    onSelect={() => {
+                      setCreateListName(trimmedSearch);
+                      setOpen(false);
+                      setCreateListOpen(true);
+                    }}
+                  >
+                    <Plus className="size-4 shrink-0" />
+                    <span className="min-w-0 truncate">{createListLabel}</span>
+                  </CommandItem>
+                )}
               </CommandGroup>
             </CommandList>
           </Command>
