@@ -36,12 +36,14 @@ const CommandDialog = ({ children, ...props }: DialogProps) => {
 
 const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input> & {
+    leading?: React.ReactNode;
+  }
+>(({ className, leading, ...props }, ref) => (
   // https://github.com/shadcn-ui/ui/issues/3366
   // eslint-disable-next-line react/no-unknown-property
   <div className="flex items-center gap-2 border-b px-3" cmdk-input-wrapper="">
-    <Search className="size-4 shrink-0 opacity-50" />
+    {leading ?? <Search className="size-4 shrink-0 opacity-50" />}
     <CommandPrimitive.Input
       ref={ref}
       className={cn(

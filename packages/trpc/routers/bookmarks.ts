@@ -76,7 +76,7 @@ import {
   router,
 } from "../index";
 import { RuleEngine } from "../lib/ruleEngine";
-import { getBookmarkIdsFromMatcher } from "../lib/search";
+import { getBookmarkIdsFromMatcher } from "../lib/searchFilters";
 import { reciprocalRankFusion } from "../lib/searchRanking";
 import { Asset } from "../models/assets";
 import { Bookmark } from "../models/bookmarks";
@@ -994,15 +994,15 @@ export const bookmarksAppRouter = router({
         });
       }
 
-      const filter: FilterQuery[] = parsedQuery.matcher
-        ? [
-            {
-              type: "in",
-              field: "id",
-              values: await getBookmarkIdsFromMatcher(ctx, parsedQuery.matcher),
-            },
-          ]
-        : [];
+      const filter: FilterQuery[] = [];
+      if (parsedQuery.matcher || input.scope) {
+        const ids = await getBookmarkIdsFromMatcher(
+          ctx,
+          parsedQuery.matcher,
+          input.scope,
+        );
+        filter.push({ type: "in", field: "id", values: ids });
+      }
 
       /**
        * preserve legacy behaviour

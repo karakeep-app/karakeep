@@ -430,15 +430,3 @@ export async function getBookmarksConditionForList(
     options,
   );
 }
-
-export async function getBookmarkIdsFromMatcher(
-  ctx: AuthedContext,
-  matcher: Matcher,
-): Promise<string[]> {
-  const condition = await getBookmarksConditionFromMatcher(ctx, matcher);
-  const results = await ctx.db
-    .select({ id: bookmarks.id })
-    .from(bookmarks)
-    .where(and(eq(bookmarks.userId, ctx.user.id), condition));
-  return results.map((r) => r.id);
-}

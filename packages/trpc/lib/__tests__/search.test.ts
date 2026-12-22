@@ -20,10 +20,8 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { Matcher } from "@karakeep/shared/types/search";
 
 import { AuthedContext } from "../..";
-import {
-  getBookmarkIdsFromMatcher,
-  getBookmarksConditionFromMatcher,
-} from "../search";
+import { getBookmarksConditionFromMatcher } from "../search";
+import { getBookmarkIdsFromMatcher } from "../searchFilters";
 
 let mockCtx: AuthedContext;
 let testUserId: string;
@@ -243,6 +241,52 @@ beforeEach(async () => {
 });
 
 describe("getBookmarkIdsFromMatcher", () => {
+  it("includes archived favourites in both collections", async () => {
+    const favourites = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "favourites",
+    });
+    const archive = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "archive",
+    });
+    expect(favourites.sort()).toEqual(["b2", "b4"]);
+    expect(archive.sort()).toEqual(["b2", "b3", "b6"]);
+  });
+
+  it("uses the exact feed, even if another feed has the same name", async () => {
+    await mockCtx.db.insert(rssFeedsTable).values({
+      id: "f3",
+      userId: testUserId,
+      name: "feed1",
+      url: "url3",
+    });
+    await mockCtx.db.insert(rssFeedImportsTable).values({
+      entryId: "entry4",
+      rssFeedId: "f3",
+      bookmarkId: "b2",
+    });
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "feed",
+      id: "f3",
+    });
+    expect(result).toEqual(["b2"]);
+  });
+
+  it("intersects the entire OR expression with the selected tag", async () => {
+    const result = await getBookmarkIdsFromMatcher(
+      mockCtx,
+      {
+        type: "or",
+        matchers: [
+          { type: "favourited", favourited: true },
+          { type: "hasNotes", hasNotes: true },
+        ],
+      },
+      { type: "tag", id: "t3" },
+    );
+    expect(result).toEqual(["b4"]);
+  });
+
   it("should handle tagName matcher", async () => {
     const matcher: Matcher = {
       type: "tagName",
@@ -374,6 +418,12 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b1", "b2", "b6"]);
+
+    const scoped = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "list",
+      id: "l1",
+    });
+    expect(scoped.sort()).toEqual(["b1", "b6"]);
   });
 
   it("should handle inverse listName matcher when multiple lists share the same name", async () => {
@@ -444,6 +494,13 @@ describe("getBookmarkIdsFromMatcher", () => {
       inverse: false,
     });
     expect(result.sort()).toEqual(["b2", "b4"]);
+
+    const scoped = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "list",
+      id: "l5",
+      includeArchived: false,
+    });
+    expect(scoped).toEqual(["b4"]);
 
     // b1 has a NULL title, which must still be excluded from the smart list
     // (and hence included in the inverse).

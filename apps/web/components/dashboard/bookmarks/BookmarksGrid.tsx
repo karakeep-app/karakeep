@@ -21,6 +21,7 @@ import { useInView } from "react-intersection-observer";
 import Masonry from "react-masonry-css";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
+import { useBookmarkGridContext } from "@karakeep/shared-react/hooks/bookmark-grid-context";
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
 
 import BookmarkCard from "./BookmarkCard";
@@ -162,6 +163,7 @@ export default function BookmarksGrid({
   const setInBookmarkGrid = useInBookmarkGridStore(
     (state) => state.setInBookmarkGrid,
   );
+  const gridQuery = useBookmarkGridContext();
   const withinListContext = useBookmarkListContext();
   const breakpointConfig = useMemo(
     () => getBreakpointConfig(gridColumns),
@@ -201,11 +203,11 @@ export default function BookmarksGrid({
   }, [bookmarks, setListContext, setVisibleBookmarks, withinListContext]);
 
   useEffect(() => {
-    setInBookmarkGrid(true);
+    setInBookmarkGrid(true, gridQuery);
     return () => {
       setInBookmarkGrid(false);
     };
-  }, [setInBookmarkGrid]);
+  }, [setInBookmarkGrid, gridQuery]);
 
   useEffect(() => {
     if (loadMoreButtonInView && hasNextPage && !isFetchingNextPage) {
