@@ -5,6 +5,7 @@ import { OllamaInferenceClient, OpenAIInferenceClient } from "./inference";
 import type { OpenAIInferenceConfig } from "./inference";
 
 const capturedBodies: Record<string, unknown>[] = [];
+const capturedEmbeddingBodies: Record<string, unknown>[] = [];
 const defaultResponse = {
   choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
   usage: { total_tokens: 1 },
@@ -22,6 +23,15 @@ vi.mock("openai", () => {
             return nextResponse;
           }),
         },
+      },
+      embeddings: {
+        create: vi.fn(async (body: Record<string, unknown>) => {
+          capturedEmbeddingBodies.push(body);
+          return {
+            data: [{ embedding: Array.from({ length: 1536 }, () => 0.1) }],
+            usage: { prompt_tokens: 1, total_tokens: 2 },
+          };
+        }),
       },
     };
   });
@@ -149,6 +159,115 @@ describe("OpenAIInferenceClient reasoning_effort", () => {
     });
 
     expect(capturedBodies[0].reasoning_effort).toBeUndefined();
+  });
+});
+
+describe("OpenAIInferenceClient extraBody", () => {
+  beforeEach(() => {
+    capturedBodies.length = 0;
+    capturedEmbeddingBodies.length = 0;
+    nextResponse = defaultResponse;
+  });
+
+  it("includes extraBody fields on text and image completion requests", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      extraBody: {
+        thinking: { type: "disabled" },
+        custom_flag: true,
+      },
+    });
+
+    await client.inferFromText("infer tags", { schema: tagSchema });
+    await client.inferFromImage("tag image", "image/png", "BASE64", {
+      schema: tagSchema,
+    });
+
+    expect(capturedBodies).toHaveLength(2);
+    expect(capturedBodies[0].thinking).toEqual({ type: "disabled" });
+    expect(capturedBodies[0].custom_flag).toBe(true);
+    expect(capturedBodies[1].thinking).toEqual({ type: "disabled" });
+    expect(capturedBodies[1].custom_flag).toBe(true);
+  });
+
+  it("prevents extraBody from overriding Karakeep-controlled fields including unset serviceTier and stream", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      reasoningEffort: "low",
+      extraBody: {
+        model: "evil-model",
+        messages: [{ role: "user", content: "hijacked" }],
+        max_tokens: 1,
+        max_completion_tokens: 1,
+        response_format: { type: "text" },
+        service_tier: "flex",
+        reasoning_effort: "high",
+        stream: true,
+        thinking: { type: "disabled" },
+      },
+    });
+
+    await client.inferFromText("infer tags", { schema: tagSchema });
+
+    expect(capturedBodies).toHaveLength(1);
+    const body = capturedBodies[0];
+    expect(body.model).toBe("test-text-model");
+    expect(body.messages).toEqual([{ role: "user", content: "infer tags" }]);
+    expect(body.max_tokens).toBe(1024);
+    expect(body.max_completion_tokens).toBeUndefined();
+    expect(body.response_format).toMatchObject({ type: "json_schema" });
+    expect(body.service_tier).toBeUndefined();
+    expect(body.reasoning_effort).toBe("low");
+    expect(body.stream).toBeUndefined();
+    expect(body.thinking).toEqual({ type: "disabled" });
+  });
+
+  it("preserves max_completion_tokens over extraBody when useMaxCompletionTokens is true", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      useMaxCompletionTokens: true,
+      extraBody: {
+        max_completion_tokens: 1,
+        max_tokens: 1,
+        thinking: { type: "disabled" },
+      },
+    });
+
+    await client.inferFromText("infer tags", { schema: tagSchema });
+
+    expect(capturedBodies).toHaveLength(1);
+    expect(capturedBodies[0].max_completion_tokens).toBe(1024);
+    expect(capturedBodies[0].max_tokens).toBeUndefined();
+    expect(capturedBodies[0].thinking).toEqual({ type: "disabled" });
+  });
+
+  it("rejects dangerous prototype keys when extraBody is supplied programmatically", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      extraBody: JSON.parse('{"__proto__":{"polluted":true}}') as Record<
+        string,
+        unknown
+      >,
+    });
+
+    await expect(
+      client.inferFromText("infer tags", { schema: tagSchema }),
+    ).rejects.toThrow(/cannot contain key "__proto__"/);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it("does not forward extraBody to generateEmbeddingFromText", async () => {
+    const client = new OpenAIInferenceClient({
+      ...makeConfig("structured"),
+      extraBody: {
+        thinking: { type: "disabled" },
+      },
+    });
+
+    await client.generateEmbeddingFromText(["hello world"]);
+
+    expect(capturedEmbeddingBodies).toHaveLength(1);
+    expect(capturedEmbeddingBodies[0]).not.toHaveProperty("thinking");
   });
 });
 
