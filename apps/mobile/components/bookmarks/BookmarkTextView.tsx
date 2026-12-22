@@ -1,22 +1,14 @@
 import { useState } from "react";
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-  Platform,
-} from "react-native";
+import { Alert, Keyboard, Pressable, ScrollView, View } from "react-native";
 import { Stack } from "expo-router";
 import BookmarkTextMarkdown from "@/components/bookmarks/BookmarkTextMarkdown";
+import MarkdownEditor from "@/components/bookmarks/MarkdownEditor";
 import { SidebarToggleButton } from "@/components/navigation/SidebarToggleButton";
 import { HeaderTextButton, useDiscardGuard } from "@/components/ui/SheetHeader";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useCommonActions, useTranslation } from "@/lib/i18n/hooks";
 import { READABLE_CONTENT_MAX_WIDTH, useSidebarHidden } from "@/lib/responsive";
-import { useColorScheme } from "@/lib/useColorScheme";
 
 import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
@@ -27,9 +19,15 @@ const TEXT_BOTTOM_PADDING = 120;
 
 interface BookmarkTextViewProps {
   bookmark: ZBookmark;
+  isEditing: boolean;
+  setIsEditing: (isEditing: boolean) => void;
 }
 
-export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
+export default function BookmarkTextView({
+  bookmark,
+  isEditing,
+  setIsEditing,
+}: BookmarkTextViewProps) {
   if (bookmark.content.type !== BookmarkTypes.TEXT) {
     throw new Error("Wrong content type rendered");
   }
@@ -37,9 +35,7 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
   const { t } = useTranslation();
   const sidebarHidden = useSidebarHidden();
   const actions = useCommonActions();
-  const { colors } = useColorScheme();
 
-  const [isEditing, setIsEditing] = useState(false);
   const initialText = bookmark.content.text;
   const [content, setContent] = useState(initialText);
   useDiscardGuard(isEditing && content !== initialText);
@@ -117,25 +113,12 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
             ),
           }}
         />
-        <TextInput
+        <MarkdownEditor
           value={content}
           onChangeText={setContent}
-          multiline
-          autoFocus
           editable={!isPending}
           placeholder={t("bookmarks.write_note_placeholder")}
-          placeholderTextColor={colors.grey}
-          selectionColor={Platform.OS === "ios" ? colors.primary : undefined}
-          scrollEnabled
-          style={{
-            flex: 1,
-            fontSize: 17,
-            lineHeight: 24,
-            color: colors.foreground,
-            textAlignVertical: "top",
-            padding: TEXT_PADDING,
-            paddingTop: TEXT_PADDING,
-          }}
+          contentPadding={TEXT_PADDING}
         />
       </View>
     );

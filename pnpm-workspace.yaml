@@ -69,6 +69,14 @@ patchedDependencies:
   # upstream in 0.24.12; drop this when upgrading.
   react-native-blob-util@0.21.2: patches/react-native-blob-util@0.21.2.patch
 
+packageExtensions:
+  # Only the built-in ExpensiMark parser needs expensify-common (which pulls git
+  # subdependencies). The mobile app ships its own CommonMark parser instead.
+  "@expensify/react-native-live-markdown":
+    peerDependenciesMeta:
+      expensify-common:
+        optional: true
+
 # Docker builds can prune packages that use one of the root patches.
 allowUnusedPatches: true
 

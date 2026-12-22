@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@emoji-mart/data": "^1.1.2",
+    "@expensify/react-native-live-markdown": "0.1.381",
     "@expo/dom-webview": "~58.0.2",
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.3",

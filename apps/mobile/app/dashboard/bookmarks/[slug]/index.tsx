@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SymbolView } from "expo-symbols";
 import Animated, {
   useAnimatedStyle,
@@ -55,6 +56,7 @@ export default function BookmarkView() {
   const { t } = useTranslation();
   const api = useTRPC();
 
+  const [isEditingText, setIsEditingText] = useState(false);
   const [isChromeHidden, setIsChromeHidden] = useState(false);
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: withTiming(isChromeHidden ? 0 : 1, { duration: 200 }),
@@ -141,7 +143,13 @@ export default function BookmarkView() {
     case BookmarkTypes.TEXT:
       // An untitled note's first line is right there in the body.
       title = displayedBookmark.title?.trim() || t("bookmarks.note_title");
-      comp = <BookmarkTextView bookmark={displayedBookmark} />;
+      comp = (
+        <BookmarkTextView
+          bookmark={displayedBookmark}
+          isEditing={isEditingText}
+          setIsEditing={setIsEditingText}
+        />
+      );
       break;
     case BookmarkTypes.ASSET:
       title = displayedBookmark.title ?? displayedBookmark.content.fileName;
@@ -160,6 +168,8 @@ export default function BookmarkView() {
       // well leaves a visible gap below the toolbar on Android and legacy iOS.
       style={{ flex: 1 }}
       behavior="height"
+      // Accounts for the navigation header above this view.
+      automaticOffset
     >
       {settings.keepScreenOnWhileReading && <KeepScreenOn />}
       <Stack.Screen
@@ -206,7 +216,8 @@ export default function BookmarkView() {
       <ReaderChromeContext.Provider value={setIsChromeHidden}>
         {comp}
       </ReaderChromeContext.Provider>
-      {shouldUseGlassPill && !hostsThirdPartyPage ? (
+      {/* The note editor has its own formatting toolbar. */}
+      {isEditingText ? null : shouldUseGlassPill && !hostsThirdPartyPage ? (
         <Animated.View
           style={[
             { position: "absolute", left: 0, right: 0, bottom: 0 },

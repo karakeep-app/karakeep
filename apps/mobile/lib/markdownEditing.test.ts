@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  continueList,
+  insertLink,
+  toggleInline,
+  toggleLineFormat,
+} from "./markdownEditing";
+
+describe("toggleInline", () => {
+  it("wraps the selection", () => {
+    expect(toggleInline("hello world", { start: 6, end: 11 }, "**")).toEqual({
+      text: "hello **world**",
+      selection: { start: 8, end: 13 },
+    });
+  });
+
+  it("inserts markers around an empty selection", () => {
+    expect(toggleInline("ab", { start: 1, end: 1 }, "_")).toEqual({
+      text: "a__b",
+      selection: { start: 2, end: 2 },
+    });
+  });
+
+  it("unwraps when the markers surround the selection", () => {
+    expect(toggleInline("a **b** c", { start: 4, end: 5 }, "**")).toEqual({
+      text: "a b c",
+      selection: { start: 2, end: 3 },
+    });
+  });
+
+  it("unwraps when the selection includes the markers", () => {
+    expect(toggleInline("a **b** c", { start: 2, end: 7 }, "**")).toEqual({
+      text: "a b c",
+      selection: { start: 2, end: 3 },
+    });
+  });
+});
+
+describe("toggleLineFormat", () => {
+  it("adds a bullet to the current line and keeps the cursor in place", () => {
+    expect(
+      toggleLineFormat("one\ntwo", { start: 6, end: 6 }, "bullet"),
+    ).toEqual({
+      text: "one\n- two",
+      selection: { start: 8, end: 8 },
+    });
+  });
+
+  it("removes the format when every line already has it", () => {
+    expect(
+      toggleLineFormat("- one\n- two", { start: 2, end: 9 }, "bullet"),
+    ).toEqual({
+      text: "one\ntwo",
+      selection: { start: 0, end: 5 },
+    });
+  });
+
+  it("numbers each selected line", () => {
+    expect(
+      toggleLineFormat("a\nb\nc", { start: 0, end: 5 }, "numbered").text,
+    ).toBe("1. a\n2. b\n3. c");
+  });
+
+  it("replaces another block prefix", () => {
+    expect(
+      toggleLineFormat("- [ ] todo", { start: 10, end: 10 }, "heading"),
+    ).toEqual({
+      text: "## todo",
+      selection: { start: 7, end: 7 },
+    });
+  });
+
+  it("keeps indentation", () => {
+    expect(
+      toggleLineFormat("  - nested", { start: 10, end: 10 }, "task").text,
+    ).toBe("  - [ ] nested");
+  });
+});
+
+describe("insertLink", () => {
+  it("uses the selection as the label and puts the cursor in the URL", () => {
+    expect(insertLink("see docs", { start: 4, end: 8 })).toEqual({
+      text: "see [docs]()",
+      selection: { start: 11, end: 11 },
+    });
+  });
+
+  it("puts the cursor in the label when nothing is selected", () => {
+    expect(insertLink("", { start: 0, end: 0 })).toEqual({
+      text: "[]()",
+      selection: { start: 1, end: 1 },
+    });
+  });
+});
+
+describe("continueList", () => {
+  const end = (pos: number) => ({ start: pos, end: pos });
+
+  it("continues a bullet list", () => {
+    expect(continueList("- one", "- one\n", end(5))).toEqual({
+      text: "- one\n- ",
+      selection: { start: 8, end: 8 },
+    });
+  });
+
+  it("increments numbered lists", () => {
+    expect(continueList("9) nine", "9) nine\n", end(7))?.text).toBe(
+      "9) nine\n10) ",
+    );
+  });
+
+  it("continues tasks unchecked, inside quotes, with indentation", () => {
+    expect(continueList("> - [x] done", "> - [x] done\n", end(12))?.text).toBe(
+      "> - [x] done\n> - [ ] ",
+    );
+    expect(continueList("  * a", "  * a\n", end(5))?.text).toBe("  * a\n  * ");
+  });
+
+  it("continues from the middle of the document", () => {
+    expect(continueList("- a\nafter", "- a\n\nafter", end(3))).toEqual({
+      text: "- a\n- \nafter",
+      selection: { start: 6, end: 6 },
+    });
+  });
+
+  it("ends the list on an empty item", () => {
+    expect(continueList("- a\n- ", "- a\n- \n", end(6))).toEqual({
+      text: "- a\n",
+      selection: { start: 4, end: 4 },
+    });
+  });
+
+  it("ignores edits that aren't a newline after a list item", () => {
+    expect(continueList("plain", "plain\n", end(5))).toBeNull();
+    expect(continueList("- a", "- ab", end(3))).toBeNull();
+    expect(continueList("- a", "", end(3))).toBeNull();
+    // Enter at the start of the line after a list item.
+    expect(continueList("- a\nb", "- a\n\nb", end(4))).toBeNull();
+    // Replacing a selection with a newline.
+    expect(continueList("- ab", "- a\n", { start: 3, end: 4 })).toBeNull();
+  });
+});
