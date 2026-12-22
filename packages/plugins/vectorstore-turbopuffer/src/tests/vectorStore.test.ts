@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { isUncertainVectorWriteError } from "@karakeep/shared/vectorStore";
+import { APIConnectionTimeoutError } from "@turbopuffer/turbopuffer";
+
 import type { Handler } from "../../../search-turbopuffer/src/tests/fakeTurbopuffer";
 import { distanceToScore, TurbopufferVectorClient } from "..";
+import { isDefiniteWriteFailure } from "../../../lib/turbopuffer";
 import {
   createFakeTurbopuffer,
   notFound,
@@ -177,5 +181,46 @@ describe("TurbopufferVectorClient", () => {
       `/v2/namespaces/${PREFIX}-vec-u1`,
       `/v2/namespaces/${PREFIX}-vec-u2`,
     ]);
+  });
+});
+
+describe("TurbopufferVectorClient write failures", () => {
+  it("reports a rejected request as a definite failure", async () => {
+    // turbopuffer rejected the write before applying it.
+    const { client } = setup(() => ({
+      status: 400,
+      body: { status: "error", error: "invalid vector" },
+    }));
+
+    const error = await client
+      .addVectors([{ id: "b1", userId: USER, vector: [0.1, 0.2, 0.3] }])
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(isUncertainVectorWriteError(error)).toBe(false);
+  });
+
+  it("reports a server failure as an unknown outcome", async () => {
+    // The write may have been applied before the server failed.
+    const { client } = setup(() => ({
+      status: 503,
+      body: { status: "error", error: "unavailable" },
+    }));
+
+    const error = await client
+      .addVectors([{ id: "b1", userId: USER, vector: [0.1, 0.2, 0.3] }])
+      .catch((e) => e);
+
+    expect(isUncertainVectorWriteError(error)).toBe(true);
+  });
+
+  it("reports a connection failure as an unknown outcome", () => {
+    // A timeout carries no status, so it says nothing about whether the write
+    // landed.
+    expect(
+      isDefiniteWriteFailure(
+        new APIConnectionTimeoutError({ message: "timeout" }),
+      ),
+    ).toBe(false);
   });
 });
