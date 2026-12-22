@@ -17,7 +17,7 @@ export { DataUriVault } from "./dataUriVault";
 // page, not only on the sites' own hosts, because some of the platforms run on
 // custom domains (Substack, Mastodon) and React streaming is used everywhere.
 const PRESERVED_SCRIPT_TYPE_VALUE_PATTERN =
-  /^\s*(?:application\/(?:ld\+)?json(?:\s*;.*)?|math\/.*)$/i;
+  /^\s*(?:application\/(?:ld\+)?json(?:\s*;.*)?|math\/.*)\s*$/i;
 
 // `#initial-state`: Mastodon. `#preloads-json`: Substack.
 const PRESERVED_SCRIPT_ID_VALUE_PATTERN = /^(?:initial-state|preloads-json)$/i;
@@ -47,7 +47,20 @@ const RAW_TEXT_SKIP_TAGS = new Set([
   "noframes",
 ]);
 
-const SINGLE_URL_INTERN_ATTRS = new Set(["src", "poster"]);
+const SINGLE_URL_INTERN_ATTRS = new Set([
+  "src",
+  "poster",
+  "data-old-hires",
+  "data-src",
+  "data-actualsrc",
+  "data-srv",
+  "data-original",
+  "data-lazy",
+  "data-lazy-src",
+  "data-lazyload",
+  "data-img-src",
+  "data-url",
+]);
 const MULTI_URL_INTERN_ATTRS = new Set([
   "srcset",
   "data-srcset",
@@ -258,6 +271,16 @@ function isDataPrefixAt(buf: Buffer, offset: number): boolean {
   );
 }
 
+function isDataBoundaryByte(b: number, isMultiUrl: boolean): boolean {
+  if (isAsciiWhitespace(b)) {
+    return true;
+  }
+  if (isMultiUrl) {
+    return b === 44; /* , */
+  }
+  return b === 40 /* ( */ || b === 34 /* " */ || b === 39; /* ' */
+}
+
 function isPureAsciiAlphaRange(
   buf: Buffer,
   start: number,
@@ -350,6 +373,7 @@ class HtmlStreamScanner {
   // Raw-text / script state
   private rawTagName = "";
   private rawTagFileStart = 0;
+  private rawClosingTagPending = false;
   private scriptEscaped = false;
   private scriptDoubleEscaped = false;
   private scriptMarkerMatched = false;
@@ -372,6 +396,7 @@ class HtmlStreamScanner {
   private attrQuote = 0; // 0=unquoted, 34=", 39='
   private attrKind: AttrKind = AttrKind.PassThrough;
   private attrValueStarted = false;
+  private attrPrevWasDataBoundary = true;
   private scriptAttrValBuf = "";
   private scriptAttrValTruncated = false;
 
@@ -842,6 +867,29 @@ class HtmlStreamScanner {
     const isScriptScan = this.mode === Mode.ScriptScan;
     const minTail = isScript ? 12 : tagName.length + 4;
 
+    if (this.rawClosingTagPending) {
+      const gt = buf.indexOf(62 /* > */, startPos);
+      if (gt === -1) {
+        if (isKeep) {
+          this.emitBytes(buf, startPos, len);
+        }
+        return len;
+      }
+      if (isKeep) {
+        this.emitBytes(buf, startPos, gt + 1);
+      } else if (isScriptScan && this.scriptMarkerMatched) {
+        this.emitFileRange(
+          this.rawTagFileStart,
+          bufFileStart + gt + 1,
+          buf,
+          bufFileStart,
+        );
+      }
+      this.rawClosingTagPending = false;
+      this.mode = Mode.Normal;
+      return gt + 1;
+    }
+
     if (!isScript) {
       let searchFrom = startPos;
       while (searchFrom < len) {
@@ -886,15 +934,11 @@ class HtmlStreamScanner {
         if (matchesBufTagBoundary(buf, idx + 2, tagName)) {
           const gt = buf.indexOf(62 /* > */, idx + 2 + tagName.length);
           if (gt === -1) {
-            if (!eof) {
-              if (isKeep) {
-                this.emitBytes(buf, startPos, idx);
-              }
-              this.carry = Buffer.from(buf.subarray(idx));
-              return -1;
-            }
             if (isKeep) {
               this.emitBytes(buf, startPos, len);
+            }
+            if (!eof) {
+              this.rawClosingTagPending = true;
             }
             return len;
           }
@@ -1009,19 +1053,13 @@ class HtmlStreamScanner {
         }
         const gt = buf.indexOf(62 /* > */, nextLt + 8);
         if (gt === -1) {
-          if (!eof) {
-            if (isKeep) {
-              this.emitBytes(buf, startPos, nextLt);
-            } else if (isScriptScan) {
-              this.scanInlineScriptMarkers(buf, startPos, nextLt);
-            }
-            this.carry = Buffer.from(buf.subarray(nextLt));
-            return -1;
-          }
           if (isKeep) {
             this.emitBytes(buf, startPos, len);
           } else if (isScriptScan) {
-            this.scanInlineScriptMarkers(buf, startPos, len);
+            this.scanInlineScriptMarkers(buf, startPos, nextLt);
+          }
+          if (!eof) {
+            this.rawClosingTagPending = true;
           }
           return len;
         }
@@ -1137,6 +1175,7 @@ class HtmlStreamScanner {
           const isQuoted = code === 34 || code === 39;
           this.attrQuote = isQuoted ? code : 0;
           this.attrValueStarted = false;
+          this.attrPrevWasDataBoundary = true;
           this.scriptAttrValBuf = "";
           this.scriptAttrValTruncated = false;
 
@@ -1260,6 +1299,7 @@ class HtmlStreamScanner {
 
     this.rawTagName = tagName;
     this.rawTagFileStart = this.tagFileStart;
+    this.rawClosingTagPending = false;
     this.scriptEscaped = false;
     this.scriptDoubleEscaped = false;
     this.scriptMarkerMatched = false;
@@ -1416,28 +1456,35 @@ class HtmlStreamScanner {
     }
 
     // MultiUrl (`srcset`, `data-srcset`, `data-lazy-srcset`) or StripDataUri
-    // (`style`, `<link href>`, other attributes): scan for `data:` via SIMD
-    // search for `:` (`0x3a`).
-    let searchFrom = startPos;
-    while (searchFrom < valEnd) {
-      const colon = buf.indexOf(58 /* : */, searchFrom);
-      if (colon === -1 || colon >= valEnd) {
-        break;
-      }
-      const dStart = colon - 4;
-      if (dStart >= startPos && isDataPrefixAt(buf, dStart)) {
-        if (dStart > startPos) {
-          this.emitBytes(buf, startPos, dStart);
+    // (`style`, `<link href>`, other attributes): scan for `data:` bounded to
+    // the current attribute value and only on valid token boundaries.
+    const isMultiUrl = this.attrKind === AttrKind.MultiUrl;
+    if (valEnd - startPos >= 5) {
+      const valueSlice = buf.subarray(startPos, valEnd);
+      let relSearch = 4;
+      while (relSearch < valueSlice.length) {
+        const relColon = valueSlice.indexOf(58 /* : */, relSearch);
+        if (relColon === -1) {
+          break;
         }
-        this.beginDataUri(
-          bufFileStart + dStart,
-          this.attrKind === AttrKind.MultiUrl
-            ? DataUriContext.MultiUrl
-            : DataUriContext.Strip,
-        );
-        return dStart;
+        const relStart = relColon - 4;
+        const dStart = startPos + relStart;
+        const hasBoundary =
+          relStart === 0
+            ? this.attrPrevWasDataBoundary
+            : isDataBoundaryByte(valueSlice[relStart - 1], isMultiUrl);
+        if (hasBoundary && isDataPrefixAt(buf, dStart)) {
+          if (dStart > startPos) {
+            this.emitBytes(buf, startPos, dStart);
+          }
+          this.beginDataUri(
+            bufFileStart + dStart,
+            isMultiUrl ? DataUriContext.MultiUrl : DataUriContext.Strip,
+          );
+          return dStart;
+        }
+        relSearch = relColon + 1;
       }
-      searchFrom = colon + 1;
     }
 
     if (endIdx !== -1) {
@@ -1451,7 +1498,13 @@ class HtmlStreamScanner {
     if (!eof) {
       // Carry up to 4 bytes in case `data:` is split across chunk boundary.
       const keepFrom = Math.max(startPos, len - 4);
-      this.emitBytes(buf, startPos, keepFrom);
+      if (keepFrom > startPos) {
+        this.attrPrevWasDataBoundary = isDataBoundaryByte(
+          buf[keepFrom - 1],
+          isMultiUrl,
+        );
+        this.emitBytes(buf, startPos, keepFrom);
+      }
       this.carry = Buffer.from(buf.subarray(keepFrom));
       return -1;
     }
@@ -1704,6 +1757,7 @@ class HtmlStreamScanner {
       this.emitFileRange(this.dataUriFileStart, uriFileEnd, buf, bufFileStart);
     }
 
+    this.attrPrevWasDataBoundary = false;
     this.mode = Mode.AttrValue;
   }
 }

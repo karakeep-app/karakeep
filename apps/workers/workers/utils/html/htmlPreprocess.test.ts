@@ -350,4 +350,55 @@ describe("SingleFile streaming preprocessing and DataUriVault", () => {
       await rm(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test("preserves trailing-whitespace script types, token boundaries for data: URIs, lazy/adapter image attrs, and padded closing tags across chunks", async () => {
+    const paddedClose = "x".repeat(2048);
+    const html = [
+      `<!doctype html><html><head>`,
+      `<script type="application/ld+json ">{"@type":"Article"}</script>`,
+      `<script type="application/json ">{"ok":true}</script>`,
+      `<link rel="canonical" href="https://example.com/?q=data:text/plain,hello">`,
+      `<style>body{color:red}</style data-pad="${paddedClose}">`,
+      `<script>dropMe()</script data-pad="${paddedClose}">`,
+      `<script>window.ytInitialData={};</script data-pad="${paddedClose}">`,
+      `</head><body>`,
+      `<div style="--data:${"a".repeat(300)};background:url(${bigWebp})" title="Metadata: ${"b".repeat(300)}">`,
+      `<img id="landingImage" data-old-hires="${bigJpeg}" data-src="${bigPng}" src="x">`,
+      `</div></body></html>`,
+    ].join("");
+
+    const buf = Buffer.from(html, "utf8");
+    for (const chunkSize of [buf.length, 31, 128]) {
+      const pre = preprocessHtmlBuffer(buf, {
+        internDataImages: true,
+        chunkSize,
+      });
+      // Trailing-whitespace JSON-LD / JSON scripts kept.
+      expect(pre.htmlContent).toContain('"@type":"Article"');
+      expect(pre.htmlContent).toContain('{"ok":true}');
+      // Padded closing tags on <style> and <script> handled cleanly across chunks.
+      expect(pre.htmlContent).not.toContain("color:red");
+      expect(pre.htmlContent).not.toContain("dropMe()");
+      expect(pre.htmlContent).toContain("window.ytInitialData={};");
+      // Token-boundary check: URLs, CSS custom properties, and prose not mangled.
+      expect(pre.htmlContent).toContain(
+        '<link rel="canonical" href="https://example.com/?q=data:text/plain,hello">',
+      );
+      expect(pre.htmlContent).toContain(`--data:${"a".repeat(300)}`);
+      expect(pre.htmlContent).toContain(`title="Metadata: ${"b".repeat(300)}"`);
+      // Real CSS url(data:...) still stripped.
+      expect(pre.htmlContent).toContain("background:url(about:blank)");
+      // Adapter / lazy image attributes interned and restorable (not about:blank).
+      expect(pre.internedCount).toBe(2);
+      expect(pre.htmlContent).not.toContain('data-old-hires="about:blank"');
+      expect(pre.htmlContent).not.toContain('data-src="about:blank"');
+
+      const restored = await pre.vault.resolveString(
+        pre.htmlContent,
+        async (start, end) => buf.subarray(start, end),
+      );
+      expect(restored).toContain(`data-old-hires="${bigJpeg}"`);
+      expect(restored).toContain(`data-src="${bigPng}"`);
+    }
+  });
 });
