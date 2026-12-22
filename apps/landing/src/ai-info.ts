@@ -304,7 +304,7 @@ export const INFO_SECTIONS: InfoSection[] = [
         text: "On a self-hosted server, AI features need an AI provider you configure (an OpenAI-compatible API or Ollama).",
       },
       {
-        text: "The Karakeep Cloud Free plan is for trying it out: 50 bookmarks and 100MB of storage.",
+        text: "The Karakeep Cloud Free plan is for trying it out: 10 bookmarks and 20MB of storage.",
       },
       { text: "No desktop app for Windows or Linux." },
       {
