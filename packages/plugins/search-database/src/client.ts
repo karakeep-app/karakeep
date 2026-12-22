@@ -98,17 +98,6 @@ function termCondition(db: DB, term: SearchTerm): SQL {
   )!;
 }
 
-// The number of included terms found in a title, so title matches rank first
-// when sorting by relevance.
-function scoreTitles(terms: SearchTerm[], titles: (string | null)[]): number {
-  const lowerTitles = titles.map((title) => title?.toLowerCase() ?? "");
-  return terms.filter(
-    (term) =>
-      !term.exclude &&
-      lowerTitles.some((title) => title.includes(term.text.toLowerCase())),
-  ).length;
-}
-
 function filterCondition(filter: FilterQuery): SQL | null {
   switch (filter.type) {
     case "eq":
@@ -178,18 +167,31 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
     conditions.push(...terms.map((term) => termCondition(this.db, term)));
 
     const order = options.sort?.[0]?.order === "asc" ? asc : desc;
+    // Count each positive term at most once, even if both titles match.
+    const titleMatches = terms
+      .filter((term) => !term.exclude)
+      .map(
+        ({ text }) =>
+          sql`CASE WHEN ${or(ciContains(bookmarks.title, text), ciContains(bookmarkLinks.title, text))} THEN 1 ELSE 0 END`,
+      );
+    const rank = options.rankByRelevance && titleMatches.length > 0;
     let query = this.db
       .select({
         id: bookmarks.id,
-        title: bookmarks.title,
-        linkTitle: bookmarkLinks.title,
+        score: (titleMatches.length ? sql.join(titleMatches, sql` + `) : sql`0`)
+          .mapWith(Number)
+          .as("score"),
       })
       .from(bookmarks)
       .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, bookmarks.id))
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, bookmarks.id))
       .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, bookmarks.id))
       .where(and(...conditions))
-      .orderBy(order(bookmarks.createdAt), order(bookmarks.id))
+      .orderBy(({ score }) => [
+        ...(rank ? [desc(score)] : []),
+        order(bookmarks.createdAt),
+        order(bookmarks.id),
+      ])
       .$dynamic();
     if (options.limit !== undefined) {
       query = query.limit(options.limit);
@@ -204,10 +206,7 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
       `[search-database] Searched userId=${options.userId} terms=${terms.length} hits=${rows.length} processingTimeMs=${processingTimeMs}`,
     );
     return {
-      hits: rows.map((row) => ({
-        id: row.id,
-        score: scoreTitles(terms, [row.title, row.linkTitle]),
-      })),
+      hits: rows,
       processingTimeMs,
     };
   }

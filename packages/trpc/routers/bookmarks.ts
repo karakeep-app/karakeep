@@ -1026,6 +1026,7 @@ export const bookmarksAppRouter = router({
           userId: ctx.user.id,
           query: parsedQuery.text,
           filter,
+          rankByRelevance: sortOrder === "relevance",
           sort: [{ field: "createdAt", order: createdAtSortOrder }],
           limit,
           ...(searchOffset !== undefined ? { offset: searchOffset } : {}),

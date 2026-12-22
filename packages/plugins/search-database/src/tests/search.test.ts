@@ -310,12 +310,23 @@ describe("DatabaseSearchIndexClient.search", () => {
 });
 
 describe("DatabaseSearchIndexClient relevance", () => {
-  it("scores title matches above other matches", async () => {
-    const res = await client.search({ userId: USER, query: "birdwatching" });
-    expect(res.hits).toEqual([
-      { id: "text-mentions-birdwatching", score: 0 },
+  it("ranks title matches before pagination and preserves explicit date sorting", async () => {
+    const options: SearchOptions = {
+      userId: USER,
+      query: "birdwatching",
+      sort: [{ field: "createdAt", order: "desc" }],
+      rankByRelevance: true,
+    };
+    const { hits } = await client.search(options);
+    expect(hits).toEqual([
       { id: "link-described", score: 1 },
+      { id: "text-mentions-birdwatching", score: 0 },
     ]);
+    const first = await client.search({ ...options, limit: 1 });
+    const second = await client.search({ ...options, limit: 1, offset: 1 });
+    expect([...first.hits, ...second.hits]).toEqual(hits);
+    const newest = await client.search({ ...options, rankByRelevance: false });
+    expect(newest.hits).toEqual([...hits].reverse());
   });
 
   it("counts each included term found in a title", async () => {
