@@ -385,22 +385,35 @@ export const crawlPage = traced(
     }
 
     const proxyConfig = getPlaywrightProxyConfig(runProxy);
-    const userAgent = await getBrowserUserAgent(browser);
     const isRunningInProxyContext =
       proxyConfig !== undefined &&
       !matchesNoProxy(url, proxyConfig.bypass?.split(",") ?? []);
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      userAgent,
-      // A UTC browser behind a proxy that geolocates elsewhere is a
-      // strong bot signal; this should match the proxy's location.
-      timezoneId: serverConfig.crawler.browserTimezone,
-      proxy: proxyConfig,
-      serviceWorkers: "block",
-    });
+    let context: BrowserContext;
+    try {
+      const userAgent = await getBrowserUserAgent(browser);
+      context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        userAgent,
+        // A UTC browser behind a proxy that geolocates elsewhere is a
+        // strong bot signal; this should match the proxy's location.
+        timezoneId: serverConfig.crawler.browserTimezone,
+        proxy: proxyConfig,
+        serviceWorkers: "block",
+      });
+    } catch (e) {
+      // closePageAndContext would close an on-demand browser, but it's never
+      // reached without a context.
+      if (serverConfig.crawler.browserConnectOnDemand) {
+        await browser.close().catch((closeError: unknown) => {
+          log.warn(`browser.close() failed: ${closeError}`);
+        });
+      }
+      throw e;
+    }
 
     trackContext(jobId, context);
     let page: Page | undefined;
+    let cleanupAbortListener: (() => void) | undefined;
     try {
       const globalCookies = getGlobalCookies();
       if (globalCookies.length > 0) {
@@ -410,6 +423,7 @@ export const crawlPage = traced(
 
       const setup = await setupPage(ctx, context, proxyConfig);
       page = setup.page;
+      cleanupAbortListener = setup.cleanupAbortListener;
 
       // page is guaranteed to be assigned here; alias to a const for
       // TypeScript narrowing so the rest of the try block sees `Page`.
@@ -497,6 +511,7 @@ export const crawlPage = traced(
         url: activePage.url(),
       };
     } finally {
+      cleanupAbortListener?.();
       await closePageAndContext(ctx, page, context, browser);
     }
   },
@@ -619,7 +634,11 @@ async function setupPage(
   ctx: CrawlContext,
   context: BrowserContext,
   proxyConfig: BrowserContextOptions["proxy"],
-): Promise<{ page: Page; autoconsent: AutoconsentState | undefined }> {
+): Promise<{
+  page: Page;
+  autoconsent: AutoconsentState | undefined;
+  cleanupAbortListener: () => void;
+}> {
   const { jobId, abortSignal, log } = ctx;
   // Create a new page in the context
   const nextPage = await context.newPage();
@@ -692,20 +711,23 @@ async function setupPage(
 
   // On abort, immediately stop intercepting requests so that
   // in-flight route handlers don't block page/context closure.
-  abortSignal.addEventListener(
-    "abort",
-    () => {
-      cdpSession?.detach().catch(() => {
-        // Ignore errors — the session may already be detached.
-      });
-      nextPage.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {
-        // Ignore errors — the page may already be closed.
-      });
-    },
-    { once: true },
-  );
+  const onAbort = () => {
+    cdpSession?.detach().catch(() => {
+      // Ignore errors — the session may already be detached.
+    });
+    nextPage.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {
+      // Ignore errors — the page may already be closed.
+    });
+  };
+  abortSignal.addEventListener("abort", onAbort, { once: true });
 
-  return { page: nextPage, autoconsent };
+  return {
+    page: nextPage,
+    autoconsent,
+    cleanupAbortListener: () => {
+      abortSignal.removeEventListener("abort", onAbort);
+    },
+  };
 }
 
 /**

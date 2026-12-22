@@ -39,7 +39,6 @@ import {
   ASSET_TYPES,
   AssetPreprocessingQueue,
   EmbeddingsQueue,
-  getAssetSize,
   IMAGE_ASSET_TYPES,
   newAssetId,
   OpenAIQueue,
@@ -112,7 +111,7 @@ const crawler: Crawler = serverConfig.sandbox.url
 // ---------------------------------------------------------------------------
 
 interface CrawlerRunResult {
-  status: "completed";
+  status: "completed" | "invalid";
 }
 
 export class CrawlerWorker {
@@ -164,7 +163,13 @@ export class CrawlerWorker {
             runCrawler(job, queue.opts.defaultJobArgs.numRetries),
           ),
         ),
-        onComplete: async (job: DequeuedJob<ZCrawlLinkRequest>) => {
+        onComplete: async (
+          job: DequeuedJob<ZCrawlLinkRequest>,
+          result: CrawlerRunResult,
+        ) => {
+          if (result.status !== "completed") {
+            return;
+          }
           workerStatsCounter.labels("crawler", "completed").inc();
           const jobId = job.id;
           logger.info(`[Crawler][${jobId}] Completed successfully`);
@@ -242,6 +247,7 @@ export class CrawlerWorker {
         pollIntervalMs: 1000,
         timeoutSecs: serverConfig.crawler.jobTimeoutSec,
         concurrency: serverConfig.crawler.numWorkers,
+        validator: zCrawlLinkRequestSchema,
       },
     );
 
@@ -260,7 +266,7 @@ async function runCrawler(
   const request = zCrawlLinkRequestSchema.safeParse(job.data);
   if (!request.success) {
     log.error(`Got malformed job request: ${request.error.toString()}`);
-    return { status: "completed" };
+    return { status: "invalid" };
   }
 
   const { bookmarkId, archiveFullPage, storePdf, offlineCopiesOnly } =
@@ -1524,64 +1530,65 @@ const archiveWebpage = traced(
     const assetId = newAssetId();
     const assetPath = path.join(os.tmpdir(), assetId);
 
-    const res = await crawler.archivePage(ctx, html, url, assetPath);
+    try {
+      const res = await crawler.archivePage(ctx, html, url, assetPath);
 
-    if (res.failed) {
-      await tryCatch(fs.unlink(assetPath));
-      // A job timeout must still fail the job so the crawl is retried rather
-      // than reported as completed (see downloadAndStoreFile).
-      abortSignal.throwIfAborted();
-      log.error(`Failed to archive the page: ${res.shortMessage}`);
-      return null;
-    }
+      if (res.failed) {
+        // A job timeout must still fail the job so the crawl is retried rather
+        // than reported as completed (see downloadAndStoreFile).
+        abortSignal.throwIfAborted();
+        log.error(`Failed to archive the page: ${res.shortMessage}`);
+        return null;
+      }
 
-    const contentType = "text/html";
+      const contentType = "text/html";
 
-    // Get file size and check quota before saving
-    const stats = await fs.stat(assetPath);
-    const fileSize = stats.size;
+      // Get file size and check quota before saving
+      const stats = await fs.stat(assetPath);
+      const fileSize = stats.size;
 
-    // Discard oversized archives: media-rich pages can produce 1GB+
-    // monolith files that never render and only hang/crash browsers.
-    // 0 (default) disables the limit.
-    const maxArchiveSizeMb = serverConfig.crawler.fullPageArchiveMaxSizeMb;
-    if (maxArchiveSizeMb > 0 && fileSize > maxArchiveSizeMb * 1024 * 1024) {
-      log.warn(
-        `Discarding page archive of ${fileSize} bytes as it exceeds CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB=${maxArchiveSizeMb}.`,
+      // Discard oversized archives: media-rich pages can produce 1GB+
+      // monolith files that never render and only hang/crash browsers.
+      // 0 (default) disables the limit.
+      const maxArchiveSizeMb = serverConfig.crawler.fullPageArchiveMaxSizeMb;
+      if (maxArchiveSizeMb > 0 && fileSize > maxArchiveSizeMb * 1024 * 1024) {
+        log.warn(
+          `Discarding page archive of ${fileSize} bytes as it exceeds CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB=${maxArchiveSizeMb}.`,
+        );
+        return null;
+      }
+
+      const { data: quotaApproved, error: quotaError } = await tryCatch(
+        QuotaService.checkStorageQuota(db, userId, fileSize),
       );
-      await tryCatch(fs.unlink(assetPath));
-      return null;
-    }
 
-    const { data: quotaApproved, error: quotaError } = await tryCatch(
-      QuotaService.checkStorageQuota(db, userId, fileSize),
-    );
+      if (quotaError) {
+        log.warn(
+          `Skipping page archive storage due to quota exceeded: ${quotaError.message}`,
+        );
+        return null;
+      }
 
-    if (quotaError) {
-      log.warn(
-        `Skipping page archive storage due to quota exceeded: ${quotaError.message}`,
-      );
-      await tryCatch(fs.unlink(assetPath));
-      return null;
-    }
+      await saveAssetFromFile({
+        userId,
+        assetId,
+        assetPath,
+        metadata: {
+          contentType,
+        },
+        quotaApproved,
+      });
 
-    await saveAssetFromFile({
-      userId,
-      assetId,
-      assetPath,
-      metadata: {
+      log.info(`Done archiving the page as assetId: ${assetId}`);
+
+      return {
+        assetId,
         contentType,
-      },
-      quotaApproved,
-    });
-
-    log.info(`Done archiving the page as assetId: ${assetId}`);
-
-    return {
-      assetId,
-      contentType,
-      size: await getAssetSize({ userId, assetId }),
-    };
+        size: fileSize,
+      };
+    } finally {
+      await tryCatch(fs.unlink(assetPath));
+    }
   },
 );
 

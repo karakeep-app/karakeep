@@ -103,7 +103,7 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
               </>
             )}
             <CommandGroup>
-              {allTags?.tags
+              {[...(allTags?.tags ?? [])]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((tag) => (
                   <CommandItem

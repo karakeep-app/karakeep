@@ -381,7 +381,10 @@ export class Asset {
         await BareBookmark.bareFromId(this.ctx, this.asset.bookmarkId);
         return true;
       } catch (e) {
-        if (e instanceof TRPCError && e.code === "FORBIDDEN") {
+        if (
+          e instanceof TRPCError &&
+          (e.code === "FORBIDDEN" || e.code === "NOT_FOUND")
+        ) {
           return false;
         }
         throw e;
