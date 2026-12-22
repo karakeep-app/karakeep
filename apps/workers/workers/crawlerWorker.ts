@@ -426,7 +426,7 @@ async function runCrawler(
   }
 
   // Record the latency from bookmark creation to crawl completion.
-  // Only for first-time, high-priority crawls (excludes recrawls and imports).
+  // Only for first-time, high-priority crawls (excludes recrawls, imports and feeds).
   if (crawledAt === null && job.priority === 0) {
     const latencySeconds = (Date.now() - createdAt.getTime()) / 1000;
     bookmarkCrawlLatencyHistogram.observe(latencySeconds);
