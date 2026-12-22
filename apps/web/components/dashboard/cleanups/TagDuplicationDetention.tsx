@@ -43,7 +43,13 @@ interface Suggestion {
 }
 
 function normalizeTag(tag: string) {
-  return tag.toLocaleLowerCase().replace(/[ -_]/g, "");
+  return tag.toLocaleLowerCase().replace(/[ _-]/g, "");
+}
+
+// The digits and symbols of a normalized tag. Tags that differ in those
+// (2024/2025, C/C#) are different tags, not typos.
+function nonLetters(normalizedTag: string) {
+  return normalizedTag.replace(/[\p{L}\p{M}]/gu, "");
 }
 
 const useSuggestions = () => {
@@ -229,9 +235,16 @@ export function TagDuplicationDetection() {
   const [derivedFrom, setDerivedFrom] = useState<typeof allTags>();
   if (allTags && allTags !== derivedFrom) {
     setDerivedFrom(allTags);
-    const sortedTags = [...allTags.tags].sort((a, b) =>
-      normalizeTag(a.name).localeCompare(normalizeTag(b.name)),
-    );
+    // Only neighbours are compared below, so keep tags with the same digits and
+    // symbols together. Otherwise, vue3 would separate vue from vuee.
+    const sortedTags = [...allTags.tags].sort((a, b) => {
+      const aName = normalizeTag(a.name);
+      const bName = normalizeTag(b.name);
+      return (
+        nonLetters(aName).localeCompare(nonLetters(bName)) ||
+        aName.localeCompare(bName)
+      );
+    });
 
     const initialSuggestions: Suggestion[] = [];
     for (let i = 0; i < sortedTags.length; i++) {
@@ -239,7 +252,10 @@ export function TagDuplicationDetection() {
       const suggestion = [sortedTags[i]];
       for (let j = i + 1; j < sortedTags.length; j++) {
         const nextName = normalizeTag(sortedTags[j].name);
-        if (distance(currentName, nextName) <= 1) {
+        if (
+          nonLetters(currentName) === nonLetters(nextName) &&
+          distance(currentName, nextName) <= 1
+        ) {
           suggestion.push(sortedTags[j]);
         } else {
           break;
