@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useArchiveBookmarkWithUndo } from "@/components/dashboard/bookmarks/useArchiveBookmarkWithUndo";
 import { useSession } from "@/lib/auth/client";
@@ -93,8 +93,17 @@ function useBookmarkFocusNavigation({
   fetchNextPage,
   disabled,
 }: UseBookmarkKeyboardNavigationOptions & { disabled: boolean }) {
-  const { focusedIndex, isNavigating, moveBy, clearFocus, setFocusedIndex } =
-    useKeyboardNavigationStore();
+  const focusedIndex = useKeyboardNavigationStore(
+    (state) => state.focusedIndex,
+  );
+  const isNavigating = useKeyboardNavigationStore(
+    (state) => state.isNavigating,
+  );
+  const moveBy = useKeyboardNavigationStore((state) => state.moveBy);
+  const clearFocus = useKeyboardNavigationStore((state) => state.clearFocus);
+  const setFocusedIndex = useKeyboardNavigationStore(
+    (state) => state.setFocusedIndex,
+  );
 
   const hasBookmarks = bookmarks.length > 0;
   const maxIndex = bookmarks.length - 1;
@@ -321,7 +330,9 @@ function useBookmarkRouteReset({
 }) {
   const pathname = usePathname();
   const previousPathnameRef = useRef(pathname);
-  const bulkActionsStore = useBulkActionsStore();
+  const setIsBulkEditEnabled = useBulkActionsStore(
+    (state) => state.setIsBulkEditEnabled,
+  );
 
   useEffect(() => {
     if (previousPathnameRef.current === pathname) {
@@ -330,9 +341,9 @@ function useBookmarkRouteReset({
 
     previousPathnameRef.current = pathname;
     clearFocus();
-    bulkActionsStore.setIsBulkEditEnabled(false);
+    setIsBulkEditEnabled(false);
     cancelSelectionSequence();
-  }, [bulkActionsStore, cancelSelectionSequence, clearFocus, pathname]);
+  }, [cancelSelectionSequence, clearFocus, pathname, setIsBulkEditEnabled]);
 }
 
 // Registers hotkeys that open the focused bookmark.
@@ -467,7 +478,9 @@ function useBookmarkDeleteHotkeys({
   withOwnedFocusedBookmark: (action: (bookmark: ZBookmark) => void) => void;
 }) {
   const { t } = useTranslation();
-  const bulkActionsStore = useBulkActionsStore();
+  const setIsBulkEditEnabled = useBulkActionsStore(
+    (state) => state.setIsBulkEditEnabled,
+  );
   const [isBulkDeletePending, setIsBulkDeletePending] = useState(false);
   const modalBookmarkIdRef = useRef<string | null>(null);
 
@@ -518,7 +531,7 @@ function useBookmarkDeleteHotkeys({
       setIsBulkDeletePending(false);
       if (failedCount === 0) {
         setDeleteDialogOpen(false);
-        bulkActionsStore.setIsBulkEditEnabled(false);
+        setIsBulkEditEnabled(false);
       }
     } else if (modalBookmarkIdRef.current) {
       deleteBookmarkMutator.mutate(
@@ -534,10 +547,11 @@ function useBookmarkDeleteHotkeys({
       );
     }
   }, [
-    bulkActionsStore,
     deleteBookmarkMutator,
     deleteSelectedBookmarksSettled,
     isBulkDelete,
+    setDeleteDialogOpen,
+    setIsBulkEditEnabled,
     t,
   ]);
 
@@ -559,22 +573,27 @@ function useBookmarkGlobalHotkeys({
   disabled: boolean;
   clearFocus: () => void;
 }) {
-  const { shortcutsDialogOpen, setShortcutsDialogOpen } =
-    useKeyboardNavigationStore();
-  const bulkActionsStore = useBulkActionsStore();
+  const shortcutsDialogOpen = useKeyboardNavigationStore(
+    (state) => state.shortcutsDialogOpen,
+  );
+  const setShortcutsDialogOpen = useKeyboardNavigationStore(
+    (state) => state.setShortcutsDialogOpen,
+  );
 
   useHotkeys(
     "?",
     () => setShortcutsDialogOpen(true),
     { enabled: !disabled, preventDefault: true, useKey: true },
-    [disabled],
+    [disabled, setShortcutsDialogOpen],
   );
 
   useHotkeys(
     "escape",
     () => {
-      if (bulkActionsStore.isBulkEditEnabled) {
-        bulkActionsStore.setIsBulkEditEnabled(false);
+      const { isBulkEditEnabled, setIsBulkEditEnabled } =
+        useBulkActionsStore.getState();
+      if (isBulkEditEnabled) {
+        setIsBulkEditEnabled(false);
       } else {
         clearFocus();
       }
@@ -585,7 +604,7 @@ function useBookmarkGlobalHotkeys({
       // when it dismisses), e.g. the bulk "Add to list" or "Edit tags" dialogs
       ignoreEventWhen: (e) => e.defaultPrevented,
     },
-    [disabled, bulkActionsStore.isBulkEditEnabled],
+    [clearFocus, disabled],
   );
 
   return {
@@ -613,26 +632,47 @@ export function useBookmarkKeyboardNavigation({
   const disabled = shortcutsDialogOpen || newItemDialogOpen || deleteDialogOpen;
   const hasBookmarks = bookmarks.length > 0;
   const canMutateBookmark = useBookmarkOwnership();
-  const bulkActionsStore = useBulkActionsStore();
-  const selectedBookmarks = bulkActionsStore.getSelectedBookmarks();
-  const { isBulkEditEnabled } = bulkActionsStore;
+  const isBulkEditEnabled = useBulkActionsStore(
+    (state) => state.isBulkEditEnabled,
+  );
+  const selectedBookmarkIds = useBulkActionsStore(
+    (state) => state.selectedBookmarkIds,
+  );
+  const visibleBookmarks = useBulkActionsStore(
+    (state) => state.visibleBookmarks,
+  );
+  const setIsBulkEditEnabled = useBulkActionsStore(
+    (state) => state.setIsBulkEditEnabled,
+  );
+  const setSelectedBookmarkIds = useBulkActionsStore(
+    (state) => state.setSelectedBookmarkIds,
+  );
+  const toggleBookmark = useBulkActionsStore((state) => state.toggleBookmark);
+  const unSelectAll = useBulkActionsStore((state) => state.unSelectAll);
+
+  const selectedBookmarks = useMemo(() => {
+    if (selectedBookmarkIds.length === 0) {
+      return [];
+    }
+    const selected = new Set(selectedBookmarkIds);
+    return visibleBookmarks.filter((bookmark) => selected.has(bookmark.id));
+  }, [selectedBookmarkIds, visibleBookmarks]);
+
   const selectedActionableBookmarks = useCallback(
-    () => bulkActionsStore.getSelectedActionableBookmarks(canMutateBookmark),
-    [bulkActionsStore, canMutateBookmark],
+    () => selectedBookmarks.filter(canMutateBookmark),
+    [canMutateBookmark, selectedBookmarks],
   );
   const hasBulkSelection =
     isBulkEditEnabled && selectedActionableBookmarks().length > 0;
   const enableBulkEdit = useCallback(() => {
-    bulkActionsStore.setIsBulkEditEnabled(true);
-  }, [bulkActionsStore]);
+    setIsBulkEditEnabled(true);
+  }, [setIsBulkEditEnabled]);
   const selectBookmarks = useCallback(
     (bookmarks: ZBookmark[]) => {
       enableBulkEdit();
-      bulkActionsStore.setSelectedBookmarkIds(
-        bookmarks.map((bookmark) => bookmark.id),
-      );
+      setSelectedBookmarkIds(bookmarks.map((bookmark) => bookmark.id));
     },
-    [bulkActionsStore, enableBulkEdit],
+    [enableBulkEdit, setSelectedBookmarkIds],
   );
   const {
     updateBookmarkMutator,
@@ -670,8 +710,8 @@ export function useBookmarkKeyboardNavigation({
     withFocusedBookmark,
     enableBulkEdit,
     selectBookmarks,
-    toggleBookmark: bulkActionsStore.toggleBookmark,
-    unSelectAll: bulkActionsStore.unSelectAll,
+    toggleBookmark,
+    unSelectAll,
   });
 
   useBookmarkRouteReset({
