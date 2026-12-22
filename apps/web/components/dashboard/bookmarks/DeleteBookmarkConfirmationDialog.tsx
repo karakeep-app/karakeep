@@ -67,7 +67,7 @@ export default function DeleteBookmarkConfirmationDialog({
         if (canGoBackInApp()) {
           router.back();
         } else {
-          router.push("/dashboard/bookmarks");
+          router.push("/dashboard");
         }
       }
     },

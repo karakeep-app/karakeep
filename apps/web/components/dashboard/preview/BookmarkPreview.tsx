@@ -412,7 +412,7 @@ export default function BookmarkPreview({
     if (canGoBackInApp()) {
       router.back();
     } else {
-      router.push("/dashboard/bookmarks");
+      router.push("/dashboard");
     }
   }, [router]);
   const close = onClose ?? closePage;

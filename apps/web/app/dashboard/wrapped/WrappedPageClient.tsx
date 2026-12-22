@@ -10,7 +10,7 @@ export default function WrappedPageClient({ year }: { year: number }) {
     if (window.history.length > 1) {
       router.back();
     } else {
-      router.push("/dashboard/bookmarks");
+      router.push("/dashboard");
     }
   }, [router]);
 

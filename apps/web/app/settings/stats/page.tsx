@@ -493,7 +493,7 @@ export default function StatsPage() {
           label={t("settings.stats.overview.total_bookmarks")}
           value={formatNumber(stats.numBookmarks)}
           icon={Bookmark}
-          href="/dashboard/bookmarks"
+          href="/dashboard"
         />
         <StatTile
           label={t("settings.stats.overview.favorites")}
