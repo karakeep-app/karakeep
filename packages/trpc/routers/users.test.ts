@@ -727,6 +727,16 @@ describe("User Routes", () => {
     });
     const caller = getApiCaller(db, user1.id);
 
+    // Empty account returns zeroes even when another user has bookmarks.
+    await db.insert(bookmarks).values([
+      {
+        userId: user2.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
+        favourited: true,
+      },
+    ]);
+
     expect(await caller.users.bookmarkCounts()).toEqual({
       numBookmarks: 0,
       numFavorites: 0,
@@ -744,6 +754,12 @@ describe("User Routes", () => {
         userId: user1.id,
         type: BookmarkTypes.LINK,
         archived: true,
+        favourited: false,
+      },
+      {
+        userId: user1.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
         favourited: true,
       },
       {
@@ -752,18 +768,12 @@ describe("User Routes", () => {
         archived: false,
         favourited: false,
       },
-      {
-        userId: user2.id,
-        type: BookmarkTypes.LINK,
-        archived: true,
-        favourited: true,
-      },
     ]);
 
     expect(await caller.users.bookmarkCounts()).toEqual({
-      numBookmarks: 3,
+      numBookmarks: 4,
       numFavorites: 2,
-      numArchived: 1,
+      numArchived: 2,
     });
   });
 
@@ -1131,7 +1141,30 @@ describe("Wrapped", () => {
       email: "wrapped-window@test.com",
       password: "pass1234",
     });
+    const otherUser = await createTestUser(db, {
+      name: "Other User",
+      email: "wrapped-other@test.com",
+      password: "pass1234",
+    });
     const caller = getApiCaller(db, user.id);
+
+    // Empty account
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    // Bookmarks outside WRAPPED_YEAR or belonging to another user don't count.
+    await insertBookmarksAt(db, user.id, [
+      `${WRAPPED_YEAR - 1}-12-31T23:59:59Z`,
+      `${WRAPPED_YEAR + 1}-01-01T00:00:00Z`,
+    ]);
+    await insertBookmarksAt(
+      db,
+      otherUser.id,
+      Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS },
+        (_, i) =>
+          `${WRAPPED_YEAR}-02-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
 
     await insertBookmarksAt(
       db,
@@ -1145,7 +1178,46 @@ describe("Wrapped", () => {
 
     expect(await caller.users.hasWrapped()).toBe(false);
 
+    // Exactly WRAPPED_MIN_BOOKMARKS crosses the threshold.
     await insertBookmarksAt(db, user.id, [`${WRAPPED_YEAR}-04-01T12:00:00Z`]);
+    expect(await caller.users.hasWrapped()).toBe(true);
+
+    // Well above the threshold stays true.
+    await insertBookmarksAt(
+      db,
+      user.id,
+      Array.from(
+        { length: 5 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-05-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
+    expect(await caller.users.hasWrapped()).toBe(true);
+  });
+
+  test<CustomTestContext>("hasWrapped respects the user's timezone at year boundaries", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-has-tz@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+
+    await insertBookmarksAt(db, user.id, [
+      // Jan 1 01:00 in Asia/Tokyo of WRAPPED_YEAR, but Dec 31 of WRAPPED_YEAR - 1 in UTC.
+      `${WRAPPED_YEAR - 1}-12-31T16:00:00Z`,
+      ...Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS - 1 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-06-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    ]);
+
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
     expect(await caller.users.hasWrapped()).toBe(true);
   });
 

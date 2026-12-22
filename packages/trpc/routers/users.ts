@@ -82,8 +82,7 @@ export const usersAppRouter = router({
   bookmarkCounts: usersProcedure
     .output(zUserBookmarkCountsResponseSchema)
     .query(async ({ ctx }) => {
-      const user = await User.fromCtx(ctx);
-      return await user.getBookmarkCounts();
+      return await User.getBookmarkCounts(ctx);
     }),
   stats: usersProcedure
     .output(zUserStatsResponseSchema)
@@ -105,7 +104,7 @@ export const usersAppRouter = router({
     .output(zUserSettingsSchema)
     .query(async ({ ctx }) => {
       const user = await User.fromCtx(ctx);
-      return await user.getSettings();
+      return user.getSettings();
     }),
   updateSettings: usersProcedure
     .input(zUpdateUserSettingsSchema)
