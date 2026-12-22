@@ -63,13 +63,11 @@ export default function BookmarkView() {
     ],
   }));
 
-  const [bookmarkLinkType, setBookmarkLinkType] = useState<BookmarkLinkType>(
+  // Stays unset until someone picks a view, so the default can follow the
+  // bookmark once it loads.
+  const [pickedLinkType, setPickedLinkType] = useState<BookmarkLinkType | null>(
     // A highlight can only be shown in the reader.
-    highlightId
-      ? "reader"
-      : settings.defaultBookmarkView === "externalBrowser"
-        ? "browser"
-        : settings.defaultBookmarkView,
+    highlightId ? "reader" : null,
   );
 
   if (typeof slug !== "string") {
@@ -104,8 +102,24 @@ export default function BookmarkView() {
   const isOffline =
     connectionStatus === "device-offline" ||
     connectionStatus === "server-unreachable";
+  let defaultLinkType: BookmarkLinkType =
+    settings.defaultBookmarkView === "externalBrowser"
+      ? "browser"
+      : settings.defaultBookmarkView;
+  // Pages the reader can't make sense of open on what the server suggests.
+  if (
+    defaultLinkType === "reader" &&
+    displayedBookmark?.content.type === BookmarkTypes.LINK
+  ) {
+    const preferred = displayedBookmark.content.preferredPreview;
+    if (preferred === "overview" || preferred === "screenshot") {
+      defaultLinkType = preferred;
+    }
+  }
   const displayedBookmarkLinkType: BookmarkLinkType =
-    isOffline && offlineArticle ? "reader" : bookmarkLinkType;
+    isOffline && offlineArticle
+      ? "reader"
+      : (pickedLinkType ?? defaultLinkType);
 
   if (!displayedBookmark) {
     return <QueryPageState error={error} onRetry={refetch} />;
@@ -120,6 +134,7 @@ export default function BookmarkView() {
         <BookmarkLinkView
           bookmark={displayedBookmark}
           bookmarkPreviewType={displayedBookmarkLinkType}
+          onChangePreviewType={setPickedLinkType}
         />
       );
       break;
@@ -180,7 +195,7 @@ export default function BookmarkView() {
                       )}
                       <BookmarkLinkTypeSelector
                         type={displayedBookmarkLinkType}
-                        onChange={(type) => setBookmarkLinkType(type)}
+                        onChange={setPickedLinkType}
                         bookmark={displayedBookmark}
                       />
                     </View>
