@@ -11,9 +11,12 @@ const UPSTREAM_URL = process.env.STRIPE_MOCK_URL ?? "http://stripe-mock:12111";
  * are exercised for real. Only the pieces stripe-mock cannot represent because
  * it is stateless are layered on top:
  *  - tracking customer IDs created via POST /v1/customers
- *  - recording requests so tests can assert sent parameters
- *  - returning per-customer subscription state on GET /v1/subscriptions
- *    (hydrated from stripe-mock's own Subscription fixture)
+ *  - recording requests so tests can assert sent parameters and headers
+ *  - returning per-customer subscription state on GET /v1/subscriptions and
+ *    GET/POST/DELETE /v1/subscriptions/:id (hydrated from stripe-mock's own
+ *    Subscription fixture)
+ *  - returning per-invoice state on GET /v1/invoices/:id and
+ *    GET /v1/invoice_payments (hydrated from stripe-mock's own fixtures)
  *  - distinct default prices for monthly vs yearly test price IDs
  */
 
@@ -28,8 +31,22 @@ const customersByUserId = new Map();
  *   priceId?: string;
  *   current_period_start?: number;
  *   current_period_end?: number;
+ *   trial_end?: number | null;
+ *   metadata?: Record<string, string>;
  * }>>} */
 const subscriptionsByCustomer = new Map();
+/** @type {Map<string, {
+ *   id: string;
+ *   status: string;
+ *   amount_paid: number;
+ *   payment_intent?: string;
+ *   refunded?: boolean;
+ *   amount_refunded?: number;
+ *   disputed?: boolean;
+ * }>} */
+const invoicesById = new Map();
+/** @type {Map<string, string>} */
+const invoiceIdByPaymentIntent = new Map();
 /** @type {Map<string, { unit_amount?: number; currency?: string; interval?: string }>} */
 const priceOverrides = new Map([
   [
@@ -47,6 +64,7 @@ const priceOverrides = new Map([
  *   query: Record<string, string>;
  *   form: Record<string, string>;
  *   customer: string | null;
+ *   idempotencyKey: string | null;
  * }>} */
 const recordedRequests = [];
 
@@ -123,6 +141,26 @@ async function handleControlRequest(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
+  const invoiceMatch = url.pathname.match(/^\/__test\/invoices\/([^/]+)$/);
+  if (req.method === "PUT" && invoiceMatch) {
+    const invoiceId = decodeURIComponent(invoiceMatch[1]);
+    const body = JSON.parse((await readBody(req)).toString("utf-8"));
+    const record = {
+      id: invoiceId,
+      status: body.status ?? "paid",
+      amount_paid: body.amount_paid ?? 400,
+      payment_intent: body.payment_intent,
+      refunded: Boolean(body.refunded),
+      amount_refunded: body.amount_refunded,
+      disputed: Boolean(body.disputed),
+    };
+    invoicesById.set(invoiceId, record);
+    if (record.payment_intent) {
+      invoiceIdByPaymentIntent.set(record.payment_intent, invoiceId);
+    }
+    return sendJson(res, 200, { ok: true });
+  }
+
   const priceMatch = url.pathname.match(/^\/__test\/prices\/([^/]+)$/);
   if (req.method === "PUT" && priceMatch) {
     const priceId = decodeURIComponent(priceMatch[1]);
@@ -141,6 +179,8 @@ function hydrateSubscription(template, customerId, override) {
   sub.customer = customerId;
   sub.status = override.status;
   sub.cancel_at_period_end = override.cancel_at_period_end ?? false;
+  sub.trial_end = override.trial_end ?? null;
+  sub.metadata = { ...(override.metadata ?? {}) };
   if (sub.items?.data?.[0]) {
     if (override.priceId) {
       sub.items.data[0].price.id = override.priceId;
@@ -161,6 +201,35 @@ function findTrackedSubscription(subId) {
     }
   }
   return null;
+}
+
+function hydrateInvoicePayment(template, inv, byPaymentIntent) {
+  const ip = structuredClone(template);
+  ip.invoice = inv.id;
+  ip.status = inv.status === "paid" ? "paid" : "open";
+  ip.amount_paid = inv.amount_paid;
+  if (byPaymentIntent) {
+    ip.payment = {
+      type: "payment_intent",
+      payment_intent: inv.payment_intent ?? null,
+    };
+  } else {
+    const templateCharge = ip.payment?.charge ?? {
+      id: `ch_${inv.id}`,
+      object: "charge",
+    };
+    ip.payment = {
+      type: "charge",
+      charge: {
+        ...templateCharge,
+        refunded: Boolean(inv.refunded),
+        amount_refunded:
+          inv.amount_refunded ?? (inv.refunded ? inv.amount_paid : 0),
+        disputed: Boolean(inv.disputed),
+      },
+    };
+  }
+  return ip;
 }
 
 async function handleStripeRequest(req, res, url) {
@@ -196,7 +265,7 @@ async function handleStripeRequest(req, res, url) {
     return;
   }
 
-  const data = JSON.parse(upstreamText);
+  let data = JSON.parse(upstreamText);
   const form = req.headers["content-type"]?.includes(
     "application/x-www-form-urlencoded",
   )
@@ -244,6 +313,18 @@ async function handleStripeRequest(req, res, url) {
       );
     }
   } else if (
+    req.method === "GET" &&
+    url.pathname.startsWith("/v1/subscriptions/")
+  ) {
+    const subId = decodeURIComponent(
+      url.pathname.slice("/v1/subscriptions/".length),
+    );
+    const tracked = findTrackedSubscription(subId);
+    if (tracked) {
+      recordedCustomer = tracked.customerId;
+      data = hydrateSubscription(data, tracked.customerId, tracked.sub);
+    }
+  } else if (
     req.method === "POST" &&
     url.pathname.startsWith("/v1/subscriptions/")
   ) {
@@ -255,11 +336,26 @@ async function handleStripeRequest(req, res, url) {
       recordedCustomer = tracked.customerId;
       if (form.cancel_at_period_end !== undefined) {
         tracked.sub.cancel_at_period_end = form.cancel_at_period_end === "true";
-        data.cancel_at_period_end = tracked.sub.cancel_at_period_end;
       }
-      data.id = tracked.sub.id;
-      data.customer = tracked.customerId;
-      data.status = tracked.sub.status;
+      if (form.trial_end !== undefined) {
+        const parsedTrialEnd = Number(form.trial_end);
+        if (Number.isFinite(parsedTrialEnd)) {
+          tracked.sub.trial_end = parsedTrialEnd;
+          if (tracked.sub.status === "active") {
+            tracked.sub.status = "trialing";
+          }
+        }
+      }
+      for (const [key, value] of Object.entries(form)) {
+        const metaMatch = key.match(/^metadata\[(.+)\]$/);
+        if (metaMatch) {
+          tracked.sub.metadata = {
+            ...(tracked.sub.metadata ?? {}),
+            [metaMatch[1]]: value,
+          };
+        }
+      }
+      data = hydrateSubscription(data, tracked.customerId, tracked.sub);
     }
   } else if (
     req.method === "DELETE" &&
@@ -272,18 +368,40 @@ async function handleStripeRequest(req, res, url) {
     if (tracked) {
       recordedCustomer = tracked.customerId;
       tracked.sub.status = "canceled";
-      data.id = tracked.sub.id;
-      data.customer = tracked.customerId;
-      data.status = "canceled";
+      data = hydrateSubscription(data, tracked.customerId, tracked.sub);
+    }
+  } else if (req.method === "GET" && url.pathname.startsWith("/v1/invoices/")) {
+    const invoiceId = decodeURIComponent(
+      url.pathname.slice("/v1/invoices/".length),
+    );
+    const inv = invoicesById.get(invoiceId);
+    if (inv) {
+      data.id = inv.id;
+      data.status = inv.status;
+      data.amount_paid = inv.amount_paid;
+    }
+  } else if (req.method === "GET" && url.pathname === "/v1/invoice_payments") {
+    const template = data.data?.[0];
+    const paymentIntentParam = url.searchParams.get("payment[payment_intent]");
+    const invoiceParam = url.searchParams.get("invoice");
+    if (template && paymentIntentParam) {
+      const invoiceId = invoiceIdByPaymentIntent.get(paymentIntentParam);
+      const inv = invoiceId ? invoicesById.get(invoiceId) : undefined;
+      data.data = inv ? [hydrateInvoicePayment(template, inv, true)] : [];
+    } else if (template && invoiceParam) {
+      const inv = invoicesById.get(invoiceParam);
+      data.data = inv ? [hydrateInvoicePayment(template, inv, false)] : [];
     }
   }
 
+  const rawIdempotency = req.headers["idempotency-key"];
   recordedRequests.push({
     method: req.method ?? "GET",
     path: url.pathname,
     query: Object.fromEntries(url.searchParams),
     form,
     customer: recordedCustomer,
+    idempotencyKey: typeof rawIdempotency === "string" ? rawIdempotency : null,
   });
 
   sendJson(res, upstreamRes.status, data);

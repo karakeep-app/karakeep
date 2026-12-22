@@ -305,6 +305,11 @@ const allEnv = z.object({
 
   // Referral program configuration (opt-in; requires Stripe billing)
   REFERRALS_ENABLED: stringBool("false"),
+  REFERRALS_REWARD_CHECK_INTERVAL_SEC: z.coerce
+    .number()
+    .int()
+    .positive()
+    .optional(),
 
   // RevenueCat (mobile in-app purchases) configuration
   REVENUECAT_PROJECT_ID: z.string().optional(),
@@ -651,6 +656,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     referrals: {
       enabled: val.REFERRALS_ENABLED,
+      rewardCheckIntervalSec: val.REFERRALS_REWARD_CHECK_INTERVAL_SEC,
     },
     revenueCat: {
       projectId: val.REVENUECAT_PROJECT_ID,

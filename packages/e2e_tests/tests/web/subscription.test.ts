@@ -2,6 +2,8 @@ import type { Page } from "playwright/test";
 import { chromium, expect } from "playwright/test";
 import { inject, it as base } from "vitest";
 
+import { REFERRAL_COOKIE_NAME } from "@karakeep/shared/types/referrals";
+
 import {
   createWebTestUser,
   goto,
@@ -12,10 +14,13 @@ import {
 import {
   buildStripeEvent,
   getStripeCustomerId,
+  maturePendingReferral,
   sendStripeWebhook,
   setCustomerSubscriptions,
+  setMockInvoice,
   STRIPE_MONTHLY_PRICE_ID,
 } from "../../utils/stripe";
+import { getTrpcClient } from "../../utils/trpc";
 
 const billingIt = base.extend<{ page: Page }>({
   // Vitest requires destructuring, even when no other fixtures are needed.
@@ -256,5 +261,255 @@ billingIt(
     ).toBeVisible();
     await expect(page.getByText("0 / 2", { exact: true })).toBeVisible();
     await expect(page.getByText("0 B / 1 KB", { exact: true })).toBeVisible();
+  },
+);
+
+billingIt(
+  "displays referral link for paid subscribers, attributes browser signups via /r/<code>, and updates earned months",
+  async ({ page }) => {
+    const billingPort = inject("karakeepBillingPort");
+    const stripeProxyPort = inject("stripeProxyPort");
+
+    // 1. Free user sees the paid-plan prompt instead of a referral link.
+    const { trpc: referrerTrpc, email: referrerEmail } =
+      await createWebTestUser(billingPort);
+    const { id: referrerId } = await referrerTrpc.users.whoami.query();
+    await signIn(page, referrerEmail);
+
+    await goto(page, "/settings/subscription");
+    await expect(
+      page.getByRole("heading", { name: "Refer a friend", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Subscribe to the Paid plan to get your referral link and earn free months.",
+      ),
+    ).toBeVisible();
+    await expect(page.locator("#referral-share-url")).toHaveCount(0);
+
+    // 2. Promote referrer to paid Stripe subscriber -> sees referral link & 0/0 stats.
+    await referrerTrpc.subscriptions.createCheckoutSession.mutate({
+      billingPeriod: "monthly",
+    });
+    const referrerCustomerId = await getStripeCustomerId(stripeProxyPort, {
+      userId: referrerId,
+    });
+    const nowSec = Math.floor(Date.now() / 1000);
+    const referrerSubId = `sub_web_referrer_${referrerId}`;
+    await setCustomerSubscriptions(stripeProxyPort, referrerCustomerId, [
+      {
+        id: referrerSubId,
+        status: "active",
+        cancel_at_period_end: false,
+        priceId: STRIPE_MONTHLY_PRICE_ID,
+        current_period_start: nowSec,
+        current_period_end: nowSec + 30 * 24 * 60 * 60,
+      },
+    ]);
+    expect(
+      (
+        await sendStripeWebhook(
+          billingPort,
+          buildStripeEvent("checkout.session.completed", {
+            id: `cs_web_ref_${referrerId}`,
+            customer: referrerCustomerId,
+          }),
+        )
+      ).status,
+    ).toBe(200);
+
+    await reload(page);
+    const shareUrlInput = page.locator("#referral-share-url");
+    await expect(shareUrlInput).toBeVisible();
+    const shareUrl = await shareUrlInput.inputValue();
+    expect(shareUrl).toMatch(
+      new RegExp(`^http://localhost:${billingPort}/r/[A-Z0-9]+$`),
+    );
+    const referralCode = shareUrl.split("/r/")[1];
+
+    const earnedCard = page
+      .getByText("Free months earned", { exact: true })
+      .locator("..");
+    const pendingCard = page
+      .getByText("Pending", { exact: true })
+      .locator("..");
+    await expect(earnedCard).toContainText("0");
+    await expect(pendingCard).toContainText("0");
+
+    // 3. In a clean browser context, verify nonexistent code sets no cookie or banner.
+    const browser = page.context().browser()!;
+    const guestContext = await browser.newContext({
+      baseURL: `http://localhost:${billingPort}`,
+      viewport: { width: 1440, height: 900 },
+      locale: "en-US",
+    });
+    try {
+      const guestPage = await guestContext.newPage();
+      guestPage.setDefaultTimeout(10000);
+
+      await guestPage.goto("/r/INVALIDCODE");
+      await expect(guestPage).toHaveURL(/\/signup$/);
+      await expect(
+        guestPage.getByText("You were referred by a friend."),
+      ).toHaveCount(0);
+      expect(
+        (await guestContext.cookies()).find(
+          (c) => c.name === REFERRAL_COOKIE_NAME,
+        ),
+      ).toBeUndefined();
+
+      // 4. Visiting the valid /r/<code> redirects via /continue to /signup,
+      // sets karakeep_ref cookie, and shows the referral banner.
+      await guestPage.goto(`/r/${referralCode}`);
+      await expect(guestPage).toHaveURL(/\/signup$/);
+      await expect(
+        guestPage.getByText("You were referred by a friend."),
+      ).toBeVisible();
+      const refCookie = (await guestContext.cookies()).find(
+        (c) => c.name === REFERRAL_COOKIE_NAME,
+      );
+      expect(refCookie?.value).toBe(referralCode);
+
+      // 5. Completing sign up attributes the referral and clears karakeep_ref.
+      const random = Math.random().toString(36).substring(2, 10);
+      const referredEmail = `webreferred-${random}@example.com`;
+      await guestPage.getByLabel("Full name", { exact: true }).fill("Friend");
+      await guestPage.getByLabel("Email", { exact: true }).fill(referredEmail);
+      await guestPage.getByLabel("Password", { exact: true }).fill("test1234");
+      await guestPage
+        .getByLabel("Confirm password", { exact: true })
+        .fill("test1234");
+      await guestPage
+        .getByRole("button", { name: "Sign up", exact: true })
+        .click();
+      await expect(guestPage).toHaveURL(/\/dashboard$/, { timeout: 30000 });
+
+      expect(
+        (await guestContext.cookies()).find(
+          (c) => c.name === REFERRAL_COOKIE_NAME,
+        ),
+      ).toBeUndefined();
+
+      // 6. Referred user subscribes & pays -> referrer sees Pending: 1.
+      const anonTrpc = getTrpcClient(undefined, billingPort.toString());
+      const { key: referredKey } = await anonTrpc.apiKeys.exchange.mutate({
+        email: referredEmail,
+        password: "test1234",
+        keyName: "web-referred-key",
+      });
+      const referredTrpc = getTrpcClient(referredKey, billingPort.toString());
+      const { id: referredUserId } = await referredTrpc.users.whoami.query();
+
+      await referredTrpc.subscriptions.createCheckoutSession.mutate({
+        billingPeriod: "monthly",
+      });
+      const referredCustomerId = await getStripeCustomerId(stripeProxyPort, {
+        userId: referredUserId,
+      });
+      const referredSubId = `sub_web_referred_${referredUserId}`;
+      const referredInvoiceId = `in_web_referred_${referredUserId}`;
+      await setCustomerSubscriptions(stripeProxyPort, referredCustomerId, [
+        {
+          id: referredSubId,
+          status: "active",
+          cancel_at_period_end: false,
+          priceId: STRIPE_MONTHLY_PRICE_ID,
+          current_period_start: nowSec,
+          current_period_end: nowSec + 30 * 24 * 60 * 60,
+        },
+      ]);
+      await setMockInvoice(stripeProxyPort, referredInvoiceId, {
+        status: "paid",
+        amount_paid: 400,
+        payment_intent: `pi_web_referred_${referredUserId}`,
+        refunded: false,
+      });
+      expect(
+        (
+          await sendStripeWebhook(
+            billingPort,
+            buildStripeEvent("invoice.paid", {
+              id: referredInvoiceId,
+              object: "invoice",
+              customer: referredCustomerId,
+              amount_paid: 400,
+              status: "paid",
+              parent: {
+                type: "subscription_details",
+                subscription_details: {
+                  subscription: referredSubId,
+                },
+              },
+            }),
+          )
+        ).status,
+      ).toBe(200);
+
+      await reload(page);
+      await expect(pendingCard).toContainText("1");
+      await expect(earnedCard).toContainText("0");
+
+      // 7. Mature the referral -> worker applies reward -> UI shows 1 free month earned.
+      maturePendingReferral(referredUserId);
+      await expect
+        .poll(
+          async () =>
+            (await referrerTrpc.referrals.getOverview.query()).freeMonthsEarned,
+          { timeout: 15000 },
+        )
+        .toBe(1);
+
+      await reload(page);
+      await expect(earnedCard).toContainText("1");
+      await expect(pendingCard).toContainText("0");
+    } finally {
+      await guestContext.close();
+    }
+
+    // 8. Once the referrer cancels their subscription, their code no longer
+    // sets the referral cookie or shows the banner on /signup.
+    await setCustomerSubscriptions(stripeProxyPort, referrerCustomerId, [
+      {
+        id: referrerSubId,
+        status: "canceled",
+        cancel_at_period_end: false,
+        priceId: STRIPE_MONTHLY_PRICE_ID,
+        current_period_start: nowSec,
+        current_period_end: nowSec + 30 * 24 * 60 * 60,
+      },
+    ]);
+    expect(
+      (
+        await sendStripeWebhook(
+          billingPort,
+          buildStripeEvent("customer.subscription.deleted", {
+            id: referrerSubId,
+            customer: referrerCustomerId,
+          }),
+        )
+      ).status,
+    ).toBe(200);
+
+    const postCancelContext = await browser.newContext({
+      baseURL: `http://localhost:${billingPort}`,
+      viewport: { width: 1440, height: 900 },
+      locale: "en-US",
+    });
+    try {
+      const postCancelPage = await postCancelContext.newPage();
+      postCancelPage.setDefaultTimeout(10000);
+      await postCancelPage.goto(`/r/${referralCode}`);
+      await expect(postCancelPage).toHaveURL(/\/signup$/);
+      await expect(
+        postCancelPage.getByText("You were referred by a friend."),
+      ).toHaveCount(0);
+      expect(
+        (await postCancelContext.cookies()).find(
+          (c) => c.name === REFERRAL_COOKIE_NAME,
+        ),
+      ).toBeUndefined();
+    } finally {
+      await postCancelContext.close();
+    }
   },
 );

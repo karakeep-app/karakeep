@@ -85,6 +85,8 @@ services:
       STRIPE_PRICE_ID: price_monthly_test
       STRIPE_YEARLY_PRICE_ID: price_yearly_test
       STRIPE_API_BASE_URL: http://stripe-proxy:12113
+      REFERRALS_ENABLED: "true"
+      REFERRALS_REWARD_CHECK_INTERVAL_SEC: 1
       FREE_QUOTA_BOOKMARK_LIMIT: 2
       FREE_QUOTA_ASSET_SIZE_BYTES: 1024
       FREE_BROWSER_CRAWLING_ENABLED: "false"
