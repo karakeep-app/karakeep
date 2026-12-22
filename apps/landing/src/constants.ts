@@ -1,5 +1,6 @@
 export const BASE_URL = "https://karakeep.com";
 export const GITHUB_LINK = "https://github.com/karakeep-app/karakeep";
+export const TWITTER_LINK = "https://x.com/karakeep_app";
 export const APP_STORE_LINK =
   "https://apps.apple.com/us/app/karakeep-app/id6479258022";
 export const PLAY_STORE_LINK =
