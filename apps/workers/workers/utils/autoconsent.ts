@@ -1,5 +1,6 @@
 // DuckDuckGo's consent rules run in a separate JavaScript world in each frame.
-// Only rules that call a site's own CMP have to cross into the main world.
+// Autoconsent's eval rules run in the page's main world for access to CMP APIs.
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,6 +14,10 @@ import type { CDPSession, Frame, Page } from "patchright";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
+const WORLD_NAME = "karakeep-autoconsent";
+// Chrome can reuse a numeric execution context ID after a process swap. Only
+// invoke the initializer registered in our world, even if the ID is stale.
+const START_KEY = randomUUID();
 const AUTOCONSENT_WAIT_MS = 3000;
 const DISMISS_SETTLE_MS = 500;
 
@@ -58,7 +63,7 @@ export function loadAutoconsent(): void {
     );
     // Load the public CommonJS entry in a local scope. The standalone build
     // assumes the main world and publishes its instance and receiver on window.
-    const script = `(() => {
+    const script = `globalThis["${START_KEY}"] = () => {
       if (typeof globalThis.nextConsentUpdate === "function") return;
       const module = {};
       ${source}
@@ -67,7 +72,7 @@ export function loadAutoconsent(): void {
       });
       globalThis.nextConsentUpdate = (${startConsent})(module.exports.default, compactRules);
       return document;
-    })()`;
+    };`;
     bundle = { script, snippets: evalSnippets };
     logger.info("[crawler] Loaded autoconsent CMP opt-out rules.");
   } catch (e) {
@@ -122,7 +127,7 @@ interface ConsentUpdate {
 async function runAutoconsent(
   session: CDPSession,
   frameId: string,
-  { script, snippets }: ConsentBundle,
+  { snippets }: ConsentBundle,
   state?: AutoconsentState,
 ) {
   // A named CDP world works both locally and on stock Playwright servers,
@@ -131,12 +136,12 @@ async function runAutoconsent(
     "Page.createIsolatedWorld",
     {
       frameId,
-      worldName: "karakeep-autoconsent",
+      worldName: WORLD_NAME,
     },
   );
   const { result, exceptionDetails } = await session.send("Runtime.evaluate", {
     contextId: executionContextId,
-    expression: script,
+    expression: `globalThis["${START_KEY}"]?.()`,
   });
   if (exceptionDetails) {
     throw new Error(
@@ -219,6 +224,11 @@ export async function installAutoconsent(
   // Page.frameNavigated only fires for new documents, unlike framenavigated.
   const watch = async (target: CDPSession) => {
     await target.send("Page.enable");
+    await target.send("Page.addScriptToEvaluateOnNewDocument", {
+      worldName: WORLD_NAME,
+      source: loaded.script,
+      runImmediately: true,
+    });
     target.on("Page.frameNavigated", ({ frame }) => {
       const main = target === session && !frame.parentId;
       if (main) {
@@ -241,21 +251,33 @@ export async function installAutoconsent(
 
   // Only out-of-process frames have a separate session. They have already
   // navigated by the time we attach, so process their current documents too.
-  const attached = new WeakSet<Frame>();
-  page.on("framenavigated", async (frame) => {
+  const attached = new WeakMap<Frame, CDPSession>();
+  const attachFrame = async (frame: Frame) => {
     if (frame === page.mainFrame() || attached.has(frame)) {
       return;
     }
-    attached.add(frame);
     const child = await page
       .context()
       .newCDPSession(frame)
       .catch(() => undefined);
     if (!child) {
-      attached.delete(frame);
       return;
     }
-    child.once("close", () => attached.delete(frame));
+    if (attached.has(frame)) {
+      await child.detach().catch(() => undefined);
+      return;
+    }
+    attached.set(frame, child);
+    child.once("close", () => {
+      if (attached.get(frame) !== child) {
+        return;
+      }
+      attached.delete(frame);
+      // The replacement target can navigate before the old session closes.
+      if (!frame.isDetached() && !page.isClosed()) {
+        void attachFrame(frame);
+      }
+    });
     try {
       await watch(child);
       const { frameTree } = await child.send("Page.getFrameTree");
@@ -266,9 +288,13 @@ export async function installAutoconsent(
       }
     } catch (error) {
       stopped(error);
+      if (attached.get(frame) === child) {
+        attached.delete(frame);
+      }
       await child.detach().catch(() => undefined);
     }
-  });
+  };
+  page.on("framenavigated", attachFrame);
   return state;
 }
 
