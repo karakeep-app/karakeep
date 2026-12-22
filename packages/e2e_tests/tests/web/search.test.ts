@@ -223,3 +223,27 @@ it(
     await expectResults(page, ["Pelican"]);
   },
 );
+
+it(
+  "only offers to save a tag scope when its name identifies one tag",
+  { timeout: WORKER_TEST_TIMEOUT },
+  async ({ page }) => {
+    const { trpc } = await seedSearchableBookmarks(page);
+    const { tags } = await trpc.tags.list.query({});
+    const urgent = tags.find((tag) => tag.name === "urgent")!;
+    await goto(page, `/dashboard/tags/${urgent.id}`);
+    const input = page.getByRole("combobox", { name: "Search in urgent" });
+    const save = page
+      .locator("header")
+      .getByRole("button", { name: "Save", exact: true });
+    await input.fill("is:text");
+    await expect(page).toHaveURL(/\/dashboard\/search\?/);
+    await expect(save).toBeVisible();
+
+    await trpc.tags.create.mutate({ name: "Urgent" });
+    await reload(page);
+    await expect(input).toHaveValue("is:text");
+    await expectResults(page, ["Quokka"]);
+    await expect(save).toBeHidden();
+  },
+);

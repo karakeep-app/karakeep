@@ -169,18 +169,17 @@ export function useDoBookmarkSearch() {
     : dismissedOn
       ? undefined
       : collection;
-  const fromCollection = !!collection;
   const timeoutId = useRef<ReturnType<typeof setTimeout>>(null);
   const [isNavigating, startTransition] = useTransition();
 
-  useEffect(() => {
-    return () => {
-      if (!timeoutId.current) {
-        return;
-      }
+  const cancelPendingSearch = useCallback(() => {
+    if (timeoutId.current !== null) {
       clearTimeout(timeoutId.current);
-    };
+      timeoutId.current = null;
+    }
   }, []);
+
+  useEffect(() => cancelPendingSearch, [cancelPendingSearch]);
 
   const navigateToSearch = useCallback(
     (
@@ -188,21 +187,19 @@ export function useDoBookmarkSearch() {
       mode: ZBookmarkSearchMode,
       nextScope?: ZBookmarkSearchScope,
     ) => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-        timeoutId.current = null;
-      }
+      cancelPendingSearch();
       const href = buildSearchHref(query, mode, nextScope);
-      // Keep the collection one Back away while replacing subsequent keystrokes.
+      // The first search may have replaced the grid while this edit was
+      // debounced. Only push while we're still on the collection.
       startTransition(() => {
-        if (fromCollection) {
+        if (getGridScope(useInBookmarkGridStore.getState().query)) {
           router.push(href);
         } else {
           router.replace(href);
         }
       });
     },
-    [router, fromCollection],
+    [router, cancelPendingSearch],
   );
 
   const doSearch = useCallback(
@@ -214,20 +211,19 @@ export function useDoBookmarkSearch() {
     if (isInSearchPage || value) {
       navigateToSearch(value, searchMode);
     } else {
+      cancelPendingSearch();
       setDismissedOn(pathname);
     }
   }
 
   const debounceSearch = useCallback(
     (val: string) => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-      }
+      cancelPendingSearch();
       timeoutId.current = setTimeout(() => {
         doSearch(val);
       }, SEARCH_DEBOUNCE_MS[searchMode]);
     },
-    [doSearch, searchMode],
+    [cancelPendingSearch, doSearch, searchMode],
   );
 
   const setSearchMode = useCallback(

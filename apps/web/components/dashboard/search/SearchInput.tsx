@@ -45,7 +45,10 @@ const SEARCH_PLACEHOLDERS = {
   semantic: "search.semantic_placeholder",
 } as const;
 
-function useSearchScopeDetails(scope?: ZBookmarkSearchScope) {
+function useSearchScopeDetails(
+  scope: ZBookmarkSearchScope | undefined,
+  canSaveQuery: boolean,
+) {
   const { t } = useTranslation();
   const api = useTRPC();
   const { data: lists } = useQuery(
@@ -54,6 +57,15 @@ function useSearchScopeDetails(scope?: ZBookmarkSearchScope) {
   const { data: tag } = useQuery(
     api.tags.get.queryOptions(
       scope?.type === "tag" ? { tagId: scope.id } : skipToken,
+    ),
+  );
+  // Relevance puts exact case-insensitive matches first. Two results are
+  // enough to detect a collision without fetching the user's entire tag list.
+  const { data: matches } = useQuery(
+    api.tags.list.queryOptions(
+      canSaveQuery && tag
+        ? { nameContains: tag.name, sortBy: "relevance", limit: 2 }
+        : skipToken,
     ),
   );
   const { data: feeds } = useQuery(
@@ -85,13 +97,18 @@ function useSearchScopeDetails(scope?: ZBookmarkSearchScope) {
             : undefined,
       };
     }
-    case "tag":
+    case "tag": {
+      const unique =
+        tag &&
+        matches?.tags[0]?.id === tag.id &&
+        matches.tags[1]?.name.toLowerCase() !== tag.name.toLowerCase();
       return {
         name: tag?.name ?? "…",
         icon: <Hash className="size-3.5 shrink-0" />,
         qualifier:
-          tag && !tag.name.includes('"') ? `tag:"${tag.name}"` : undefined,
+          unique && !tag.name.includes('"') ? `tag:"${tag.name}"` : undefined,
       };
+    }
     case "list": {
       const list = lists?.lists.find((l) => l.id === scope.id);
       const unique =
@@ -167,7 +184,6 @@ const SearchInput = React.forwardRef<
     isInSearchPage,
     isNavigating,
   } = useDoBookmarkSearch();
-  const { name, icon, shared, qualifier } = useSearchScopeDetails(scope);
   const { addTerm, history } = useSearchHistory({
     getItem: (k: string) => localStorage.getItem(k),
     setItem: (k: string, v: string) => localStorage.setItem(k, v),
@@ -320,10 +336,13 @@ const SearchInput = React.forwardRef<
   // searched: the two diverge while typing, and when navigating away from the
   // search page the input is cleared but the last search query is kept around.
   const parsedValue = useMemo(() => parseSearchQuery(value), [value]);
-  const canSaveSearch =
-    parsedValue.result === "full" &&
-    parsedValue.text.length === 0 &&
-    (!scope || !!qualifier);
+  const canSaveQuery =
+    parsedValue.result === "full" && parsedValue.text.length === 0;
+  const { name, icon, shared, qualifier } = useSearchScopeDetails(
+    scope,
+    canSaveQuery,
+  );
+  const canSaveSearch = canSaveQuery && (!scope || !!qualifier);
   const excludeArchived =
     scope && "includeArchived" in scope && scope.includeArchived === false;
   const scopedLabel =
