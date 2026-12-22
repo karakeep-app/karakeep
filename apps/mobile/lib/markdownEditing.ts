@@ -173,7 +173,16 @@ export function toggleStyle(
   }
   if (start === end) {
     if (styled) {
-      return moveCursor(text, styled.end + size);
+      const cursor = styled.end + size;
+      // Keyboards add a space after a suggested word. The closing marker has no
+      // effect after it, so it goes before.
+      const wordEnd = text.slice(0, styled.end).trimEnd().length;
+      const spaces = text.slice(wordEnd, styled.end);
+      const marker = text.slice(styled.end, cursor);
+      return moveCursor(
+        text.slice(0, wordEnd) + marker + spaces + text.slice(cursor),
+        cursor,
+      );
     }
     const previous = ranges.find(
       (range) =>

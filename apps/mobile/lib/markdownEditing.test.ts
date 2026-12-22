@@ -83,6 +83,13 @@ describe("toggleStyle bold", () => {
     expect(bold("word\n", 0, 5)).toBe("**word**\n");
   });
 
+  it("moves a space typed before the closing marker out with the cursor", () => {
+    expect(toggleStyle("**word **", { start: 7, end: 7 }, "bold")).toEqual({
+      text: "**word** ",
+      selection: { start: 9, end: 9 },
+    });
+  });
+
   it("moves the cursor out of the styled text and back in", () => {
     const outside = {
       text: "**word**",
