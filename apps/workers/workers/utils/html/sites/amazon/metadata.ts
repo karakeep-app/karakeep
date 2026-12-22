@@ -3,11 +3,11 @@ import { attr, text } from "../../extractMetadata";
 
 const STOREFRONT_PATTERNS = [
   /^visit the (.+?)\s+store$/i,
-  /^besuche den (.+?)(?:\s+|-)+store$/i,
+  /^besuche den (.+?)[\s-]+store$/i,
   /^visiter la boutique\s+(.+)$/i,
   /^visita la tienda de\s+(.+)$/i,
   /^visita lo store di\s+(.+)$/i,
-  /^bezoek de (.+?)(?:\s+|-)+(?:winkel|store)$/i,
+  /^bezoek de (.+?)[\s-]+(?:winkel|store)$/i,
   /^visite a loja\s+(.+)$/i,
   /^(.+?)\s+mağazasını ziyaret edin$/i,
   /^(.+?)のストアを表示$/,
