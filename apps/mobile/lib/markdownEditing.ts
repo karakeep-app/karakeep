@@ -43,32 +43,111 @@ function linePrefix(format: LineFormat, index: number) {
   }
 }
 
-type InlineStyle = "bold" | "italic" | "strikethrough";
+export type InlineStyle = "bold" | "italic" | "strikethrough" | "code";
 
-const MARKERS_RE = /^[*_~]*$/;
+const MARKERS = { bold: "**", italic: "_", strikethrough: "~~", code: "`" };
 
-function moveCursor(text: string, cursor: number): EditResult {
-  return { text, selection: { start: cursor, end: cursor } };
+function findStyled(text: string, style: InlineStyle) {
+  const ranges = parseMarkdown(text);
+  return ranges
+    .filter(({ type }) => type === style)
+    .map(({ start, length }) => ({
+      start,
+      end: start + length,
+      // Code can be written with any number of backticks.
+      size:
+        style === "code"
+          ? ranges.find(
+              (r) => r.type === "syntax" && r.start + r.length === start,
+            )!.length
+          : MARKERS[style].length,
+    }));
 }
 
-/** Leaves out spaces at the edges, unless there's nothing else selected. */
-function trimSelection(text: string, selection: Selection): Selection {
-  const selected = text.slice(selection.start, selection.end);
-  if (!selected.trim()) {
-    return selection;
-  }
-  return {
-    start: selection.end - selected.trimStart().length,
-    end: selection.start + selected.trimEnd().length,
-  };
-}
-
-/** Wraps the selection in markers, keeping the same text selected. */
-function wrap(
+/**
+ * Removes the style from everything the selection touches. If nothing there has
+ * it, it's added to the selection. A cursor at the end of styled text moves out
+ * of it instead, to continue without the style, and back in if toggled again.
+ */
+export function toggleStyle(
   text: string,
-  { start, end }: Selection,
-  marker: string,
+  selection: Selection,
+  style: InlineStyle,
 ): EditResult {
+  let { start, end } = selection;
+  const selected = text.slice(start, end);
+  if (selected.trim()) {
+    // Markers have no effect next to a space.
+    start = selection.end - selected.trimStart().length;
+    end = selection.start + selected.trimEnd().length;
+  }
+
+  const styled = findStyled(text, style);
+  const previous = styled.find((range) => range.end + range.size === start);
+  if (start === end && previous) {
+    return { text, selection: { start: previous.end, end: previous.end } };
+  }
+
+  let touched = styled.filter(
+    (range) =>
+      range.start - range.size < Math.max(end, start + 1) &&
+      range.end + range.size > start,
+  );
+  if (touched.length === 0) {
+    // The parser skips markers around nothing or several lines, so it's asked
+    // again with a letter in place of the selection.
+    touched = findStyled(`${text.slice(0, start)}x${text.slice(end)}`, style)
+      .filter((range) => range.start <= start && range.end > start)
+      .map((range) => ({ ...range, end: range.end - 1 + end - start }));
+  }
+
+  const last = touched.at(-1);
+  if (
+    last &&
+    start === end &&
+    last.start < start &&
+    /^[*_~]*$/.test(text.slice(start, last.end))
+  ) {
+    const cursor = last.end + last.size;
+    // Keyboards add a space after a suggested word, which has to go outside too.
+    const wordEnd = text.slice(0, last.end).trimEnd().length;
+    return {
+      text:
+        text.slice(0, wordEnd) +
+        text.slice(last.end, cursor) +
+        text.slice(wordEnd, last.end) +
+        text.slice(cursor),
+      selection: { start: cursor, end: cursor },
+    };
+  }
+
+  if (touched.length > 0) {
+    const cuts = touched
+      .flatMap(({ start, end, size }) => [
+        { at: start - size, size },
+        { at: end, size },
+      ])
+      .sort((a, b) => b.at - a.at);
+    const mapPosition = (pos: number) =>
+      cuts.reduce(
+        (acc, { at, size }) => acc - Math.min(Math.max(pos - at, 0), size),
+        pos,
+      );
+    return {
+      text: cuts.reduce(
+        (acc, { at, size }) => acc.slice(0, at) + acc.slice(at + size),
+        text,
+      ),
+      selection: { start: mapPosition(start), end: mapPosition(end) },
+    };
+  }
+
+  // `_` has no effect inside a word and clashes with other underscores.
+  const needsStar =
+    isWordChar(text[start - 1]) ||
+    isWordChar(text[end]) ||
+    text.slice(Math.max(start - 1, 0), end + 1).includes("_");
+  const marker = style === "italic" && needsStar ? "*" : MARKERS[style];
   return {
     text:
       text.slice(0, start) +
@@ -78,287 +157,6 @@ function wrap(
       text.slice(end),
     selection: { start: start + marker.length, end: end + marker.length },
   };
-}
-
-/** Removes the `size` characters at each position in `cuts`. */
-function removeMarkers(
-  text: string,
-  selection: Selection,
-  cuts: number[],
-  size: number,
-): EditResult {
-  const mapPosition = (pos: number) =>
-    cuts.reduce(
-      (acc, cut) => acc - Math.min(Math.max(pos - cut, 0), size),
-      pos,
-    );
-  return {
-    text: [...cuts]
-      .sort((a, b) => b - a)
-      .reduce((acc, cut) => acc.slice(0, cut) + acc.slice(cut + size), text),
-    selection: {
-      start: mapPosition(selection.start),
-      end: mapPosition(selection.end),
-    },
-  };
-}
-
-/**
- * Finds the styled text that the selection fills or, for a cursor, that ends at
- * it. Other markers in between are fine, so `word` fills the bold in
- * `**_word_**`.
- */
-function findStyled(text: string, selection: Selection, style: InlineStyle) {
-  // Leave out markers that are part of the selection.
-  let { start, end } = selection;
-  while (
-    end - start >= 2 &&
-    text[start] === text[end - 1] &&
-    MARKERS_RE.test(text[start]!)
-  ) {
-    start++;
-    end--;
-  }
-
-  // The selection is swapped for a letter, so the parser also pairs up markers
-  // around nothing or around several lines.
-  const lineStart = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
-  const before = text.slice(lineStart, start);
-  const after = text.slice(end).split("\n", 1)[0]!;
-  const at = before.length;
-  for (const range of parseMarkdown(`${before}x${after}`)) {
-    const rangeEnd = range.start + range.length;
-    if (
-      range.type === style &&
-      range.start <= at &&
-      rangeEnd > at &&
-      MARKERS_RE.test(after.slice(0, rangeEnd - at - 1))
-    ) {
-      return {
-        start: lineStart + range.start,
-        end: end + rangeEnd - at - 1,
-        isFilled: MARKERS_RE.test(before.slice(range.start)),
-      };
-    }
-  }
-  return null;
-}
-
-/**
- * Removes the style from the part of `range` that's selected. It's removed from
- * all of it for a cursor, or if the rest can't be styled on its own because the
- * selection cuts through other formatting.
- */
-function removeFromPart(
-  text: string,
-  selection: Selection,
-  style: InlineStyle,
-  range: Selection,
-  ranges: Selection[],
-): EditResult {
-  const { start, end } = selection;
-  const size = style === "italic" ? 1 : 2;
-  const plain = removeMarkers(
-    text,
-    selection,
-    [range.start - size, range.end],
-    size,
-  );
-  const cutsThroughOther = ranges.some(
-    (other) =>
-      other !== range &&
-      other.start >= range.start &&
-      other.end <= range.end &&
-      other.start < end &&
-      other.end > start &&
-      (other.start <= start || other.end >= end),
-  );
-  if (start === end || cutsThroughOther) {
-    return plain;
-  }
-
-  const styleRest = (from: number, to: number) => {
-    if (!plain.text.slice(from, to).trim()) {
-      return 0;
-    }
-    const rest = trimSelection(plain.text, { start: from, end: to });
-    const marker = styleMarker({ text: plain.text, selection: rest }, style);
-    plain.text = wrap(plain.text, rest, marker).text;
-    return 2 * size;
-  };
-  // The end goes first, so that the positions before it stay the same.
-  styleRest(plain.selection.end, range.end - size);
-  const added = styleRest(range.start - size, plain.selection.start);
-  return {
-    text: plain.text,
-    selection: {
-      start: plain.selection.start + added,
-      end: plain.selection.end + added,
-    },
-  };
-}
-
-/**
- * Removes the style if the selection already has it, and adds it otherwise. A
- * cursor at the end of styled text moves out of it, or back in if it's just
- * after it, to continue without or with the style.
- */
-export function toggleStyle(
-  text: string,
-  selection: Selection,
-  style: InlineStyle,
-): EditResult {
-  // Markers have no effect next to a space.
-  selection = trimSelection(text, selection);
-  let { start, end } = selection;
-  const size = style === "italic" ? 1 : 2;
-
-  const ranges = parseMarkdown(text)
-    .filter(({ type }) => type !== "syntax")
-    .map(({ type, start, length }) => ({ type, start, end: start + length }));
-  const styledRanges = ranges.filter(({ type }) => type === style);
-  const touched = styledRanges.filter(
-    (range) => range.start < end && range.end > start,
-  );
-  // With several styled parts, the outer markers don't belong together.
-  const styled = touched.length > 1 ? null : findStyled(text, selection, style);
-  if (styled?.isFilled) {
-    return removeMarkers(
-      text,
-      selection,
-      [styled.start - size, styled.end],
-      size,
-    );
-  }
-  if (start === end) {
-    if (styled) {
-      const cursor = styled.end + size;
-      // Keyboards add a space after a suggested word. The closing marker has no
-      // effect after it, so it goes before.
-      const wordEnd = text.slice(0, styled.end).trimEnd().length;
-      const spaces = text.slice(wordEnd, styled.end);
-      const marker = text.slice(styled.end, cursor);
-      return moveCursor(
-        text.slice(0, wordEnd) + marker + spaces + text.slice(cursor),
-        cursor,
-      );
-    }
-    if (styledRanges.some((range) => range.end + size === start)) {
-      return moveCursor(text, start - size);
-    }
-  }
-  const outer = styledRanges.find(
-    (range) => range.start <= start && range.end >= end,
-  );
-  if (outer) {
-    return removeFromPart(text, selection, style, outer, ranges);
-  }
-
-  // Styled parts would clash with the new markers, so they're merged into them,
-  // including those that are only partly selected.
-  for (const range of touched) {
-    start = Math.min(start, range.start - size);
-    end = Math.max(end, range.end + size);
-  }
-  const plain = removeMarkers(
-    text,
-    { start, end },
-    touched.flatMap((range) => [range.start - size, range.end]),
-    size,
-  );
-  return wrap(plain.text, plain.selection, styleMarker(plain, style));
-}
-
-function styleMarker({ text, selection }: EditResult, style: InlineStyle) {
-  switch (style) {
-    case "bold":
-      return "**";
-    case "strikethrough":
-      return "~~";
-    case "italic": {
-      // `_` has no effect inside a word and clashes with other underscores.
-      const { start, end } = selection;
-      return isWordChar(text[start - 1]) ||
-        isWordChar(text[end]) ||
-        text.slice(Math.max(start - 1, 0), end + 1).includes("_")
-        ? "*"
-        : "_";
-    }
-  }
-}
-
-/**
- * Toggles inline code. Code that contains backticks gets a longer run of them
- * around it, and a space where the two would touch.
- */
-export function toggleCode(text: string, selection: Selection): EditResult {
-  let { start, end } = selection;
-
-  let ticksBefore = 0;
-  while (text[start - 1 - ticksBefore] === "`") {
-    ticksBefore++;
-  }
-  let ticksAfter = 0;
-  while (text[end + ticksAfter] === "`") {
-    ticksAfter++;
-  }
-
-  const unwrap = (from: number, to: number, code: string) => {
-    const inner = /^ [^]*`[^]* $/.test(code) ? code.slice(1, -1) : code;
-    return {
-      text: text.slice(0, from) + inner + text.slice(to),
-      selection: { start: from, end: from + inner.length },
-    };
-  };
-  if (ticksBefore > 0 && ticksBefore === ticksAfter) {
-    return unwrap(
-      start - ticksBefore,
-      end + ticksAfter,
-      text.slice(start, end),
-    );
-  }
-
-  ({ start, end } = trimSelection(text, selection));
-  const selected = text.slice(start, end);
-  const whole = /^(`+)(?!`)([^]*[^`])\1$/.exec(selected);
-  if (whole && !whole[2]!.match(/`+/g)?.includes(whole[1]!)) {
-    return unwrap(start, end, whole[2]!);
-  }
-
-  for (const range of parseMarkdown(text)) {
-    if (range.type !== "code") {
-      continue;
-    }
-    const codeEnd = range.start + range.length;
-    // As with the other styles, a cursor moves out of the code or back in.
-    if (start === end && codeEnd === start) {
-      return moveCursor(text, start + ticksAfter);
-    }
-    if (start === end && codeEnd === start - ticksBefore) {
-      return moveCursor(text, codeEnd);
-    }
-    if (range.start <= start && codeEnd >= end) {
-      let ticks = 0;
-      while (text[codeEnd + ticks] === "`") {
-        ticks++;
-      }
-      return unwrap(
-        range.start - ticks,
-        codeEnd + ticks,
-        text.slice(range.start, codeEnd),
-      );
-    }
-  }
-
-  const runs = selected.match(/`+/g) ?? [];
-  const fence = "`".repeat(Math.max(0, ...runs.map((run) => run.length)) + 1);
-  const pad = selected.startsWith("`") || selected.endsWith("`") ? " " : "";
-  const code = pad + selected + pad;
-  return wrap(
-    text.slice(0, start) + code + text.slice(end),
-    { start, end: start + code.length },
-    fence,
-  );
 }
 
 /**

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   continueList,
   insertLink,
-  toggleCode,
   toggleLineFormat,
   toggleStyle,
 } from "./markdownEditing";
@@ -64,29 +63,18 @@ describe("toggleStyle bold", () => {
     expect(bold("~~**_word_**~~", 5, 9)).toBe("~~_word_~~");
   });
 
-  it("merges styled parts of the selection", () => {
-    expect(bold("**one** and **two**", 0, 19)).toBe("**one and two**");
-    expect(bold("**one** and two", 0, 15)).toBe("**one and two**");
-  });
-
-  it("removes the style from a part of the styled text", () => {
-    expect(bold("**one two**", 6, 9)).toBe("**one** two");
-    expect(bold("**one two**", 2, 5)).toBe("one **two**");
-    expect(toggleStyle("**a b c**", { start: 4, end: 5 }, "bold")).toEqual({
-      text: "**a** b **c**",
-      selection: { start: 6, end: 7 },
-    });
-  });
-
-  it("removes the whole style when the selection can't be split off", () => {
+  it("removes the style from everything the selection touches", () => {
+    expect(bold("**one two**", 6, 9)).toBe("one two");
+    expect(bold("**one two** three", 6, 17)).toBe("one two three");
+    expect(bold("**one** and **two**", 0, 19)).toBe("one and two");
+    expect(bold("**one** **two**", 2, 13)).toBe("one two");
     expect(bold("**_one two_**", 7, 10)).toBe("_one two_");
-    expect(bold("**word**", 4, 4)).toBe("word");
+    expect(bold("**one**two", 7, 10)).toBe("**one****two**");
   });
 
-  it("extends the style when only a part of the selection has it", () => {
-    expect(bold("**one two** three", 6, 17)).toBe("**one two three**");
-    expect(bold("**one** two **three**", 2, 17)).toBe("**one two three**");
-    expect(bold("**one** **two**", 2, 13)).toBe("**one two**");
+  it("removes the style when the cursor is in it", () => {
+    expect(bold("**word**", 4, 4)).toBe("word");
+    expect(bold("**word**", 0, 0)).toBe("word");
   });
 
   it("undoes itself when the markers can't be rendered", () => {
@@ -166,10 +154,6 @@ describe("toggleStyle italic", () => {
     expect(italic("_**word**_", 3, 7)).toBe("**word**");
   });
 
-  it("removes the style from a part of a word", () => {
-    expect(italic("_word_", 3, 5)).toBe("*wo*rd");
-  });
-
   it("uses stars around text with underscores", () => {
     expect(italic("a snake_case b", 0, 14)).toBe("*a snake_case b*");
     expect(italic("*a snake_case b*", 1, 15)).toBe("a snake_case b");
@@ -187,47 +171,28 @@ describe("toggleStyle italic", () => {
   });
 });
 
-describe("toggleCode", () => {
+describe("toggleStyle code", () => {
   const code = (text: string, start: number, end: number) =>
-    toggleCode(text, { start, end }).text;
+    toggleStyle(text, { start, end }, "code").text;
 
   it("wraps and unwraps", () => {
     expect(code("a b", 2, 3)).toBe("a `b`");
     expect(code("a `b`", 3, 4)).toBe("a b");
     expect(code("a `b`", 2, 5)).toBe("a b");
-    expect(code("``", 1, 1)).toBe("");
+    expect(code("a ``", 3, 3)).toBe("a ");
   });
 
-  it("removes the code when a part of it is selected", () => {
-    expect(code("`one two`", 5, 8)).toBe("one two");
-    expect(code("`word`", 3, 3)).toBe("word");
+  it("removes every code span the selection touches", () => {
+    expect(code("`one` and `two`", 1, 14)).toBe("one and two");
+    expect(code("``one` two``", 7, 10)).toBe("one` two");
+    expect(code("**`one`**", 3, 6)).toBe("**one**");
   });
 
-  it("uses a longer run around backticks", () => {
-    expect(code("x = `y`;", 0, 8)).toBe("``x = `y`;``");
-    expect(code("``x = `y`;``", 2, 10)).toBe("x = `y`;");
-    expect(code("``x = `y`;``", 0, 12)).toBe("x = `y`;");
-  });
-
-  it("leaves spaces at the edges of the selection out", () => {
-    const text = "before x = `y`; after";
-    const wrapped = toggleCode(text, { start: 6, end: 16 });
-    expect(wrapped.text).toBe("before ``x = `y`;`` after");
-    expect(toggleCode(wrapped.text, wrapped.selection).text).toBe(text);
-    expect(code("a `b` c", 1, 6)).toBe("a b c");
-  });
-
-  it("adds a space where backticks would touch", () => {
-    const wrapped = toggleCode("`a` or `b`", { start: 0, end: 10 });
-    expect(wrapped.text).toBe("`` `a` or `b` ``");
-    expect(toggleCode(wrapped.text, wrapped.selection).text).toBe("`a` or `b`");
-  });
-
-  it("moves the cursor out of the code and back in", () => {
-    const outside = { text: "`word`", selection: { start: 6, end: 6 } };
-    const inside = { text: "`word`", selection: { start: 5, end: 5 } };
-    expect(toggleCode(inside.text, inside.selection)).toEqual(outside);
-    expect(toggleCode(outside.text, outside.selection)).toEqual(inside);
+  it("moves the cursor out of the code", () => {
+    expect(toggleStyle("`word`", { start: 5, end: 5 }, "code")).toEqual({
+      text: "`word`",
+      selection: { start: 6, end: 6 },
+    });
   });
 });
 

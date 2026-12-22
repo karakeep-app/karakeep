@@ -1,5 +1,10 @@
 import type { MarkdownStyle } from "@expensify/react-native-live-markdown";
-import type { EditResult, LineFormat, Selection } from "@/lib/markdownEditing";
+import type {
+  EditResult,
+  InlineStyle,
+  LineFormat,
+  Selection,
+} from "@/lib/markdownEditing";
 import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useMemo, useRef } from "react";
 import { Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
@@ -9,7 +14,6 @@ import * as Haptics from "expo-haptics";
 import {
   continueList,
   insertLink,
-  toggleCode,
   toggleLineFormat,
   toggleStyle,
 } from "@/lib/markdownEditing";
@@ -39,8 +43,7 @@ const lineAction =
   (format: LineFormat) => (text: string, selection: Selection) =>
     toggleLineFormat(text, selection, format);
 const styleAction =
-  (style: "bold" | "italic" | "strikethrough") =>
-  (text: string, selection: Selection) =>
+  (style: InlineStyle) => (text: string, selection: Selection) =>
     toggleStyle(text, selection, style);
 
 const TOOLBAR_ACTIONS = [
@@ -80,7 +83,7 @@ const TOOLBAR_ACTIONS = [
     Icon: TextQuote,
     apply: lineAction("quote"),
   },
-  { labelKey: "bookmarks.format_code", Icon: Code, apply: toggleCode },
+  { labelKey: "bookmarks.format_code", Icon: Code, apply: styleAction("code") },
   { labelKey: "bookmarks.format_link", Icon: Link, apply: insertLink },
 ] as const satisfies {
   labelKey: string;
