@@ -91,6 +91,7 @@ const SearchInput = React.forwardRef<
     setSearchMode,
     searchMode,
     isInSearchPage,
+    isNavigating,
   } = useDoBookmarkSearch();
   const { addTerm, history } = useSearchHistory({
     getItem: (k: string) => localStorage.getItem(k),
@@ -105,7 +106,7 @@ const SearchInput = React.forwardRef<
   const inputRef = useRef<HTMLInputElement>(null);
   const isHistorySelected = useRef(false);
   const isComposing = useRef(false);
-  // What was typed, until the URL catches up with it
+  // What was typed, until the URL catches up with it and no search is in flight
   const pendingQuery = useRef<string | null>(null);
 
   const handleValueChange = useCallback(
@@ -169,6 +170,7 @@ const SearchInput = React.forwardRef<
     (term: string) => {
       isHistorySelected.current = true;
       setValue(term);
+      pendingQuery.current = term;
       doSearch(term);
       addTerm(term);
       setIsPopoverOpen(false);
@@ -188,10 +190,10 @@ const SearchInput = React.forwardRef<
     }
     if (pendingQuery.current === null) {
       setValue(searchQuery);
-    } else if (pendingQuery.current === searchQuery) {
+    } else if (pendingQuery.current === searchQuery && !isNavigating) {
       pendingQuery.current = null;
     }
-  }, [isInSearchPage, searchQuery]);
+  }, [isInSearchPage, searchQuery, isNavigating]);
 
   // Clear the input when leaving the search page
   useEffect(() => {
@@ -224,9 +226,8 @@ const SearchInput = React.forwardRef<
       addTerm(value);
     }
 
-    // Reset the flags
+    // Reset the flag
     isHistorySelected.current = false;
-    pendingQuery.current = null;
     setIsPopoverOpen(false);
   }, [value, addTerm]);
 
