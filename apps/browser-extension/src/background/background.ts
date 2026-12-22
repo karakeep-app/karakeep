@@ -12,7 +12,11 @@ import {
 import { getApiClient, initializeClients } from "../utils/trpc";
 import { MessageType } from "../utils/type";
 import { isHttpUrl } from "../utils/url";
-import { NEW_BOOKMARK_REQUEST_KEY_NAME } from "./protocol";
+import { handleFetchResourceMessage } from "./fetchResource";
+import {
+  FetchResourceRequest,
+  NEW_BOOKMARK_REQUEST_KEY_NAME,
+} from "./protocol";
 
 const OPEN_KARAKEEP_ID = "open-karakeep";
 const ADD_LINK_TO_KARAKEEP_ID = "add-link";
@@ -349,20 +353,50 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   await checkAndUpdateIcon(tabId);
 });
 
-// Listen for REFRESH_BADGE messages from popup and update badge accordingly
-chrome.runtime.onMessage.addListener(async (msg) => {
-  if (msg && msg.type) {
-    if (msg.currentTab && msg.type === MessageType.BOOKMARK_REFRESH_BADGE) {
-      console.log(
-        "Received REFRESH_BADGE message for tab:",
-        msg.currentTab.url,
-      );
-      if (msg.currentTab.url) {
-        await clearBadgeStatus(msg.currentTab.url);
-      }
-      if (typeof msg.currentTab.id === "number") {
-        await checkAndUpdateIcon(msg.currentTab.id);
+// Listen for REFRESH_BADGE messages from popup and update badge accordingly.
+// Fire-and-forget: returning a Promise from an onMessage listener makes
+// Firefox treat it as an async response, which would race the FETCH_RESOURCE
+// listener below.
+chrome.runtime.onMessage.addListener((msg) => {
+  void (async () => {
+    if (msg && msg.type) {
+      if (msg.currentTab && msg.type === MessageType.BOOKMARK_REFRESH_BADGE) {
+        console.log(
+          "Received REFRESH_BADGE message for tab:",
+          msg.currentTab.url,
+        );
+        if (msg.currentTab.url) {
+          await clearBadgeStatus(msg.currentTab.url);
+        }
+        if (typeof msg.currentTab.id === "number") {
+          await checkAndUpdateIcon(msg.currentTab.id);
+        }
       }
     }
-  }
+  })();
 });
+
+// Fetch a resource on behalf of the SingleFile content script. Content-script
+// requests are subject to the page's CORS policy; the background script can
+// fetch cross-origin resources thanks to the host permission. Only this
+// extension's content scripts in a tab may request privileged fetches.
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (
+    sender.id !== chrome.runtime.id ||
+    sender.tab?.id === undefined ||
+    message?.type !== MessageType.FETCH_RESOURCE
+  ) {
+    return;
+  }
+  handleFetchResourceMessage(message as FetchResourceRequest)
+    .then(sendResponse)
+    .catch((error) =>
+      sendResponse({
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  // Return true to indicate we'll send a response asynchronously
+  return true;
+});
+

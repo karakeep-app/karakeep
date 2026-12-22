@@ -11,6 +11,7 @@
     "lint": "oxlint --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
     "preview": "vite preview",
+    "test": "node --test tests/fetchResource.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
