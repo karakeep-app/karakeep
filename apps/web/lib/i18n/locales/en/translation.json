@@ -1171,6 +1171,7 @@
       "view": "View collaborators",
       "collaborators": "Collaborators",
       "add": "Add collaborator",
+      "added_by": "Added by {{name}}",
       "current": "Current collaborators",
       "enter_email": "Enter email address",
       "please_enter_email": "Please enter an email address",
