@@ -145,6 +145,25 @@ export function crawlerTests(port: number) {
     ).toBeDefined();
   });
 
+  it.concurrent.for(["dom", "api"])(
+    "opts out via %s without exposing autoconsent globals",
+    async (mode, { crawler }) => {
+      const { createLinkBookmark, waitForBookmark } = crawler;
+      const created = await createLinkBookmark(
+        `http://nginx:80/autoconsent.html?${mode}`,
+      );
+      const bookmark = await waitForBookmark(
+        created.id,
+        "Consent test page is crawled",
+        (b) => b.content.type === "link" && b.content.crawledAt !== null,
+      );
+      assert(bookmark.content.type === "link");
+      expect(bookmark.content.htmlContent).toContain(
+        "Cookies rejected in isolation",
+      );
+    },
+  );
+
   const nonUtf8Pages = [
     {
       page: "charset-iso-8859-1.html",
@@ -158,8 +177,7 @@ export function crawlerTests(port: number) {
     },
   ];
 
-  // Autoconsent (on by default) makes patchright rewrite the page's HTML to
-  // inject its script, which used to decode non-UTF-8 pages as UTF-8 (#3250).
+  // Script injection used to decode non-UTF-8 pages as UTF-8 (#3250).
   it.concurrent.for(nonUtf8Pages)(
     "should keep the characters of $page",
     async ({ page, title, text }, { crawler }) => {

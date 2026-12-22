@@ -2,6 +2,7 @@ import BookmarkContentLoading from "@/components/bookmarks/BookmarkContentLoadin
 import {
   BookmarkLinkArchivePreview,
   BookmarkLinkBrowserPreview,
+  BookmarkLinkOverview,
   BookmarkLinkPdfPreview,
   BookmarkLinkReaderPreview,
   BookmarkLinkScreenshotPreview,
@@ -15,11 +16,13 @@ import { BookmarkLinkType } from "./BookmarkLinkTypeSelector";
 interface BookmarkLinkViewProps {
   bookmark: ZBookmark;
   bookmarkPreviewType: BookmarkLinkType;
+  onChangePreviewType: (type: BookmarkLinkType) => void;
 }
 
 export default function BookmarkLinkView({
   bookmark,
   bookmarkPreviewType,
+  onChangePreviewType,
 }: BookmarkLinkViewProps) {
   if (bookmark.content.type !== BookmarkTypes.LINK) {
     throw new Error("Wrong content type rendered");
@@ -32,6 +35,13 @@ export default function BookmarkLinkView({
   }
 
   switch (bookmarkPreviewType) {
+    case "overview":
+      return (
+        <BookmarkLinkOverview
+          bookmark={bookmark}
+          onChangePreviewType={onChangePreviewType}
+        />
+      );
     case "browser":
       return <BookmarkLinkBrowserPreview bookmark={bookmark} />;
     case "reader":

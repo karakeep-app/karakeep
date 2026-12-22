@@ -1,7 +1,17 @@
 import fs from "node:fs";
 
-import { ASSET_TYPES } from "@karakeep/shared/assetdb";
+import { ASSET_TYPES, IMAGE_ASSET_TYPES } from "@karakeep/shared/assetdb";
 import logger from "@karakeep/shared/logger";
+
+// We don't store AVIFs, as not all clients can display them, so AVIF banners are
+// only usable once converted.
+const IMAGE_AVIF = "image/avif";
+
+/** The image types that a page's banner can have. */
+export const BANNER_IMAGE_TYPES: ReadonlySet<string> = new Set([
+  ...IMAGE_ASSET_TYPES,
+  IMAGE_AVIF,
+]);
 
 // Banners are displayed at most ~768px wide (the bookmark preview), so this
 // leaves enough room for high density screens.
@@ -56,9 +66,10 @@ function isSharpCpuSupported(): boolean {
 
 /**
  * Banners are only ever displayed, so we store a downscaled webp version of
- * them instead of the original. Returns null if the banner should be stored
- * as is (gifs, already webp, animated, not any smaller as webp, unsupported
- * CPU, or if the conversion failed).
+ * them instead of the original. Returns null if the banner wasn't converted
+ * (gifs, already webp, animated, not any smaller as webp, unsupported CPU, or if
+ * the conversion failed), and should be stored as is if its type is supported.
+ * AVIFs are converted even when that makes them larger.
  */
 export async function optimizeBannerImage(
   image: Buffer,
@@ -66,7 +77,8 @@ export async function optimizeBannerImage(
 ): Promise<{ image: Buffer; contentType: string } | null> {
   if (
     contentType !== ASSET_TYPES.IMAGE_JPEG &&
-    contentType !== ASSET_TYPES.IMAGE_PNG
+    contentType !== ASSET_TYPES.IMAGE_PNG &&
+    contentType !== IMAGE_AVIF
   ) {
     return null;
   }
@@ -97,7 +109,10 @@ export async function optimizeBannerImage(
       .webp({ quality: 80 })
       .toBuffer();
     // webp isn't always smaller (e.g. small or heavily compressed pngs).
-    if (optimized.byteLength >= image.byteLength) {
+    if (
+      contentType !== IMAGE_AVIF &&
+      optimized.byteLength >= image.byteLength
+    ) {
       return null;
     }
     return { image: optimized, contentType: ASSET_TYPES.IMAGE_WEBP };

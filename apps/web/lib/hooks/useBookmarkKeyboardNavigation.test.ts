@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     options?: { enabled?: boolean };
   }[],
   push: vi.fn(),
-  pathname: "/dashboard/bookmarks",
+  pathname: "/dashboard",
   updateMutate: vi.fn(),
   updateMutateAsync: vi.fn(),
   deleteMutate: vi.fn(),
@@ -142,7 +142,7 @@ describe("useBookmarkKeyboardNavigation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.hotkeys = [];
-    mocks.pathname = "/dashboard/bookmarks";
+    mocks.pathname = "/dashboard";
     mocks.updateMutateAsync.mockImplementation((input) =>
       Promise.resolve({ id: input.bookmarkId, ...input }),
     );

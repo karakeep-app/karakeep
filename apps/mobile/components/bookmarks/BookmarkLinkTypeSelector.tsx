@@ -10,6 +10,7 @@ import { ChevronDown } from "lucide-react-native";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 
 export type BookmarkLinkType =
+  | "overview"
   | "browser"
   | "reader"
   | "screenshot"
@@ -21,7 +22,7 @@ function getAvailableViewTypes(bookmark: ZBookmark): BookmarkLinkType[] {
     return [];
   }
 
-  const availableTypes: BookmarkLinkType[] = ["browser", "reader"];
+  const availableTypes: BookmarkLinkType[] = ["overview", "browser", "reader"];
 
   if (bookmark.assets.some((asset) => asset.assetType === "screenshot")) {
     availableTypes.push("screenshot");
@@ -59,6 +60,7 @@ export default function BookmarkLinkTypeSelector({
   const { menuIconColor } = useMenuIconColors();
   const { colors } = useColorScheme();
   const viewLabels: Record<BookmarkLinkType, string> = {
+    overview: t("bookmarks.view_overview"),
     browser: t("bookmarks.view_browser"),
     reader: t("bookmarks.view_reader_short"),
     screenshot: t("bookmarks.view_screenshot"),
@@ -67,6 +69,17 @@ export default function BookmarkLinkTypeSelector({
   };
 
   const viewActions = [
+    {
+      id: "overview" as const,
+      title: t("bookmarks.view_overview"),
+      state: type === "overview" ? ("on" as const) : undefined,
+      image: Platform.select({
+        ios: "text.below.photo",
+      }),
+      imageColor: Platform.select({
+        ios: menuIconColor,
+      }),
+    },
     {
       id: "reader" as const,
       title: t("bookmarks.view_reader_short"),

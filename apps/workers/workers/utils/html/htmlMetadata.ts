@@ -1,5 +1,4 @@
-// Generic validation and cleanup of metascraper's output. Site-specific
-// metadata rules live in the site adapters (`./sites`).
+// Generic validation and cleanup of the extracted metadata.
 import { isChallengePageTitle } from "./interstitials";
 
 // Leading/trailing whitespace and invisible Unicode bidi / zero-width
@@ -11,12 +10,12 @@ const INVISIBLE_FORMAT_CHARS_PATTERN =
 // Purely numeric author values (e.g. Facebook page/profile IDs in
 // `article:author`) and hidden UI labels matched by `[class*="author"]` (e.g.
 // Google Docs' `docs-revisions-authorwidget-hat` "Changes by") are not human
-// author names; rejecting them lets metascraper fall through to DOM rules.
+// author names; rejecting them lets the extractor fall through to DOM rules.
 const NUMERIC_ONLY_PATTERN = /^\d+$/;
 const NON_AUTHOR_UI_LABEL_PATTERN = /^changes\s+by$/i;
 
 // Obvious non-banner placeholder / tracking-pixel / favicon image URLs that
-// metascraper-image's generic `img[src]` fallback can pick up on SPAs.
+// the generic `img[src]` fallback can pick up on SPAs.
 const PLACEHOLDER_OR_ICON_IMAGE_PATTERN =
   /(?:(?:^|[/._-])1x1\.(?:gif|png|jpe?g|webp)|\/(?:spacer|blank|pixel|transparent)\.(?:gif|png|jpe?g|webp)|\.ico)(?:$|[?#])/i;
 
@@ -32,9 +31,8 @@ export function stripInvisibleFormatChars(value: string): string {
 }
 
 /**
- * Per-candidate validator passed to metascraper's `validate` option. Returning
- * `false` rejects that rule's result so metascraper continues trying fallback
- * rules instead of returning junk or empty-after-cleaning values.
+ * Whether a rule's result is usable. Rejecting it makes the extractor try the
+ * next rule instead of returning junk or empty-after-cleaning values.
  */
 export function isValidMetadataValue(
   value: unknown,
@@ -63,10 +61,11 @@ export function isValidMetadataValue(
   return true;
 }
 
-export function parseIsoDateValue(
+export function parseDateValue(
   raw: string | null | undefined,
 ): string | undefined {
-  if (!raw) {
+  // Without a year, `new Date` makes up a date from any text with a number.
+  if (!raw || !/\d{4}/.test(raw)) {
     return undefined;
   }
   const parsed = new Date(raw.trim());
@@ -88,7 +87,7 @@ export function normalizeMetadata<T extends Record<string, unknown>>(
   const description = cleanTextField(meta.description);
   const author = cleanTextField(meta.author);
   let publisher = cleanTextField(meta.publisher);
-  // metascraper-publisher falls back to `[class*="logo"] img[alt]`, which
+  // The extractor falls back to `[class*="logo"] img[alt]`, which
   // often yields alt text like "Example logo".
   if (publisher && /\s+logo$/i.test(publisher)) {
     publisher = publisher.replace(/\s+logo$/i, "").trim() || publisher;

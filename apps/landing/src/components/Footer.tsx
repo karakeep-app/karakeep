@@ -1,4 +1,4 @@
-import { DOCS_LINK, GITHUB_LINK } from "../constants";
+import { DOCS_LINK, GITHUB_LINK, TWITTER_LINK } from "../constants";
 import Logo from "/icons/karakeep-full.svg?url";
 
 const currentYear = new Date().getFullYear();
@@ -17,6 +17,7 @@ const footerLinks = {
     { label: "Release Notes", href: "/blog/releases/", internal: true },
     { label: "Documentation", href: DOCS_LINK },
     { label: "GitHub", href: GITHUB_LINK },
+    { label: "X (Twitter)", href: TWITTER_LINK },
     { label: "Self-hosting Guide", href: `${DOCS_LINK}/installation/docker` },
     {
       label: "Agentic Skills",

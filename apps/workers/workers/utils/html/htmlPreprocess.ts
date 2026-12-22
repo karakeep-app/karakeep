@@ -524,7 +524,7 @@ export function stripHtmlElements(
  *   archives) to avoid DOM memory amplification.
  * - Strips `<style>` blocks (including the adblocker's cosmetic filter sheet)
  *   and non-data `<script>` blocks, while preserving JSON-LD, JSON data, math,
- *   and site-extractor scripts needed by metascraper and Defuddle.
+ *   and site-extractor scripts needed by the metadata rules and Defuddle.
  *
  * The original HTML file on disk remains untouched for full-page archival.
  */

@@ -26,8 +26,8 @@
     "commander": "^12.0.0",
     "superjson": "^2.2.1",
     "table": "^6.8.2",
+    "tsrs": "^7.1.0",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "vite-tsconfig-paths": "^6.1.1",
     "zod": "^4.2.0"
@@ -39,7 +39,7 @@
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
     "format": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "repository": {
     "type": "git",

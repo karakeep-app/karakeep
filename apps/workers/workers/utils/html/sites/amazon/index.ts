@@ -6,20 +6,7 @@ export const amazon: SiteAdapter = {
   id: "amazon",
   matches: (hostname) => AMAZON_HOST_PATTERN.test(hostname),
 
-  metascraper: {
-    // The improved rules go before metascraper-amazon so that their product
-    // image wins, while metascraper-amazon still provides the other fields.
-    "after-date": async () => {
-      const [
-        { default: metascraperAmazonImproved },
-        { default: metascraperAmazon },
-      ] = await Promise.all([
-        import("./metascraper"),
-        import("metascraper-amazon"),
-      ]);
-      return [metascraperAmazonImproved(), metascraperAmazon()];
-    },
-  },
+  metadata: async () => (await import("./metadata")).amazonMetadataRules,
 
   /**
    * Removes elements hidden by Amazon's `.aok-hidden` utility class (which

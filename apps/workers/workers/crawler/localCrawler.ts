@@ -32,6 +32,7 @@ import {
 import serverConfig from "@karakeep/shared/config";
 import { tryCatch } from "@karakeep/shared/tryCatch";
 
+import type { AutoconsentState } from "../utils/autoconsent";
 import type {
   CrawlContext,
   CrawlPageResult,
@@ -465,9 +466,8 @@ export const crawlPage = traced(
       );
 
       await waitForPageLoadAndAutoconsent(
-        activePage,
         pageLoad,
-        setup.autoconsentEnabled,
+        setup.autoconsent,
         abortSignal,
       );
       abortSignal.throwIfAborted();
@@ -619,7 +619,7 @@ async function setupPage(
   ctx: CrawlContext,
   context: BrowserContext,
   proxyConfig: BrowserContextOptions["proxy"],
-): Promise<{ page: Page; autoconsentEnabled: boolean }> {
+): Promise<{ page: Page; autoconsent: AutoconsentState | undefined }> {
   const { jobId, abortSignal, log } = ctx;
   // Create a new page in the context
   const nextPage = await context.newPage();
@@ -688,7 +688,7 @@ async function setupPage(
   // Install autoconsent AFTER the redirect guard and SSRF request router
   // are in place (conservative ordering; it injects scripts). No-op unless
   // enabled and the bundle loaded.
-  const autoconsentEnabled = await installAutoconsent(nextPage, jobId);
+  const autoconsent = await installAutoconsent(nextPage, cdpSession, jobId);
 
   // On abort, immediately stop intercepting requests so that
   // in-flight route handlers don't block page/context closure.
@@ -705,7 +705,7 @@ async function setupPage(
     { once: true },
   );
 
-  return { page: nextPage, autoconsentEnabled };
+  return { page: nextPage, autoconsent };
 }
 
 /**

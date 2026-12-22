@@ -13,7 +13,7 @@
     "lint": "oxlint --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
     "test": "vitest",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsrs --noEmit",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore ."
   },
@@ -74,7 +74,7 @@
     "lexical": "^0.20.2",
     "lucide-react": "^0.501.0",
     "modern-screenshot": "^4.6.7",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "nuqs": "^2.4.3",
     "react": "19.3.0",
@@ -102,7 +102,7 @@
   "devDependencies": {
     "@karakeep/tailwind-config": "workspace:^0.1.0",
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "@next/bundle-analyzer": "16.5.1",
+    "@next/bundle-analyzer": "16.5.3",
     "@testing-library/react": "^16.3.2",
     "@types/emoji-mart": "^3.0.14",
     "@types/react": "19.3.0",
@@ -114,7 +114,8 @@
     "portless": "^0.10.3",
     "postcss": "^8.5.28",
     "tailwindcss": "^3.4.1",
-    "typescript": "^7.0.2",
+    "tsrs": "^7.1.0",
+    "typescript": "^7.1.2",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
   }

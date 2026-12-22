@@ -1,42 +1,19 @@
-import type { CheerioAPI } from "cheerio";
-import type { Rules, RulesOptions } from "metascraper";
 import { decode as decodeHtmlEntities } from "html-entities";
 import { z } from "zod";
 
 import logger from "@karakeep/shared/logger";
 
 import { fetchWithProxy } from "../../../../../network";
+import type { MetadataPage, MetadataRules } from "../../extractMetadata";
 
 /**
- * This is a metascraper plugin to select a better
- * 'image' attribute for Reddit links, specifically
- * those sharing images. It will also extract the
- * Post Title for a Reddit post instead of use the
- * default.
+ * Metadata rules for Reddit posts, read from the post's JSON (its URL with
+ * `.json` appended) and, when Reddit refuses that, from the page.
  *
- * As of writing this, Reddit posts do not define
- * an open-graph image (og:image) attribute, so
- * metascraper resorts to looking for images in
- * the HTML DOM, and selects the first one.
- *
- * In Reddit posts, the first image is typically
- * the profile picture of the OP, which Karakeep
- * is using for the thumbnail.
- *
- * This metascraper plugin instead looks for images
- * with the domain i.redd.it, on which Reddit hosts
- * their preview images for posts. If this plugin
- * finds an i.redd.it image, it provides that for
- * the image metadata.
- *
- * If there is not a matching image, this plugin
- * will return 'undefined' and the next plugin
- * should continue to attempt to extract images.
- *
- * We also attempt to fetch the Reddit JSON response
- * (by appending '.json' to the URL) to grab the
- * title and preview images directly from the API.
- **/
+ * Reddit posts often have no `og:image`, and the first image on the page is
+ * typically the profile picture of the author, so these rules look for the
+ * post's own images, hosted on redd.it.
+ */
 
 const redditPreviewImageSchema = z.object({
   source: z.object({ url: z.string().optional() }).optional(),
@@ -189,25 +166,25 @@ const extractPublisherFromPost = (post: RedditPostData): string | undefined =>
 const REDDIT_LOGO_URL =
   "https://www.redditstatic.com/desktop2x/img/favicon/android-icon-192x192.png";
 
-const fallbackDomImage = ({ htmlDom }: { htmlDom: CheerioAPI }) => {
+const fallbackDomImage = ({ $ }: MetadataPage) => {
   // 'preview' subdomain images are more likely to be what we're after
   // but it could be in the 'i' subdomain.
   // returns undefined if neither exists
-  const previewImages = htmlDom('img[src*="preview.redd.it"]')
-    .map((_, el) => htmlDom(el).attr("src"))
+  const previewImages = $('img[src*="preview.redd.it"]')
+    .map((_, el) => $(el).attr("src"))
     .get();
-  const iImages = htmlDom('img[src*="i.redd.it"]')
-    .map((_, el) => htmlDom(el).attr("src"))
+  const iImages = $('img[src*="i.redd.it"]')
+    .map((_, el) => $(el).attr("src"))
     .get();
   return previewImages[0] || iImages[0];
 };
 
-const fallbackDomTitle = ({ htmlDom }: { htmlDom: CheerioAPI }) => {
-  const title: string | undefined = htmlDom("shreddit-title[title]")
+const fallbackDomTitle = ({ $ }: MetadataPage) => {
+  const title: string | undefined = $("shreddit-title[title]")
     .first()
     .attr("title");
   const postTitle: string | undefined =
-    title ?? htmlDom("shreddit-post[post-title]").first().attr("post-title");
+    title ?? $("shreddit-post[post-title]").first().attr("post-title");
   return postTitle ? postTitle.trim() : undefined;
 };
 
@@ -243,10 +220,7 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
     try {
       jsonUrl = buildJsonUrl(url);
     } catch (error) {
-      logger.warn(
-        "[MetascraperReddit] Failed to construct Reddit JSON URL",
-        error,
-      );
+      logger.warn("[Reddit] Failed to construct Reddit JSON URL", error);
       return { fetched: false };
     }
 
@@ -256,10 +230,7 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
         headers: { accept: "application/json" },
       });
     } catch (error) {
-      logger.warn(
-        `[MetascraperReddit] Failed to fetch Reddit JSON for ${jsonUrl}`,
-        error,
-      );
+      logger.warn(`[Reddit] Failed to fetch Reddit JSON for ${jsonUrl}`, error);
       return { fetched: false };
     }
 
@@ -270,7 +241,7 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
 
     if (!response.ok) {
       logger.warn(
-        `[MetascraperReddit] Reddit JSON request failed for ${jsonUrl} with status ${response.status}`,
+        `[Reddit] Reddit JSON request failed for ${jsonUrl} with status ${response.status}`,
       );
       return { fetched: false };
     }
@@ -279,17 +250,14 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
     try {
       payload = await response.json();
     } catch (error) {
-      logger.warn(
-        `[MetascraperReddit] Failed to parse Reddit JSON for ${jsonUrl}`,
-        error,
-      );
+      logger.warn(`[Reddit] Failed to parse Reddit JSON for ${jsonUrl}`, error);
       return { fetched: false };
     }
 
     const parsed = redditResponseSchema.safeParse(payload);
     if (!parsed.success) {
       logger.warn(
-        "[MetascraperReddit] Reddit JSON schema validation failed",
+        "[Reddit] Reddit JSON schema validation failed",
         parsed.error,
       );
       return { fetched: false };
@@ -313,70 +281,28 @@ const fetchRedditPostData = async (url: string): Promise<RedditFetchResult> => {
   return promise;
 };
 
-const metascraperReddit = () => {
-  const rules: Rules = {
-    // No `test`: the reddit site adapter only loads these rules for Reddit
-    // hosts.
-    pkgName: "metascraper-reddit",
-    image: (async ({ url, htmlDom }: { url: string; htmlDom: CheerioAPI }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        const redditImage = extractImageFromPost(result.post);
-        if (redditImage) {
-          return redditImage;
-        }
-      }
-
-      // If we successfully fetched JSON but found no Reddit image,
-      // avoid falling back to random DOM images.
-      if (result.fetched) {
-        return undefined;
-      }
-
-      return fallbackDomImage({ htmlDom });
-    }) as unknown as RulesOptions,
-    title: (async ({ url, htmlDom }: { url: string; htmlDom: CheerioAPI }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        const redditTitle = extractTitleFromPost(result.post);
-        if (redditTitle) {
-          return redditTitle;
-        }
-      }
-
-      return fallbackDomTitle({ htmlDom });
-    }) as unknown as RulesOptions,
-    author: (async ({ url }: { url: string }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        return extractAuthorFromPost(result.post);
-      }
-      return undefined;
-    }) as unknown as RulesOptions,
-    datePublished: (async ({ url }: { url: string }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        return extractDateFromPost(result.post);
-      }
-      return undefined;
-    }) as unknown as RulesOptions,
-    publisher: (async ({ url }: { url: string }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        return extractPublisherFromPost(result.post);
-      }
-      return undefined;
-    }) as unknown as RulesOptions,
-    logo: (async ({ url }: { url: string }) => {
-      const result = await fetchRedditPostData(url);
-      if (result.post) {
-        return REDDIT_LOGO_URL;
-      }
-      return undefined;
-    }) as unknown as RulesOptions,
+const fromPost =
+  (read: (post: RedditPostData) => string | undefined) =>
+  async ({ url }: MetadataPage) => {
+    const { post } = await fetchRedditPostData(url);
+    return post && read(post);
   };
 
-  return rules;
+export const redditMetadataRules: MetadataRules = {
+  title: [fromPost(extractTitleFromPost), fallbackDomTitle],
+  author: [fromPost(extractAuthorFromPost)],
+  publisher: [fromPost(extractPublisherFromPost)],
+  image: [
+    fromPost(extractImageFromPost),
+    // When the JSON was available and had no image, the page's images belong
+    // to something else (e.g. comments).
+    async (page) => {
+      const { fetched } = await fetchRedditPostData(page.url);
+      return fetched ? undefined : fallbackDomImage(page);
+    },
+  ],
+  logo: [fromPost(() => REDDIT_LOGO_URL)],
+  datePublished: [fromPost(extractDateFromPost)],
 };
 
 /**
@@ -394,5 +320,3 @@ export async function getRedditPostContent(
   const decoded = decodeHtmlEntities(result.post.selftext_html ?? "");
   return decoded || result.post.title || null;
 }
-
-export default metascraperReddit;
