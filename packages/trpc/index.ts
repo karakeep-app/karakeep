@@ -2,7 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError, z } from "zod";
 
-import type { db } from "@karakeep/db";
+import type { DB } from "@karakeep/db/types";
 import type {
   ZApiKeyAdminScopeResource,
   ZApiKeyScope,
@@ -24,7 +24,7 @@ import {
   apiRequestsTotalCounter,
 } from "./stats";
 
-interface User {
+export interface User {
   id: string;
   name?: string | null | undefined;
   email?: string | null | undefined;
@@ -50,7 +50,7 @@ export type RequestAuth =
 export interface Context {
   user: User | null;
   auth: RequestAuth;
-  db: typeof db;
+  db: DB;
   req: {
     ip: string | null;
   };
@@ -59,7 +59,7 @@ export interface Context {
 export interface AuthedContext {
   user: User;
   auth: RequestAuth;
-  db: typeof db;
+  db: DB;
   req: {
     ip: string | null;
   };

@@ -9,9 +9,19 @@
         "^topo"
       ]
     },
+    "build:types": {
+      "dependsOn": [
+        "^build:types"
+      ],
+      "outputs": [
+        "dist/**/*.d.ts",
+        "node_modules/.cache/tsbuildinfo.dts.json"
+      ]
+    },
     "build": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "^build:types"
       ],
       "outputs": [
         ".next/**",
@@ -45,7 +55,8 @@
     },
     "typecheck": {
       "dependsOn": [
-        "^topo"
+        "^topo",
+        "^build:types"
       ],
       "outputs": [
         "node_modules/.cache/tsbuildinfo.json"

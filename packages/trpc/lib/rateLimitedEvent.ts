@@ -1,5 +1,8 @@
-import type { EventLog, EventLogType } from "@karakeep/shared-server";
-import { logEvent } from "@karakeep/shared-server";
+import type {
+  EventLog,
+  EventLogType,
+} from "@karakeep/shared-server/eventLogTypes";
+import { logEvent } from "@karakeep/shared-server/eventLogger";
 import serverConfig from "@karakeep/shared/config";
 import { getRateLimitClient } from "@karakeep/shared/ratelimiting";
 

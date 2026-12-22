@@ -1,9 +1,9 @@
-import type { EventLogType } from "@karakeep/shared-server";
+import type { EventLogType } from "@karakeep/shared-server/eventLogTypes";
 import {
   addLogFields,
   recordEventLogFailure,
   withEventLog,
-} from "@karakeep/shared-server";
+} from "@karakeep/shared-server/eventLogger";
 
 type TrpcResult<T> = { ok: true; data: T } | { ok: false; error: unknown };
 
