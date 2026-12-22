@@ -1,5 +1,5 @@
 import { House, RefreshCw, Settings, X } from "lucide-react";
-import { Navigate, Outlet, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useNavigate } from "react-router";
 
 import { HeaderIconButton, PopupHeader } from "./components/PopupHeader";
 import { buttonVariants } from "./components/ui/button";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CircleCheck, ExternalLink, Trash2 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import {
   useAutoRefreshingBookmarkQuery,
