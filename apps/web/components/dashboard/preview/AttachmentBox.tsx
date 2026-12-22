@@ -149,7 +149,7 @@ export default function AttachmentBox({
       },
     });
 
-  const { mutate: uploadAsset } = useUpload({
+  const { mutateAsync: uploadAsset } = useUpload({
     onError: (e) => {
       toast({
         description: e.error,
@@ -157,6 +157,21 @@ export default function AttachmentBox({
       });
     },
   });
+
+  // Awaited instead of using mutate() callbacks, which are dropped if this
+  // unmounts during the upload, such as on a resize or a switch of tabs.
+  const uploadThen = async (
+    file: File,
+    onUploaded: (assetId: string) => void,
+  ) => {
+    let assetId: string;
+    try {
+      ({ assetId } = await uploadAsset(file));
+    } catch {
+      return; // Reported by the upload's onError
+    }
+    onUploaded(assetId);
+  };
 
   bookmark.assets.sort((a, b) => a.assetType.localeCompare(b.assetType));
 
@@ -199,17 +214,15 @@ export default function AttachmentBox({
                         size="none"
                         className={ICON_CONTROL_CLASS}
                         onFileSelect={(file) =>
-                          uploadAsset(file, {
-                            onSuccess: (resp) => {
-                              attachAsset({
-                                bookmarkId: bookmark.id,
-                                asset: {
-                                  id: resp.assetId,
-                                  assetType: "bannerImage",
-                                },
-                              });
-                            },
-                          })
+                          uploadThen(file, (assetId) =>
+                            attachAsset({
+                              bookmarkId: bookmark.id,
+                              asset: {
+                                id: assetId,
+                                assetType: "bannerImage",
+                              },
+                            }),
+                          )
                         }
                       >
                         <ImagePlus className="size-4" />
@@ -228,17 +241,15 @@ export default function AttachmentBox({
                     size="none"
                     className={ICON_CONTROL_CLASS}
                     onFileSelect={(file) =>
-                      uploadAsset(file, {
-                        onSuccess: (resp) => {
-                          attachAsset({
-                            bookmarkId: bookmark.id,
-                            asset: {
-                              id: resp.assetId,
-                              assetType: "userUploaded",
-                            },
-                          });
-                        },
-                      })
+                      uploadThen(file, (assetId) =>
+                        attachAsset({
+                          bookmarkId: bookmark.id,
+                          asset: {
+                            id: assetId,
+                            assetType: "userUploaded",
+                          },
+                        }),
+                      )
                     }
                   >
                     <Paperclip className="size-4" />
@@ -332,15 +343,13 @@ export default function AttachmentBox({
                         size="none"
                         className={ICON_CONTROL_CLASS}
                         onFileSelect={(file) =>
-                          uploadAsset(file, {
-                            onSuccess: (resp) => {
-                              replaceAsset({
-                                bookmarkId: bookmark.id,
-                                oldAssetId: asset.id,
-                                newAssetId: resp.assetId,
-                              });
-                            },
-                          })
+                          uploadThen(file, (assetId) =>
+                            replaceAsset({
+                              bookmarkId: bookmark.id,
+                              oldAssetId: asset.id,
+                              newAssetId: assetId,
+                            }),
+                          )
                         }
                       >
                         <RefreshCw className="size-4" />
