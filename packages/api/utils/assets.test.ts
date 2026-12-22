@@ -155,6 +155,29 @@ describe("presigned asset delivery", () => {
     },
   );
 
+  it.each([
+    "application/zip",
+    "model/stl",
+    "model/3mf",
+    "application/octet-stream",
+    "text/html",
+    "image/svg+xml",
+  ])(
+    "keeps generic %s attachments on the protected download route",
+    async (contentType) => {
+      vi.setSystemTime(new Date("2026-01-01T12:10:00Z"));
+      expect(
+        (
+          await getAssetDownloadUrl({
+            ...asset,
+            assetType: AssetTypes.USER_UPLOADED,
+            contentType,
+          })
+        ).url,
+      ).toBeUndefined();
+    },
+  );
+
   it("keeps the existing route when presigning is disabled", async () => {
     serverConfig.assetStore.s3.presignedUrls = false;
     try {
