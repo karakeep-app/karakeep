@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react-native";
 import { Platform, View } from "react-native";
 import { AppIcon } from "@/components/ui/AppIcon";
@@ -16,6 +17,7 @@ export default function FullPageError({
   title,
   icon: Icon = CircleAlert,
   detail,
+  footer,
 }: {
   error: string;
   onRetry?: () => void;
@@ -24,6 +26,7 @@ export default function FullPageError({
   title?: string;
   icon?: LucideIcon;
   detail?: string;
+  footer?: ReactNode;
 }) {
   const { colors } = useColorScheme();
   const { t } = useTranslation();
@@ -69,6 +72,7 @@ export default function FullPageError({
             <Text className="text-primary">{secondaryLabel}</Text>
           </Button>
         )}
+        {footer}
       </View>
     </View>
   );

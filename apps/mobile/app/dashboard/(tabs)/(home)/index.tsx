@@ -252,6 +252,7 @@ export default function Home() {
             <ShareSheetTip />
           </>
         }
+        errorFooter={<ConnectionBanner pendingOnly />}
         query={{ archived: false }}
         scrollToTopOnSave
         emptyState={{
