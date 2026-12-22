@@ -217,6 +217,10 @@ export function useUpdateBookmarkTags(
             api.bookmarks.getBookmarks.infiniteQueryFilter({ tagId: id }),
           );
         });
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
+        );
         scheduleInvalidateQueries(queryClient, api.tags.list.pathFilter());
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);

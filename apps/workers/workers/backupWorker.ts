@@ -284,7 +284,8 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
           })
           .run();
 
-        tx.update(backupsTable)
+        const result = tx
+          .update(backupsTable)
           .set({
             size: compressedSize,
             bookmarkCount: bookmarkCount,
@@ -298,6 +299,10 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
             ),
           )
           .run();
+        // The user can delete the pending backup while the ZIP is uploading.
+        if (result.changes !== 1) {
+          throw new Error("Backup deleted before upload finished");
+        }
       });
     } catch (dbError) {
       await silentDeleteAsset(userId, assetId);

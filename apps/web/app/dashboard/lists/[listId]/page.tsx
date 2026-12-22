@@ -5,6 +5,7 @@ import ListHeader from "@/components/dashboard/lists/ListHeader";
 import { getCachedList, getCachedUserSettings } from "@/server/api/client";
 import { TRPCError } from "@trpc/server";
 
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 import { BookmarkListContextProvider } from "@karakeep/shared-react/hooks/bookmark-list-context";
 
 export async function generateMetadata(props: {
@@ -48,7 +49,8 @@ export default async function ListPage(props: {
   const includeArchived =
     searchParams?.includeArchived !== undefined
       ? searchParams.includeArchived === "true"
-      : userSettings.archiveDisplayBehaviour === "show";
+      : userSettings.archiveDisplayBehaviour === "show" ||
+        isArchiveOnlyQuery(list.query);
 
   // Only show editor card if user is owner or editor (not viewer)
   const canEdit = list.userRole === "owner" || list.userRole === "editor";

@@ -55,6 +55,8 @@ export interface SearchOptions {
   filter?: FilterQuery[];
   limit?: number;
   offset?: number;
+  // Rank matches before pagination, using sort to break ties.
+  rankByRelevance?: boolean;
   sort?: { field: SortableAttributes; order: SortOrder }[];
 }
 

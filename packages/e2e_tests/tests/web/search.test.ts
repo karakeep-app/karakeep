@@ -225,6 +225,53 @@ it(
 );
 
 it(
+  "removes results when the bookmark leaves the searched list or tag",
+  { timeout: WORKER_TEST_TIMEOUT },
+  async ({ page }) => {
+    const { list, trpc } = await seedSearchableBookmarks(page);
+    const { tags } = await trpc.tags.list.query({});
+    const urgent = tags.find((tag) => tag.name === "urgent")!;
+    const menu = bookmarkCards(page).locator('button[aria-haspopup="menu"]');
+    const dialog = page.getByRole("dialog");
+
+    await goto(page, `/dashboard/search?q=is:text&listId=${list.id}`);
+    await expectResults(page, ["Narwhal"]);
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Manage lists" }).click();
+    await dialog.getByRole("option", { name: /Weekend reading/ }).click();
+    await expectResults(page, []);
+
+    await goto(page, `/dashboard/search?q=is:text&tagId=${urgent.id}`);
+    await expectResults(page, ["Quokka"]);
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Edit tags" }).click();
+    await dialog.getByRole("button", { name: "Remove urgent" }).click();
+    await expectResults(page, []);
+  },
+);
+
+it(
+  "opens a saved Archive search even when archived bookmarks are hidden",
+  { timeout: WORKER_TEST_TIMEOUT },
+  async ({ page }) => {
+    const { trpc } = await seedSearchableBookmarks(page);
+    await trpc.users.updateSettings.mutate({ archiveDisplayBehaviour: "hide" });
+    await goto(page, "/dashboard/search?q=is:text&scope=archive");
+    await expectResults(page, ["Pelican"]);
+    await page
+      .locator("header")
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByPlaceholder("List name").fill("Archived notes");
+    await dialog.getByRole("button", { name: "Create list" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/lists\//);
+    await expectResults(page, ["Pelican"]);
+    await expect(page.getByText("1 bookmark", { exact: true })).toBeVisible();
+  },
+);
+
+it(
   "only offers to save a tag scope when its name identifies one tag",
   { timeout: WORKER_TEST_TIMEOUT },
   async ({ page }) => {

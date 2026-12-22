@@ -244,7 +244,7 @@ describe("bookmark search modes", () => {
       limit: 1,
     });
     expect(searchMocks.search).toHaveBeenLastCalledWith(
-      expect.objectContaining({ limit: 2, offset: 0 }),
+      expect.objectContaining({ limit: 2, offset: 0, rankByRelevance: true }),
     );
     expect(page1.bookmarks.map((item) => item.id)).toEqual([first.id]);
     expect(page1.nextCursor).toEqual({ ver: 1, offset: 1 });

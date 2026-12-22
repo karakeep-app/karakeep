@@ -12,6 +12,7 @@ import {
   bookmarkTags,
   tagsOnBookmarks,
 } from "@karakeep/db/schema";
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 import { zNewBookmarkListSchema } from "@karakeep/shared/types/lists";
 
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -268,15 +269,22 @@ describe("Lists Routes", () => {
       ];
       for (const { behaviour, expected } of [
         { behaviour: "show" as const, expected: [3, 1, 3, 3, 1, 2] },
-        // An `is:archived` list's page is empty when archived ones are hidden.
-        { behaviour: "hide" as const, expected: [2, 0, 2, 2, 0, 2] },
+        { behaviour: "hide" as const, expected: [2, 0, 2, 2, 1, 2] },
       ]) {
         await api.users.updateSettings({ archiveDisplayBehaviour: behaviour });
         const { stats } = await api.lists.stats();
 
         expect(lists.map((l) => stats.get(l.id))).toEqual(expected);
         expect(
-          await Promise.all(lists.map((l) => numShown(api, l.id, behaviour))),
+          await Promise.all(
+            lists.map((l) =>
+              numShown(
+                api,
+                l.id,
+                isArchiveOnlyQuery(l.query) ? "show" : behaviour,
+              ),
+            ),
+          ),
         ).toEqual(expected);
       }
     });
