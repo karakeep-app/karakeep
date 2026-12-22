@@ -482,3 +482,22 @@ export function parseSearchQuery(
     result: "full",
   };
 }
+
+// The default hide-archived filter would make these smart lists empty.
+// A mixed OR can still match unarchived bookmarks, so keep the preference.
+export function requiresArchived(matcher: Matcher | undefined): boolean {
+  switch (matcher?.type) {
+    case "archived":
+      return matcher.archived;
+    case "and":
+      return matcher.matchers.some(requiresArchived);
+    case "or":
+      return matcher.matchers.every(requiresArchived);
+    default:
+      return false;
+  }
+}
+
+export function isArchiveOnlyQuery(query: string | null | undefined): boolean {
+  return !!query && requiresArchived(parseSearchQuery(query).matcher);
+}

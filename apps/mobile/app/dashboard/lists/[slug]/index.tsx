@@ -25,6 +25,7 @@ import { Ellipsis, FolderOpen, ListFilter } from "lucide-react-native";
 import { BookmarkListContextProvider } from "@karakeep/shared-react/hooks/bookmark-list-context";
 import { useDeleteBookmarkList } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
 
 export default function ListView() {
@@ -67,7 +68,7 @@ export default function ListView() {
           <UpdatingBookmarkList
             query={{
               listId: list.id,
-              archived,
+              archived: isArchiveOnlyQuery(list.query) ? undefined : archived,
             }}
             emptyState={
               list.type === "smart"

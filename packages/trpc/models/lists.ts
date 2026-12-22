@@ -29,7 +29,10 @@ import {
   tagsOnBookmarks,
   users,
 } from "@karakeep/db/schema";
-import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
+import {
+  parseSearchQuery,
+  requiresArchived,
+} from "@karakeep/shared/searchQueryParser";
 import {
   ZBookmarkList,
   zEditBookmarkListSchemaWithValidation,
@@ -314,7 +317,7 @@ export abstract class List {
 
   /**
    * The number of bookmarks each list's page shows the viewer by default, so
-   * archived bookmarks don't count if the viewer hides them in lists.
+   * the hide-archived preference doesn't apply to archive-only queries.
    */
   static async getAllSizes(ctx: AuthedContext): Promise<Map<string, number>> {
     const [ownedLists, sharedLists, settings] = await Promise.all([
@@ -1213,7 +1216,9 @@ export class SmartList extends List {
         and(
           eq(bookmarks.userId, ctx.user.id),
           condition,
-          hideArchived ? eq(bookmarks.archived, false) : undefined,
+          hideArchived && !requiresArchived(matcher)
+            ? eq(bookmarks.archived, false)
+            : undefined,
         ),
       );
     return result.count;
