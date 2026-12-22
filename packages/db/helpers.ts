@@ -50,16 +50,33 @@ export function ciLike(
     : like(column, pattern);
 }
 
+// Builds a LIKE pattern that matches `value` as a literal substring. It must be
+// used with an explicit ESCAPE '\' clause, as SQLite has no default one.
+function containsPattern(value: string): string {
+  return `%${value.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
 /**
- * Case-insensitive NOT LIKE across SQLite and PostgreSQL.
+ * Case-insensitive literal substring match across SQLite and PostgreSQL. Unlike
+ * `ciLike`, `%`, `_` and `\` in the value have no special meaning.
  */
-export function ciNotLike(
-  column: Parameters<typeof notLike>[0],
-  pattern: string,
+export function ciContains(
+  column: Parameters<typeof like>[0],
+  value: string,
 ): SQL {
-  return ACTIVE_DIALECT === "pg"
-    ? notIlike(column, pattern)
-    : notLike(column, pattern);
+  const op = ACTIVE_DIALECT === "pg" ? ilike : like;
+  return sql`${op(column, containsPattern(value))} ESCAPE '\\'`;
+}
+
+/**
+ * Negated form of `ciContains`. Like NOT LIKE, it's NULL for NULL columns.
+ */
+export function ciNotContains(
+  column: Parameters<typeof notLike>[0],
+  value: string,
+): SQL {
+  const op = ACTIVE_DIALECT === "pg" ? notIlike : notLike;
+  return sql`${op(column, containsPattern(value))} ESCAPE '\\'`;
 }
 
 /**
