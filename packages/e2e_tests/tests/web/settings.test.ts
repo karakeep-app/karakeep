@@ -53,7 +53,7 @@ it("changes the password and signs back in with the new one", async ({
     page.getByLabel("Current password", { exact: true }),
   ).toHaveValue("");
 
-  await goto(page, "/dashboard/bookmarks");
+  await goto(page, "/dashboard");
   // The profile menu trigger is the avatar, named after the user's initial.
   await page.getByRole("button", { name: "T", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();

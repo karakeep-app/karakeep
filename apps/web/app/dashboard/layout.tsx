@@ -63,7 +63,7 @@ export default async function Dashboard({
       {
         name: t("common.home"),
         icon: <Home size={18} />,
-        path: "/dashboard/bookmarks",
+        path: "/dashboard",
       },
       PluginManager.isRegistered(PluginType.Search)
         ? [

@@ -148,7 +148,7 @@ it(
     expect(root).toBeDefined();
     expect(folder?.parentId).toBe(root?.id);
 
-    await goto(page, "/dashboard/bookmarks");
+    await goto(page, "/dashboard");
     const cards = bookmarkCards(page);
     await expect(
       cards.filter({ hasText: "Imported research page" }),
