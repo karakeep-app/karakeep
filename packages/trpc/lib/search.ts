@@ -12,7 +12,6 @@ import {
   ne,
   not,
   notExists,
-  notInArray,
   or,
   SQL,
   sql,
@@ -65,20 +64,38 @@ export async function getBookmarksConditionFromMatcher(
 
   switch (matcher.type) {
     case "tagName": {
-      const comp = matcher.inverse ? notInArray : inArray;
+      // Resolve tag IDs up front so the outer bookmarks query can walk
+      // bookmarks_userId_lastSavedAt_id_idx in order and probe
+      // tagsOnBookmarks's covering index instead of materializing a LIST
+      // SUBQUERY + TEMP B-TREE sort.
+      const matchingTags = await db
+        .select({ id: bookmarkTags.id })
+        .from(bookmarkTags)
+        .where(
+          and(
+            eq(bookmarkTags.userId, userId),
+            // Case-insensitive match. It can't use the (userId, name) index
+            // for the name part, but scanning a single user's tags is cheap.
+            sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
+          ),
+        );
+
+      if (matchingTags.length === 0) {
+        return matcher.inverse ? sql`true` : sqlFalse();
+      }
+
+      const tagIds = matchingTags.map((t) => t.id);
+      const tagCondition =
+        tagIds.length === 1
+          ? eq(tagsOnBookmarks.tagId, tagIds[0])
+          : inArray(tagsOnBookmarks.tagId, tagIds);
+      const comp = matcher.inverse ? notExists : exists;
       return comp(
-        bookmarks.id,
         db
           .select({ id: tagsOnBookmarks.bookmarkId })
           .from(tagsOnBookmarks)
-          .innerJoin(bookmarkTags, eq(tagsOnBookmarks.tagId, bookmarkTags.id))
           .where(
-            and(
-              eq(bookmarkTags.userId, userId),
-              // Case-insensitive match. It can't use the (userId, name) index
-              // for the name part, but scanning a single user's tags is cheap.
-              sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
-            ),
+            and(eq(tagsOnBookmarks.bookmarkId, bookmarks.id), tagCondition),
           ),
       );
     }
@@ -105,6 +122,25 @@ export async function getBookmarksConditionFromMatcher(
         return sqlFalse();
       }
 
+      // For negated manual lists, NOT EXISTS avoids materializing a LIST
+      // SUBQUERY + Bloom filter while keeping positive manual list lookups on
+      // IN so small manual lists don't scan all of the user's bookmarks.
+      if (matcher.inverse && lists.every((l) => l.type === "manual")) {
+        const listIds = lists.map((l) => l.id);
+        const listCondition =
+          listIds.length === 1
+            ? eq(bookmarksInLists.listId, listIds[0])
+            : inArray(bookmarksInLists.listId, listIds);
+        return notExists(
+          db
+            .select({ id: bookmarksInLists.bookmarkId })
+            .from(bookmarksInLists)
+            .where(
+              and(eq(bookmarksInLists.bookmarkId, bookmarks.id), listCondition),
+            ),
+        );
+      }
+
       // Use List model to resolve list membership (manual and smart)
       // Import dynamically to avoid circular dependency
       const { List } = await import("../models/lists");
@@ -129,24 +165,49 @@ export async function getBookmarksConditionFromMatcher(
       );
     }
     case "rssFeedName": {
-      const comp = matcher.inverse ? notInArray : inArray;
-      return comp(
+      const matchingFeeds = await db
+        .select({ id: rssFeedsTable.id })
+        .from(rssFeedsTable)
+        .where(
+          and(
+            eq(rssFeedsTable.userId, userId),
+            eq(rssFeedsTable.name, matcher.feedName),
+          ),
+        );
+
+      if (matchingFeeds.length === 0) {
+        return matcher.inverse ? sql`true` : sqlFalse();
+      }
+
+      const feedIds = matchingFeeds.map((f) => f.id);
+      const feedCondition =
+        feedIds.length === 1
+          ? eq(rssFeedImportsTable.rssFeedId, feedIds[0])
+          : inArray(rssFeedImportsTable.rssFeedId, feedIds);
+
+      // Negated feeds use NOT EXISTS to avoid materializing a LIST SUBQUERY +
+      // Bloom filter (and NULL bookmarkIds naturally fail the equality).
+      // Positive feeds keep IN so small feeds don't scan all bookmarks.
+      if (matcher.inverse) {
+        return notExists(
+          db
+            .select({ id: rssFeedImportsTable.bookmarkId })
+            .from(rssFeedImportsTable)
+            .where(
+              and(
+                eq(rssFeedImportsTable.bookmarkId, bookmarks.id),
+                feedCondition,
+              ),
+            ),
+        );
+      }
+
+      return inArray(
         bookmarks.id,
         db
           .select({ id: rssFeedImportsTable.bookmarkId })
           .from(rssFeedImportsTable)
-          .innerJoin(
-            rssFeedsTable,
-            eq(rssFeedImportsTable.rssFeedId, rssFeedsTable.id),
-          )
-          .where(
-            and(
-              // NOT IN never matches if the subquery returns a NULL
-              isNotNull(rssFeedImportsTable.bookmarkId),
-              eq(rssFeedsTable.userId, userId),
-              eq(rssFeedsTable.name, matcher.feedName),
-            ),
-          ),
+          .where(and(isNotNull(rssFeedImportsTable.bookmarkId), feedCondition)),
       );
     }
     case "archived": {
@@ -216,13 +277,17 @@ export async function getBookmarksConditionFromMatcher(
         : or(isNull(bookmarks.note), eq(bookmarks.note, ""))!;
     }
     case "hasHighlights": {
-      const comp = matcher.hasHighlights ? inArray : notInArray;
+      const comp = matcher.hasHighlights ? exists : notExists;
       return comp(
-        bookmarks.id,
         db
           .select({ id: highlights.bookmarkId })
           .from(highlights)
-          .where(eq(highlights.userId, userId)),
+          .where(
+            and(
+              eq(highlights.bookmarkId, bookmarks.id),
+              eq(highlights.userId, userId),
+            ),
+          ),
       );
     }
     case "dateAfter": {
