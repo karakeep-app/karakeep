@@ -46,13 +46,15 @@ Karakeep supports two storage backends for assets: local filesystem (default) an
 | ASSET_STORE_S3_ENDPOINT          | No                | Not set | The S3 endpoint URL. Required for S3-compatible services like MinIO. **Setting this enables S3 storage**. |
 | ASSET_STORE_S3_REGION            | Yes when using S3 | Not set | The S3 region to use.                                                                                     |
 | ASSET_STORE_S3_BUCKET            | Yes when using S3 | Not set | The S3 bucket name where assets will be stored.                                                           |
-| ASSET_STORE_S3_ACCESS_KEY_ID     | Yes when using S3 | Not set | The S3 access key ID for authentication.                                                                  |
-| ASSET_STORE_S3_SECRET_ACCESS_KEY | Yes when using S3 | Not set | The S3 secret access key for authentication.                                                              |
+| ASSET_STORE_S3_ACCESS_KEY_ID     | No                | Not set | The S3 access key ID. Leave both key variables unset to use the AWS SDK default credential chain.         |
+| ASSET_STORE_S3_SECRET_ACCESS_KEY | No                | Not set | The S3 secret access key. Set both key variables, or neither.                                             |
 | ASSET_STORE_S3_FORCE_PATH_STYLE  | No                | false   | Whether to force path-style URLs for S3 requests. Set to true for MinIO and other S3-compatible services. |
 | ASSET_STORE_S3_PRESIGNED_URLS    | No                | false   | Let clients download assets directly from S3 using temporary signed URLs.                                |
 
 :::info
 When using S3 storage, make sure the bucket exists and the provided credentials have the necessary permissions to read, write, and delete objects in the bucket.
+
+With temporary credentials (for example an IAM role), a presigned URL stops working when the credentials expire, even if that is earlier than the link's own expiry.
 :::
 
 :::warning

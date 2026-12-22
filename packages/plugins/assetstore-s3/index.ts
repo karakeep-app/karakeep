@@ -8,8 +8,8 @@ interface S3AssetStoreOptions {
   endpoint: string;
   forcePathStyle: boolean;
   bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
 }
 
 export class S3AssetStoreProvider implements PluginProvider<AssetStore> {
@@ -24,14 +24,16 @@ export class S3AssetStoreProvider implements PluginProvider<AssetStore> {
         import("./src"),
       ]);
       if (!this.client) {
+        const { accessKeyId, secretAccessKey } = this.options;
         const s3Client = new S3Client({
           region: this.options.region,
           endpoint: this.options.endpoint,
           forcePathStyle: this.options.forcePathStyle,
-          credentials: {
-            accessKeyId: this.options.accessKeyId,
-            secretAccessKey: this.options.secretAccessKey,
-          },
+          // Without static keys the SDK uses its default credential chain
+          credentials:
+            accessKeyId && secretAccessKey
+              ? { accessKeyId, secretAccessKey }
+              : undefined,
         });
         this.client = new S3AssetStore(s3Client, this.options.bucket);
       }
@@ -47,9 +49,9 @@ if (config.type === "s3") {
       "ASSET_STORE_S3_BUCKET is required when using S3 asset store",
     );
   }
-  if (!config.s3.accessKeyId || !config.s3.secretAccessKey) {
+  if (!config.s3.accessKeyId !== !config.s3.secretAccessKey) {
     throw new Error(
-      "ASSET_STORE_S3_ACCESS_KEY_ID and ASSET_STORE_S3_SECRET_ACCESS_KEY are required when using S3 asset store",
+      "Set both ASSET_STORE_S3_ACCESS_KEY_ID and ASSET_STORE_S3_SECRET_ACCESS_KEY, or neither",
     );
   }
 
