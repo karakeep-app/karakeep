@@ -156,6 +156,10 @@ export default function ManageListsModal({
   const createListLabel = trimmedSearch
     ? t("lists.create_named", { name: trimmedSearch })
     : t("lists.create_new");
+  const hasExactMatch = editablePaths?.some(
+    (path) =>
+      path[path.length - 1].name.toLowerCase() === trimmedSearch.toLowerCase(),
+  );
 
   return (
     <>
@@ -237,7 +241,7 @@ export default function ManageListsModal({
                       </CommandItem>
                     );
                   })}
-                  {!moveFrom && (
+                  {!moveFrom && !hasExactMatch && (
                     // The value must track the search, otherwise cmdk keeps stale keywords and filters this row out.
                     <CommandItem
                       value={createListLabel}
