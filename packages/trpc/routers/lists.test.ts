@@ -207,6 +207,148 @@ describe("Lists Routes", () => {
     });
   });
 
+  describe("stats with archived bookmarks", () => {
+    // The number of bookmarks the list's page shows by default.
+    async function numShown(
+      api: APICallerType,
+      listId: string,
+      behaviour: "show" | "hide",
+    ) {
+      const { bookmarks } = await api.bookmarks.getBookmarks({
+        listId,
+        archived: behaviour === "hide" ? false : undefined,
+      });
+      return bookmarks.length;
+    }
+
+    test<CustomTestContext>("manual and smart lists follow the user's setting", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0];
+      const manual = await api.lists.create({
+        name: "Manual",
+        icon: "📋",
+        type: "manual",
+      });
+      const allArchived = await api.lists.create({
+        name: "All archived",
+        icon: "📋",
+        type: "manual",
+      });
+      const [favourites, tagged, archived, notArchived] = await Promise.all(
+        ["is:fav", "#tech", "is:archived", "-is:archived"].map((query) =>
+          api.lists.create({ name: query, icon: "⭐", type: "smart", query }),
+        ),
+      );
+      for (const isArchived of [false, false, true]) {
+        const { id } = await api.bookmarks.createBookmark({
+          type: BookmarkTypes.TEXT,
+          text: "Bookmark",
+          favourited: true,
+          archived: isArchived,
+        });
+        await api.bookmarks.updateTags({
+          bookmarkId: id,
+          attach: [{ tagName: "tech" }],
+          detach: [],
+        });
+        await api.lists.addToList({ listId: manual.id, bookmarkId: id });
+        if (isArchived) {
+          await api.lists.addToList({ listId: allArchived.id, bookmarkId: id });
+        }
+      }
+
+      const lists = [
+        manual,
+        allArchived,
+        favourites,
+        tagged,
+        archived,
+        notArchived,
+      ];
+      for (const { behaviour, expected } of [
+        { behaviour: "show" as const, expected: [3, 1, 3, 3, 1, 2] },
+        // An `is:archived` list's page is empty when archived ones are hidden.
+        { behaviour: "hide" as const, expected: [2, 0, 2, 2, 0, 2] },
+      ]) {
+        await api.users.updateSettings({ archiveDisplayBehaviour: behaviour });
+        const { stats } = await api.lists.stats();
+
+        expect(lists.map((l) => stats.get(l.id))).toEqual(expected);
+        expect(
+          await Promise.all(lists.map((l) => numShown(api, l.id, behaviour))),
+        ).toEqual(expected);
+      }
+    });
+
+    test<CustomTestContext>("shared lists only leave out the viewer's own archived bookmarks", async ({
+      apiCallers,
+    }) => {
+      const [ownerApi, collaboratorApi] = apiCallers;
+      const list = await ownerApi.lists.create({
+        name: "Shared",
+        icon: "📚",
+        type: "manual",
+      });
+      await shareList(ownerApi, collaboratorApi, list.id, "editor");
+
+      // The owner archived 2 of their 3 bookmarks, the collaborator 1 of 2.
+      for (const { api, archived } of [
+        { api: ownerApi, archived: [false, true, true] },
+        { api: collaboratorApi, archived: [false, true] },
+      ]) {
+        for (const isArchived of archived) {
+          const { id } = await api.bookmarks.createBookmark({
+            type: BookmarkTypes.TEXT,
+            text: "Bookmark",
+            archived: isArchived,
+          });
+          await api.lists.addToList({ listId: list.id, bookmarkId: id });
+        }
+      }
+
+      // Each viewer's own setting applies.
+      await collaboratorApi.users.updateSettings({
+        archiveDisplayBehaviour: "hide",
+      });
+      expect((await ownerApi.lists.stats()).stats.get(list.id)).toBe(5);
+      expect((await collaboratorApi.lists.stats()).stats.get(list.id)).toBe(4);
+      expect(await numShown(collaboratorApi, list.id, "hide")).toBe(4);
+
+      await ownerApi.users.updateSettings({ archiveDisplayBehaviour: "hide" });
+      expect((await ownerApi.lists.stats()).stats.get(list.id)).toBe(3);
+      expect(await numShown(ownerApi, list.id, "hide")).toBe(3);
+    });
+
+    test<CustomTestContext>("public lists count archived bookmarks, as their page shows them", async ({
+      apiCallers,
+      unauthedAPICaller,
+    }) => {
+      const api = apiCallers[0];
+      await api.users.updateSettings({ archiveDisplayBehaviour: "hide" });
+      const list = await api.lists.create({
+        name: "Public",
+        icon: "📚",
+        type: "manual",
+      });
+      const { id } = await api.bookmarks.createBookmark({
+        type: BookmarkTypes.TEXT,
+        text: "Bookmark",
+        archived: true,
+      });
+      await api.lists.addToList({ listId: list.id, bookmarkId: id });
+      await api.lists.edit({ listId: list.id, public: true });
+
+      const page =
+        await unauthedAPICaller.publicBookmarks.getPublicBookmarksInList({
+          listId: list.id,
+        });
+
+      expect(page.list.numItems).toBe(1);
+      expect(page.bookmarks).toHaveLength(1);
+    });
+  });
+
   test<CustomTestContext>("merge lists", async ({ apiCallers }) => {
     const api = apiCallers[0].lists;
 
