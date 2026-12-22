@@ -112,7 +112,8 @@ describe("Import Worker Tests", () => {
       },
 
       // Duplicates (3 total - same URLs as earlier links). The import worker
-      // takes 10 items at a time, so these are in the same batch as the originals.
+      // takes 10 items at a time, so unless another import is running, these are
+      // in the same batch as the originals.
       {
         type: "link" as const,
         url: "http://nginx:80/hello.html", // Duplicate of link #1
