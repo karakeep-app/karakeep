@@ -47,6 +47,10 @@ type InlineStyle = "bold" | "italic" | "strikethrough";
 
 const MARKERS_RE = /^[*_~]*$/;
 
+function moveCursor(text: string, cursor: number): EditResult {
+  return { text, selection: { start: cursor, end: cursor } };
+}
+
 /** Wraps the selection in markers, keeping the same text selected. */
 function wrap(
   text: string,
@@ -130,7 +134,8 @@ function findStyled(text: string, selection: Selection, style: InlineStyle) {
 
 /**
  * Removes the style if the selection already has it, and adds it otherwise. A
- * cursor at the end of styled text moves past it, to continue without the style.
+ * cursor at the end of styled text moves out of it, or back in if it's just
+ * after it, to continue without or with the style.
  */
 export function toggleStyle(
   text: string,
@@ -140,7 +145,8 @@ export function toggleStyle(
   const { start, end } = selection;
   const size = style === "italic" ? 1 : 2;
 
-  const styledParts = parseMarkdown(text).filter(
+  const ranges = parseMarkdown(text);
+  const styledParts = ranges.filter(
     (range) =>
       range.type === style &&
       range.start - size >= start &&
@@ -157,9 +163,17 @@ export function toggleStyle(
       size,
     );
   }
-  if (styled && start === end) {
-    const cursor = styled.end + size;
-    return { text, selection: { start: cursor, end: cursor } };
+  if (start === end) {
+    if (styled) {
+      return moveCursor(text, styled.end + size);
+    }
+    const previous = ranges.find(
+      (range) =>
+        range.type === style && range.start + range.length + size === start,
+    );
+    if (previous) {
+      return moveCursor(text, start - size);
+    }
   }
 
   // Styled parts would clash with the new markers, so they're merged into them.
@@ -225,12 +239,17 @@ export function toggleCode(text: string, selection: Selection): EditResult {
     return unwrap(start, end, whole[2]!);
   }
 
-  const endsAtCursor = parseMarkdown(text).some(
-    (range) => range.type === "code" && range.start + range.length === end,
-  );
-  if (start === end && endsAtCursor) {
-    const cursor = end + ticksAfter;
-    return { text, selection: { start: cursor, end: cursor } };
+  // As with the other styles, a cursor moves out of the code or back in.
+  if (start === end) {
+    for (const range of parseMarkdown(text)) {
+      const codeEnd = range.start + range.length;
+      if (range.type === "code" && codeEnd === start) {
+        return moveCursor(text, start + ticksAfter);
+      }
+      if (range.type === "code" && codeEnd === start - ticksBefore) {
+        return moveCursor(text, codeEnd);
+      }
+    }
   }
 
   const runs = selected.match(/`+/g) ?? [];

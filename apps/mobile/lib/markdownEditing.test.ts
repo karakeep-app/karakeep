@@ -75,11 +75,16 @@ describe("toggleStyle bold", () => {
     expect(bold("a ****", 4, 4)).toBe("a ");
   });
 
-  it("moves the cursor out of the styled text", () => {
-    expect(toggleStyle("**word**", { start: 6, end: 6 }, "bold")).toEqual({
+  it("moves the cursor out of the styled text and back in", () => {
+    const outside = {
       text: "**word**",
       selection: { start: 8, end: 8 },
-    });
+    };
+    const inside = { text: "**word**", selection: { start: 6, end: 6 } };
+    expect(toggleStyle(inside.text, inside.selection, "bold")).toEqual(outside);
+    expect(toggleStyle(outside.text, outside.selection, "bold")).toEqual(
+      inside,
+    );
     // Once out, it starts a new one.
     expect(bold("**word** ", 9, 9)).toBe("**word** ****");
   });
@@ -161,11 +166,11 @@ describe("toggleCode", () => {
     expect(toggleCode(wrapped.text, wrapped.selection).text).toBe("`a` or `b`");
   });
 
-  it("moves the cursor out of the code", () => {
-    expect(toggleCode("`word`", { start: 5, end: 5 })).toEqual({
-      text: "`word`",
-      selection: { start: 6, end: 6 },
-    });
+  it("moves the cursor out of the code and back in", () => {
+    const outside = { text: "`word`", selection: { start: 6, end: 6 } };
+    const inside = { text: "`word`", selection: { start: 5, end: 5 } };
+    expect(toggleCode(inside.text, inside.selection)).toEqual(outside);
+    expect(toggleCode(outside.text, outside.selection)).toEqual(inside);
   });
 });
 
