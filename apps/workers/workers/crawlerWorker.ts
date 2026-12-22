@@ -72,6 +72,7 @@ import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
 import type { CrawlContext, Crawler, UrlProbeResult } from "./crawler/common";
 import type { ParseSubprocessOutput } from "./utils/html/parseHtmlSubprocessIpc";
 import { CAPTURED_ASSETS, crawlLogger, span, traced } from "./crawler/common";
+import { handleInstagramBookmark, isInstagramUrl } from "./crawler/instagram";
 import { localCrawler } from "./crawler/localCrawler";
 import { remoteCrawler } from "./crawler/remoteCrawler";
 import {
@@ -338,6 +339,34 @@ async function runCrawler(
       oldFullPageArchiveAssetId,
       numRetriesLeft,
     });
+    return { status: "completed" };
+  }
+
+  // Instagram posts hide behind a login wall, so a normal browser crawl yields
+  // an empty shell. When enabled, extract caption + transcript via yt-dlp
+  // instead, then run the same downstream jobs (inference, search, video).
+  if (serverConfig.crawler.instagramEnabled && isInstagramUrl(url)) {
+    // Expected extraction failures (private post, no yt-dlp dump, ...) come
+    // back as `false` from the handler. Anything that throws is either an
+    // InstagramTransientError (rate limit, empty answer) or an unexpected
+    // failure such as the database write, and both must reach the runner:
+    // the queue's own schedule paces the retries, and on the last attempt
+    // the same throw lands in onError, which marks the crawl as "failure"
+    // instead of quietly reporting success with nothing stored.
+    const extracted = await handleInstagramBookmark({
+      url,
+      jobId,
+      bookmarkId,
+      userId,
+      oldContentAssetId: oldContentAssetId ?? null,
+      runProxy,
+      abortSignal: job.abortSignal,
+    });
+    // On a failed extraction nothing was written, so there is no new content
+    // for tagging/summarization/embedding to work on.
+    if (extracted) {
+      await enqueuePostCrawlJobs(ctx, job);
+    }
     return { status: "completed" };
   }
 

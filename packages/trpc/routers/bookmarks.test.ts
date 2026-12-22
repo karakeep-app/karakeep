@@ -1184,6 +1184,7 @@ describe("Bookmark Routes", () => {
         inferFromText,
         inferFromImage: vi.fn(),
         generateEmbeddingFromText: vi.fn(),
+        transcribeAudio: vi.fn(),
       });
     });
 
