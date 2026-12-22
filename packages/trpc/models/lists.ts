@@ -40,7 +40,6 @@ import {
   zNewBookmarkListSchema,
 } from "@karakeep/shared/types/lists";
 import { ZCursor } from "@karakeep/shared/types/pagination";
-import { Matcher } from "@karakeep/shared/types/search";
 import { getTextDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 import { switchCase } from "@karakeep/shared/utils/switch";
 
@@ -425,13 +424,13 @@ export abstract class List {
             .groupBy(bookmarksInLists.listId)
         : Promise.resolve([]),
       Promise.all(
-        smartLists.map(async (list) => {
-          const size =
-            list instanceof SmartList
-              ? await list.getSize()
-              : await SmartList.getSizeForQuery(ctx, list.id, list.query);
-          return [list.id, size] as const;
-        }),
+        smartLists.map(
+          async (list) =>
+            [
+              list.id,
+              await SmartList.getSizeForQuery(ctx, list.id, list.query),
+            ] as const,
+        ),
       ),
     ]);
 
@@ -1224,17 +1223,11 @@ export class SmartList extends List {
     if (parsedQuery.result !== "full") {
       throw new Error("Invalid smart list query");
     }
-    if (!parsedQuery.matcher) {
+    const { matcher } = parsedQuery;
+    if (!matcher) {
       return 0;
     }
-    return await this.countByMatcher(ctx, listId, parsedQuery.matcher);
-  }
 
-  private static async countByMatcher(
-    ctx: AuthedContext,
-    listId: string,
-    matcher: Matcher,
-  ): Promise<number> {
     // Fast path: count directly on tagsOnBookmarks without PK lookups into
     // bookmarks. Tags are only ever attached to their owner's bookmarks, and
     // DISTINCT avoids double-counting when case variants share a bookmark.
@@ -1267,15 +1260,7 @@ export class SmartList extends List {
   }
 
   async getSize(): Promise<number> {
-    const parsedQuery = this.getParsedQuery();
-    if (!parsedQuery.matcher) {
-      return 0;
-    }
-    return await SmartList.countByMatcher(
-      this.ctx,
-      this.list.id,
-      parsedQuery.matcher,
-    );
+    return await SmartList.getSizeForQuery(this.ctx, this.list.id, this.query);
   }
 
   addBookmark(_bookmarkId: string): Promise<void> {
