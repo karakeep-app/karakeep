@@ -44,7 +44,7 @@ Seed users (all share the password `test1234`):
 
 | Email | Role | Data |
 | --- | --- | --- |
-| `test1@example.com` | admin | 33 bookmarks (links, notes, an image, a PDF), highlights, rules, prompts, a feed, a webhook; shares "Reading Queue" |
+| `test1@example.com` | admin | 24 bookmarks (links, notes, an image, a PDF) plus 9 illustrated links on fresh setups, highlights, rules, prompts, a feed, a webhook; shares "Reading Queue" |
 | `test2@example.com` | user | 7 bookmarks (incl. an import session), editor on test1's "Reading Queue" |
 | `test3@example.com` | user | empty, with a pending invite to "Reading Queue" |
 

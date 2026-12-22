@@ -109,10 +109,22 @@ const links: {
 
 const user = await db.query.users.findFirst({
   where: (users, { eq }) => eq(users.email, "test1@example.com"),
-  with: { tags: true },
+  with: {
+    tags: true,
+    bookmarks: {
+      columns: {},
+      with: { link: { columns: { url: true } } },
+    },
+  },
 });
 if (!user) {
   throw new Error("Expected the dev snapshot to contain test1@example.com");
+}
+
+// Setup may have stopped after the transaction committed but before removing the marker.
+const savedUrls = new Set(user.bookmarks.map(({ link }) => link?.url));
+if (links.every(({ url }) => savedUrls.has(url))) {
+  process.exit(0);
 }
 
 const userId = user.id;
