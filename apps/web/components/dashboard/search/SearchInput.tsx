@@ -105,10 +105,13 @@ const SearchInput = React.forwardRef<
   const inputRef = useRef<HTMLInputElement>(null);
   const isHistorySelected = useRef(false);
   const isComposing = useRef(false);
+  // What was typed, until the URL catches up with it
+  const pendingQuery = useRef<string | null>(null);
 
   const handleValueChange = useCallback(
     (newValue: string) => {
       setValue(newValue);
+      pendingQuery.current = newValue;
       // Only trigger debounced search if not in IME composition mode
       if (!isComposing.current) {
         debounceSearch(newValue);
@@ -177,10 +180,28 @@ const SearchInput = React.forwardRef<
   useFocusSearchOnKeyPress(inputRef, value, setValue, setIsPopoverOpen);
   useImperativeHandle(ref, () => inputRef.current!);
 
+  // Show the query from the URL, unless there's newer text in the input. The URL
+  // lags behind typing, so following it then would drop characters.
   useEffect(() => {
     if (!isInSearchPage) {
-      setValue("");
+      return;
     }
+    if (pendingQuery.current === null) {
+      setValue(searchQuery);
+    } else if (pendingQuery.current === searchQuery) {
+      pendingQuery.current = null;
+    }
+  }, [isInSearchPage, searchQuery]);
+
+  // Clear the input when leaving the search page
+  useEffect(() => {
+    if (!isInSearchPage) {
+      return;
+    }
+    return () => {
+      pendingQuery.current = null;
+      setValue("");
+    };
   }, [isInSearchPage]);
 
   const handleFocus = useCallback(() => {
@@ -203,8 +224,9 @@ const SearchInput = React.forwardRef<
       addTerm(value);
     }
 
-    // Reset the flag
+    // Reset the flags
     isHistorySelected.current = false;
+    pendingQuery.current = null;
     setIsPopoverOpen(false);
   }, [value, addTerm]);
 
