@@ -1026,12 +1026,14 @@ describe("Bookmark Routes", () => {
     }
   });
 
-  // Ensure that the pagination returns all the results
+  // Ensure that pagination returns all results in exact order for both desc and asc,
+  // including tie-breaking on same-second timestamps
   test<CustomTestContext>("pagination", async ({ apiCallers, db }) => {
     const user = await apiCallers[0].users.whoami();
     let now = 100_000;
 
-    const bookmarkWithDate = (date_ms: number) => ({
+    const bookmarkWithDate = (date_ms: number, id?: string) => ({
+      ...(id ? { id } : {}),
       userId: user.id,
       createdAt: new Date(date_ms),
       type: BookmarkTypes.TEXT as const,
@@ -1044,20 +1046,38 @@ describe("Bookmark Routes", () => {
       now -= 1000;
       values.push(bookmarkWithDate(now));
     }
-    // Another ten but at the same second
+    // Another 14 at the same second, including mixed-case/underscore IDs to verify
+    // SQLite BINARY collation order matches the in-memory tie-breaker
     for (let i = 0; i < 10; i++) {
       values.push(bookmarkWithDate(now));
     }
-    // And then another one with a second afterwards
+    for (const id of ["tie_A", "tie_B", "tie_a", "tie_z"]) {
+      values.push(bookmarkWithDate(now, id));
+    }
+    // And then another 10 with a second in between
     for (let i = 0; i < 10; i++) {
       now -= 1000;
       values.push(bookmarkWithDate(now));
     }
-    // In total, we should have 31 bookmarks
+    // In total, we should have 35 bookmarks
 
     const inserted = await db.insert(bookmarks).values(values).returning();
 
-    const validateWithLimit = async (limit: number) => {
+    const compareIdsBinary = (a: string, b: string) =>
+      a < b ? -1 : a > b ? 1 : 0;
+
+    const expectedDesc = [...inserted]
+      .sort((a, b) => {
+        const timeDiff = b.createdAt.getTime() - a.createdAt.getTime();
+        return timeDiff !== 0 ? timeDiff : compareIdsBinary(b.id, a.id);
+      })
+      .map((b) => b.id);
+    const expectedAsc = [...expectedDesc].reverse();
+
+    const validateWithLimit = async (
+      limit: number,
+      sortOrder: "desc" | "asc",
+    ) => {
       const results: string[] = [];
       let cursor = undefined;
 
@@ -1068,6 +1088,7 @@ describe("Bookmark Routes", () => {
         const res = await apiCallers[0].bookmarks.getBookmarks({
           limit,
           cursor,
+          sortOrder,
           useCursorV2: true,
         });
         results.push(...res.bookmarks.map((b) => b.id));
@@ -1075,14 +1096,18 @@ describe("Bookmark Routes", () => {
         i++;
       } while (cursor && i < 100);
 
-      expect(results.sort()).toEqual(inserted.map((b) => b.id).sort());
+      expect(results).toEqual(
+        sortOrder === "desc" ? expectedDesc : expectedAsc,
+      );
     };
 
-    await validateWithLimit(1);
-    await validateWithLimit(2);
-    await validateWithLimit(3);
-    await validateWithLimit(10);
-    await validateWithLimit(100);
+    for (const sortOrder of ["desc", "asc"] as const) {
+      await validateWithLimit(1, sortOrder);
+      await validateWithLimit(2, sortOrder);
+      await validateWithLimit(3, sortOrder);
+      await validateWithLimit(10, sortOrder);
+      await validateWithLimit(100, sortOrder);
+    }
   });
 
   test<CustomTestContext>("getBookmark", async ({ apiCallers }) => {

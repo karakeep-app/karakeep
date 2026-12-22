@@ -8,10 +8,7 @@ import {
   desc,
   eq,
   getTableColumns,
-  gt,
   inArray,
-  lt,
-  lte,
   ne,
   or,
   SQL,
@@ -473,7 +470,10 @@ export class Bookmark extends BareBookmark {
       }
     }
 
-    // Build cursor condition for pagination
+    // Build cursor condition for pagination using row-value tuple comparisons
+    // rather than `lastSavedAt < ? OR (lastSavedAt = ? AND id <= ?)`: with
+    // ANALYZE stats, SQLite cannot seek on the OR expression (scanning from
+    // page 1 for DESC, or using MULTI-INDEX OR + TEMP B-TREE for ASC).
     const buildCursorCondition = (
       createdAtCol: typeof bookmarks.createdAt,
       idCol: typeof bookmarks.id,
@@ -481,21 +481,9 @@ export class Bookmark extends BareBookmark {
       if (!input.cursor) return undefined;
 
       if (input.sortOrder === "asc") {
-        return or(
-          gt(createdAtCol, input.cursor.createdAt),
-          and(
-            eq(createdAtCol, input.cursor.createdAt),
-            lte(idCol, input.cursor.id),
-          ),
-        );
+        return sql`(${createdAtCol}, ${idCol}) >= (${sql.param(input.cursor.createdAt, createdAtCol)}, ${input.cursor.id})`;
       }
-      return or(
-        lt(createdAtCol, input.cursor.createdAt),
-        and(
-          eq(createdAtCol, input.cursor.createdAt),
-          lte(idCol, input.cursor.id),
-        ),
-      );
+      return sql`(${createdAtCol}, ${idCol}) <= (${sql.param(input.cursor.createdAt, createdAtCol)}, ${input.cursor.id})`;
     };
 
     // Filters on the caller's own archived/favourited state. Collaborative
@@ -539,12 +527,9 @@ export class Bookmark extends BareBookmark {
 
     // Build ORDER BY clause
     const buildOrderBy = () =>
-      [
-        input.sortOrder === "asc"
-          ? asc(bookmarks.createdAt)
-          : desc(bookmarks.createdAt),
-        desc(bookmarks.id),
-      ] as const;
+      input.sortOrder === "asc"
+        ? ([asc(bookmarks.createdAt), asc(bookmarks.id)] as const)
+        : ([desc(bookmarks.createdAt), desc(bookmarks.id)] as const);
 
     // Choose query strategy based on filters
     // Strategy: Use the most selective filter as the driving table
@@ -835,14 +820,19 @@ export class Bookmark extends BareBookmark {
       );
     }
 
+    // Match SQLite's BINARY collation on id (code-unit order equals UTF-8 byte
+    // order for ASCII/BMP IDs) so the tie-breaker agrees with the SQL ORDER BY
+    // and row-value cursor comparison.
+    const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
     bookmarksArr.sort((a, b) => {
-      if (a.createdAt != b.createdAt) {
-        return input.sortOrder === "asc"
-          ? a.createdAt.getTime() - b.createdAt.getTime()
-          : b.createdAt.getTime() - a.createdAt.getTime();
-      } else {
-        return b.id.localeCompare(a.id);
+      const timeDiff = a.createdAt.getTime() - b.createdAt.getTime();
+      if (timeDiff !== 0) {
+        return input.sortOrder === "asc" ? timeDiff : -timeDiff;
       }
+      return input.sortOrder === "asc"
+        ? compareIds(a.id, b.id)
+        : compareIds(b.id, a.id);
     });
 
     bookmarksArr.forEach((b) => {
