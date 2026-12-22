@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { parseImportFile } from "./parsers";
+import { parseImportFile, parseImportFiles } from "./parsers";
 
 describe("parseNetscapeBookmarkFile", () => {
   it("parses a simple bookmark file with single bookmark", () => {
@@ -733,7 +733,7 @@ https://example.com | Example`;
   });
 });
 
-describe("parseInstagramSavedPostsFile", () => {
+describe("parseInstagramSavedFile", () => {
   // Real exports are localized (labels like "Caption" appear in the
   // account's language), so this fixture deliberately uses a non-English
   // label to prove parsing doesn't depend on it.
@@ -757,7 +757,7 @@ describe("parseInstagramSavedPostsFile", () => {
         type: "link",
         url: "https://www.instagram.com/reel/AbCdEfGhIj1/",
       },
-      tags: ["instagram-reel"],
+      tags: [],
       paths: [["Instagram Saved"]],
     });
     expect(bookmarks[1]).toMatchObject({
@@ -765,7 +765,7 @@ describe("parseInstagramSavedPostsFile", () => {
         type: "link",
         url: "https://www.instagram.com/p/ZyXwVuTsRq2/",
       },
-      tags: ["instagram-post"],
+      tags: [],
       paths: [["Instagram Saved"]],
     });
   });
@@ -787,49 +787,47 @@ describe("parseInstagramSavedPostsFile", () => {
     );
   });
 
-  it("also adds posts found in an attached saved_collections.html to their collection's list", () => {
-    const postsHtml = `<html><body><main>
-      <div class="entry">
-        <a href="https://www.instagram.com/reel/AbCdEfGhIj1/">link</a>
-      </div>
-      <div class="entry">
-        <a href="https://www.instagram.com/p/ZyXwVuTsRq2/">link</a>
-      </div>
-    </main></body></html>`;
-    // Collections are direct children of <main>; the collection name is the
-    // second cell of the first row of the first table, positionally (not by
-    // label, since labels are localized).
-    const collectionsHtml = `<html><body><main>
-      <div class="collection">
-        <table><tr><td>Name</td><td>mind</td></tr></table>
-        <a href="https://www.instagram.com/reel/AbCdEfGhIj1/">link</a>
-      </div>
-      <div class="collection">
-        <table><tr><td>Name</td><td>Food</td></tr></table>
-        <a href="https://www.instagram.com/reel/AbCdEfGhIj1/">also in this collection</a>
-      </div>
-    </main></body></html>`;
+  it("puts posts in the lists of their collections", () => {
+    const post = (path: string) =>
+      `<div><table><tr><td colspan="2">URL<div><a href="https://www.instagram.com/${path}/">link</a></div></td></tr>
+      <tr><td>Caption</td><td>a caption</td></tr></table></div>`;
+    const collection = (name: string, posts: string[]) =>
+      `<div><table><tr><td>Name</td><td>${name}</td></tr>
+      <tr><td>Type</td><td>a type</td></tr>
+      <tr><td colspan="2"><h2>Media</h2><table>${posts
+        .map((p) => `<tr><td colspan="2">${post(p)}</td></tr>`)
+        .join("")}</table></td></tr></table></div>`;
+    const page = (content: string) =>
+      `<html><body><main>${content}</main></body></html>`;
 
-    const { bookmarks } = parseImportFile(
-      "instagram-saved",
-      JSON.stringify({ postsHtml, collectionsHtml }),
-    );
+    const { bookmarks } = parseImportFiles("instagram-saved", [
+      page(post("reel/AbCdEfGhIj1") + post("p/ZyXwVuTsRq2")),
+      page(
+        collection("Food", ["reel/AbCdEfGhIj1", "p/OnlyInFood3"]) +
+          collection("Space", ["reel/AbCdEfGhIj1"]),
+      ),
+    ]);
 
-    expect(bookmarks).toHaveLength(2);
-    const reel = bookmarks.find(
-      (b) => b.content?.type === "link" && b.content.url.includes("reel"),
-    );
-    expect(reel?.paths).toEqual(
-      expect.arrayContaining([
-        ["Instagram Saved"],
-        ["Instagram Collections", "mind"],
-        ["Instagram Collections", "Food"],
+    expect(
+      bookmarks.map((b) => [
+        b.content?.type === "link" && b.content.url,
+        b.paths,
       ]),
-    );
-    const post = bookmarks.find(
-      (b) => b.content?.type === "link" && b.content.url.includes("/p/"),
-    );
-    expect(post?.paths).toEqual([["Instagram Saved"]]);
+    ).toEqual([
+      [
+        "https://www.instagram.com/reel/AbCdEfGhIj1/",
+        [
+          ["Instagram Saved"],
+          ["Instagram Collections", "Food"],
+          ["Instagram Collections", "Space"],
+        ],
+      ],
+      ["https://www.instagram.com/p/ZyXwVuTsRq2/", [["Instagram Saved"]]],
+      [
+        "https://www.instagram.com/p/OnlyInFood3/",
+        [["Instagram Collections", "Food"]],
+      ],
+    ]);
   });
 });
 
@@ -861,7 +859,7 @@ describe("parseTikTokFavoritesFile", () => {
         type: "link",
         url: "https://www.tiktokv.com/share/video/7000000000000000001/",
       },
-      tags: ["tiktok-favorite"],
+      tags: [],
       paths: [["TikTok Favorites"]],
       addDate: Date.parse("2026-05-30T07:45:10Z") / 1000,
     });
@@ -885,6 +883,31 @@ describe("parseTikTokFavoritesFile", () => {
 
     const { bookmarks } = parseImportFile("tiktok-favorites", json);
     expect(bookmarks).toHaveLength(1);
+  });
+
+  it("skips entries without an http(s) link", () => {
+    const json = JSON.stringify({
+      "Likes and Favorites": {
+        "Favorite Videos": {
+          FavoriteVideoList: [
+            { Date: "2026-05-30 07:45:10", Link: "N/A" },
+            { Date: "2026-05-30 07:45:10", Link: "javascript:alert(1)" },
+            { Date: "2026-05-30 07:45:10" },
+            {
+              Date: "2026-05-30 07:45:10",
+              Link: "https://www.tiktokv.com/share/video/7000000000000000001/",
+            },
+          ],
+        },
+      },
+    });
+
+    const { bookmarks } = parseImportFile("tiktok-favorites", json);
+    expect(bookmarks).toHaveLength(1);
+    expect(bookmarks[0].content).toEqual({
+      type: "link",
+      url: "https://www.tiktokv.com/share/video/7000000000000000001/",
+    });
   });
 
   it("throws a descriptive error for invalid JSON", () => {

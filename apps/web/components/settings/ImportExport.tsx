@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import FilePickerButton from "@/components/ui/file-picker-button";
-import InfoTooltip from "@/components/ui/info-tooltip";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -23,9 +21,8 @@ import { cn } from "@/lib/utils";
 import { AlertCircle, Download, ListFilter, Upload } from "lucide-react";
 
 import type { ImportSource } from "@karakeep/shared/import-export";
-import { parseImportFile } from "@karakeep/shared/import-export";
+import { parseImportFiles } from "@karakeep/shared/import-export";
 
-import { Card, CardContent } from "../ui/card";
 import { Label } from "../ui/label";
 import { ImportSessionsSection } from "./ImportSessionsSection";
 import {
@@ -42,9 +39,17 @@ const IMPORT_PROVIDERS: {
   /** Names of other products, these aren't translated. */
   name: string;
   accept: string;
+  /** Whether the export is split over several files. */
+  multiple?: boolean;
 }[] = [
   { source: "html", name: "HTML", accept: ".html" },
   { source: "karakeep", name: "Karakeep", accept: ".json" },
+  {
+    source: "instagram-saved",
+    name: "Instagram Saved",
+    accept: ".html",
+    multiple: true,
+  },
   { source: "instapaper", name: "Instapaper", accept: ".csv" },
   { source: "linkwarden", name: "Linkwarden", accept: ".json" },
   { source: "matter", name: "Matter", accept: ".csv" },
@@ -60,128 +65,6 @@ const IMPORT_PROVIDERS: {
   },
   { source: "tiktok-favorites", name: "TikTok Favorites", accept: ".json" },
 ];
-
-function ImportCard({
-  text,
-  description,
-  titleExtra,
-  children,
-}: {
-  text: string;
-  description: string;
-  titleExtra?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className="transition-all hover:shadow-md">
-      <CardContent className="flex items-center gap-3 p-4">
-        <div className="rounded-full bg-primary/10 p-2">
-          <Download className="h-5 w-5 text-primary" />
-        </div>
-        <div className="flex-1">
-          <h3 className="flex items-center gap-1.5 font-medium">
-            {text}
-            {titleExtra}
-          </h3>
-          <p>{description}</p>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
-  );
-}
-
-function InstagramImportCard({
-  runUploadBookmarkFile,
-}: {
-  runUploadBookmarkFile: ReturnType<
-    typeof useBookmarkImport
-  >["runUploadBookmarkFile"];
-}) {
-  const { t } = useTranslation();
-  const [postsFile, setPostsFile] = useState<File | null>(null);
-  const [collectionsFile, setCollectionsFile] = useState<File | null>(null);
-  const [isImporting, setIsImporting] = useState(false);
-
-  const onImport = async () => {
-    if (!postsFile) {
-      return;
-    }
-    setIsImporting(true);
-    try {
-      const [postsHtml, collectionsHtml] = await Promise.all([
-        postsFile.text(),
-        collectionsFile?.text(),
-      ]);
-      const combinedFile = new File(
-        [JSON.stringify({ postsHtml, collectionsHtml })],
-        "instagram-saved.json",
-        { type: "application/json" },
-      );
-      await runUploadBookmarkFile({
-        file: combinedFile,
-        source: "instagram-saved",
-      });
-      setPostsFile(null);
-      setCollectionsFile(null);
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
-  return (
-    <ImportCard
-      text="Instagram Saved"
-      description={t(
-        "settings.import.import_bookmarks_from_instagram_saved_export",
-      )}
-      titleExtra={
-        <InfoTooltip size={14}>
-          <p className="max-w-64">
-            {t(
-              "settings.import.import_bookmarks_from_instagram_saved_export_details",
-            )}
-          </p>
-        </InfoTooltip>
-      }
-    >
-      <div className="flex items-center gap-2">
-        <FilePickerButton
-          size="sm"
-          variant="outline"
-          loading={false}
-          accept=".html"
-          multiple={false}
-          onFileSelect={setPostsFile}
-        >
-          <p className="max-w-20 truncate" title={postsFile?.name}>
-            {postsFile ? postsFile.name : "Posts*"}
-          </p>
-        </FilePickerButton>
-        <FilePickerButton
-          size="sm"
-          variant="outline"
-          loading={false}
-          accept=".html"
-          multiple={false}
-          onFileSelect={setCollectionsFile}
-        >
-          <p className="max-w-20 truncate" title={collectionsFile?.name}>
-            {collectionsFile ? collectionsFile.name : "Collections"}
-          </p>
-        </FilePickerButton>
-        <ActionButton
-          size="sm"
-          loading={isImporting}
-          disabled={!postsFile}
-          onClick={onImport}
-        >
-          <p>Import</p>
-        </ActionButton>
-      </div>
-    </ImportCard>
-  );
-}
 
 function ExportSection() {
   const { t } = useTranslation();
@@ -275,13 +158,15 @@ function ExportSection() {
 function ImportProviderRow({
   name,
   accept,
+  multiple,
   isFileInvalid,
-  onFileSelect,
+  onFilesSelect,
 }: {
   name: string;
   accept: string;
+  multiple?: boolean;
   isFileInvalid: boolean;
-  onFileSelect: (file: File) => void;
+  onFilesSelect: (files: File[]) => void;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -325,10 +210,11 @@ function ImportProviderRow({
         type="file"
         className="hidden"
         accept={accept}
+        multiple={multiple}
         onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            onFileSelect(file);
+          const files = Array.from(event.target.files ?? []);
+          if (files.length > 0) {
+            onFilesSelect(files);
           }
           // So that picking the same file again still fires a change.
           event.target.value = "";
@@ -345,19 +231,24 @@ function ImportSection() {
   const [search, setSearch] = useState("");
   const [invalidSource, setInvalidSource] = useState<ImportSource | null>(null);
 
-  const onFileSelect = async (file: File, source: ImportSource) => {
+  const onFilesSelect = async (files: File[], source: ImportSource) => {
     setInvalidSource(null);
     // Checked here so a wrong file gets an explanation next to its source. The
     // parser's own message is about the syntax of the file.
     let parsed;
     try {
-      parsed = parseImportFile(source, await file.text());
+      parsed = parseImportFiles(
+        source,
+        await Promise.all(files.map((file) => file.text())),
+      );
     } catch {
       setInvalidSource(source);
       return;
     }
     // Any other failure has already been reported by the hook.
-    runUploadBookmarkFile({ file, source, parsed }).catch(() => undefined);
+    runUploadBookmarkFile({ file: files[0], source, parsed }).catch(
+      () => undefined,
+    );
   };
 
   const providers = useMemo(() => {
@@ -401,8 +292,9 @@ function ImportSection() {
               key={provider.source}
               name={provider.name}
               accept={provider.accept}
+              multiple={provider.multiple}
               isFileInvalid={invalidSource === provider.source}
-              onFileSelect={(file) => onFileSelect(file, provider.source)}
+              onFilesSelect={(files) => onFilesSelect(files, provider.source)}
             />
           ))}
         </ul>
@@ -415,7 +307,6 @@ function ImportSection() {
           </EmptyHeader>
         </Empty>
       )}
-      <InstagramImportCard runUploadBookmarkFile={runUploadBookmarkFile} />
       {Object.entries(importProgress).map(([id, progress]) => {
         return (
           <div key={id} className="flex flex-col gap-2">
