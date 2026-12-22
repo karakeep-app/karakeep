@@ -3,11 +3,10 @@ import {
   SETTINGS_HOME,
   settingsNavGroups,
 } from "@/components/settings/settingsNav";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export default async function SettingsHomepage() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return (
     <SectionIndex
       title={t("settings.user_settings")}

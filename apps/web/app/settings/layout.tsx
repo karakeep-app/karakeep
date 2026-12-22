@@ -3,7 +3,7 @@ import { SectionMobileBar } from "@/components/settings/SectionNav";
 import SectionSidebar from "@/components/settings/SectionSidebar";
 import { settingsNavGroups } from "@/components/settings/settingsNav";
 import SidebarLayout from "@/components/shared/sidebar/SidebarLayout";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { ReaderSettingsProvider } from "@/lib/readerSettings";
 import { UserSettingsContextProvider } from "@/lib/userSettings";
 import { api } from "@/server/api/client";
@@ -22,8 +22,7 @@ export default async function SettingsLayout({
     redirect("/");
   }
 
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   const userSettings = await tryCatch(api.users.settings());
 
   if (userSettings.error) {

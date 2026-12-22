@@ -6,7 +6,7 @@ import { adminNavGroups } from "@/components/admin/adminNav";
 import { SectionMobileBar } from "@/components/settings/SectionNav";
 import SectionSidebar from "@/components/settings/SectionSidebar";
 import SidebarLayout from "@/components/shared/sidebar/SidebarLayout";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { getServerAuthSession } from "@/server/auth";
 
 export default async function AdminLayout({
@@ -21,8 +21,7 @@ export default async function AdminLayout({
   if (session.user.role !== "admin") {
     return <AdminsOnly />;
   }
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
 
   return (
     <SidebarLayout

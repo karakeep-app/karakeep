@@ -3,13 +3,12 @@ import { redirect } from "next/navigation";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import SubscriptionSettings from "@/components/settings/SubscriptionSettings";
 import { QuotaProgress } from "@/components/subscription/QuotaProgress";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 import serverConfig from "@karakeep/shared/config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("settings.subscription.subscription")} | Karakeep`,
   };
@@ -23,8 +22,7 @@ export default async function SubscriptionPage() {
     redirect("/settings");
   }
 
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
 
   return (
     <SettingsPage

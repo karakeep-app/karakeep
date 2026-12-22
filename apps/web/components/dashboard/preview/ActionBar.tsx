@@ -53,11 +53,13 @@ export default function ActionBar({
   return (
     <div className={cn("flex items-center justify-center gap-2", className)}>
       <Tooltip delayDuration={0}>
-        <EditBookmarkDialog
-          bookmark={bookmark}
-          open={isEditBookmarkDialogOpen}
-          setOpen={setEditBookmarkDialogOpen}
-        />
+        {isEditBookmarkDialogOpen && (
+          <EditBookmarkDialog
+            bookmark={bookmark}
+            open={isEditBookmarkDialogOpen}
+            setOpen={setEditBookmarkDialogOpen}
+          />
+        )}
 
         <TooltipTrigger asChild>
           <Button

@@ -3,20 +3,18 @@ import AllListsView from "@/components/dashboard/lists/AllListsView";
 import { NewListButton } from "@/components/dashboard/lists/NewListButton";
 import { PendingInvitationsCard } from "@/components/dashboard/lists/PendingInvitationsCard";
 import { PageHeader } from "@/components/ui/page-header";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { api, getCachedLists } from "@/server/api/client";
 
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("lists.all_lists")} | Karakeep`,
   };
 }
 
 export default async function ListsPage() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   const [lists, stats] = await Promise.all([
     getCachedLists(),
     api.users.bookmarkCounts(),

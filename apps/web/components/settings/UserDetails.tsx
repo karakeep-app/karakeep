@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { api } from "@/server/api/client";
 import { Lock } from "lucide-react";
 
@@ -9,8 +9,7 @@ import { SettingsRow, SettingsRows, SettingsSection } from "./SettingsPage";
 import UserAvatar from "./UserAvatar";
 
 export default async function UserDetails() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   const whoami = await api.users.whoami();
 
   return (
