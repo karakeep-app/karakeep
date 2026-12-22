@@ -225,6 +225,32 @@ it(
 );
 
 it(
+  "removes results when the bookmark leaves the searched list or tag",
+  { timeout: WORKER_TEST_TIMEOUT },
+  async ({ page }) => {
+    const { list, trpc } = await seedSearchableBookmarks(page);
+    const { tags } = await trpc.tags.list.query({});
+    const urgent = tags.find((tag) => tag.name === "urgent")!;
+    const menu = bookmarkCards(page).locator('button[aria-haspopup="menu"]');
+    const dialog = page.getByRole("dialog");
+
+    await goto(page, `/dashboard/search?q=is:text&listId=${list.id}`);
+    await expectResults(page, ["Narwhal"]);
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Manage lists" }).click();
+    await dialog.getByRole("option", { name: /Weekend reading/ }).click();
+    await expectResults(page, []);
+
+    await goto(page, `/dashboard/search?q=is:text&tagId=${urgent.id}`);
+    await expectResults(page, ["Quokka"]);
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Edit tags" }).click();
+    await dialog.getByRole("button", { name: "Remove urgent" }).click();
+    await expectResults(page, []);
+  },
+);
+
+it(
   "only offers to save a tag scope when its name identifies one tag",
   { timeout: WORKER_TEST_TIMEOUT },
   async ({ page }) => {

@@ -107,6 +107,10 @@ export function useAddBookmarkToList(
             bookmarkId: req.bookmarkId,
           }),
         );
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
+        );
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
@@ -137,6 +141,10 @@ export function useRemoveBookmarkFromList(
           api.lists.getListsOfBookmark.queryFilter({
             bookmarkId: req.bookmarkId,
           }),
+        );
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
         );
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
