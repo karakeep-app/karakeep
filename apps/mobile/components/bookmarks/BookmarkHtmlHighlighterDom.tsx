@@ -11,6 +11,9 @@ import type {
 import BookmarkHTMLHighlighter from "@karakeep/shared-react/components/BookmarkHtmlHighlighter";
 import ScrollProgressTracker from "@karakeep/shared-react/components/ScrollProgressTracker";
 
+// Tall enough to cover the floating toolbar at every size it comes in.
+const BOTTOM_FADE_HEIGHT = 128;
+
 export default function BookmarkHtmlHighlighterDom({
   htmlContent,
   contentStyle,
@@ -178,6 +181,8 @@ export default function BookmarkHtmlHighlighterDom({
         // The content is capped to a readable width on tablets, so paint its
         // background edge to edge.
         background: contentStyle?.background,
+        // Lets the end of the article scroll clear of the fade and toolbar.
+        paddingBottom: fadeBottom ? BOTTOM_FADE_HEIGHT : undefined,
       }}
     >
       {/* The shared highlight colours are pastels made for white pages. */}
@@ -213,7 +218,7 @@ export default function BookmarkHtmlHighlighterDom({
                 bottom: 0,
                 left: 0,
                 right: 0,
-                height: 128,
+                height: BOTTOM_FADE_HEIGHT,
                 pointerEvents: "none",
                 background: `linear-gradient(to top, ${contentStyle.background} 45%, transparent)`,
               }}
