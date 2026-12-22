@@ -107,7 +107,14 @@ describe("withEventLog", () => {
   });
 
   it("extracts trpc.error_code when fn throws TRPCError", async () => {
-    const { TRPCError } = await import("@trpc/server");
+    class TRPCError extends Error {
+      code: string;
+      constructor({ code, message }: { code: string; message: string }) {
+        super(message);
+        this.name = "TRPCError";
+        this.code = code;
+      }
+    }
     await expect(
       withEventLog(
         "user.signup",

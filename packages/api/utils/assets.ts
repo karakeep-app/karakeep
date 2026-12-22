@@ -13,7 +13,7 @@ import {
   VIDEO_ASSET_TYPES,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import { getAlignedExpiry } from "@karakeep/shared/signedTokens";
+import { getAlignedExpiry } from "@karakeep/shared-server/signedTokens";
 import {
   humanFriendlyNameForAssertType,
   mapDBAssetTypeToUserType,

@@ -4,8 +4,9 @@ import { Tiktoken } from "tiktoken/lite";
 import o200k from "tiktoken/encoders/o200k_base";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { constructSummaryPrompt } from "./prompts";
-import { buildSummaryPrompt, buildTextPrompt } from "./prompts.server";
+import { constructSummaryPrompt } from "@karakeep/shared/prompts";
+
+import { buildSummaryPrompt, buildTextPrompt } from "./prompts";
 
 let enc: Tiktoken;
 

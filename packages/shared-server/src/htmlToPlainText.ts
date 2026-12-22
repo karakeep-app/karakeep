@@ -15,5 +15,3 @@ export function htmlToPlainText(htmlContent: string): string {
   // TODO, we probably should also remove singlefile inline images from the content
   return compiledConvert(htmlContent);
 }
-
-export { escapeHtml } from "./escapeHtml";

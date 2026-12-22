@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { TRPCError } from "@trpc/server";
 import { context } from "@opentelemetry/api";
 import type { LoggerProvider } from "@opentelemetry/sdk-logs";
 import type winstonType from "winston";
@@ -129,6 +128,14 @@ export async function shutdownEventLogger(): Promise<void> {
   }
 }
 
+function isTRPCError(error: Error): error is Error & { code: string } {
+  return (
+    error.name === "TRPCError" &&
+    "code" in error &&
+    typeof error.code === "string"
+  );
+}
+
 export async function withEventLog<T, F extends EventLog["event.name"]>(
   name: F,
   fn: () => Promise<T>,
@@ -170,7 +177,7 @@ export async function withEventLog<T, F extends EventLog["event.name"]>(
           if (error.stack) {
             record["exception.stacktrace"] = error.stack;
           }
-          if (error instanceof TRPCError) {
+          if (isTRPCError(error)) {
             record["trpc.error_code"] = error.code;
           }
         } else {

@@ -352,9 +352,6 @@ importers:
       '@karakeep/shared-react':
         specifier: workspace:^0.1.0
         version: link:../../packages/shared-react
-      '@karakeep/trpc':
-        specifier: workspace:^0.1.0
-        version: link:../../packages/trpc
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.88.1(patch_hash=491ba7dc2b54e34aae156987bef5916ac91c2440b53b0659f7504aea21f9f361)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))
@@ -915,9 +912,6 @@ importers:
       '@karakeep/trpc':
         specifier: workspace:^0.1.0
         version: link:../../packages/trpc
-      '@karakeep/tsconfig':
-        specifier: workspace:^0.1.0
-        version: link:../../tooling/typescript
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -930,9 +924,6 @@ importers:
       '@trpc/server':
         specifier: ^11.9.0
         version: 11.9.0
-      '@tsconfig/node22':
-        specifier: ^22.0.0
-        version: 22.0.2
       archiver:
         specifier: ^7.0.1
         version: 7.0.1
@@ -1030,6 +1021,12 @@ importers:
         specifier: ^4.2.0
         version: 4.6.7
     devDependencies:
+      '@karakeep/tsconfig':
+        specifier: workspace:^0.1.0
+        version: link:../../tooling/typescript
+      '@tsconfig/node22':
+        specifier: ^22.0.0
+        version: 22.0.2
       '@types/archiver':
         specifier: ^7.0.0
         version: 7.0.0
@@ -1250,6 +1247,9 @@ importers:
       '@karakeep/shared':
         specifier: workspace:^0.1.0
         version: link:../shared
+      '@karakeep/shared-server':
+        specifier: workspace:^0.1.0
+        version: link:../shared-server
       '@karakeep/trpc':
         specifier: workspace:^0.1.0
         version: link:../trpc
@@ -1392,24 +1392,9 @@ importers:
       domhandler:
         specifier: ^5.0.3
         version: 5.0.3
-      html-to-text:
-        specifier: ^9.0.5
-        version: 9.0.5
-      ollama:
-        specifier: ^0.5.14
-        version: 0.5.17
-      openai:
-        specifier: ^6.34.0
-        version: 6.34.0(ws@8.23.1)(zod@4.6.7)
-      tiktoken:
-        specifier: ^1.0.22
-        version: 1.0.22
       typescript-parsec:
         specifier: ^0.3.4
         version: 0.3.4
-      undici:
-        specifier: ^6.28.1
-        version: 6.29.1
       winston:
         specifier: ^3.11.0
         version: 3.17.0
@@ -1420,9 +1405,6 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
-      '@types/html-to-text':
-        specifier: ^9.0.4
-        version: 9.0.4
       tsrs:
         specifier: ^7.1.0
         version: 7.1.0
@@ -1532,15 +1514,27 @@ importers:
       '@opentelemetry/winston-transport':
         specifier: ^0.23.0
         version: 0.23.0
-      '@trpc/server':
-        specifier: ^11.9.0
-        version: 11.9.0
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.0)(@types/better-sqlite3@7.6.13)(better-sqlite3@13.0.3)(kysely@0.29.6)
+      html-to-text:
+        specifier: ^9.0.5
+        version: 9.0.5
+      ollama:
+        specifier: ^0.5.14
+        version: 0.5.17
+      openai:
+        specifier: ^6.34.0
+        version: 6.34.0(ws@8.23.1)(zod@4.6.7)
       sharp:
         specifier: ^0.35.5
         version: 0.35.6(@types/node@26.6.1)
+      tiktoken:
+        specifier: ^1.0.22
+        version: 1.0.22
+      undici:
+        specifier: ^6.28.1
+        version: 6.29.1
       winston:
         specifier: ^3.11.0
         version: 3.17.0
@@ -1551,6 +1545,9 @@ importers:
       '@karakeep/tsconfig':
         specifier: workspace:^0.1.0
         version: link:../../tooling/typescript
+      '@types/html-to-text':
+        specifier: ^9.0.4
+        version: 9.0.4
       tsrs:
         specifier: ^7.1.0
         version: 7.1.0
@@ -1671,6 +1668,9 @@ importers:
       '@karakeep/shared':
         specifier: workspace:^
         version: link:../../packages/shared
+      '@karakeep/shared-server':
+        specifier: workspace:^
+        version: link:../../packages/shared-server
       chalk:
         specifier: ^5.3.0
         version: 5.4.1

@@ -6,7 +6,7 @@ import type { ZOpenAIRequest } from "@karakeep/shared-server";
 import type {
   InferenceClient,
   InferenceResponse,
-} from "@karakeep/shared/inference";
+} from "@karakeep/shared-server/inference";
 import type { ZTagStyle } from "@karakeep/shared/types/users";
 import { db } from "@karakeep/db";
 import {
@@ -30,7 +30,7 @@ import {
   expandTagPlaceholders,
   hasTagPlaceholder,
 } from "@karakeep/shared/prompts";
-import { buildTextPrompt } from "@karakeep/shared/prompts.server";
+import { buildTextPrompt } from "@karakeep/shared-server/prompts";
 import { DequeuedJob, EnqueueOptions } from "@karakeep/shared/queueing";
 import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";

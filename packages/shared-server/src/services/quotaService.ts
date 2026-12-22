@@ -2,7 +2,7 @@ import { count, eq, sum } from "drizzle-orm";
 
 import type { DB, KarakeepDBTransaction } from "@karakeep/db";
 import { assets, bookmarks, users } from "@karakeep/db/schema";
-import { QuotaApproved } from "@karakeep/shared/storageQuota";
+import { QuotaApproved } from "../storageQuota";
 
 export class StorageQuotaError extends Error {
   constructor(
