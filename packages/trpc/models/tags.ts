@@ -94,6 +94,82 @@ export class Tag {
     } = {},
   ) {
     const sortBy = opts.sortBy ?? "usage";
+    const baseConditions = [
+      eq(bookmarkTags.userId, ctx.user.id),
+      opts.nameContains
+        ? ciLike(bookmarkTags.name, `%${opts.nameContains}%`)
+        : undefined,
+      opts.ids && opts.ids.length > 0
+        ? inArray(bookmarkTags.id, opts.ids)
+        : undefined,
+    ];
+    const relevanceOrderBy = [
+      desc(sql<number>`
+      CASE
+        WHEN lower(${opts.nameContains ?? ""}) = lower(${bookmarkTags.name}) THEN 2
+        WHEN ${ciLike(bookmarkTags.name, opts.nameContains ? opts.nameContains + "%" : "")} THEN 1
+        ELSE 0
+      END`),
+      asc(sql<number>`length(${bookmarkTags.name})`),
+    ];
+
+    if (opts.attachedBy === "none") {
+      // Fast path for unused tags: avoids joining and aggregating all
+      // tagsOnBookmarks rows just to discard every used tag.
+      const qSql = ctx.db
+        .select({
+          id: bookmarkTags.id,
+          name: bookmarkTags.name,
+        })
+        .from(bookmarkTags)
+        .where(
+          and(
+            ...baseConditions,
+            notExists(
+              ctx.db
+                .select({ one: sql`1` })
+                .from(tagsOnBookmarks)
+                .where(eq(tagsOnBookmarks.tagId, bookmarkTags.id)),
+            ),
+          ),
+        )
+        .orderBy(
+          ...switchCase(sortBy, {
+            name: [asc(sql`lower(${bookmarkTags.name})`)],
+            // All unused tags have 0 bookmarks; ordering by id uses
+            // bookmarkTags_userId_id_idx (no temp B-tree) and keeps pagination stable.
+            usage: [asc(bookmarkTags.id)],
+            relevance: relevanceOrderBy,
+          }),
+        );
+
+      if (opts.pagination) {
+        qSql.offset(opts.pagination.page * opts.pagination.limit);
+        qSql.limit(opts.pagination.limit + 1);
+      }
+      const tags = await qSql;
+
+      let nextCursor = null;
+      if (opts.pagination && tags.length > opts.pagination.limit) {
+        tags.pop();
+        nextCursor = {
+          page: opts.pagination.page + 1,
+        };
+      }
+
+      return {
+        tags: tags.map((t) => ({
+          id: t.id,
+          name: t.name,
+          numBookmarks: 0,
+          numBookmarksByAttachedType: {
+            ai: 0,
+            human: 0,
+          },
+        })),
+        nextCursor,
+      };
+    }
 
     const countAi = sql<number>`
       SUM(CASE WHEN ${tagsOnBookmarks.attachedBy} = 'ai' THEN 1 ELSE 0 END)
@@ -105,7 +181,7 @@ export class Tag {
     const countAny = sql<number>`COUNT(${tagsOnBookmarks.tagId})`.mapWith(
       Number,
     );
-    let qSql = ctx.db
+    const qSql = ctx.db
       .select({
         id: bookmarkTags.id,
         name: bookmarkTags.name,
@@ -115,31 +191,13 @@ export class Tag {
       })
       .from(bookmarkTags)
       .leftJoin(tagsOnBookmarks, eq(bookmarkTags.id, tagsOnBookmarks.tagId))
-      .where(
-        and(
-          eq(bookmarkTags.userId, ctx.user.id),
-          opts.nameContains
-            ? ciLike(bookmarkTags.name, `%${opts.nameContains}%`)
-            : undefined,
-          opts.ids && opts.ids.length > 0
-            ? inArray(bookmarkTags.id, opts.ids)
-            : undefined,
-        ),
-      )
+      .where(and(...baseConditions))
       .groupBy(bookmarkTags.id, bookmarkTags.name)
       .orderBy(
         ...switchCase(sortBy, {
           name: [asc(sql`lower(${bookmarkTags.name})`)],
           usage: [desc(sql`count`)],
-          relevance: [
-            desc(sql<number>`
-            CASE
-              WHEN lower(${opts.nameContains ?? ""}) = lower(${bookmarkTags.name}) THEN 2
-              WHEN ${ciLike(bookmarkTags.name, opts.nameContains ? opts.nameContains + "%" : "")} THEN 1
-              ELSE 0
-            END`),
-            asc(sql<number>`length(${bookmarkTags.name})`),
-          ],
+          relevance: relevanceOrderBy,
         }),
       )
       .having(
@@ -147,7 +205,6 @@ export class Tag {
           ? switchCase(opts.attachedBy, {
               ai: and(eq(countHuman, 0), gt(countAi, 0)),
               human: gt(countHuman, 0),
-              none: eq(countAny, 0),
             })
           : undefined,
       );

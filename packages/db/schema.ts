@@ -540,8 +540,15 @@ export const tagsOnBookmarks = sqliteTable(
   },
   (tb) => [
     primaryKey({ columns: [tb.bookmarkId, tb.tagId] }),
-    // Composite index for tag-first queries (when filtering by tagId)
-    index("tagsOnBookmarks_tagId_bookmarkId_idx").on(tb.tagId, tb.bookmarkId),
+    // Composite covering index for tag-first queries (when filtering by tagId).
+    // Keep bookmarkId second so bookmarks.getBookmarks({ tagId }) stays ordered
+    // without a temp B-tree, and append attachedBy so tags.list / tags.get can
+    // satisfy counts from a covering index scan.
+    index("tagsOnBookmarks_tagId_bookmarkId_idx").on(
+      tb.tagId,
+      tb.bookmarkId,
+      tb.attachedBy,
+    ),
   ],
 );
 
