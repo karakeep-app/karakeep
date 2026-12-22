@@ -1109,6 +1109,20 @@
       "email_address": "Email address",
       "send_invitation": "Send invitation",
       "revoke_confirmation": "Revoke the invite for {{email}}? This can't be undone."
+    },
+    "misconfigurations": {
+      "title": "Recommended settings",
+      "description": "Settings we recommend for running this server.",
+      "notice_one": "{{count}} recommended setting isn't set up on this server.",
+      "notice_other": "{{count}} recommended settings aren't set up on this server.",
+      "review": "Review",
+      "all_set": "All recommended settings are set up.",
+      "how_to_fix": "Set this environment variable and restart the server:",
+      "learn_more": "Learn more",
+      "db_wal_mode": {
+        "title": "Database WAL mode",
+        "description": "WAL mode makes the database faster and lets reads run while writes are happening. Turn it on unless the database is on a network drive."
+      }
     }
   },
   "options": {
