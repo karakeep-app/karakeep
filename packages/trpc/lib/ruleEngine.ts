@@ -19,11 +19,7 @@ import {
 import { AuthedContext } from "..";
 import { List } from "../models/lists";
 import { RuleEngineRuleModel } from "../models/rules";
-import {
-  doesEventMatchRule,
-  matchesAnyRule,
-  triggerRuleEngineOnEvent,
-} from "./ruleEvents";
+import { doesEventMatchRule, triggerRuleEngineOnEvent } from "./ruleEvents";
 
 async function fetchBookmark(db: AuthedContext["db"], bookmarkId: string) {
   return await db.query.bookmarks.findFirst({
@@ -77,18 +73,6 @@ export class RuleEngine {
     event: RuleEngineEvent,
   ) {
     return doesEventMatchRule(ruleEvent, event);
-  }
-
-  /**
-   * Checks whether any enabled rule for the given user matches any of the events.
-   * Only fetches the minimal data needed (rule events, no actions or bookmark data).
-   */
-  static async matchesAnyRule(
-    userId: string,
-    events: RuleEngineEvent[],
-    db: DB = globalDb,
-  ): Promise<boolean> {
-    return matchesAnyRule(userId, events, db);
   }
 
   /**

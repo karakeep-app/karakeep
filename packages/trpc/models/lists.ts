@@ -1126,8 +1126,6 @@ export class SmartList extends List {
     };
   }
 
-  parsedQuery: ReturnType<typeof parseSearchQuery> | null = null;
-
   constructor(ctx: AuthedContext, list: ZBookmarkList & { userId: string }) {
     super(ctx, list);
   }
@@ -1140,17 +1138,6 @@ export class SmartList extends List {
   get query() {
     invariant(this.list.query);
     return this.list.query;
-  }
-
-  getParsedQuery() {
-    if (!this.parsedQuery) {
-      const result = parseSearchQuery(this.query);
-      if (result.result !== "full") {
-        throw new Error("Invalid smart list query");
-      }
-      this.parsedQuery = result;
-    }
-    return this.parsedQuery;
   }
 
   async getBookmarksCondition(
