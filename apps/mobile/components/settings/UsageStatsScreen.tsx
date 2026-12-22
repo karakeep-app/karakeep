@@ -129,10 +129,12 @@ function formatHour(hour: number, locale: string) {
   if (!fmt) {
     fmt = new Intl.DateTimeFormat(locale, {
       hour: "numeric",
+      // Fixed, so a cached formatter outlives a change of the device's timezone
+      timeZone: "UTC",
     });
     hourFormatters.set(locale, fmt);
   }
-  return fmt.format(new Date(2024, 0, 7, hour));
+  return fmt.format(new Date(Date.UTC(2024, 0, 7, hour)));
 }
 
 type AssetTypeLabelKey =

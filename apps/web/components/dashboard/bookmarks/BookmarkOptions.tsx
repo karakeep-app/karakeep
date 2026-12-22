@@ -392,7 +392,7 @@ function BookmarkOptionsMenu({
 
   const bannerFileInputRef = useRef<HTMLInputElement>(null);
 
-  const { mutate: uploadBannerAsset } = useUpload({
+  const { mutateAsync: uploadBannerAsset } = useUpload({
     onError: (e) => {
       toast.error(e.error, { id: getBannerSonnerId(bookmark.id) });
     },
@@ -466,43 +466,41 @@ function BookmarkOptionsMenu({
     onError,
   });
 
-  const handleBannerFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      const file = files[0];
-      const existingBanner = bookmark.assets.find(
-        (asset) => asset.assetType === "bannerImage",
-      );
+  const handleBannerFileChange = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    const existingBanner = bookmark.assets.find(
+      (asset) => asset.assetType === "bannerImage",
+    );
 
-      if (existingBanner) {
-        toast.loading(t("toasts.bookmarks.uploading_banner"), {
-          id: getBannerSonnerId(bookmark.id),
-        });
-        uploadBannerAsset(file, {
-          onSuccess: (resp) => {
-            replaceAsset({
-              bookmarkId: bookmark.id,
-              oldAssetId: existingBanner.id,
-              newAssetId: resp.assetId,
-            });
-          },
-        });
-      } else {
-        toast.loading(t("toasts.bookmarks.uploading_banner"), {
-          id: getBannerSonnerId(bookmark.id),
-        });
-        uploadBannerAsset(file, {
-          onSuccess: (resp) => {
-            attachAsset({
-              bookmarkId: bookmark.id,
-              asset: {
-                id: resp.assetId,
-                assetType: "bannerImage",
-              },
-            });
-          },
-        });
-      }
+    toast.loading(t("toasts.bookmarks.uploading_banner"), {
+      id: getBannerSonnerId(bookmark.id),
+    });
+
+    // Awaited instead of using mutate() callbacks, which are dropped if a resize
+    // unmounts this menu during the upload.
+    let assetId: string;
+    try {
+      ({ assetId } = await uploadBannerAsset(file));
+    } catch {
+      return; // Reported by the upload's onError
+    }
+
+    if (existingBanner) {
+      replaceAsset({
+        bookmarkId: bookmark.id,
+        oldAssetId: existingBanner.id,
+        newAssetId: assetId,
+      });
+    } else {
+      attachAsset({
+        bookmarkId: bookmark.id,
+        asset: { id: assetId, assetType: "bannerImage" },
+      });
     }
   };
 
