@@ -6,7 +6,12 @@ import {
   BookmarkTypes,
   zNewBookmarkRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
-import { bookmarkLists } from "@karakeep/db/schema";
+import {
+  bookmarkLinks,
+  bookmarkLists,
+  bookmarkTags,
+  tagsOnBookmarks,
+} from "@karakeep/db/schema";
 import { zNewBookmarkListSchema } from "@karakeep/shared/types/lists";
 
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -1514,5 +1519,177 @@ describe("Nested smart lists", () => {
     expect(
       bookmarksInSmartList.bookmarks.find((b) => b.id === bookmark2.id),
     ).toBeUndefined();
+  });
+});
+
+describe("lists.stats", () => {
+  test<CustomTestContext>("counts manual, shared, tag, broken-link, and self-referencing smart lists accurately", async ({
+    apiCallers,
+    db,
+  }) => {
+    const ownerApi = apiCallers[0];
+    const otherApi = apiCallers[1];
+    const owner = await ownerApi.users.whoami();
+
+    // Owned manual lists (one populated, one empty)
+    const manualList = await ownerApi.lists.create({
+      name: "Manual",
+      type: "manual",
+      icon: "📚",
+    });
+    const emptyManualList = await ownerApi.lists.create({
+      name: "Empty Manual",
+      type: "manual",
+      icon: "📭",
+    });
+
+    // Shared manual list owned by otherApi
+    const sharedList = await otherApi.lists.create({
+      name: "Shared Manual",
+      type: "manual",
+      icon: "🤝",
+    });
+    const otherBookmark = await otherApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://other.example.com/broken",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "failure", crawlStatusCode: 500 })
+      .where(eq(bookmarkLinks.id, otherBookmark.id));
+    await otherApi.bookmarks.updateTags({
+      bookmarkId: otherBookmark.id,
+      attach: [{ tagName: "tech", attachedBy: "human" }],
+      detach: [],
+    });
+    await otherApi.lists.addToList({
+      listId: sharedList.id,
+      bookmarkId: otherBookmark.id,
+    });
+    await shareList(otherApi, ownerApi, sharedList.id, "viewer");
+
+    // Unshared list owned by otherApi (must not appear in owner's stats)
+    const unsharedOtherList = await otherApi.lists.create({
+      name: "Private Other",
+      type: "manual",
+      icon: "🔒",
+    });
+
+    // Owner bookmarks:
+    // b1: healthy link (200) tagged with both "tech" and "TECH" (must count once!)
+    const b1 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/ok",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "success", crawlStatusCode: 200 })
+      .where(eq(bookmarkLinks.id, b1.id));
+    await ownerApi.lists.addToList({
+      listId: manualList.id,
+      bookmarkId: b1.id,
+    });
+
+    // b2: broken link via crawlStatus = 'failure' (even with 200 code)
+    const b2 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/fail",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "failure", crawlStatusCode: 200 })
+      .where(eq(bookmarkLinks.id, b2.id));
+
+    // b3: broken link via crawlStatusCode > 299 (404)
+    const b3 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/404",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "success", crawlStatusCode: 404 })
+      .where(eq(bookmarkLinks.id, b3.id));
+
+    // b4: broken link via crawlStatusCode < 200 (199)
+    const b4 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/199",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "pending", crawlStatusCode: 199 })
+      .where(eq(bookmarkLinks.id, b4.id));
+
+    // b5: non-link text bookmark
+    const b5 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "Just text",
+    });
+
+    // Insert case-variant tags directly so b1 has both "tech" and "TECH",
+    // and b2 has "TECH" only.
+    await db.insert(bookmarkTags).values([
+      { id: "tag-lower", name: "tech", userId: owner.id },
+      { id: "tag-upper", name: "TECH", userId: owner.id },
+    ]);
+    await db.insert(tagsOnBookmarks).values([
+      { bookmarkId: b1.id, tagId: "tag-lower", attachedBy: "human" },
+      { bookmarkId: b1.id, tagId: "tag-upper", attachedBy: "human" },
+      { bookmarkId: b2.id, tagId: "tag-upper", attachedBy: "human" },
+    ]);
+
+    const tagSmartList = await ownerApi.lists.create({
+      name: "Tech Tag",
+      type: "smart",
+      query: "#Tech",
+      icon: "🏷️",
+    });
+    const missingTagSmartList = await ownerApi.lists.create({
+      name: "Missing Tag",
+      type: "smart",
+      query: "#does-not-exist",
+      icon: "❓",
+    });
+    const brokenSmartList = await ownerApi.lists.create({
+      name: "Broken Links",
+      type: "smart",
+      query: "is:broken",
+      icon: "💔",
+    });
+    const healthySmartList = await ownerApi.lists.create({
+      name: "Healthy Links",
+      type: "smart",
+      query: "-is:broken",
+      icon: "✅",
+    });
+    const selfRefSmartList = await ownerApi.lists.create({
+      name: "SelfRefStats",
+      type: "smart",
+      query: "list:SelfRefStats",
+      icon: "🔄",
+    });
+
+    const { stats } = await ownerApi.lists.stats();
+
+    expect(stats.get(manualList.id)).toBe(1);
+    expect(stats.get(emptyManualList.id)).toBe(0);
+    expect(stats.get(sharedList.id)).toBe(1);
+    expect(stats.has(unsharedOtherList.id)).toBe(false);
+    // b1 (tagged twice with case variants) + b2 = 2 distinct bookmarks
+    expect(stats.get(tagSmartList.id)).toBe(2);
+    expect(stats.get(missingTagSmartList.id)).toBe(0);
+    // b2, b3, b4 are broken; b1 is healthy, b5 is text, otherBookmark belongs to otherApi
+    expect(stats.get(brokenSmartList.id)).toBe(3);
+    expect(stats.get(healthySmartList.id)).toBe(1);
+    expect(stats.get(selfRefSmartList.id)).toBe(0);
+
+    // Ensure smart list fast-path counts agree with actual bookmark queries
+    for (const list of [tagSmartList, brokenSmartList, healthySmartList]) {
+      const { bookmarks } = await ownerApi.bookmarks.getBookmarks({
+        listId: list.id,
+      });
+      expect(stats.get(list.id)).toBe(bookmarks.length);
+    }
+    expect(b5.id).toBeDefined();
   });
 });
