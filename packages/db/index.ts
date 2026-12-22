@@ -5,7 +5,7 @@ import { SQLiteTransaction } from "drizzle-orm/sqlite-core";
 import * as schema from "./schema";
 
 export { db } from "./drizzle";
-export type { DB } from "./drizzle";
+export type { DB } from "./types";
 export * as schema from "./schema";
 export {
   aliasTable,

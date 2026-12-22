@@ -16,7 +16,6 @@
   "dependencies": {
     "@karakeep/shared": "workspace:^0.1.0",
     "@karakeep/shared-react": "workspace:^0.1.0",
-    "@karakeep/trpc": "workspace:^0.1.0",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-popover": "^1.1.14",
     "@radix-ui/react-slot": "^1.2.4",
@@ -24,7 +23,6 @@
     "@tanstack/react-query": "5.90.2",
     "@tanstack/react-query-persist-client": "5.90.2",
     "@trpc/client": "^11.9.0",
-    "@trpc/server": "^11.9.0",
     "@uidotdev/usehooks": "^2.4.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
@@ -41,7 +39,9 @@
   "devDependencies": {
     "@crxjs/vite-plugin": "3.0.0",
     "@karakeep/tailwind-config": "workspace:^0.1.0",
+    "@karakeep/trpc": "workspace:^0.1.0",
     "@karakeep/tsconfig": "workspace:^0.1.0",
+    "@trpc/server": "^11.9.0",
     "@types/chrome": "^0.0.260",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

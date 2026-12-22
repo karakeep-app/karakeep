@@ -5,6 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:types": "tsrs -p tsconfig.dts.json",
+    "dev": "tsrs -p tsconfig.dts.json --watch --preserveWatchOutput",
     "typecheck": "tsrs --noEmit",
     "format": "oxfmt --ignore-path=../../.gitignore --check .",
     "format:fix": "oxfmt --ignore-path=../../.gitignore .",
@@ -36,5 +38,13 @@
     "tsrs": "^7.1.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./routers/_app": {
+      "types": "./dist/routers/_app.d.ts",
+      "default": "./routers/_app.ts"
+    },
+    "./*": "./*.ts"
   }
 }

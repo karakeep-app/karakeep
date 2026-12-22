@@ -6,7 +6,6 @@
   "type": "module",
   "dependencies": {
     "@karakeep/shared": "workspace:^0.1.0",
-    "@karakeep/trpc": "workspace:^0.1.0",
     "@radix-ui/react-popover": "^1.1.14",
     "@radix-ui/react-slot": "^1.2.4",
     "@tanstack/react-query": "5.90.2",
@@ -20,6 +19,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@karakeep/trpc": "workspace:^0.1.0",
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "tsrs": "^7.1.0"
   },
