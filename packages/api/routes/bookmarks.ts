@@ -15,6 +15,7 @@ import {
 
 import { apiKeyScopeMiddleware } from "../middlewares/apiKeyScopes";
 import { authMiddleware } from "../middlewares/auth";
+import { createRateLimitMiddleware } from "../middlewares/rateLimit";
 import { rejectMutationInReadOnlyMode } from "../middlewares/readOnlyMode";
 import { adaptPagination, zPagination } from "../utils/pagination";
 import {
@@ -123,6 +124,12 @@ const app = new Hono()
     rejectMutationInReadOnlyMode,
     apiKeyScopeMiddleware("assets", "readwrite"),
     apiKeyScopeMiddleware("bookmarks", "readwrite"),
+    // createBookmark has its own limit, but it's only checked after the upload.
+    createRateLimitMiddleware({
+      name: "bookmarks.singlefile",
+      windowMs: 60 * 1000,
+      maxRequests: 30,
+    }),
     zValidator(
       "query",
       z.object({
