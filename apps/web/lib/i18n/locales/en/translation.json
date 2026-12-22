@@ -1132,6 +1132,8 @@
       "private": "Private"
     },
     "new_list": "New list",
+    "create_new": "Create new list",
+    "create_named": "Create \"{{name}}\"",
     "edit_list": "Edit list",
     "share_list": "Share list",
     "new_nested_list": "New nested list",
