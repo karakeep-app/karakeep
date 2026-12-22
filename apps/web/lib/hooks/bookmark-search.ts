@@ -43,12 +43,18 @@ export function useBookmarkSearchState() {
   const searchQuery = searchParams.get("q") ?? "";
   const searchMode = parseSearchMode(searchParams.get("mode"));
   const pathname = usePathname();
-  const lastSearch = useRef({ searchQuery, searchMode });
+  const isSearchPath = pathname.startsWith("/dashboard/search");
+  // Other pages use `q` for their own filters (e.g. tags), so start empty there.
+  const lastSearch = useRef(
+    isSearchPath
+      ? { searchQuery, searchMode }
+      : { searchQuery: "", searchMode: DEFAULT_SEARCH_MODE },
+  );
 
   // Only update the effective search state when on the search page.
   // This prevents the query or mode from resetting when intercepting routes
   // change the URL (e.g., opening a bookmark preview dialog).
-  if (pathname.startsWith("/dashboard/search")) {
+  if (isSearchPath) {
     lastSearch.current = { searchQuery, searchMode };
   }
 
