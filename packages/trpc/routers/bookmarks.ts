@@ -974,8 +974,8 @@ export const bookmarksAppRouter = router({
       }),
     )
     .output(zBookmarkSchema)
-    .use(ensureBookmarkAccess)
     .query(async ({ input, ctx }) => {
+      // Bookmark.fromId enforces existence and access control (NOT_FOUND on denial).
       return (
         await Bookmark.fromId(ctx, input.bookmarkId, input.includeContent)
       ).asZBookmark();
@@ -989,8 +989,8 @@ export const bookmarksAppRouter = router({
       }),
     )
     .output(zBookmarkReadableContentSchema)
-    .use(ensureBookmarkAccess)
     .query(async ({ input, ctx }) => {
+      // Bookmark.fromId enforces existence and access control (NOT_FOUND on denial).
       return (
         await Bookmark.fromId(ctx, input.bookmarkId, /* includeContent: */ true)
       ).asReadableContent(input.format);
