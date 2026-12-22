@@ -1516,3 +1516,58 @@ describe("Nested smart lists", () => {
     ).toBeUndefined();
   });
 });
+
+describe("list stats and archived bookmarks", () => {
+  test<CustomTestContext>("leaves archived bookmarks out of the sizes when the user hides them", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0];
+
+    const keptId = await createTestBookmark(api);
+    const archivedId = await createTestBookmark(api);
+    await api.bookmarks.updateBookmark({
+      bookmarkId: archivedId,
+      archived: true,
+    });
+    const list = await api.lists.create({
+      name: "Archived stats",
+      icon: "📚",
+      type: "manual",
+    });
+    await api.lists.addToList({ listId: list.id, bookmarkId: keptId });
+    await api.lists.addToList({ listId: list.id, bookmarkId: archivedId });
+
+    const favKept = await api.bookmarks.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "Kept favourite",
+      favourited: true,
+    });
+    const favArchived = await api.bookmarks.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "Archived favourite",
+      favourited: true,
+    });
+    await api.bookmarks.updateBookmark({
+      bookmarkId: favArchived.id,
+      archived: true,
+    });
+    const smartList = await api.lists.create({
+      name: "Favourites",
+      icon: "⭐",
+      type: "smart",
+      query: "is:fav",
+    });
+
+    const shown = await api.lists.stats();
+    expect(shown.stats.get(list.id)).toBe(2);
+    expect(shown.stats.get(smartList.id)).toBe(2);
+    expect(keptId).toBeDefined();
+    expect(favKept.id).toBeDefined();
+
+    await api.users.updateSettings({ archiveDisplayBehaviour: "hide" });
+
+    const hidden = await api.lists.stats();
+    expect(hidden.stats.get(list.id)).toBe(1);
+    expect(hidden.stats.get(smartList.id)).toBe(1);
+  });
+});

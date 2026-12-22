@@ -362,6 +362,12 @@ export abstract class List {
       .map((list) => list.id);
     const smartLists = lists.filter((list) => list.type === "smart");
 
+    const settings = await ctx.db.query.users.findFirst({
+      where: eq(users.id, ctx.user.id),
+      columns: { archiveDisplayBehaviour: true },
+    });
+    const hideArchived = settings?.archiveDisplayBehaviour === "hide";
+
     const [manualSizes, smartSizes] = await Promise.all([
       manualListIds.length > 0
         ? ctx.db
@@ -370,12 +376,19 @@ export abstract class List {
               size: count(),
             })
             .from(bookmarksInLists)
-            .where(inArray(bookmarksInLists.listId, manualListIds))
+            .innerJoin(bookmarks, eq(bookmarks.id, bookmarksInLists.bookmarkId))
+            .where(
+              and(
+                inArray(bookmarksInLists.listId, manualListIds),
+                hideArchived ? eq(bookmarks.archived, false) : undefined,
+              ),
+            )
             .groupBy(bookmarksInLists.listId)
         : Promise.resolve([]),
       Promise.all(
         smartLists.map(
-          async (list) => [list.id, await list.getSize()] as const,
+          async (list) =>
+            [list.id, await list.getSize({ hideArchived })] as const,
         ),
       ),
     ]);
@@ -1016,7 +1029,7 @@ export abstract class List {
   // A condition on the `bookmarks` table matching the list's bookmarks. It
   // doesn't scope by user, so callers must also filter on `bookmarks.userId`.
   abstract getBookmarksCondition(visitedListIds?: Set<string>): Promise<SQL>;
-  abstract getSize(): Promise<number>;
+  abstract getSize(opts?: { hideArchived?: boolean }): Promise<number>;
   abstract addBookmark(bookmarkId: string): Promise<void>;
   abstract removeBookmark(bookmarkId: string): Promise<void>;
   abstract mergeInto(
@@ -1159,7 +1172,7 @@ export class SmartList extends List {
     return results.map((r) => r.id);
   }
 
-  async getSize(): Promise<number> {
+  async getSize(opts?: { hideArchived?: boolean }): Promise<number> {
     const results = await this.ctx.db
       .select({ count: count() })
       .from(bookmarks)
@@ -1167,6 +1180,7 @@ export class SmartList extends List {
         and(
           eq(bookmarks.userId, this.ctx.user.id),
           await this.getBookmarksCondition(),
+          opts?.hideArchived ? eq(bookmarks.archived, false) : undefined,
         ),
       );
     return results[0].count;
@@ -1229,11 +1243,17 @@ export class ManualList extends List {
     );
   }
 
-  async getSize(): Promise<number> {
+  async getSize(opts?: { hideArchived?: boolean }): Promise<number> {
     const results = await this.ctx.db
       .select({ count: count() })
       .from(bookmarksInLists)
-      .where(eq(bookmarksInLists.listId, this.list.id));
+      .innerJoin(bookmarks, eq(bookmarks.id, bookmarksInLists.bookmarkId))
+      .where(
+        and(
+          eq(bookmarksInLists.listId, this.list.id),
+          opts?.hideArchived ? eq(bookmarks.archived, false) : undefined,
+        ),
+      );
     return results[0].count;
   }
 
