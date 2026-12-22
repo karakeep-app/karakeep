@@ -3,12 +3,12 @@ import winston from "winston";
 
 import logger from "@karakeep/shared/logger";
 
+import { extractMetadata } from "../workers/utils/html/extractMetadata";
 import {
-  isValidMetadataValue,
   normalizeMetadata,
+  parseDateValue,
 } from "../workers/utils/html/htmlMetadata";
 import { preprocessHtmlForMetadata } from "../workers/utils/html/htmlPreprocess";
-import { buildMetascraperParser } from "../workers/utils/html/metascraperParser";
 import {
   parseSubprocessErrorSchema,
   parseSubprocessInputSchema,
@@ -32,13 +32,8 @@ async function main() {
   );
   const { htmlPath, url, jobId, metadataOnly } = input;
   const siteAdapters = getSiteAdapters(url);
-  const [{ htmlContent, replacementCount, replacedBytes }, metascraperParser] =
-    await Promise.all([
-      readFile(htmlPath, "utf8").then((rawHtml) =>
-        preprocessHtmlForMetadata(rawHtml),
-      ),
-      buildMetascraperParser(siteAdapters),
-    ]);
+  const { htmlContent, replacementCount, replacedBytes } =
+    preprocessHtmlForMetadata(await readFile(htmlPath, "utf8"));
   if (replacementCount > 0) {
     logger.info(
       `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
@@ -49,14 +44,12 @@ async function main() {
     `[Crawler][${jobId}] Will attempt to extract metadata from page ...`,
   );
 
-  // Run metascraper
-  const rawMeta = await metascraperParser({
-    url,
-    html: htmlContent,
-    validateUrl: false,
-    validate: isValidMetadataValue,
-  });
-  const meta = normalizeMetadata(rawMeta);
+  const siteRules = await Promise.all(
+    siteAdapters.map((adapter) => adapter.metadata?.() ?? {}),
+  );
+  const meta = normalizeMetadata(
+    await extractMetadata(htmlContent, url, siteRules),
+  );
 
   logger.info(`[Crawler][${jobId}] Done extracting metadata from the page.`);
 
@@ -100,11 +93,15 @@ async function main() {
       logger.info(
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,
       );
-      ({ readableContent, readerViewAssessment } = extractReadableContent(
-        htmlContent,
-        url,
-        { alreadyPreprocessed: true },
-      ));
+      const extracted = extractReadableContent(htmlContent, url, {
+        alreadyPreprocessed: true,
+      });
+      ({ readableContent, readerViewAssessment } = extracted);
+      // Defuddle also finds dates in the page's text. On anything but articles,
+      // those tend to belong to something the page lists.
+      if (!meta.datePublished && readerViewAssessment?.status === "readable") {
+        meta.datePublished = parseDateValue(extracted.published) ?? null;
+      }
       logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
     }
   }

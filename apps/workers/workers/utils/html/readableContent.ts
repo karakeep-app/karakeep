@@ -187,7 +187,10 @@ function normalizeLazyLoadImages(document: Document): void {
  *
  * Defuddle clones `document` internally and never mutates the caller's tree.
  */
-function runDefuddle(document: Document, url: string): string | null {
+function runDefuddle(
+  document: Document,
+  url: string,
+): { content: string | null; published: string | null } {
   const result = new DefuddleClass(document, {
     url,
     useAsync: false,
@@ -195,7 +198,10 @@ function runDefuddle(document: Document, url: string): string | null {
       throw new Error("Defuddle attempted a network request");
     },
   }).parse();
-  return result.content || null;
+  return {
+    content: result.content || null,
+    published: result.published || null,
+  };
 }
 
 function runReadability(document: Document, url: string): string | null {
@@ -226,6 +232,8 @@ export function extractReadableContent(
 ): {
   readableContent: { content: string } | null;
   readerViewAssessment: ReaderViewAssessment;
+  /** The publish date Defuddle found in the page, unparsed. */
+  published: string | null;
 } {
   const domHtml = opts?.alreadyPreprocessed
     ? htmlContent
@@ -242,8 +250,13 @@ export function extractReadableContent(
     const purify = DOMPurify(purifyWindow);
     // Defuddle clones internally and leaves `sourceDocument` intact;
     // Readability mutates its input, so only the fallback clones the document.
+    let published: string | null = null;
     const extractors = [
-      () => runDefuddle(sourceDocument, url),
+      () => {
+        const result = runDefuddle(sourceDocument, url);
+        published = result.published;
+        return result.content;
+      },
       // Fallback for the rare pages where Defuddle extracts nothing.
       () => runReadability(sourceDocument, url),
     ];
@@ -266,6 +279,7 @@ export function extractReadableContent(
       return {
         readableContent: null,
         readerViewAssessment: unavailableReaderViewAssessment(),
+        published,
       };
     }
 
@@ -276,6 +290,7 @@ export function extractReadableContent(
         purifyWindow.document,
         url,
       ),
+      published,
     };
   } finally {
     purifyWindow.close();

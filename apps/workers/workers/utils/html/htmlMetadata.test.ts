@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isValidMetadataValue, parseIsoDateValue } from "./htmlMetadata";
+import { isValidMetadataValue, parseDateValue } from "./htmlMetadata";
 
 describe("isValidMetadataValue", () => {
   it("rejects interstitial phrases as publisher names", () => {
@@ -53,13 +53,14 @@ describe("isValidMetadataValue", () => {
   });
 });
 
-describe("parseIsoDateValue", () => {
-  it("normalizes valid ISO timestamps and ignores invalid values", () => {
-    expect(parseIsoDateValue("2009-10-24T23:57:33-07:00")).toBe(
+describe("parseDateValue", () => {
+  it("normalizes valid dates and ignores invalid values", () => {
+    expect(parseDateValue("2009-10-24T23:57:33-07:00")).toBe(
       "2009-10-25T06:57:33.000Z",
     );
-    expect(parseIsoDateValue("")).toBeUndefined();
-    expect(parseIsoDateValue("not-a-date")).toBeUndefined();
-    expect(parseIsoDateValue(null)).toBeUndefined();
+    expect(parseDateValue("")).toBeUndefined();
+    expect(parseDateValue("not-a-date")).toBeUndefined();
+    expect(parseDateValue("Chapter 7")).toBeUndefined();
+    expect(parseDateValue(null)).toBeUndefined();
   });
 });
