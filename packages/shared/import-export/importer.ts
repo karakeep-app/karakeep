@@ -1,3 +1,4 @@
+import type { ZBookmarkCustomMetadata } from "../types/bookmarks";
 import {
   MAX_BOOKMARK_NOTE_LENGTH,
   MAX_BOOKMARK_TEXT_LENGTH,
@@ -18,6 +19,7 @@ export interface StagedBookmark {
   title?: string;
   content?: string;
   note?: string;
+  customMetadata?: ZBookmarkCustomMetadata;
   tags: string[];
   listIds: string[];
   sourceAddedAt?: Date;
@@ -252,6 +254,7 @@ export async function importBookmarksFromFile(
       title: bookmark.title,
       content: textContent?.substring(0, MAX_BOOKMARK_TEXT_LENGTH),
       note: bookmark.notes?.substring(0, MAX_BOOKMARK_NOTE_LENGTH),
+      customMetadata: bookmark.customMetadata,
       tags: bookmark.tags ?? [],
       listIds,
       sourceAddedAt: bookmark.addDate

@@ -185,6 +185,12 @@
             "type": "string",
             "nullable": true
           },
+          "customMetadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Owner-only JSON metadata. Updates merge top-level keys; null removes a key. Nested values are replaced. Maximum 16384 UTF-8 bytes and 128 characters per key.",
+            "nullable": true
+          },
           "summary": {
             "type": "string",
             "nullable": true
@@ -1154,6 +1160,11 @@
                         "type": "string",
                         "maxLength": 50000
                       },
+                      "customMetadata": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Owner-only JSON metadata. Updates merge top-level keys; null removes a key. Nested values are replaced. Maximum 16384 UTF-8 bytes and 128 characters per key."
+                      },
                       "summary": {
                         "type": "string"
                       },
@@ -1633,6 +1644,11 @@
                     "type": "string",
                     "maxLength": 50000
                   },
+                  "customMetadata": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "Owner-only JSON metadata. Updates merge top-level keys; null removes a key. Nested values are replaced. Maximum 16384 UTF-8 bytes and 128 characters per key."
+                  },
                   "title": {
                     "type": "string",
                     "nullable": true,
@@ -1748,6 +1764,12 @@
                     },
                     "note": {
                       "type": "string",
+                      "nullable": true
+                    },
+                    "customMetadata": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Owner-only JSON metadata. Updates merge top-level keys; null removes a key. Nested values are replaced. Maximum 16384 UTF-8 bytes and 128 characters per key.",
                       "nullable": true
                     },
                     "summary": {
@@ -2006,6 +2028,12 @@
                     },
                     "note": {
                       "type": "string",
+                      "nullable": true
+                    },
+                    "customMetadata": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Owner-only JSON metadata. Updates merge top-level keys; null removes a key. Nested values are replaced. Maximum 16384 UTF-8 bytes and 128 characters per key.",
                       "nullable": true
                     },
                     "summary": {
