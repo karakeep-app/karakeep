@@ -45,15 +45,32 @@ import { zUserStatsResponseSchema } from "@karakeep/shared/types/users";
 
 type UserStats = z.infer<typeof zUserStatsResponseSchema>;
 
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const countFormatters = new Map<string, Intl.NumberFormat>();
+const hourFormatters = new Map<string, Intl.DateTimeFormat>();
+const dayNamesCache = new Map<string, string[]>();
+
 function getNumberFormatter() {
-  return new Intl.NumberFormat(getIntlLocale(), {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
+  const locale = getIntlLocale();
+  let fmt = numberFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    numberFormatters.set(locale, fmt);
+  }
+  return fmt;
 }
 
 function getCountFormatter() {
-  return new Intl.NumberFormat(getIntlLocale());
+  const locale = getIntlLocale();
+  let fmt = countFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale);
+    countFormatters.set(locale, fmt);
+  }
+  return fmt;
 }
 
 /**
@@ -61,12 +78,17 @@ function getCountFormatter() {
  * app language.
  */
 function getDayNames(locale: string): string[] {
-  // 2024-01-07 was a Sunday; step through one week.
-  const base = new Date(2024, 0, 7);
-  const fmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
-  return Array.from({ length: 7 }, (_, i) =>
-    fmt.format(new Date(base.getTime() + i * 86400000)),
-  );
+  let names = dayNamesCache.get(locale);
+  if (!names) {
+    // 2024-01-07 was a Sunday; step through one week.
+    const base = new Date(2024, 0, 7);
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    names = Array.from({ length: 7 }, (_, i) =>
+      fmt.format(new Date(base.getTime() + i * 86400000)),
+    );
+    dayNamesCache.set(locale, names);
+  }
+  return names;
 }
 
 type SourceLabelKey =
@@ -103,9 +125,16 @@ function formatBytes(bytes: number) {
 }
 
 function formatHour(hour: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-  }).format(new Date(2024, 0, 7, hour));
+  let fmt = hourFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      // Fixed, so a cached formatter outlives a change of the device's timezone
+      timeZone: "UTC",
+    });
+    hourFormatters.set(locale, fmt);
+  }
+  return fmt.format(new Date(Date.UTC(2024, 0, 7, hour)));
 }
 
 type AssetTypeLabelKey =

@@ -403,25 +403,28 @@ const BookmarkHTMLHighlighter = forwardRef<
       window.matchMedia("(pointer: coarse)").matches,
   )[0];
 
-  // Apply existing highlights when component mounts or highlights change
-  // React rewrites innerHTML whenever this object's identity changes, which
-  // would wipe the selection and the drawn highlights on every render.
+  // Apply existing highlights only when the HTML, highlights, or desktop
+  // pending preview change — avoiding DOM span teardown/rebuild on unrelated renders.
   const stableHtml = useMemo(() => ({ __html: htmlContent }), [htmlContent]);
+  const appliedHtmlRef = useRef<string | null>(null);
   const appliedHighlightsKey = useRef<string | null>(null);
   useEffect(() => {
     if (!contentRef.current) return;
 
-    // Rebuilding the spans disturbs the live selection. The popover needs it on
-    // every render to clear its preview, but the dock has no preview, so it only
-    // rebuilds when something it would draw has changed.
+    // Rebuilding the spans disturbs the live selection. The popover needs to
+    // clear its preview when pendingHighlight changes, while the dock has no
+    // preview so it only rebuilds when the HTML or highlights change.
     if (dockFormAt !== undefined) {
-      const key = JSON.stringify([
-        htmlContent.length,
+      const key = JSON.stringify(
         highlights.map((h) => [h.id, h.color, h.startOffset, h.endOffset]),
-      ]);
-      if (appliedHighlightsKey.current === key) {
+      );
+      if (
+        appliedHtmlRef.current === htmlContent &&
+        appliedHighlightsKey.current === key
+      ) {
         return;
       }
+      appliedHtmlRef.current = htmlContent;
       appliedHighlightsKey.current = key;
     }
 
@@ -449,7 +452,7 @@ const BookmarkHTMLHighlighter = forwardRef<
       }
       applyHighlightByOffset({ ...highlight, ...range });
     });
-  });
+  }, [htmlContent, highlights, dockFormAt, pendingHighlight]);
 
   // Re-apply the selection when the pending range changes
   useEffect(() => {
@@ -674,10 +677,9 @@ const BookmarkHTMLHighlighter = forwardRef<
       return;
     }
     if (dockFormAt !== undefined && pendingHighlight) {
-      pendingHighlight.color = color;
-      pendingHighlight.note = note;
-      onHighlight?.(pendingHighlight);
-      setJustCreated(pendingHighlight);
+      const created = { ...pendingHighlight, color, note };
+      onHighlight?.(created);
+      setJustCreated(created);
       setPendingHighlight(null);
       window.getSelection()?.removeAllRanges();
       return;
@@ -689,13 +691,9 @@ const BookmarkHTMLHighlighter = forwardRef<
       return;
     }
     if (pendingHighlight) {
-      pendingHighlight.color = color;
-      pendingHighlight.note = note;
-      onHighlight?.(pendingHighlight);
+      onHighlight?.({ ...pendingHighlight, color, note });
     } else if (selectedHighlight) {
-      selectedHighlight.color = color;
-      selectedHighlight.note = note;
-      onUpdateHighlight?.(selectedHighlight);
+      onUpdateHighlight?.({ ...selectedHighlight, color, note });
     }
     closeForm();
   };
@@ -840,9 +838,7 @@ const BookmarkHTMLHighlighter = forwardRef<
       <div
         role="presentation"
         ref={contentRef}
-        dangerouslySetInnerHTML={
-          dockFormAt !== undefined ? stableHtml : { __html: htmlContent }
-        }
+        dangerouslySetInnerHTML={stableHtml}
         onPointerDown={dockFormAt === undefined ? handlePointerDown : undefined}
         onPointerUp={dockFormAt !== undefined ? handlePointerUp : undefined}
         className={cn(

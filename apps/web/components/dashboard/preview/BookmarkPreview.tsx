@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookmarkedTextEditor } from "@/components/dashboard/bookmarks/BookmarkedTextEditor";
+import type { ActiveBookmarkDialog } from "@/components/dashboard/bookmarks/BookmarkOptions";
+import { BookmarkOptionsDialogs } from "@/components/dashboard/bookmarks/BookmarkOptions";
 import { BookmarkTagsEditor } from "@/components/dashboard/bookmarks/BookmarkTagsEditor";
 import { useArchiveBookmarkWithUndo } from "@/components/dashboard/bookmarks/useArchiveBookmarkWithUndo";
 import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHeading";
@@ -23,6 +24,7 @@ import { useSession } from "@/lib/auth/client";
 import { BREAKPOINTS } from "@/lib/breakpoints";
 import { formatLocalDate } from "@/lib/date-format";
 import useRelativeTime from "@/lib/hooks/relative-time";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useTranslation } from "@/lib/i18n/client";
 import { canGoBackInApp, cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -41,6 +43,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import {
@@ -388,10 +391,16 @@ export default function BookmarkPreview({
   const { t } = useTranslation();
   const router = useRouter();
   const isWide = useIsWide();
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const withinListContext = useBookmarkListContext();
   const [ownActiveTab, setOwnActiveTab] = useState<string>("content");
   const [ownSidebarCollapsed, setOwnSidebarCollapsed] = useState(false);
-  // Kept out of the layouts, so that crossing the breakpoint keeps the draft.
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  // Kept out of the responsive layouts so rotating or resizing across 640px/1024px
+  // preserves open editors and their unsaved drafts.
+  const [activeDialog, setActiveDialog] = useState<{
+    bookmarkId: string;
+    dialog: ActiveBookmarkDialog;
+  } | null>(null);
   const activeTab = view?.activeTab ?? ownActiveTab;
   const setActiveTab = view?.setActiveTab ?? setOwnActiveTab;
   const sidebarCollapsed = view?.sidebarCollapsed ?? ownSidebarCollapsed;
@@ -510,7 +519,15 @@ export default function BookmarkPreview({
           <TextContentSection
             key={bookmark.id}
             bookmark={bookmark}
-            onEdit={isOwner ? () => setEditingNoteId(bookmark.id) : undefined}
+            onEdit={
+              isOwner
+                ? () =>
+                    setActiveDialog({
+                      bookmarkId: bookmark.id,
+                      dialog: "text-editor",
+                    })
+                : undefined
+            }
           />
         );
       case BookmarkTypes.ASSET:
@@ -562,176 +579,195 @@ export default function BookmarkPreview({
     </div>
   );
 
+  const openDialog = (dialog: ActiveBookmarkDialog) =>
+    setActiveDialog({ bookmarkId: bookmark.id, dialog });
+  const currentDialog =
+    activeDialog?.bookmarkId === bookmark.id ? activeDialog.dialog : null;
+
   return (
     <>
-      {/* Render original layout for wide screens */}
-      <div className="relative hidden h-full flex-col overflow-hidden bg-card lg:flex">
-        {/* The same spot for every control, whether or not the panel is showing: */}
-        {/* navigation, then how it's viewed, then what can be done to the bookmark. */}
-        <div className="flex min-h-12 shrink-0 items-center gap-1 border-b px-2 py-1">
-          <div className="flex shrink-0 items-center gap-0.5">
-            <CloseButton label={t("preview.close")} onClick={close} />
-            {navigation && <NavigationButtons navigation={navigation} />}
-          </div>
-          <div ref={setWideTitleSlot} className="min-w-0 flex-1 px-2" />
-          <div className="flex shrink-0 items-center gap-1">
-            <div
-              ref={setWideToolbarSlot}
-              className="flex items-center gap-1 empty:hidden"
-            />
-            {sourceUrl && <ViewOriginalButton url={sourceUrl} />}
-          </div>
-          {isOwner && (
-            <>
-              {hasViewControls && (
-                <Separator orientation="vertical" className="mx-1 h-5" />
-              )}
-              <ActionBar
-                bookmark={bookmark}
-                className="shrink-0 gap-0.5"
-                tooltipSide="bottom"
+      {/* Render original layout for wide screens (kept in SSR until hydrated, then inactive branch unmounts) */}
+      {isWide !== false && (
+        <div className="relative hidden h-full flex-col overflow-hidden bg-card lg:flex">
+          {/* The same spot for every control, whether or not the panel is showing: */}
+          {/* navigation, then how it's viewed, then what can be done to the bookmark. */}
+          <div className="flex min-h-12 shrink-0 items-center gap-1 border-b px-2 py-1">
+            <div className="flex shrink-0 items-center gap-0.5">
+              <CloseButton label={t("preview.close")} onClick={close} />
+              {navigation && <NavigationButtons navigation={navigation} />}
+            </div>
+            <div ref={setWideTitleSlot} className="min-w-0 flex-1 px-2" />
+            <div className="flex shrink-0 items-center gap-1">
+              <div
+                ref={setWideToolbarSlot}
+                className="flex items-center gap-1 empty:hidden"
               />
-            </>
-          )}
-          {(hasViewControls || isOwner) && (
-            <Separator orientation="vertical" className="mx-1 h-5" />
-          )}
-          <IconTooltip
-            label={t(
-              sidebarCollapsed
-                ? "preview.show_details"
-                : "preview.hide_details",
+              {sourceUrl && <ViewOriginalButton url={sourceUrl} />}
+            </div>
+            {isOwner && (
+              <>
+                {hasViewControls && (
+                  <Separator orientation="vertical" className="mx-1 h-5" />
+                )}
+                {isWide && (
+                  <ActionBar
+                    bookmark={bookmark}
+                    className="shrink-0 gap-0.5"
+                    tooltipSide="bottom"
+                    onOpenDialog={openDialog}
+                  />
+                )}
+              </>
             )}
-            side="bottom"
-          >
-            <Button
-              variant="ghost"
-              size="none"
-              aria-label={t(
+            {(hasViewControls || isOwner) && (
+              <Separator orientation="vertical" className="mx-1 h-5" />
+            )}
+            <IconTooltip
+              label={t(
                 sidebarCollapsed
                   ? "preview.show_details"
                   : "preview.hide_details",
               )}
-              aria-expanded={!sidebarCollapsed}
-              className={cn(ICON_CONTROL_CLASS, "shrink-0")}
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              side="bottom"
             >
-              {sidebarCollapsed ? (
-                <PanelRightOpen className="size-4" />
-              ) : (
-                <PanelRightClose className="size-4" />
-              )}
-            </Button>
-          </IconTooltip>
-        </div>
-        <div className="flex min-h-0 flex-1">
-          <div
-            className={cn(
-              "relative h-full min-w-0 flex-1 overflow-auto bg-background",
-              // A link's views run up to the bar, and scroll by themselves.
-              bookmark.content.type !== BookmarkTypes.LINK && "px-4 py-4",
-            )}
-          >
-            {isWide &&
-              renderContent({
-                toolbar: wideToolbarSlot,
-                title: wideTitleSlot,
-              })}
+              <Button
+                variant="ghost"
+                size="none"
+                aria-label={t(
+                  sidebarCollapsed
+                    ? "preview.show_details"
+                    : "preview.hide_details",
+                )}
+                aria-expanded={!sidebarCollapsed}
+                className={cn(ICON_CONTROL_CLASS, "shrink-0")}
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              >
+                {sidebarCollapsed ? (
+                  <PanelRightOpen className="size-4" />
+                ) : (
+                  <PanelRightClose className="size-4" />
+                )}
+              </Button>
+            </IconTooltip>
           </div>
-          {isWide && !sidebarCollapsed && (
-            // Wide enough for the metadata, while leaving the article its measure.
-            // A step up from the reader's surface.
-            <div className="w-[clamp(16rem,38%,26rem)] shrink-0 overflow-auto border-l bg-muted/40 p-5 dark:bg-card">
+          <div className="flex min-h-0 flex-1">
+            <div
+              className={cn(
+                "relative h-full min-w-0 flex-1 overflow-auto bg-background",
+                // A link's views run up to the bar, and scroll by themselves.
+                bookmark.content.type !== BookmarkTypes.LINK && "px-4 py-4",
+              )}
+            >
+              {isWide &&
+                renderContent({
+                  toolbar: wideToolbarSlot,
+                  title: wideTitleSlot,
+                })}
+            </div>
+            {isWide && !sidebarCollapsed && (
+              // Wide enough for the metadata, while leaving the article its measure.
+              // A step up from the reader's surface.
+              <div className="w-[clamp(16rem,38%,26rem)] shrink-0 overflow-auto border-l bg-muted/40 p-5 dark:bg-card">
+                {detailsSection}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Render tabbed layout for narrow/vertical screens */}
+      {isWide !== true && (
+        <div className="flex h-full w-full flex-col overflow-hidden bg-card lg:hidden">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <div className="z-10 flex shrink-0 items-center gap-1 border-b px-2 py-1">
+              <CloseButton label={t("preview.close")} onClick={close} />
+              {/* No track behind the tabs: the raised one is the one that's showing. */}
+              <TabsList className="grid h-auto min-w-0 flex-1 grid-cols-[repeat(2,minmax(4.25rem,1fr))] gap-1 bg-transparent p-0">
+                <TabsTrigger value="content" className={NARROW_TAB_CLASS}>
+                  {t("preview.tabs.content")}
+                </TabsTrigger>
+                <TabsTrigger value="details" className={NARROW_TAB_CLASS}>
+                  {t("preview.tabs.details")}
+                </TabsTrigger>
+              </TabsList>
+              <div
+                ref={setNarrowToolbarSlot}
+                className="flex min-w-0 items-center gap-0.5 empty:hidden"
+              />
+              {navigation && (
+                <NavigationButtons
+                  navigation={navigation}
+                  className="max-sm:hidden"
+                />
+              )}
+              {sourceUrl && (
+                <ViewOriginalButton
+                  url={sourceUrl}
+                  className={hasViewMenu ? "max-sm:hidden" : undefined}
+                />
+              )}
+            </div>
+            {/* Stays mounted, as it holds the view controls in the bar above and */}
+            {/* the place in the article. */}
+            <TabsContent
+              forceMount
+              value="content"
+              className="mt-0 h-full flex-1 overflow-hidden overflow-y-auto bg-background data-[state=inactive]:hidden"
+            >
+              {isWide === false &&
+                renderContent({
+                  toolbar: narrowToolbarSlot,
+                  compactToolbar: true,
+                  onShowContent: () => setActiveTab("content"),
+                })}
+            </TabsContent>
+            <TabsContent
+              value="details"
+              className="mt-0 h-full overflow-y-auto bg-card px-4 py-3 data-[state=inactive]:hidden"
+            >
               {detailsSection}
+              {isOwner && isWide === false && !isPhone && (
+                <div className="mt-3 border-t pt-3 max-sm:hidden">
+                  <ActionBar bookmark={bookmark} onOpenDialog={openDialog} />
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
+          {/* A sibling of the tabs, so it takes its height from them and never */}
+          {/* covers the end of the article. */}
+          {(isOwner || navigation) && (
+            <div
+              className={cn(
+                "flex shrink-0 items-center border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] sm:hidden",
+                navigation && isOwner ? "justify-between" : "justify-center",
+              )}
+            >
+              {navigation && (
+                <div className="flex items-center">
+                  <NavigationButtons navigation={navigation} />
+                </div>
+              )}
+              {isOwner && isWide === false && isPhone && (
+                <ActionBar
+                  bookmark={bookmark}
+                  className="gap-0"
+                  onOpenDialog={openDialog}
+                />
+              )}
             </div>
           )}
         </div>
-      </div>
-      {/* Render tabbed layout for narrow/vertical screens */}
-      <div className="flex h-full w-full flex-col overflow-hidden bg-card lg:hidden">
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden"
-        >
-          <div className="z-10 flex shrink-0 items-center gap-1 border-b px-2 py-1">
-            <CloseButton label={t("preview.close")} onClick={close} />
-            {/* No track behind the tabs: the raised one is the one that's showing. */}
-            <TabsList className="grid h-auto min-w-0 flex-1 grid-cols-[repeat(2,minmax(4.25rem,1fr))] gap-1 bg-transparent p-0">
-              <TabsTrigger value="content" className={NARROW_TAB_CLASS}>
-                {t("preview.tabs.content")}
-              </TabsTrigger>
-              <TabsTrigger value="details" className={NARROW_TAB_CLASS}>
-                {t("preview.tabs.details")}
-              </TabsTrigger>
-            </TabsList>
-            <div
-              ref={setNarrowToolbarSlot}
-              className="flex min-w-0 items-center gap-0.5 empty:hidden"
-            />
-            {navigation && (
-              <NavigationButtons
-                navigation={navigation}
-                className="max-sm:hidden"
-              />
-            )}
-            {sourceUrl && (
-              <ViewOriginalButton
-                url={sourceUrl}
-                className={hasViewMenu ? "max-sm:hidden" : undefined}
-              />
-            )}
-          </div>
-          {/* Stays mounted, as it holds the view controls in the bar above and */}
-          {/* the place in the article. */}
-          <TabsContent
-            forceMount
-            value="content"
-            className="mt-0 h-full flex-1 overflow-hidden overflow-y-auto bg-background data-[state=inactive]:hidden"
-          >
-            {isWide === false &&
-              renderContent({
-                toolbar: narrowToolbarSlot,
-                compactToolbar: true,
-                onShowContent: () => setActiveTab("content"),
-              })}
-          </TabsContent>
-          <TabsContent
-            value="details"
-            className="mt-0 h-full overflow-y-auto bg-card px-4 py-3 data-[state=inactive]:hidden"
-          >
-            {detailsSection}
-            {isOwner && (
-              <div className="mt-3 border-t pt-3 max-sm:hidden">
-                <ActionBar bookmark={bookmark} />
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-        {/* A sibling of the tabs, so it takes its height from them and never */}
-        {/* covers the end of the article. */}
-        {(isOwner || navigation) && (
-          <div
-            className={cn(
-              "flex shrink-0 items-center border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] sm:hidden",
-              navigation && isOwner ? "justify-between" : "justify-center",
-            )}
-          >
-            {navigation && (
-              <div className="flex items-center">
-                <NavigationButtons navigation={navigation} />
-              </div>
-            )}
-            {isOwner && <ActionBar bookmark={bookmark} className="gap-0" />}
-          </div>
-        )}
-      </div>
-      {isOwner && bookmark.content.type === BookmarkTypes.TEXT && (
-        <BookmarkedTextEditor
+      )}
+      {isOwner && (
+        <BookmarkOptionsDialogs
           key={bookmark.id}
           bookmark={bookmark}
-          open={editingNoteId === bookmark.id}
-          setOpen={(open) => setEditingNoteId(open ? bookmark.id : null)}
+          activeDialog={currentDialog}
+          onClose={() => setActiveDialog(null)}
+          withinListContext={withinListContext}
         />
       )}
     </>
