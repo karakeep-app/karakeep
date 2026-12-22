@@ -91,6 +91,8 @@ const ALLOWED_PATHS = new Set([
   "/.well-known/openid-configuration",
   "/oauth2/authorize",
   "/oauth2/consent",
+  "/oauth2/end-session",
+  "/oauth2/introspect",
   "/oauth2/public-client",
   "/oauth2/register",
   "/oauth2/revoke",
@@ -126,6 +128,7 @@ const SESSION_PATHS = new Set([
   "/sign-out",
   "/sign-in/social",
   "/callback/:id",
+  "/oauth2/end-session",
 ]);
 
 const RATE_LIMITS: Record<string, RateLimitConfig> = {

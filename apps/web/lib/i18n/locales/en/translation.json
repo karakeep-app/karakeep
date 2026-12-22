@@ -1858,7 +1858,7 @@
     "wants_access": "{{client}} wants to access your Karakeep account ({{email}}).",
     "this_will_allow": "This will allow it to:",
     "permissions": {
-      "karakeep": "Read and modify your bookmarks, lists, tags and highlights",
+      "karakeep": "Read and modify your bookmarks, lists, tags and highlights, and view their attached files",
       "profile": "See your name and profile picture",
       "email": "See your email address",
       "offline_access": "Stay connected without asking you to sign in again"
