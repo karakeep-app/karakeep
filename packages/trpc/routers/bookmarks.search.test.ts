@@ -173,6 +173,57 @@ describe("bookmark search modes", () => {
     expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
   });
 
+  test<CustomTestContext>("scopes both hybrid searches before ranking", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0];
+    const list = await api.lists.create({ name: "Reading", icon: "📚" });
+    const bookmark = await api.bookmarks.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "reading",
+    });
+    await api.lists.addToList({ listId: list.id, bookmarkId: bookmark.id });
+    mockEmbeddingInfra();
+    searchMocks.search.mockResolvedValue({ hits: [] });
+    searchMocks.vectorSearch.mockResolvedValue({ hits: [] });
+
+    await api.bookmarks.searchBookmarks({
+      text: "reading",
+      scope: { type: "list", id: list.id },
+      searchMode: "hybrid",
+    });
+
+    const scoped = expect.objectContaining({
+      filter: [{ type: "in", field: "id", values: [bookmark.id] }],
+    });
+    expect(searchMocks.search).toHaveBeenCalledWith(scoped);
+    expect(searchMocks.vectorSearch).toHaveBeenCalledWith(scoped);
+  });
+
+  test<CustomTestContext>("never falls back to global search for empty or inaccessible collections", async ({
+    apiCallers,
+  }) => {
+    const list = await apiCallers[0].lists.create({
+      name: "Private",
+      icon: "📚",
+    });
+    const input = {
+      text: "query",
+      scope: { type: "list" as const, id: list.id },
+    };
+    searchMocks.search.mockResolvedValue({ hits: [] });
+    await apiCallers[0].bookmarks.searchBookmarks(input);
+    expect(searchMocks.search).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: [{ type: "in", field: "id", values: [] }],
+      }),
+    );
+    await expect(
+      apiCallers[1].bookmarks.searchBookmarks(input),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(searchMocks.search).toHaveBeenCalledTimes(1);
+  });
+
   test<CustomTestContext>("pages full-text results by asking for one extra hit", async ({
     apiCallers,
   }) => {

@@ -6,6 +6,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   bookmarkCards,
   createWebTestUser,
+  goto,
   it,
   reload,
   signIn,
@@ -79,7 +80,7 @@ async function seedSearchableBookmarks(page: Page) {
   );
 
   await signIn(page, email);
-  return { trpc };
+  return { trpc, list };
 }
 
 async function search(page: Page, query: string) {
@@ -174,5 +175,51 @@ it(
     await expectResults(page, ["Pelican"]);
     await search(page, "migration -is:archived");
     await expectResults(page, []);
+  },
+);
+
+it(
+  "keeps each grid search scoped until the chip is removed",
+  { timeout: WORKER_TEST_TIMEOUT },
+  async ({ page }) => {
+    const { list, trpc } = await seedSearchableBookmarks(page);
+    const feed = await trpc.feeds.create.mutate({
+      name: "Reading feed",
+      url: "https://example.com/feed.xml",
+      enabled: false,
+    });
+    const { tags } = await trpc.tags.list.query({});
+    const urgent = tags.find((tag) => tag.name === "urgent")!;
+    const grids: { path: string; name: string; expected: Marker[] }[] = [
+      { path: `lists/${list.id}`, name: list.name, expected: ["Narwhal"] },
+      { path: `tags/${urgent.id}`, name: urgent.name, expected: ["Quokka"] },
+      { path: "favourites", name: "Favourites", expected: ["Quokka"] },
+      { path: "archive", name: "Archive", expected: ["Pelican"] },
+      { path: `feeds/${feed.id}`, name: feed.name, expected: [] },
+    ];
+
+    for (const { path, name, expected } of grids) {
+      await goto(page, `/dashboard/${path}`);
+      const input = page.getByRole("combobox", { name: `Search in ${name}` });
+      await input.fill("is:text");
+      await input.press("Enter");
+      await expect(page).toHaveURL(/\/dashboard\/search\?/);
+      await expectResults(page, expected);
+
+      await reload(page);
+      await expect(input).toHaveValue("is:text");
+      await expectResults(page, expected);
+      await page.getByRole("button", { name: "Search all bookmarks" }).click();
+      await expectResults(page, [...MARKERS]);
+      await page.goBack();
+      await expect(page).toHaveURL(`/dashboard/${path}`);
+      await expect(input).toHaveValue("");
+    }
+
+    // Navigating home resets the scope and includes archived bookmarks.
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL("/dashboard");
+    await search(page, "migration");
+    await expectResults(page, ["Pelican"]);
   },
 );

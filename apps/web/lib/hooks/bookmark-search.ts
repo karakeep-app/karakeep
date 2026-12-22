@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useClientConfig } from "@/lib/clientConfig";
+import { useInBookmarkGridStore } from "@/lib/store/useInBookmarkGridStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 
-import type { ZBookmarkSearchMode } from "@karakeep/shared/types/bookmarks";
+import type {
+  ZBookmarkSearchMode,
+  ZBookmarkSearchScope,
+  ZGetBookmarksRequest,
+} from "@karakeep/shared/types/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 
@@ -25,13 +37,53 @@ function parseSearchMode(value: string | null): ZBookmarkSearchMode {
   return DEFAULT_SEARCH_MODE;
 }
 
-function buildSearchHref(query: string, mode: ZBookmarkSearchMode) {
+function getGridScope(
+  query?: Partial<ZGetBookmarksRequest>,
+): ZBookmarkSearchScope | undefined {
+  if (!query) {
+    return undefined;
+  }
+  const includeArchived = query.archived !== false;
+  if (query.listId) {
+    return { type: "list", id: query.listId, includeArchived };
+  }
+  if (query.tagId) {
+    return { type: "tag", id: query.tagId, includeArchived };
+  }
+  if (query.rssFeedId) {
+    return { type: "feed", id: query.rssFeedId };
+  }
+  if (query.favourited) {
+    return { type: "favourites" };
+  }
+  if (query.archived) {
+    return { type: "archive" };
+  }
+  // Home hides archived bookmarks but remains the global search entry point.
+  return undefined;
+}
+
+function buildSearchHref(
+  query: string,
+  mode: ZBookmarkSearchMode,
+  scope?: ZBookmarkSearchScope,
+) {
   const params = new URLSearchParams();
   if (query) {
     params.set("q", query);
   }
   if (mode !== DEFAULT_SEARCH_MODE) {
     params.set("mode", mode);
+  }
+  if (scope) {
+    if ("id" in scope) {
+      params.set(`${scope.type}Id`, scope.id);
+    } else {
+      params.set("scope", scope.type);
+    }
+    if ("includeArchived" in scope && scope.includeArchived === false) {
+      params.set("includeArchived", "false");
+    }
   }
   const queryString = params.toString();
   return `/dashboard/search${queryString ? `?${queryString}` : ""}`;
@@ -43,19 +95,30 @@ export function useBookmarkSearchState() {
   const searchQuery = searchParams.get("q") ?? "";
   const searchMode = parseSearchMode(searchParams.get("mode"));
   const pathname = usePathname();
+  const scopeType = searchParams.get("scope");
+  const scope: ZBookmarkSearchScope | undefined =
+    scopeType === "favourites" || scopeType === "archive"
+      ? { type: scopeType }
+      : getGridScope({
+          listId: searchParams.get("listId") ?? undefined,
+          tagId: searchParams.get("tagId") ?? undefined,
+          rssFeedId: searchParams.get("feedId") ?? undefined,
+          archived:
+            searchParams.get("includeArchived") === "false" ? false : undefined,
+        });
   const isSearchPath = pathname.startsWith("/dashboard/search");
   // Other pages use `q` for their own filters (e.g. tags), so start empty there.
   const lastSearch = useRef(
     isSearchPath
-      ? { searchQuery, searchMode }
-      : { searchQuery: "", searchMode: DEFAULT_SEARCH_MODE },
+      ? { searchQuery, searchMode, scope }
+      : { searchQuery: "", searchMode: DEFAULT_SEARCH_MODE, scope: undefined },
   );
 
   // Only update the effective search state when on the search page.
   // This prevents the query or mode from resetting when intercepting routes
   // change the URL (e.g., opening a bookmark preview dialog).
   if (isSearchPath) {
-    lastSearch.current = { searchQuery, searchMode };
+    lastSearch.current = { searchQuery, searchMode, scope };
   }
 
   const effectiveSearch = lastSearch.current;
@@ -73,6 +136,7 @@ export function useBookmarkSearchState() {
   const hasQueryText = parsed.text.trim().length > 0;
 
   return {
+    scope: effectiveSearch.scope,
     searchQuery: effectiveSearch.searchQuery,
     searchMode: selectedSearchMode,
     effectiveSearchMode: hasQueryText
@@ -84,8 +148,28 @@ export function useBookmarkSearchState() {
 
 export function useDoBookmarkSearch() {
   const router = useRouter();
-  const { searchQuery, searchMode } = useBookmarkSearchState();
-  const isInSearchPage = useInSearchPageStore((val) => val.inSearchPage);
+  const {
+    searchQuery,
+    searchMode,
+    scope: searchScope,
+  } = useBookmarkSearchState();
+  const pathname = usePathname();
+  const gridQuery = useInBookmarkGridStore((state) => state.query);
+  const collection = getGridScope(gridQuery);
+  const inSearchPage = useInSearchPageStore((val) => val.inSearchPage);
+  const isInSearchPage = pathname === "/dashboard/search" || inSearchPage;
+  // Before the first keystroke, removing the chip should leave the user
+  // on the collection. The next collection visit starts scoped again.
+  const [dismissedOn, setDismissedOn] = useState<string>();
+  if (dismissedOn && dismissedOn !== pathname) {
+    setDismissedOn(undefined);
+  }
+  const scope = isInSearchPage
+    ? searchScope
+    : dismissedOn
+      ? undefined
+      : collection;
+  const fromCollection = !!collection;
   const timeoutId = useRef<ReturnType<typeof setTimeout>>(null);
   const [isNavigating, startTransition] = useTransition();
 
@@ -99,24 +183,40 @@ export function useDoBookmarkSearch() {
   }, []);
 
   const navigateToSearch = useCallback(
-    (query: string, mode: ZBookmarkSearchMode) => {
-      startTransition(() => router.replace(buildSearchHref(query, mode)));
-    },
-    [router],
-  );
-
-  const doSearch = useCallback(
-    (val: string) => {
-      // A search run straight away, such as a recent one, replaces any that's
-      // still waiting for typing to stop.
+    (
+      query: string,
+      mode: ZBookmarkSearchMode,
+      nextScope?: ZBookmarkSearchScope,
+    ) => {
       if (timeoutId.current) {
         clearTimeout(timeoutId.current);
         timeoutId.current = null;
       }
-      navigateToSearch(val, searchMode);
+      const href = buildSearchHref(query, mode, nextScope);
+      // Keep the collection one Back away while replacing subsequent keystrokes.
+      startTransition(() => {
+        if (fromCollection) {
+          router.push(href);
+        } else {
+          router.replace(href);
+        }
+      });
     },
-    [navigateToSearch, searchMode],
+    [router, fromCollection],
   );
+
+  const doSearch = useCallback(
+    (val: string) => navigateToSearch(val, searchMode, scope),
+    [navigateToSearch, searchMode, scope],
+  );
+
+  function removeScope(value: string) {
+    if (isInSearchPage || value) {
+      navigateToSearch(value, searchMode);
+    } else {
+      setDismissedOn(pathname);
+    }
+  }
 
   const debounceSearch = useCallback(
     (val: string) => {
@@ -131,21 +231,18 @@ export function useDoBookmarkSearch() {
   );
 
   const setSearchMode = useCallback(
-    (mode: ZBookmarkSearchMode, query = searchQuery) => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-        timeoutId.current = null;
-      }
-      navigateToSearch(query, mode);
-    },
-    [navigateToSearch, searchQuery],
+    (mode: ZBookmarkSearchMode, query = searchQuery) =>
+      navigateToSearch(query, mode, scope),
+    [navigateToSearch, searchQuery, scope],
   );
 
   return {
+    scope,
+    removeScope,
     doSearch,
     debounceSearch,
     setSearchMode,
-    searchQuery,
+    searchQuery: isInSearchPage ? searchQuery : "",
     searchMode,
     isInSearchPage,
     isNavigating,
@@ -154,7 +251,7 @@ export function useDoBookmarkSearch() {
 
 export function useBookmarkSearch() {
   const api = useTRPC();
-  const { searchQuery, effectiveSearchMode } = useBookmarkSearchState();
+  const { searchQuery, effectiveSearchMode, scope } = useBookmarkSearchState();
   const sortOrder = useSortOrderStore((state) => state.sortOrder);
   const effectiveSortOrder =
     effectiveSearchMode === "fts" ? sortOrder : ("relevance" as const);
@@ -171,6 +268,7 @@ export function useBookmarkSearch() {
     api.bookmarks.searchBookmarks.infiniteQueryOptions(
       {
         text: searchQuery,
+        scope,
         searchMode: effectiveSearchMode,
         sortOrder: effectiveSortOrder,
       },
