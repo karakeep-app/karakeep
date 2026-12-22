@@ -937,14 +937,37 @@ describe("referral attribution", () => {
   });
 });
 
-describe("mcp authorization server", () => {
-  const MCP_SERVER_URL = "http://localhost:3001/mcp";
+describe("mcp server", () => {
+  const MCP_URL = `${BASE_URL}/mcp`;
   const REDIRECT_URI = "http://localhost:9999/callback";
 
   async function setupMcp() {
-    const ctx = await setup({ MCP_SERVER_URL });
-    const { verifyMcpAccessToken } = await import("./auth");
-    return { ...ctx, verifyMcpAccessToken };
+    const ctx = await setup({ MCP_SERVER_ENABLED: "true" });
+    const { POST } = await import("@/app/mcp/route");
+
+    function callTool(
+      name: string,
+      args: Record<string, unknown>,
+      headers: Record<string, string>,
+    ) {
+      return POST(
+        new Request(MCP_URL, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            ...headers,
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name, arguments: args },
+          }),
+        }),
+      );
+    }
+    return { ...ctx, callTool };
   }
 
   async function register(call: Awaited<ReturnType<typeof setup>>["call"]) {
@@ -976,7 +999,7 @@ describe("mcp authorization server", () => {
       state: "the-state",
       code_challenge: challenge,
       code_challenge_method: "S256",
-      resource: MCP_SERVER_URL,
+      resource: MCP_URL,
     })) {
       url.searchParams.set(key, value);
     }
@@ -985,9 +1008,12 @@ describe("mcp authorization server", () => {
     return { location, verifier };
   }
 
-  test("issues access tokens accepted by the API after consent", async () => {
-    const ctx = await setupMcp();
-    await ctx.signUp("user@example.com");
+  // Signs up a user, and has them approve a new client.
+  async function connect(
+    ctx: Awaited<ReturnType<typeof setupMcp>>,
+    email: string,
+  ) {
+    await ctx.signUp(email);
     const clientId = await register(ctx.call);
 
     const { location: login, verifier } = await authorize(ctx, clientId);
@@ -996,7 +1022,7 @@ describe("mcp authorization server", () => {
     // Signing in continues the authorization, which needs the user's consent.
     const signIn = await ctx.call("/sign-in/email", {
       body: {
-        email: "user@example.com",
+        email,
         password: "password123",
         oauth_query: login.search.slice(1),
       },
@@ -1030,18 +1056,84 @@ describe("mcp authorization server", () => {
           redirect_uri: REDIRECT_URI,
           client_id: clientId,
           code_verifier: verifier,
-          resource: MCP_SERVER_URL,
+          resource: MCP_URL,
         }),
       }),
     );
     expect(tokenRes.status).toBe(200);
-    const tokens = z
+    const { access_token: token } = z
       .object({ access_token: z.string(), refresh_token: z.string() })
       .parse(await tokenRes.json());
 
-    const user = await ctx.db.query.users.findFirst();
-    expect(await ctx.verifyMcpAccessToken(tokens.access_token)).toBe(user?.id);
-    expect(await ctx.verifyMcpAccessToken("not-a-token")).toBeNull();
+    const user = await ctx.db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+    return { userId: user?.id ?? "", authorization: `Bearer ${token}` };
+  }
+
+  test("tells clients where to get an access token", async () => {
+    const { callTool } = await setupMcp();
+    const metadataUrl = `${BASE_URL}/.well-known/oauth-protected-resource/mcp`;
+    for (const authorization of ["", "Bearer not-a-token"]) {
+      const res = await callTool("get-lists", {}, { authorization });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("www-authenticate")).toContain(
+        `resource_metadata="${metadataUrl}"`,
+      );
+    }
+
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(new Request(metadataUrl));
+    expect(await metadata.json()).toMatchObject({
+      resource: MCP_URL,
+      authorization_servers: [`${BASE_URL}/api/auth`],
+    });
+  });
+
+  test("runs tools as the user who approved the client", async () => {
+    const ctx = await setupMcp();
+    const connections = [
+      await connect(ctx, "alice@example.com"),
+      await connect(ctx, "bob@example.com"),
+    ];
+    for (const { authorization } of connections) {
+      const res = await ctx.callTool(
+        "create-list",
+        { name: "From MCP", icon: "📚" },
+        { authorization },
+      );
+      expect(await res.text()).toContain("From MCP");
+    }
+    const lists = await ctx.db.query.bookmarkLists.findMany();
+    expect(lists.map((l) => l.userId).sort()).toEqual(
+      connections.map((c) => c.userId).sort(),
+    );
+
+    // Deleting a list takes two API requests, which overlap with those of the
+    // other user here. Users can't delete each other's lists.
+    await Promise.all(
+      connections.map(async ({ userId, authorization }) => {
+        const listId = lists.find((l) => l.userId === userId)?.id;
+        const res = await ctx.callTool(
+          "delete-list",
+          { listId },
+          { authorization },
+        );
+        expect(await res.text()).toContain("Deleted list");
+      }),
+    );
+    expect(await ctx.db.query.bookmarkLists.findMany()).toEqual([]);
+  });
+
+  test("rejects requests from other origins", async () => {
+    const ctx = await setupMcp();
+    const { authorization } = await connect(ctx, "user@example.com");
+    const request = (origin: string) =>
+      ctx.callTool("get-lists", {}, { authorization, origin });
+    expect((await request("https://evil.example.com")).status).toBe(403);
+    expect((await request("null")).status).toBe(403);
+    expect((await request(BASE_URL)).status).toBe(200);
   });
 
   test("denying consent doesn't issue a code", async () => {
@@ -1071,14 +1163,21 @@ describe("mcp authorization server", () => {
     expect(callback.searchParams.has("code")).toBe(false);
   });
 
-  test("is disabled without MCP_SERVER_URL", async () => {
+  test("is disabled by default", async () => {
     const { call } = await setup();
-    expect(
-      (
-        await call("/oauth2/register", {
-          body: { redirect_uris: [REDIRECT_URI] },
-        })
-      ).status,
-    ).toBe(404);
+    const register = await call("/oauth2/register", {
+      body: { redirect_uris: [REDIRECT_URI] },
+    });
+    expect(register.status).toBe(404);
+
+    const { POST } = await import("@/app/mcp/route");
+    const res = await POST(new Request(MCP_URL, { method: "POST" }));
+    expect(res.status).toBe(404);
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(
+      new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
+    );
+    expect(metadata.status).toBe(404);
   });
 });

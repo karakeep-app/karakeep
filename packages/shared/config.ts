@@ -66,7 +66,7 @@ const allEnv = z.object({
     .enum(["client_secret_basic", "client_secret_post"])
     .default("client_secret_basic"),
   OAUTH_PROVIDER_NAME: z.string().default("Custom Provider"),
-  MCP_SERVER_URL: z.string().url().optional(),
+  MCP_SERVER_ENABLED: stringBool("false"),
   TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
@@ -430,7 +430,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         name: val.OAUTH_PROVIDER_NAME,
       },
       mcp: {
-        serverUrl: val.MCP_SERVER_URL,
+        enabled: val.MCP_SERVER_ENABLED,
       },
       turnstile: {
         enabled: val.TURNSTILE_SITE_KEY !== undefined,

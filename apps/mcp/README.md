@@ -44,10 +44,6 @@ with Karakeep from other tools.
 
 Currently, the MCP server only exposes tools (no resources).
 
-## Remote MCP Server
-
-Setting `KARAKEEP_MCP_SERVER_URL` (the public URL of the MCP endpoint, e.g. `https://mcp.example.com/mcp`) serves MCP over HTTP instead of stdio. Users then sign in with their Karakeep account instead of using an API key, which requires setting `MCP_SERVER_URL` to the same URL on the Karakeep server. See the [docs](https://docs.karakeep.app/integrations/mcp#remote-mcp-server) for the details.
-
 ## Usage with Claude Desktop
 
 From NPM:

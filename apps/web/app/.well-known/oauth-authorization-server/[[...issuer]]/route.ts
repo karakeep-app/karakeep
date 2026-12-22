@@ -11,7 +11,7 @@ const getMetadata = oauthProviderAuthServerMetadata(auth, {
 });
 
 export function GET(request: Request) {
-  if (!serverConfig.auth.mcp.serverUrl) {
+  if (!serverConfig.auth.mcp.enabled) {
     return new Response(null, { status: 404 });
   }
   return getMetadata(request);

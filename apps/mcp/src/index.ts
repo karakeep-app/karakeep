@@ -1,18 +1,28 @@
 #!/usr/bin/env node
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
-import { serveHttp } from "./http";
-import { createMcpServer } from "./shared";
+import { createKarakeepClient } from "@karakeep/sdk";
 
-import "./assets.ts";
-import "./bookmarks.ts";
-import "./feedback.ts";
-import "./highlights.ts";
-import "./lists.ts";
-import "./tags.ts";
+import { createMcpServer } from "./server";
 
-if (process.env.KARAKEEP_MCP_SERVER_URL) {
-  serveHttp(createMcpServer);
-} else {
-  serveStdio(createMcpServer);
-}
+const getCustomHeaders = () => {
+  try {
+    return process.env.KARAKEEP_CUSTOM_HEADERS
+      ? JSON.parse(process.env.KARAKEEP_CUSTOM_HEADERS)
+      : {};
+  } catch (e) {
+    console.error("Failed to parse KARAKEEP_CUSTOM_HEADERS", e);
+    return {};
+  }
+};
+
+const client = createKarakeepClient({
+  baseUrl: `${process.env.KARAKEEP_API_ADDR}/api/v1`,
+  headers: {
+    ...getCustomHeaders(),
+    "Content-Type": "application/json",
+    authorization: `Bearer ${process.env.KARAKEEP_API_KEY}`,
+  },
+});
+
+serveStdio(() => createMcpServer(client));

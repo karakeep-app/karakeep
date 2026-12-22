@@ -12,50 +12,18 @@ import { createKarakeepClient } from "@karakeep/sdk";
 
 import packageJson from "../package.json";
 
-export const apiAddr = process.env.KARAKEEP_API_ADDR?.replace(/\/+$/, "");
-const apiKey = process.env.KARAKEEP_API_KEY;
+type KarakeepClient = ReturnType<typeof createKarakeepClient>;
 
-const getCustomHeaders = () => {
-  try {
-    return process.env.KARAKEEP_CUSTOM_HEADERS
-      ? JSON.parse(process.env.KARAKEEP_CUSTOM_HEADERS)
-      : {};
-  } catch (e) {
-    console.error("Failed to parse KARAKEEP_CUSTOM_HEADERS", e);
-    return {};
-  }
-};
+const currentClient = new AsyncLocalStorage<KarakeepClient>();
 
-function createClient(token: string | undefined) {
-  return createKarakeepClient({
-    baseUrl: `${apiAddr}/api/v1`,
-    headers: {
-      ...getCustomHeaders(),
-      "Content-Type": "application/json",
-      authorization: `Bearer ${token}`,
-    },
-  });
-}
-
-type KarakeepClient = ReturnType<typeof createClient>;
-
-// When serving over HTTP, each request is handled with the access token of the
-// user who sent it rather than with KARAKEEP_API_KEY.
-const requestClient = new AsyncLocalStorage<KarakeepClient>();
-
-export function runWithAccessToken<T>(token: string, fn: () => T): T {
-  return requestClient.run(createClient(token), fn);
-}
-
-const apiKeyClient = createClient(apiKey);
-
-export const karakeepClient = new Proxy(apiKeyClient, {
-  get: (target, prop) => {
-    const client = requestClient.getStore();
-    if (!client && process.env.KARAKEEP_MCP_SERVER_URL) {
-      throw new Error("The API key can't be used when serving over HTTP");
+// The client of the server that's running the tool (see createMcpServer).
+export const karakeepClient = new Proxy({} as KarakeepClient, {
+  get: (_, prop) => {
+    const client = currentClient.getStore();
+    if (!client) {
+      throw new Error("karakeepClient can only be used by a running tool");
     }
-    return Reflect.get(client ?? target, prop);
+    return Reflect.get(client, prop);
   },
 });
 
@@ -80,19 +48,23 @@ export function registerTool<
   callback: ToolCallback<InputArgs>,
 ) {
   toolRegistrations.push((server) => {
-    server.registerTool(name, config, callback);
+    // Keeps the client that createMcpServer registers the tool with.
+    server.registerTool(name, config, AsyncLocalStorage.bind(callback));
   });
 }
 
-export function createMcpServer() {
+// The tools of the server call Karakeep with the given client.
+export function createMcpServer(client: KarakeepClient) {
   const server = new McpServer({
     name: "Karakeep",
     version: packageJson.version,
   });
 
-  for (const register of toolRegistrations) {
-    register(server);
-  }
+  currentClient.run(client, () => {
+    for (const register of toolRegistrations) {
+      register(server);
+    }
+  });
 
   return server;
 }
