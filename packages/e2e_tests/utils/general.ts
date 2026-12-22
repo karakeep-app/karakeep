@@ -17,7 +17,7 @@ export async function waitUntil(
       // Ignore errors and retry
       console.log(`${description}: error, retrying...: ${error}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
 
   throw new Error(`${description}: timeout after ${timeoutMs}ms`);

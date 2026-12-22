@@ -1,6 +1,11 @@
 name: "Setup and install"
 description: "Common setup steps for Actions"
 
+inputs:
+  install-args:
+    description: "Extra arguments for pnpm install, e.g. a --filter to install only some packages"
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -12,7 +17,7 @@ runs:
         registry-url: https://registry.npmjs.org
 
     - shell: bash
-      run: pnpm install
+      run: pnpm install ${{ inputs.install-args }}
       env:
         PUPPETEER_SKIP_DOWNLOAD: "true"
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "true"

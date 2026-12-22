@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { assert, beforeEach, expect, it } from "vitest";
+import { assert, expect, it as base } from "vitest";
 
 import { createKarakeepClient } from "@karakeep/sdk";
 
@@ -12,18 +12,17 @@ const e2eDir = path.join(__dirname, "../..");
 const imageFixture = fs.readFileSync(path.join(e2eDir, "setup/html/image.png"));
 const pdfFixture = fs.readFileSync(path.join(e2eDir, "fixtures/test.pdf"));
 
-// The same tests run against both instances, from crawler-local.test.ts and
-// crawler-remote.test.ts so that the two run in parallel. "local" crawls with
-// its own browser. "remote" sends all its crawls to the remote sandbox (the
-// sandbox service in docker-compose.yml) and can't reach the test site or
-// chrome itself, so anything it fetched locally would fail.
-export function crawlerTests(port: number) {
-  if (!port) {
-    throw new Error("Missing required environment variables");
-  }
-
-  let client: ReturnType<typeof createKarakeepClient>;
-  let apiKey: string;
+// Each test gets its own user, since they run concurrently and several of them
+// bookmark the same page.
+async function setup(port: number) {
+  const apiKey = await createTestUser(undefined, String(port));
+  const client = createKarakeepClient({
+    baseUrl: `http://localhost:${port}/api/v1/`,
+    headers: {
+      "Content-Type": "application/json",
+      authorization: `Bearer ${apiKey}`,
+    },
+  });
 
   async function getBookmark(bookmarkId: string) {
     const { data } = await client.GET(`/bookmarks/{bookmarkId}`, {
@@ -77,18 +76,33 @@ export function crawlerTests(port: number) {
     return Buffer.from(await response.arrayBuffer());
   }
 
-  beforeEach(async () => {
-    apiKey = await createTestUser(undefined, String(port));
-    client = createKarakeepClient({
-      baseUrl: `http://localhost:${port}/api/v1/`,
-      headers: {
-        "Content-Type": "application/json",
-        authorization: `Bearer ${apiKey}`,
-      },
-    });
+  return {
+    apiKey,
+    getBookmark,
+    createLinkBookmark,
+    waitForBookmark,
+    downloadAsset,
+  };
+}
+
+// The same tests run against both instances, from crawler-local.test.ts and
+// crawler-remote.test.ts so that the two run in parallel. "local" crawls with
+// its own browser. "remote" sends all its crawls to the remote sandbox (the
+// sandbox service in docker-compose.yml) and can't reach the test site or
+// chrome itself, so anything it fetched locally would fail.
+export function crawlerTests(port: number) {
+  if (!port) {
+    throw new Error("Missing required environment variables");
+  }
+
+  const it = base.extend<{ crawler: Awaited<ReturnType<typeof setup>> }>({
+    // Vitest requires destructuring, even when no other fixtures are needed.
+    // oxlint-disable-next-line no-empty-pattern
+    crawler: async ({}, use) => use(await setup(port)),
   });
 
-  it("should crawl a website", async () => {
+  it.concurrent("should crawl a website", async ({ crawler }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark("http://nginx:80/hello.html");
     const bookmark = await waitForBookmark(
       created.id,
@@ -106,7 +120,10 @@ export function crawlerTests(port: number) {
     expect(bookmark.assets.find((a) => a.assetType === "pdf")).toBeDefined();
   });
 
-  it("should crawl browser-rendered content", async () => {
+  it.concurrent("should crawl browser-rendered content", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark(
       "http://nginx:80/browser-rendered.html",
     );
@@ -143,9 +160,10 @@ export function crawlerTests(port: number) {
 
   // Autoconsent (on by default) makes patchright rewrite the page's HTML to
   // inject its script, which used to decode non-UTF-8 pages as UTF-8 (#3250).
-  it.each(nonUtf8Pages)(
+  it.concurrent.for(nonUtf8Pages)(
     "should keep the characters of $page",
-    async ({ page, title, text }) => {
+    async ({ page, title, text }, { crawler }) => {
+      const { createLinkBookmark, waitForBookmark } = crawler;
       const created = await createLinkBookmark(`http://nginx:80/${page}`);
       const bookmark = await waitForBookmark(
         created.id,
@@ -161,9 +179,11 @@ export function crawlerTests(port: number) {
 
   // The archive is made from the UTF-8 serialized DOM, which still declares
   // the page's original charset (#3039).
-  it.each(nonUtf8Pages)(
+  it.concurrent.for(nonUtf8Pages)(
     "should archive $page in UTF-8",
-    async ({ page, title, text }) => {
+    async ({ page, title, text }, { crawler }) => {
+      const { apiKey, createLinkBookmark, waitForBookmark, downloadAsset } =
+        crawler;
       const created = await createLinkBookmark(`http://nginx:80/${page}`);
       await waitForBookmark(
         created.id,
@@ -193,7 +213,8 @@ export function crawlerTests(port: number) {
     },
   );
 
-  it("should download the banner image", async () => {
+  it.concurrent("should download the banner image", async ({ crawler }) => {
+    const { apiKey, createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark("http://nginx:80/article.html");
     const bookmark = await waitForBookmark(
       created.id,
@@ -218,7 +239,9 @@ export function crawlerTests(port: number) {
     expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
   });
 
-  it("should store a full-page archive", async () => {
+  it.concurrent("should store a full-page archive", async ({ crawler }) => {
+    const { apiKey, createLinkBookmark, waitForBookmark, downloadAsset } =
+      crawler;
     const created = await createLinkBookmark("http://nginx:80/article.html");
     await waitForBookmark(
       created.id,
@@ -245,7 +268,16 @@ export function crawlerTests(port: number) {
     expect(html).toContain("data:image/png;base64,");
   });
 
-  it("should preserve offline copies without recrawling", async () => {
+  it.concurrent("should preserve offline copies without recrawling", async ({
+    crawler,
+  }) => {
+    const {
+      apiKey,
+      getBookmark,
+      createLinkBookmark,
+      waitForBookmark,
+      downloadAsset,
+    } = crawler;
     const created = await createLinkBookmark("http://nginx:80/article.html");
     const crawled = await waitForBookmark(
       created.id,
@@ -317,7 +349,10 @@ export function crawlerTests(port: number) {
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
   });
 
-  it("should crawl a precrawled archive instead of the live page", async () => {
+  it.concurrent("should crawl a precrawled archive instead of the live page", async ({
+    crawler,
+  }) => {
+    const { apiKey, waitForBookmark } = crawler;
     const archiveHtml =
       "<!doctype html><html><head><meta charset='utf-8'>" +
       "<title>Précrawled title</title></head><body>" +
@@ -355,7 +390,10 @@ export function crawlerTests(port: number) {
     ).toBeDefined();
   });
 
-  it("should fail crawling a disallowed non-redirect URL", async () => {
+  it.concurrent("should fail crawling a disallowed non-redirect URL", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark("http://127.0.0.1:80/hello.html");
     const bookmark = await waitForBookmark(
       created.id,
@@ -368,7 +406,10 @@ export function crawlerTests(port: number) {
     expect(bookmark.content.htmlContent).toBeNull();
   });
 
-  it("should fail crawling a redirect to a disallowed URL", async () => {
+  it.concurrent("should fail crawling a redirect to a disallowed URL", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark(
       "http://nginx:80/redirect-to-loopback",
     );
@@ -383,7 +424,10 @@ export function crawlerTests(port: number) {
     expect(bookmark.content.htmlContent).toBeNull();
   });
 
-  it("image lings jobs be converted into images", async () => {
+  it.concurrent("image lings jobs be converted into images", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark, downloadAsset } = crawler;
     const created = await createLinkBookmark("http://nginx:80/image.png");
     const bookmark = await waitForBookmark(
       created.id,
@@ -404,7 +448,8 @@ export function crawlerTests(port: number) {
     ).toBe(0);
   });
 
-  it("should convert PDF links into PDFs", async () => {
+  it.concurrent("should convert PDF links into PDFs", async ({ crawler }) => {
+    const { createLinkBookmark, waitForBookmark, downloadAsset } = crawler;
     const created = await createLinkBookmark(
       "http://nginx:80/fixtures/test.pdf",
     );
@@ -422,7 +467,10 @@ export function crawlerTests(port: number) {
     ).toBe(0);
   });
 
-  it("should not store a non-PDF served as application/pdf", async () => {
+  it.concurrent("should not store a non-PDF served as application/pdf", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
     const created = await createLinkBookmark("http://nginx:80/not-a-pdf");
     const bookmark = await waitForBookmark(
       created.id,
