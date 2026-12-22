@@ -299,6 +299,8 @@ async function run(
         url: item.link!,
         title: item.title,
         source: "rss",
+        // Don't hold up the links that the user saves by hand
+        crawlPriority: "low",
       }),
     ),
   );
