@@ -26,10 +26,13 @@ import { Image } from "expo-image";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import QueryPageState from "@/components/QueryPageState";
+import { AppIcon } from "@/components/ui/AppIcon";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getBookmarkDisplayTitle, getDisplayHost } from "@/lib/bookmarkDisplay";
+import { buildApiHeaders } from "@/lib/utils";
 import { useAssetUrl } from "@/lib/hooks";
 import { shouldUseGlassPill } from "@/lib/ios";
 import {
@@ -46,7 +49,7 @@ import {
 } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, X } from "lucide-react-native";
+import { BookOpen, Globe, X } from "lucide-react-native";
 
 import {
   useCreateHighlight,
@@ -56,8 +59,10 @@ import {
 import { useReadingProgress } from "@karakeep/shared-react/hooks/reading-progress";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
+import { getBookmarkLinkImageUrl } from "@karakeep/shared/utils/bookmarkUtils";
 import type { ReadingPosition } from "@karakeep/shared/utils/reading-progress-dom";
 
+import type { BookmarkLinkType } from "./BookmarkLinkTypeSelector";
 import BookmarkHtmlHighlighterDom from "./BookmarkHtmlHighlighterDom";
 import { PDFViewer } from "./PDFViewer";
 
@@ -536,5 +541,112 @@ export function BookmarkLinkScreenshotPreview({
         </Text>
       </ScrollView>
     </View>
+  );
+}
+
+/** What we know about a page whose content couldn't be read. */
+export function BookmarkLinkOverview({
+  bookmark,
+  onChangePreviewType,
+}: {
+  bookmark: ZBookmark;
+  onChangePreviewType: (type: BookmarkLinkType) => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useColorScheme();
+  const { settings } = useAppSettings();
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  // Like the cards: fill with wide banners, keep tall images and logos whole.
+  const [imageFits, setImageFits] = useState(false);
+  if (bookmark.content.type !== BookmarkTypes.LINK) {
+    throw new Error("Wrong content type rendered");
+  }
+  const link = bookmark.content;
+
+  const image = getBookmarkLinkImageUrl(link);
+  const imageSource = image
+    ? image.localAsset
+      ? {
+          uri: `${settings.address}${image.url}`,
+          headers: buildApiHeaders(settings.apiKey, settings.customHeaders),
+        }
+      : { uri: image.url }
+    : undefined;
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="p-4"
+      contentContainerStyle={{
+        width: "100%",
+        maxWidth: READABLE_CONTENT_MAX_WIDTH,
+        alignSelf: "center",
+      }}
+    >
+      <View
+        className="overflow-hidden rounded-xl bg-card"
+        style={{ borderCurve: "continuous" }}
+      >
+        <View className="h-48 w-full items-center justify-center bg-muted/40">
+          {imageSource ? (
+            <Image
+              source={imageSource}
+              style={{ width: "100%", height: "100%" }}
+              contentFit={imageFits ? "contain" : "cover"}
+              onLoad={({ source: { width, height } }) => {
+                setImageFits(width / height < 1.3);
+              }}
+            />
+          ) : (
+            <AppIcon icon={Globe} size={32} color={colors.grey} />
+          )}
+        </View>
+        <View className="gap-3 p-5">
+          <View className="flex-row items-center gap-2">
+            {link.favicon && !faviconFailed ? (
+              <Image
+                source={{ uri: link.favicon }}
+                style={{ width: 16, height: 16, borderRadius: 3 }}
+                onError={() => setFaviconFailed(true)}
+              />
+            ) : null}
+            <Text
+              variant="footnote"
+              color="tertiary"
+              className="shrink font-medium uppercase tracking-wider"
+              numberOfLines={1}
+            >
+              {getDisplayHost(link.url)}
+            </Text>
+          </View>
+          <Text variant="title2" className="font-semibold">
+            {bookmark.title || link.title || getDisplayHost(link.url)}
+          </Text>
+          {link.description ? (
+            <Text variant="subhead" color="secondary">
+              {link.description}
+            </Text>
+          ) : null}
+          <View className="mt-2 flex-row flex-wrap gap-2">
+            <Button
+              variant="tonal"
+              onPress={() => onChangePreviewType("browser")}
+            >
+              <Text>{t("bookmarks.view_original")}</Text>
+            </Button>
+            {link.readerViewStatus !== "unavailable" ? (
+              <Button
+                variant="plain"
+                onPress={() => onChangePreviewType("reader")}
+              >
+                <Text className="text-primary">
+                  {t("bookmarks.try_reader_view")}
+                </Text>
+              </Button>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
