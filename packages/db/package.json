@@ -29,6 +29,6 @@
     "drizzle-kit": "^0.31.10",
     "rolldown": "^1.2.16",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
