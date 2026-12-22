@@ -19,7 +19,9 @@ export type ImportSource =
   | "mymind"
   | "readwise-reader"
   | "instapaper"
-  | "onetab";
+  | "onetab"
+  | "instagram-saved"
+  | "tiktok-favorites";
 
 export interface ParsedBookmark {
   title: string;
@@ -612,6 +614,121 @@ function parseOneTabFile(textContent: string): ParsedBookmark[] {
   return bookmarks;
 }
 
+const INSTAGRAM_POST_LINK_REGEX =
+  /^https:\/\/(?:www\.)?instagram\.com\/(reel|p)\/([A-Za-z0-9_-]+)\/?/;
+
+// Handles both files of Instagram's "Saved" export: saved_posts.html and
+// saved_collections.html. Their labels are localized to the account's language,
+// so we only rely on the links and on the structure. Titles are left blank for
+// the crawler to fill in.
+function parseInstagramSavedFile(textContent: string): ParsedBookmark[] {
+  const $ = cheerio.load(textContent);
+  const bookmarks: ParsedBookmark[] = [];
+
+  $("a[href]").each((_index, el) => {
+    const match = $(el).attr("href")?.match(INSTAGRAM_POST_LINK_REGEX);
+    if (!match) {
+      return;
+    }
+    // A post is a table. In saved_collections.html, it's nested inside the
+    // table of its collection, whose first row is the collection's name.
+    const outerTable = $(el).parents("table").last();
+    const collectionName = outerTable.is($(el).closest("table"))
+      ? ""
+      : outerTable.find("tr").first().children("td").eq(1).text().trim();
+
+    bookmarks.push({
+      title: "",
+      content: {
+        type: BookmarkTypes.LINK as const,
+        url: `https://www.instagram.com/${match[1]}/${match[2]}/`,
+      },
+      tags: [],
+      paths: [
+        collectionName
+          ? ["Instagram Collections", collectionName]
+          : ["Instagram Saved"],
+      ],
+    });
+  });
+
+  if (bookmarks.length === 0) {
+    throw new Error(
+      "No saved Instagram posts or reels were found in the uploaded file. Make sure you're uploading saved_posts.html or saved_collections.html from your_instagram_activity/saved/ in your Instagram data export.",
+    );
+  }
+
+  return bookmarks;
+}
+
+const zTikTokFavoriteVideoSchema = z.object({
+  Date: z.string().optional(),
+  Link: z.string(),
+});
+
+// TikTok's "Favorite Videos" export (user_data_tiktok.json, under
+// "Likes and Favorites" > "Favorite Videos" > "FavoriteVideoList") is the
+// user's bookmarked videos, distinct from the much larger "Like List". Some
+// export versions nest it under an "Activity" wrapper, so both shapes are
+// checked.
+function parseTikTokFavoritesFile(textContent: string): ParsedBookmark[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(textContent);
+  } catch {
+    throw new Error(
+      "The uploaded file is not valid JSON. Make sure you're uploading the user_data_tiktok.json file from your TikTok data export.",
+    );
+  }
+
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    data = {};
+  }
+  const root = data as Record<string, unknown>;
+  const likesAndFavorites =
+    (root["Likes and Favorites"] as Record<string, unknown> | undefined) ??
+    ((root["Activity"] as Record<string, unknown> | undefined)?.[
+      "Likes and Favorites"
+    ] as Record<string, unknown> | undefined);
+  const favoriteVideos = (
+    likesAndFavorites?.["Favorite Videos"] as
+      | Record<string, unknown>
+      | undefined
+  )?.["FavoriteVideoList"];
+
+  const bookmarks: ParsedBookmark[] = [];
+  for (const entry of Array.isArray(favoriteVideos) ? favoriteVideos : []) {
+    const fav = zTikTokFavoriteVideoSchema.safeParse(entry);
+    // Skip entries without a usable link instead of failing the whole file.
+    if (!fav.success || !/^https?:\/\//.test(fav.data.Link)) {
+      continue;
+    }
+    let addDate: number | undefined;
+    if (fav.data.Date) {
+      // TikTok exports dates as "YYYY-MM-DD HH:mm:ss" in UTC.
+      const parsedMs = Date.parse(`${fav.data.Date.replace(" ", "T")}Z`);
+      if (!Number.isNaN(parsedMs)) {
+        addDate = parsedMs / 1000;
+      }
+    }
+    bookmarks.push({
+      title: "",
+      content: { type: BookmarkTypes.LINK as const, url: fav.data.Link },
+      tags: [],
+      addDate,
+      paths: [["TikTok Favorites"]],
+    });
+  }
+
+  if (bookmarks.length === 0) {
+    throw new Error(
+      "No favorited TikTok videos were found. Make sure you're uploading the user_data_tiktok.json file from a TikTok data export that includes 'Favorite Videos'.",
+    );
+  }
+
+  return bookmarks;
+}
+
 function deduplicateBookmarks(bookmarks: ParsedBookmark[]): ParsedBookmark[] {
   const deduplicatedBookmarksMap = new Map<string, ParsedBookmark>();
   const textBookmarks: ParsedBookmark[] = [];
@@ -705,6 +822,24 @@ export function parseImportFile(
     case "onetab":
       result = parseOneTabFile(textContent);
       break;
+    case "instagram-saved":
+      result = parseInstagramSavedFile(textContent);
+      break;
+    case "tiktok-favorites":
+      result = parseTikTokFavoritesFile(textContent);
+      break;
   }
   return { bookmarks: deduplicateBookmarks(result), lists: [] };
+}
+
+/** For the sources whose export is split over several files. */
+export function parseImportFiles(
+  source: ImportSource,
+  textContents: string[],
+): ParsedImportFile {
+  const parsed = textContents.map((text) => parseImportFile(source, text));
+  return {
+    bookmarks: deduplicateBookmarks(parsed.flatMap((p) => p.bookmarks)),
+    lists: parsed.flatMap((p) => p.lists),
+  };
 }
