@@ -92,6 +92,7 @@ const ALLOWED_PATHS = new Set([
   "/oauth2/authorize",
   "/oauth2/consent",
   "/oauth2/end-session",
+  "/oauth2/end-session/confirm",
   "/oauth2/introspect",
   "/oauth2/public-client",
   "/oauth2/register",
@@ -129,6 +130,7 @@ const SESSION_PATHS = new Set([
   "/sign-in/social",
   "/callback/:id",
   "/oauth2/end-session",
+  "/oauth2/end-session/confirm",
 ]);
 
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
