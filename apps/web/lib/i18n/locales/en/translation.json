@@ -783,7 +783,27 @@
       "pro_feature_bookmarks": "50,000 bookmarks",
       "pro_feature_storage": "50GB storage",
       "pro_feature_ai_tagging": "AI-powered tagging",
-      "pro_feature_full_text_search": "Full-text search"
+      "pro_feature_full_text_search": "Full-text search",
+      "referrals": {
+        "title": "Refer a friend",
+        "description": "Share your referral link. When a friend subscribes to the Paid plan, you get 1 free month added to your subscription after {{days}} days.",
+        "description_short": "Share your referral link and earn free months when friends subscribe.",
+        "your_link": "Your referral link",
+        "copy_link": "Copy link",
+        "copied": "Copied",
+        "link_copied": "Referral link copied to clipboard",
+        "free_months_earned": "Free months earned",
+        "pending_referrals": "Pending",
+        "ineligible_free": "Subscribe to the Paid plan to get your referral link and earn free months.",
+        "ineligible_in_app": "Referral links are currently available for web-billed subscriptions.",
+        "ineligible_custom_tier": "Referral rewards aren't available on custom plans.",
+        "ineligible_payment_failed": "Update your payment method to reactivate referral rewards.",
+        "ineligible_canceled": "Resubscribe to reactivate your referral link and earn free months.",
+        "invite_page_title": "You're invited to Karakeep",
+        "invite_page_description": "The bookmark everything app with AI tagging and full-text search.",
+        "invite_page_cta": "Continue to sign up",
+        "signup_referred_notice": "You were referred by a friend."
+      }
     },
     "import_sessions": {
       "title": "Import sessions",

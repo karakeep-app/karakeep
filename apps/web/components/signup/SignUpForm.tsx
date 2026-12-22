@@ -27,9 +27,10 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signUp } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
+import { useTranslation } from "@/lib/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile } from "@marsidev/react-turnstile";
-import { AlertCircle, UserX } from "lucide-react";
+import { AlertCircle, Gift, UserX } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -43,9 +44,14 @@ import { humanAuthErrors } from "../signin/authFormErrors";
 
 interface SignUpFormProps {
   redirectUrl: string;
+  hasReferralCookie?: boolean;
 }
 
-export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
+export default function SignUpForm({
+  redirectUrl,
+  hasReferralCookie = false,
+}: SignUpFormProps) {
+  const { t } = useTranslation();
   const form = useForm<z.infer<typeof zSignUpSchema>>({
     resolver: zodResolver(zSignUpSchema, humanAuthErrors),
     defaultValues: {
@@ -157,6 +163,15 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
                 <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            )}
+
+            {clientConfig.referrals.enabled && hasReferralCookie && (
+              <Alert>
+                <Gift className="size-4" />
+                <AlertDescription>
+                  {t("settings.subscription.referrals.signup_referred_notice")}
+                </AlertDescription>
               </Alert>
             )}
 

@@ -38,6 +38,9 @@ export const DEFAULT_CLIENT_CONFIG: ZClientConfig = {
   problemReports: {
     enabled: false,
   },
+  referrals: {
+    enabled: false,
+  },
   disableNewReleaseCheck: true,
 };
 
@@ -91,6 +94,10 @@ export function ClientConfigProvider({
       problemReports: {
         ...DEFAULT_CLIENT_CONFIG.problemReports,
         ...value?.problemReports,
+      },
+      referrals: {
+        ...DEFAULT_CLIENT_CONFIG.referrals,
+        ...value?.referrals,
       },
     }),
     [value],

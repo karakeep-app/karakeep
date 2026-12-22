@@ -284,6 +284,9 @@ const allEnv = z.object({
   STRIPE_PRICE_ID: z.string().optional(),
   STRIPE_YEARLY_PRICE_ID: z.string().optional(),
 
+  // Referral program configuration (opt-in; requires Stripe billing)
+  REFERRALS_ENABLED: stringBool("false"),
+
   // RevenueCat (mobile in-app purchases) configuration
   REVENUECAT_PROJECT_ID: z.string().optional(),
   REVENUECAT_SECRET_API_KEY: z.string().optional(),
@@ -626,6 +629,9 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       yearlyPriceId: val.STRIPE_YEARLY_PRICE_ID,
       isConfigured: !!val.STRIPE_SECRET_KEY && !!val.STRIPE_PUBLISHABLE_KEY,
     },
+    referrals: {
+      enabled: val.REFERRALS_ENABLED,
+    },
     revenueCat: {
       projectId: val.REVENUECAT_PROJECT_ID,
       secretApiKey: val.REVENUECAT_SECRET_API_KEY,
@@ -725,6 +731,15 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     });
     return z.NEVER;
   }
+  if (obj.referrals.enabled && !obj.stripe.isConfigured) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "To enable referrals (REFERRALS_ENABLED), Stripe must be configured",
+      fatal: true,
+    });
+    return z.NEVER;
+  }
   return obj;
 });
 
@@ -779,6 +794,9 @@ export const clientConfig = {
   },
   problemReports: {
     enabled: serverConfig.problemReports.enabled,
+  },
+  referrals: {
+    enabled: serverConfig.referrals.enabled,
   },
   serverVersion: serverConfig.serverVersion,
   disableNewReleaseCheck: serverConfig.disableNewReleaseCheck,

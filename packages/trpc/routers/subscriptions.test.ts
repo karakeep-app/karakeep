@@ -1,10 +1,21 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { assets, AssetTypes, subscriptions, users } from "@karakeep/db/schema";
+import {
+  assets,
+  AssetTypes,
+  referrals,
+  subscriptions,
+  users,
+} from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import serverConfig from "@karakeep/shared/config";
+
+import {
+  attributeReferralSignup,
+  getOrCreateReferralCode,
+} from "../lib/referrals";
 
 import type { CustomTestContext } from "../testUtils";
 import {
@@ -37,6 +48,9 @@ const mockStripeInstance = vi.hoisted(() => ({
     list: vi.fn(),
     cancel: vi.fn(),
   },
+  invoicePayments: {
+    list: vi.fn(),
+  },
   webhooks: {
     constructEvent: vi.fn(),
   },
@@ -65,6 +79,7 @@ vi.mock("@karakeep/shared/config", async (original) => {
         isConfigured: true,
       },
       publicUrl: "https://test.karakeep.com",
+      signingSecret: () => "test-signing-secret-for-subscriptions",
       quotas: {
         free: {
           bookmarkLimit: 100,
@@ -1678,6 +1693,145 @@ describe("Subscription Routes", () => {
 
       expect(updatedUser?.bookmarkQuota).toBe(100); // free tier limit
       expect(updatedUser?.storageQuota).toBe(1000000); // free tier limit (1MB)
+    });
+
+    test<CustomTestContext>("qualifies pending referral on paid invoice webhook and voids on refund", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      const prevReferrals = serverConfig.referrals;
+      (
+        serverConfig as unknown as {
+          referrals: {
+            enabled: boolean;
+          };
+        }
+      ).referrals = {
+        enabled: true,
+      };
+
+      try {
+        const referrer = await createTestUser(db, {
+          name: "Referrer",
+          email: "referrer@test.com",
+          password: "pass1234",
+        });
+        await db.insert(subscriptions).values({
+          userId: referrer.id,
+          stripeCustomerId: "cus_referrer_wh",
+          stripeSubscriptionId: "sub_referrer_wh",
+          status: "active",
+          tier: "paid",
+        });
+        const friend = await createTestUser(db, {
+          name: "Friend",
+          email: "friend@test.com",
+          password: "pass1234",
+        });
+
+        const codeRow = await getOrCreateReferralCode(db, referrer.id);
+        await attributeReferralSignup(db, {
+          referredUserId: friend.id,
+          referredEmail: friend.email,
+          code: codeRow.code,
+        });
+
+        await db.insert(subscriptions).values({
+          userId: friend.id,
+          stripeCustomerId: "cus_friend_ref",
+          status: "unpaid",
+          tier: "free",
+        });
+
+        mockSubscriptionsList.mockResolvedValue({
+          data: [
+            {
+              id: "sub_friend_ref",
+              status: "active",
+              cancel_at_period_end: false,
+              items: {
+                data: [
+                  {
+                    price: { id: "price_123" },
+                    current_period_start: 1700000000,
+                    current_period_end: 1702592000,
+                  },
+                ],
+              },
+            },
+          ],
+        });
+
+        mockWebhooksConstructEvent.mockReturnValue({
+          type: "invoice.paid",
+          data: {
+            object: {
+              id: "in_123",
+              customer: "cus_friend_ref",
+              subscription: "sub_friend_ref",
+              amount_paid: 400,
+            },
+          },
+        });
+
+        await unauthedAPICaller.subscriptions.handleWebhook({
+          body: "webhook-body",
+          signature: "webhook-signature",
+        });
+
+        const qualifiedRef = await db.query.referrals.findFirst({
+          where: eq(referrals.referredUserId, friend.id),
+        });
+        expect(qualifiedRef?.status).toBe("pending_hold");
+        expect(qualifiedRef?.qualifyingInvoiceId).toBe("in_123");
+
+        // Refund without a customer returns cleanly without throwing 500
+        mockWebhooksConstructEvent.mockReturnValue({
+          type: "charge.refunded",
+          data: {
+            object: {
+              id: "ch_orphan",
+              customer: null,
+            },
+          },
+        });
+        await unauthedAPICaller.subscriptions.handleWebhook({
+          body: "webhook-body",
+          signature: "webhook-signature",
+        });
+
+        // Refund webhook for matching invoice voids the pending referral
+        mockStripeInstance.invoicePayments.list.mockResolvedValueOnce({
+          data: [{ id: "inpay_123", invoice: "in_123" }],
+        });
+        mockWebhooksConstructEvent.mockReturnValue({
+          type: "charge.refunded",
+          data: {
+            object: {
+              id: "ch_123",
+              customer: "cus_friend_ref",
+              payment_intent: "pi_123",
+            },
+          },
+        });
+
+        await unauthedAPICaller.subscriptions.handleWebhook({
+          body: "webhook-body",
+          signature: "webhook-signature",
+        });
+
+        const voidedRef = await db.query.referrals.findFirst({
+          where: eq(referrals.referredUserId, friend.id),
+        });
+        expect(voidedRef?.status).toBe("voided");
+        expect(voidedRef?.voidReason).toBe("refunded");
+      } finally {
+        (
+          serverConfig as unknown as {
+            referrals: typeof prevReferrals;
+          }
+        ).referrals = prevReferrals;
+      }
     });
   });
 });
