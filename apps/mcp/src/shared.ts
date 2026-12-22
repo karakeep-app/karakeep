@@ -12,7 +12,7 @@ import { createKarakeepClient } from "@karakeep/sdk";
 
 import packageJson from "../package.json";
 
-const addr = process.env.KARAKEEP_API_ADDR;
+export const apiAddr = process.env.KARAKEEP_API_ADDR?.replace(/\/+$/, "");
 const apiKey = process.env.KARAKEEP_API_KEY;
 
 const getCustomHeaders = () => {
@@ -28,7 +28,7 @@ const getCustomHeaders = () => {
 
 function createClient(token: string | undefined) {
   return createKarakeepClient({
-    baseUrl: `${addr}/api/v1`,
+    baseUrl: `${apiAddr}/api/v1`,
     headers: {
       ...getCustomHeaders(),
       "Content-Type": "application/json",

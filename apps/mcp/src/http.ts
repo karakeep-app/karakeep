@@ -4,7 +4,7 @@ import { serve } from "@hono/node-server";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 
-import { runWithAccessToken } from "./shared";
+import { apiAddr, runWithAccessToken } from "./shared";
 
 const PROTECTED_RESOURCE_METADATA_PATH =
   "/.well-known/oauth-protected-resource";
@@ -12,15 +12,15 @@ const PROTECTED_RESOURCE_METADATA_PATH =
 // Serves MCP over HTTP. Instead of using an API key, users sign in with their
 // Karakeep account: Karakeep is the OAuth authorization server, and the access
 // tokens it issues for this server are forwarded to Karakeep's API.
-export function serveHttp(createServer: McpServerFactory) {
+export function createHttpApp(createServer: McpServerFactory) {
   // The public URL of the MCP endpoint. It has to match Karakeep's
   // MCP_SERVER_URL, which access tokens are bound to.
   const resource = process.env.KARAKEEP_MCP_SERVER_URL ?? "";
-  const apiAddr = process.env.KARAKEEP_API_ADDR;
   // The address users reach Karakeep at, if KARAKEEP_API_ADDR is an internal
-  // one (e.g. in docker compose).
-  const publicAddr = process.env.KARAKEEP_PUBLIC_URL ?? apiAddr;
-  const port = Number(process.env.PORT ?? 3001);
+  // one (e.g. in docker compose). Like Karakeep does with its own URL, trailing
+  // slashes are dropped: the issuer has to match exactly.
+  const publicAddr =
+    process.env.KARAKEEP_PUBLIC_URL?.replace(/\/+$/, "") ?? apiAddr;
   if (!apiAddr) {
     throw new Error("KARAKEEP_API_ADDR is required");
   }
@@ -68,7 +68,12 @@ export function serveHttp(createServer: McpServerFactory) {
     },
   );
   app.all(resourcePath || "/", (c) => handleMcpRequest(c.req.raw));
+  return app;
+}
 
+export function serveHttp(createServer: McpServerFactory) {
+  const app = createHttpApp(createServer);
+  const port = Number(process.env.PORT ?? 3001);
   serve({ fetch: app.fetch, port }, () => {
     console.error(`Karakeep MCP server listening on port ${port}`);
   });
