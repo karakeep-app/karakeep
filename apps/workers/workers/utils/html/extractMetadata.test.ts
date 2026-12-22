@@ -19,6 +19,23 @@ describe("extractMetadata", () => {
     expect(meta.logo).toBe("https://example.com/icon-256.png");
   });
 
+  it("ignores inlined and preprocessed about:blank icons when picking the largest favicon", async () => {
+    const meta = await extractMetadata(
+      `
+        <html>
+          <head>
+            <link rel="icon" href="about:blank" sizes="256x256">
+            <link rel="icon" href="data:image/png;base64,AAAA" sizes="192x192">
+            <link rel="icon" href="/favicon-32.png" sizes="32x32">
+          </head>
+        </html>
+      `,
+      "https://example.com/articles/one",
+    );
+
+    expect(meta.logo).toBe("https://example.com/favicon-32.png");
+  });
+
   it("prefers the video's publish date over nested comment dates in JSON-LD", async () => {
     const meta = await extractMetadata(
       `

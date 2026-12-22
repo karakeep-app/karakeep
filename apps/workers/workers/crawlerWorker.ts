@@ -723,15 +723,13 @@ const crawlAndParseUrl = traced(
       precrawledHtml,
       skipParseOnRetryableStatus: numRetriesLeft > 0,
     });
+    // Release the local reference; `result.htmlContent` holds it only until
+    // the challenge-page check finishes below.
+    precrawledHtml = undefined;
     abortSignal.throwIfAborted();
 
-    const {
-      htmlContent,
-      screenshot,
-      pdf,
-      statusCode,
-      url: browserUrl,
-    } = result;
+    let htmlContent: string = result.htmlContent;
+    const { screenshot, pdf, statusCode, url: browserUrl } = result;
 
     // Track status code in Prometheus
     if (statusCode !== null) {
@@ -813,6 +811,13 @@ const crawlAndParseUrl = traced(
       isLikelyChallengePage({
         title: extractHtmlTitle(htmlContent),
       });
+    // Precrawled archives are never re-archived by monolith after crawl, so
+    // drop the (potentially multi-tens-of-MB) HTML string before asset uploads
+    // and DB writes run.
+    if (precrawledArchiveAssetId) {
+      htmlContent = "";
+      result.htmlContent = "";
+    }
     const renderBlocked =
       shouldRetryCrawlStatusCode(statusCode) || renderIsChallengePage;
     const discardBlockedContent = renderBlocked && !contentProvidedByAdapter;

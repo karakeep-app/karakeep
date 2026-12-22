@@ -216,8 +216,9 @@ function largestIcon({ $ }: MetadataPage): RuleResult {
   // Mask icons are monochrome shapes for Safari's pinned tabs.
   for (const el of $('link[rel*="icon" i][href]:not([rel="mask-icon" i])')) {
     const href = $(el).attr("href")!.trim();
-    // Archived pages inline their icons, but the favicon must be a URL.
-    if (!href || href.startsWith("data:")) {
+    // Archived pages inline their icons (which preprocessing may replace with
+    // `about:blank`), but the favicon must be a URL.
+    if (!href || href.startsWith("data:") || href === "about:blank") {
       continue;
     }
     const size =

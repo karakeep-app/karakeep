@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import winston from "winston";
 
 import logger from "@karakeep/shared/logger";
@@ -8,11 +8,11 @@ import {
   normalizeMetadata,
   parseDateValue,
 } from "../workers/utils/html/htmlMetadata";
-import { preprocessHtmlForMetadata } from "../workers/utils/html/htmlPreprocess";
+import { preprocessHtmlFile } from "../workers/utils/html/htmlPreprocess";
 import {
   parseSubprocessErrorSchema,
   parseSubprocessInputSchema,
-  parseSubprocessOutputSchema,
+  parseSubprocessIpcOutputSchema,
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
 import { getSiteAdapters } from "../workers/utils/html/sites";
@@ -20,6 +20,40 @@ import { getSiteAdapters } from "../workers/utils/html/sites";
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
 logger.add(new winston.transports.Stream({ stream: process.stderr }));
+
+async function readFileRange(
+  filePath: string,
+  start: number,
+  end: number,
+): Promise<Buffer> {
+  const size = end - start;
+  const buf = Buffer.allocUnsafe(size);
+  const fh = await open(filePath, "r");
+  try {
+    let filled = 0;
+    while (filled < size) {
+      const { bytesRead } = await fh.read(
+        buf,
+        filled,
+        size - filled,
+        start + filled,
+      );
+      if (bytesRead === 0) {
+        break;
+      }
+      filled += bytesRead;
+    }
+    return filled === size ? buf : buf.subarray(0, filled);
+  } finally {
+    await fh.close();
+  }
+}
+
+async function writeStdout(text: string): Promise<void> {
+  if (!process.stdout.write(text)) {
+    await new Promise<void>((resolve) => process.stdout.once("drain", resolve));
+  }
+}
 
 async function main() {
   // Read all of stdin
@@ -30,13 +64,28 @@ async function main() {
   const input = parseSubprocessInputSchema.parse(
     JSON.parse(Buffer.concat(chunks).toString()),
   );
-  const { htmlPath, url, jobId, metadataOnly } = input;
+  const { htmlPath, readableContentPath, url, jobId, metadataOnly } = input;
   const siteAdapters = getSiteAdapters(url);
-  const { htmlContent, replacementCount, replacedBytes } =
-    preprocessHtmlForMetadata(await readFile(htmlPath, "utf8"));
+  const [preprocessed, siteRules] = await Promise.all([
+    preprocessHtmlFile(htmlPath),
+    Promise.all(siteAdapters.map((adapter) => adapter.metadata?.() ?? {})),
+  ]);
+  const {
+    vault,
+    replacementCount,
+    replacedBytes,
+    internedCount,
+    internedBytes,
+  } = preprocessed;
+  let htmlContent: string | null = preprocessed.htmlContent;
   if (replacementCount > 0) {
     logger.info(
       `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
+    );
+  }
+  if (internedCount > 0) {
+    logger.info(
+      `[Crawler][${jobId}] Interned ${internedCount} embedded image data URIs (${internedBytes} bytes) before parsing.`,
     );
   }
 
@@ -44,9 +93,8 @@ async function main() {
     `[Crawler][${jobId}] Will attempt to extract metadata from page ...`,
   );
 
-  const siteRules = await Promise.all(
-    siteAdapters.map((adapter) => adapter.metadata?.() ?? {}),
-  );
+  // Extract metadata from the compact preprocessed HTML (with large data:image
+  // URIs interned so cheerio/parse5 never amplifies them in heap).
   const meta = normalizeMetadata(
     await extractMetadata(htmlContent, url, siteRules),
   );
@@ -57,8 +105,8 @@ async function main() {
   let contentProvidedByAdapter = false;
   let readerViewAssessment: ReaderViewAssessment | null = null;
   if (!metadataOnly) {
-    // Loaded on demand: jsdom and Defuddle are slow to load, and metadata-only
-    // runs don't need them.
+    // Loaded on demand: linkedom, jsdom and Defuddle are slow to load, and
+    // metadata-only runs don't need them.
     const { extractReadableContent, sanitizeProvidedContent } =
       await import("../workers/utils/html/readableContent");
 
@@ -81,11 +129,13 @@ async function main() {
         break;
       }
     }
+    const sourceHtml = htmlContent;
+    htmlContent = null;
     if (providedContent) {
       contentProvidedByAdapter = true;
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
         providedContent,
-        htmlContent,
+        sourceHtml,
         url,
         { alreadyPreprocessed: true },
       ));
@@ -93,7 +143,7 @@ async function main() {
       logger.info(
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,
       );
-      const extracted = extractReadableContent(htmlContent, url, {
+      const extracted = extractReadableContent(sourceHtml, url, {
         alreadyPreprocessed: true,
       });
       ({ readableContent, readerViewAssessment } = extracted);
@@ -104,17 +154,48 @@ async function main() {
       }
       logger.info(`[Crawler][${jobId}] Done extracting readable content.`);
     }
+  } else {
+    htmlContent = null;
   }
 
-  const output = parseSubprocessOutputSchema.parse({
+  // Restore only the surviving interned `data:image/...` URIs after all DOM
+  // trees have been torn down.
+  if (typeof meta.image === "string" && vault.size > 0) {
+    meta.image = await vault.resolveSingle(meta.image, (start, end) =>
+      readFileRange(htmlPath, start, end),
+    );
+  }
+
+  let readableContentInFile = false;
+  if (readableContent) {
+    if (readableContentPath) {
+      await vault.resolveToFile(
+        readableContent.content,
+        htmlPath,
+        readableContentPath,
+      );
+      readableContent = null;
+      readableContentInFile = true;
+    } else if (vault.size > 0) {
+      readableContent = {
+        content: await vault.resolveString(
+          readableContent.content,
+          (start, end) => readFileRange(htmlPath, start, end),
+        ),
+      };
+    }
+  }
+
+  const output = parseSubprocessIpcOutputSchema.parse({
     metadata: meta,
     readableContent,
+    readableContentInFile: readableContentInFile || undefined,
     contentProvidedByAdapter,
     readerViewAssessment,
   });
 
   // Write the result as JSON to stdout
-  process.stdout.write(JSON.stringify(output));
+  await writeStdout(JSON.stringify(output));
 }
 
 main().catch(async (err: unknown) => {
@@ -123,10 +204,6 @@ main().catch(async (err: unknown) => {
     stack: err instanceof Error ? err.stack : undefined,
   });
 
-  const json = JSON.stringify(errorOutput);
-  if (!process.stdout.write(json)) {
-    await new Promise<void>((resolve) => process.stdout.once("drain", resolve));
-  }
-
+  await writeStdout(JSON.stringify(errorOutput));
   process.exitCode = 1;
 });
