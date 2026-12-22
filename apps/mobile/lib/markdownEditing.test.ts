@@ -69,6 +69,26 @@ describe("toggleStyle bold", () => {
     expect(bold("**one** and two", 0, 15)).toBe("**one and two**");
   });
 
+  it("removes the style from a part of the styled text", () => {
+    expect(bold("**one two**", 6, 9)).toBe("**one** two");
+    expect(bold("**one two**", 2, 5)).toBe("one **two**");
+    expect(toggleStyle("**a b c**", { start: 4, end: 5 }, "bold")).toEqual({
+      text: "**a** b **c**",
+      selection: { start: 6, end: 7 },
+    });
+  });
+
+  it("removes the whole style when the selection can't be split off", () => {
+    expect(bold("**_one two_**", 7, 10)).toBe("_one two_");
+    expect(bold("**word**", 4, 4)).toBe("word");
+  });
+
+  it("extends the style when only a part of the selection has it", () => {
+    expect(bold("**one two** three", 6, 17)).toBe("**one two three**");
+    expect(bold("**one** two **three**", 2, 17)).toBe("**one two three**");
+    expect(bold("**one** **two**", 2, 13)).toBe("**one two**");
+  });
+
   it("undoes itself when the markers can't be rendered", () => {
     expect(bold("**one\ntwo**", 2, 9)).toBe("one\ntwo");
     expect(bold("a ****", 4, 4)).toBe("a ");
@@ -146,6 +166,10 @@ describe("toggleStyle italic", () => {
     expect(italic("_**word**_", 3, 7)).toBe("**word**");
   });
 
+  it("removes the style from a part of a word", () => {
+    expect(italic("_word_", 3, 5)).toBe("*wo*rd");
+  });
+
   it("uses stars around text with underscores", () => {
     expect(italic("a snake_case b", 0, 14)).toBe("*a snake_case b*");
     expect(italic("*a snake_case b*", 1, 15)).toBe("a snake_case b");
@@ -172,6 +196,11 @@ describe("toggleCode", () => {
     expect(code("a `b`", 3, 4)).toBe("a b");
     expect(code("a `b`", 2, 5)).toBe("a b");
     expect(code("``", 1, 1)).toBe("");
+  });
+
+  it("removes the code when a part of it is selected", () => {
+    expect(code("`one two`", 5, 8)).toBe("one two");
+    expect(code("`word`", 3, 3)).toBe("word");
   });
 
   it("uses a longer run around backticks", () => {

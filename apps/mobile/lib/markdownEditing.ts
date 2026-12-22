@@ -145,6 +145,60 @@ function findStyled(text: string, selection: Selection, style: InlineStyle) {
 }
 
 /**
+ * Removes the style from the part of `range` that's selected. It's removed from
+ * all of it for a cursor, or if the rest can't be styled on its own because the
+ * selection cuts through other formatting.
+ */
+function removeFromPart(
+  text: string,
+  selection: Selection,
+  style: InlineStyle,
+  range: Selection,
+  ranges: Selection[],
+): EditResult {
+  const { start, end } = selection;
+  const size = style === "italic" ? 1 : 2;
+  const plain = removeMarkers(
+    text,
+    selection,
+    [range.start - size, range.end],
+    size,
+  );
+  const cutsThroughOther = ranges.some(
+    (other) =>
+      other !== range &&
+      other.start >= range.start &&
+      other.end <= range.end &&
+      other.start < end &&
+      other.end > start &&
+      (other.start <= start || other.end >= end),
+  );
+  if (start === end || cutsThroughOther) {
+    return plain;
+  }
+
+  const styleRest = (from: number, to: number) => {
+    if (!plain.text.slice(from, to).trim()) {
+      return 0;
+    }
+    const rest = trimSelection(plain.text, { start: from, end: to });
+    const marker = styleMarker({ text: plain.text, selection: rest }, style);
+    plain.text = wrap(plain.text, rest, marker).text;
+    return 2 * size;
+  };
+  // The end goes first, so that the positions before it stay the same.
+  styleRest(plain.selection.end, range.end - size);
+  const added = styleRest(range.start - size, plain.selection.start);
+  return {
+    text: plain.text,
+    selection: {
+      start: plain.selection.start + added,
+      end: plain.selection.end + added,
+    },
+  };
+}
+
+/**
  * Removes the style if the selection already has it, and adds it otherwise. A
  * cursor at the end of styled text moves out of it, or back in if it's just
  * after it, to continue without or with the style.
@@ -156,19 +210,18 @@ export function toggleStyle(
 ): EditResult {
   // Markers have no effect next to a space.
   selection = trimSelection(text, selection);
-  const { start, end } = selection;
+  let { start, end } = selection;
   const size = style === "italic" ? 1 : 2;
 
-  const ranges = parseMarkdown(text);
-  const styledParts = ranges.filter(
-    (range) =>
-      range.type === style &&
-      range.start - size >= start &&
-      range.start + range.length + size <= end,
+  const ranges = parseMarkdown(text)
+    .filter(({ type }) => type !== "syntax")
+    .map(({ type, start, length }) => ({ type, start, end: start + length }));
+  const styledRanges = ranges.filter(({ type }) => type === style);
+  const touched = styledRanges.filter(
+    (range) => range.start < end && range.end > start,
   );
   // With several styled parts, the outer markers don't belong together.
-  const styled =
-    styledParts.length > 1 ? null : findStyled(text, selection, style);
+  const styled = touched.length > 1 ? null : findStyled(text, selection, style);
   if (styled?.isFilled) {
     return removeMarkers(
       text,
@@ -190,23 +243,27 @@ export function toggleStyle(
         cursor,
       );
     }
-    const previous = ranges.find(
-      (range) =>
-        range.type === style && range.start + range.length + size === start,
-    );
-    if (previous) {
+    if (styledRanges.some((range) => range.end + size === start)) {
       return moveCursor(text, start - size);
     }
   }
+  const outer = styledRanges.find(
+    (range) => range.start <= start && range.end >= end,
+  );
+  if (outer) {
+    return removeFromPart(text, selection, style, outer, ranges);
+  }
 
-  // Styled parts would clash with the new markers, so they're merged into them.
+  // Styled parts would clash with the new markers, so they're merged into them,
+  // including those that are only partly selected.
+  for (const range of touched) {
+    start = Math.min(start, range.start - size);
+    end = Math.max(end, range.end + size);
+  }
   const plain = removeMarkers(
     text,
-    selection,
-    styledParts.flatMap((range) => [
-      range.start - size,
-      range.start + range.length,
-    ]),
+    { start, end },
+    touched.flatMap((range) => [range.start - size, range.end]),
     size,
   );
   return wrap(plain.text, plain.selection, styleMarker(plain, style));
@@ -268,16 +325,28 @@ export function toggleCode(text: string, selection: Selection): EditResult {
     return unwrap(start, end, whole[2]!);
   }
 
-  // As with the other styles, a cursor moves out of the code or back in.
-  if (start === end) {
-    for (const range of parseMarkdown(text)) {
-      const codeEnd = range.start + range.length;
-      if (range.type === "code" && codeEnd === start) {
-        return moveCursor(text, start + ticksAfter);
+  for (const range of parseMarkdown(text)) {
+    if (range.type !== "code") {
+      continue;
+    }
+    const codeEnd = range.start + range.length;
+    // As with the other styles, a cursor moves out of the code or back in.
+    if (start === end && codeEnd === start) {
+      return moveCursor(text, start + ticksAfter);
+    }
+    if (start === end && codeEnd === start - ticksBefore) {
+      return moveCursor(text, codeEnd);
+    }
+    if (range.start <= start && codeEnd >= end) {
+      let ticks = 0;
+      while (text[codeEnd + ticks] === "`") {
+        ticks++;
       }
-      if (range.type === "code" && codeEnd === start - ticksBefore) {
-        return moveCursor(text, codeEnd);
-      }
+      return unwrap(
+        range.start - ticks,
+        codeEnd + ticks,
+        text.slice(range.start, codeEnd),
+      );
     }
   }
 
