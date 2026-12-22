@@ -43,99 +43,205 @@ function linePrefix(format: LineFormat, index: number) {
   }
 }
 
-/**
- * Wraps the selection in `marker` (e.g. `**`), or unwraps it if it is already
- * wrapped. With an empty selection the markers are inserted around the cursor.
- */
-export function toggleInline(
-  text: string,
-  selection: Selection,
-  marker: string,
-): EditResult {
-  const { start, end } = selection;
-  const m = marker.length;
-  const selected = text.slice(start, end);
+type InlineStyle = "bold" | "italic" | "strikethrough";
 
-  if (
-    text.slice(start - m, start) === marker &&
-    text.slice(end, end + m) === marker
-  ) {
-    return {
-      text: text.slice(0, start - m) + selected + text.slice(end + m),
-      selection: { start: start - m, end: end - m },
-    };
-  }
-  if (
-    selected.length >= 2 * m &&
-    selected.startsWith(marker) &&
-    selected.endsWith(marker)
-  ) {
-    const inner = selected.slice(m, selected.length - m);
-    return {
-      text: text.slice(0, start) + inner + text.slice(end),
-      selection: { start, end: start + inner.length },
-    };
-  }
-  return {
-    text: text.slice(0, start) + marker + selected + marker + text.slice(end),
-    selection: { start: start + m, end: end + m },
-  };
-}
+const MARKERS_RE = /^[*_~]*$/;
 
-/**
- * Counts the emphasis markers that wrap the selection, first the ones around it
- * and then the ones at its edges. One is italic, two bold and three both.
- */
-function countWrapping(
+/** Wraps the selection in markers, keeping the same text selected. */
+function wrap(
   text: string,
   { start, end }: Selection,
-  marker: "*" | "_",
-) {
-  const countFrom = (pos: number, step: 1 | -1) => {
-    let count = 0;
-    while (text[pos + count * step] === marker) {
-      count++;
-    }
-    return count;
+  marker: string,
+): EditResult {
+  return {
+    text:
+      text.slice(0, start) +
+      marker +
+      text.slice(start, end) +
+      marker +
+      text.slice(end),
+    selection: { start: start + marker.length, end: end + marker.length },
   };
-  // Underscores next to a word character are literal, as in snake_case.
-  const isLiteral = (before: number, after: number) =>
-    marker === "_" && (isWordChar(text[before]) || isWordChar(text[after]));
-
-  const before = countFrom(start - 1, -1);
-  const after = countFrom(end, 1);
-  return [
-    isLiteral(start - 1 - before, end + after) ? 0 : Math.min(before, after),
-    isLiteral(start - 1, end)
-      ? 0
-      : Math.min(countFrom(start, 1), countFrom(end - 1, -1)),
-  ];
 }
 
-/** Toggles bold. New bold uses `**`, but `__` is removed too. */
-export function toggleBold(text: string, selection: Selection): EditResult {
-  const hasUnderscores = countWrapping(text, selection, "_").some(
-    (count) => count >= 2,
-  );
-  return toggleInline(text, selection, hasUnderscores ? "__" : "**");
+/** Removes the `size` characters at each position in `cuts`. */
+function removeMarkers(
+  text: string,
+  selection: Selection,
+  cuts: number[],
+  size: number,
+): EditResult {
+  const mapPosition = (pos: number) =>
+    cuts.reduce(
+      (acc, cut) => acc - Math.min(Math.max(pos - cut, 0), size),
+      pos,
+    );
+  return {
+    text: [...cuts]
+      .sort((a, b) => b - a)
+      .reduce((acc, cut) => acc.slice(0, cut) + acc.slice(cut + size), text),
+    selection: {
+      start: mapPosition(selection.start),
+      end: mapPosition(selection.end),
+    },
+  };
 }
 
 /**
- * Toggles italic. New italics use `_`, except inside a word, where it has no
- * effect, or next to another `_`, where it would read as bold.
+ * Finds the styled text that the selection fills or, for a cursor, that ends at
+ * it. Other markers in between are fine, so `word` fills the bold in
+ * `**_word_**`.
  */
-export function toggleItalic(text: string, selection: Selection): EditResult {
-  const { start, end } = selection;
-  for (const marker of ["*", "_"] as const) {
-    if (countWrapping(text, selection, marker).some((n) => n % 2 === 1)) {
-      return toggleInline(text, selection, marker);
+function findStyled(text: string, selection: Selection, style: InlineStyle) {
+  // Leave out markers that are part of the selection.
+  let { start, end } = selection;
+  while (
+    end - start >= 2 &&
+    text[start] === text[end - 1] &&
+    MARKERS_RE.test(text[start]!)
+  ) {
+    start++;
+    end--;
+  }
+
+  // The selection is swapped for a letter, so the parser also pairs up markers
+  // around nothing or around several lines.
+  const lineStart = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
+  const before = text.slice(lineStart, start);
+  const after = text.slice(end).split("\n", 1)[0]!;
+  const at = before.length;
+  for (const range of parseMarkdown(`${before}x${after}`)) {
+    const rangeEnd = range.start + range.length;
+    if (
+      range.type === style &&
+      range.start <= at &&
+      rangeEnd > at &&
+      MARKERS_RE.test(after.slice(0, rangeEnd - at - 1))
+    ) {
+      return {
+        start: lineStart + range.start,
+        end: end + rangeEnd - at - 1,
+        isFilled: MARKERS_RE.test(before.slice(range.start)),
+      };
     }
   }
-  const useStar =
-    isWordChar(text[start - 1]) ||
-    isWordChar(text[end]) ||
-    [start - 1, start, end - 1, end].some((pos) => text[pos] === "_");
-  return toggleInline(text, selection, useStar ? "*" : "_");
+  return null;
+}
+
+/**
+ * Removes the style if the selection already has it, and adds it otherwise. A
+ * cursor at the end of styled text moves past it, to continue without the style.
+ */
+export function toggleStyle(
+  text: string,
+  selection: Selection,
+  style: InlineStyle,
+): EditResult {
+  const { start, end } = selection;
+  const size = style === "italic" ? 1 : 2;
+
+  const styledParts = parseMarkdown(text).filter(
+    (range) =>
+      range.type === style &&
+      range.start - size >= start &&
+      range.start + range.length + size <= end,
+  );
+  // With several styled parts, the outer markers don't belong together.
+  const styled =
+    styledParts.length > 1 ? null : findStyled(text, selection, style);
+  if (styled?.isFilled) {
+    return removeMarkers(
+      text,
+      selection,
+      [styled.start - size, styled.end],
+      size,
+    );
+  }
+  if (styled && start === end) {
+    const cursor = styled.end + size;
+    return { text, selection: { start: cursor, end: cursor } };
+  }
+
+  // Styled parts would clash with the new markers, so they're merged into them.
+  const plain = removeMarkers(
+    text,
+    selection,
+    styledParts.flatMap((range) => [
+      range.start - size,
+      range.start + range.length,
+    ]),
+    size,
+  );
+  return wrap(plain.text, plain.selection, styleMarker(plain, style));
+}
+
+function styleMarker({ text, selection }: EditResult, style: InlineStyle) {
+  switch (style) {
+    case "bold":
+      return "**";
+    case "strikethrough":
+      return "~~";
+    case "italic": {
+      // `_` has no effect inside a word and clashes with other underscores.
+      const { start, end } = selection;
+      return isWordChar(text[start - 1]) ||
+        isWordChar(text[end]) ||
+        text.slice(Math.max(start - 1, 0), end + 1).includes("_")
+        ? "*"
+        : "_";
+    }
+  }
+}
+
+/**
+ * Toggles inline code. Code that contains backticks gets a longer run of them
+ * around it, and a space where the two would touch.
+ */
+export function toggleCode(text: string, selection: Selection): EditResult {
+  const { start, end } = selection;
+  const selected = text.slice(start, end);
+
+  let ticksBefore = 0;
+  while (text[start - 1 - ticksBefore] === "`") {
+    ticksBefore++;
+  }
+  let ticksAfter = 0;
+  while (text[end + ticksAfter] === "`") {
+    ticksAfter++;
+  }
+
+  const unwrap = (from: number, to: number, code: string) => {
+    const inner = /^ [^]*`[^]* $/.test(code) ? code.slice(1, -1) : code;
+    return {
+      text: text.slice(0, from) + inner + text.slice(to),
+      selection: { start: from, end: from + inner.length },
+    };
+  };
+  if (ticksBefore > 0 && ticksBefore === ticksAfter) {
+    return unwrap(start - ticksBefore, end + ticksAfter, selected);
+  }
+  const whole = /^(`+)(?!`)([^]*[^`])\1$/.exec(selected);
+  if (whole && !whole[2]!.match(/`+/g)?.includes(whole[1]!)) {
+    return unwrap(start, end, whole[2]!);
+  }
+
+  const endsAtCursor = parseMarkdown(text).some(
+    (range) => range.type === "code" && range.start + range.length === end,
+  );
+  if (start === end && endsAtCursor) {
+    const cursor = end + ticksAfter;
+    return { text, selection: { start: cursor, end: cursor } };
+  }
+
+  const runs = selected.match(/`+/g) ?? [];
+  const fence = "`".repeat(Math.max(0, ...runs.map((run) => run.length)) + 1);
+  const pad = selected.startsWith("`") || selected.endsWith("`") ? " " : "";
+  const code = pad + selected + pad;
+  return wrap(
+    text.slice(0, start) + code + text.slice(end),
+    { start, end: start + code.length },
+    fence,
+  );
 }
 
 /**

@@ -3,45 +3,44 @@ import { describe, expect, it } from "vitest";
 import {
   continueList,
   insertLink,
-  toggleBold,
-  toggleInline,
-  toggleItalic,
+  toggleCode,
   toggleLineFormat,
+  toggleStyle,
 } from "./markdownEditing";
 
-describe("toggleInline", () => {
+describe("toggleStyle", () => {
   it("wraps the selection", () => {
-    expect(toggleInline("hello world", { start: 6, end: 11 }, "**")).toEqual({
+    expect(toggleStyle("hello world", { start: 6, end: 11 }, "bold")).toEqual({
       text: "hello **world**",
       selection: { start: 8, end: 13 },
     });
   });
 
   it("inserts markers around an empty selection", () => {
-    expect(toggleInline("ab", { start: 1, end: 1 }, "_")).toEqual({
-      text: "a__b",
+    expect(toggleStyle("ab", { start: 1, end: 1 }, "italic")).toEqual({
+      text: "a**b",
       selection: { start: 2, end: 2 },
     });
   });
 
   it("unwraps when the markers surround the selection", () => {
-    expect(toggleInline("a **b** c", { start: 4, end: 5 }, "**")).toEqual({
+    expect(toggleStyle("a **b** c", { start: 4, end: 5 }, "bold")).toEqual({
       text: "a b c",
       selection: { start: 2, end: 3 },
     });
   });
 
   it("unwraps when the selection includes the markers", () => {
-    expect(toggleInline("a **b** c", { start: 2, end: 7 }, "**")).toEqual({
+    expect(toggleStyle("a **b** c", { start: 2, end: 7 }, "bold")).toEqual({
       text: "a b c",
       selection: { start: 2, end: 3 },
     });
   });
 });
 
-describe("toggleBold", () => {
+describe("toggleStyle bold", () => {
   const bold = (text: string, start: number, end: number) =>
-    toggleBold(text, { start, end }).text;
+    toggleStyle(text, { start, end }, "bold").text;
 
   it("uses stars", () => {
     expect(bold("a word", 2, 6)).toBe("a **word**");
@@ -58,11 +57,37 @@ describe("toggleBold", () => {
   it("keeps literal underscores inside a word", () => {
     expect(bold("a__b__c", 3, 4)).toBe("a__**b**__c");
   });
+
+  it("removes markers that have others inside them", () => {
+    expect(bold("**_word_**", 3, 7)).toBe("_word_");
+    expect(bold("_**word**_", 0, 10)).toBe("_word_");
+    expect(bold("~~**_word_**~~", 5, 9)).toBe("~~_word_~~");
+  });
+
+  it("merges styled parts of the selection", () => {
+    expect(bold("**one** and **two**", 0, 19)).toBe("**one and two**");
+    expect(bold("**one** and two", 0, 15)).toBe("**one and two**");
+  });
+
+  it("undoes itself when the markers can't be rendered", () => {
+    expect(bold("**one\ntwo**", 2, 9)).toBe("one\ntwo");
+    expect(bold("**one **", 2, 6)).toBe("one ");
+    expect(bold("a ****", 4, 4)).toBe("a ");
+  });
+
+  it("moves the cursor out of the styled text", () => {
+    expect(toggleStyle("**word**", { start: 6, end: 6 }, "bold")).toEqual({
+      text: "**word**",
+      selection: { start: 8, end: 8 },
+    });
+    // Once out, it starts a new one.
+    expect(bold("**word** ", 9, 9)).toBe("**word** ****");
+  });
 });
 
-describe("toggleItalic", () => {
+describe("toggleStyle italic", () => {
   const italic = (text: string, start: number, end: number) =>
-    toggleItalic(text, { start, end }).text;
+    toggleStyle(text, { start, end }, "italic").text;
 
   it("uses underscores around whole words", () => {
     expect(italic("a word", 2, 6)).toBe("a _word_");
@@ -95,6 +120,52 @@ describe("toggleItalic", () => {
     expect(italic("__word__", 2, 6)).toBe("__*word*__");
     expect(italic("__word__", 0, 8)).toBe("*__word__*");
     expect(italic("___word___", 3, 7)).toBe("__word__");
+  });
+
+  it("removes markers that have others inside them", () => {
+    expect(italic("_**word**_", 3, 7)).toBe("**word**");
+  });
+
+  it("uses stars around text with underscores", () => {
+    expect(italic("a snake_case b", 0, 14)).toBe("*a snake_case b*");
+    expect(italic("*a snake_case b*", 1, 15)).toBe("a snake_case b");
+  });
+
+  it("undoes itself on an empty selection", () => {
+    expect(italic("a ", 2, 2)).toBe("a __");
+    expect(italic("a __", 3, 3)).toBe("a ");
+    expect(italic("a**b", 2, 2)).toBe("ab");
+  });
+});
+
+describe("toggleCode", () => {
+  const code = (text: string, start: number, end: number) =>
+    toggleCode(text, { start, end }).text;
+
+  it("wraps and unwraps", () => {
+    expect(code("a b", 2, 3)).toBe("a `b`");
+    expect(code("a `b`", 3, 4)).toBe("a b");
+    expect(code("a `b`", 2, 5)).toBe("a b");
+    expect(code("``", 1, 1)).toBe("");
+  });
+
+  it("uses a longer run around backticks", () => {
+    expect(code("x = `y`;", 0, 8)).toBe("``x = `y`;``");
+    expect(code("``x = `y`;``", 2, 10)).toBe("x = `y`;");
+    expect(code("``x = `y`;``", 0, 12)).toBe("x = `y`;");
+  });
+
+  it("adds a space where backticks would touch", () => {
+    const wrapped = toggleCode("`a` or `b`", { start: 0, end: 10 });
+    expect(wrapped.text).toBe("`` `a` or `b` ``");
+    expect(toggleCode(wrapped.text, wrapped.selection).text).toBe("`a` or `b`");
+  });
+
+  it("moves the cursor out of the code", () => {
+    expect(toggleCode("`word`", { start: 5, end: 5 })).toEqual({
+      text: "`word`",
+      selection: { start: 6, end: 6 },
+    });
   });
 });
 

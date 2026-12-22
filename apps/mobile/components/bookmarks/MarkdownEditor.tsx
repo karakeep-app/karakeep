@@ -9,10 +9,9 @@ import * as Haptics from "expo-haptics";
 import {
   continueList,
   insertLink,
-  toggleBold,
-  toggleInline,
-  toggleItalic,
+  toggleCode,
   toggleLineFormat,
+  toggleStyle,
 } from "@/lib/markdownEditing";
 import { parseMarkdown } from "@/lib/markdownParser";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -39,8 +38,10 @@ const MONOSPACE_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
 const lineAction =
   (format: LineFormat) => (text: string, selection: Selection) =>
     toggleLineFormat(text, selection, format);
-const inlineAction = (marker: string) => (text: string, selection: Selection) =>
-  toggleInline(text, selection, marker);
+const styleAction =
+  (style: "bold" | "italic" | "strikethrough") =>
+  (text: string, selection: Selection) =>
+    toggleStyle(text, selection, style);
 
 const TOOLBAR_ACTIONS = [
   {
@@ -48,16 +49,16 @@ const TOOLBAR_ACTIONS = [
     Icon: Heading,
     apply: lineAction("heading"),
   },
-  { labelKey: "bookmarks.format_bold", Icon: Bold, apply: toggleBold },
+  { labelKey: "bookmarks.format_bold", Icon: Bold, apply: styleAction("bold") },
   {
     labelKey: "bookmarks.format_italic",
     Icon: Italic,
-    apply: toggleItalic,
+    apply: styleAction("italic"),
   },
   {
     labelKey: "bookmarks.format_strikethrough",
     Icon: Strikethrough,
-    apply: inlineAction("~~"),
+    apply: styleAction("strikethrough"),
   },
   {
     labelKey: "bookmarks.format_bulleted_list",
@@ -79,7 +80,7 @@ const TOOLBAR_ACTIONS = [
     Icon: TextQuote,
     apply: lineAction("quote"),
   },
-  { labelKey: "bookmarks.format_code", Icon: Code, apply: inlineAction("`") },
+  { labelKey: "bookmarks.format_code", Icon: Code, apply: toggleCode },
   { labelKey: "bookmarks.format_link", Icon: Link, apply: insertLink },
 ] as const satisfies {
   labelKey: string;
