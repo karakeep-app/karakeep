@@ -142,6 +142,14 @@ export function toggleStyle(
   selection: Selection,
   style: InlineStyle,
 ): EditResult {
+  // Markers have no effect next to a space, so those at the edges are left out.
+  const selected = text.slice(selection.start, selection.end);
+  if (selected.trim()) {
+    selection = {
+      start: selection.end - selected.trimStart().length,
+      end: selection.start + selected.trimEnd().length,
+    };
+  }
   const { start, end } = selection;
   const size = style === "italic" ? 1 : 2;
 

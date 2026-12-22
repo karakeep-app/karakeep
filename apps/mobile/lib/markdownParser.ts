@@ -136,6 +136,13 @@ function parseInline(
     maskRange(masked, match.index, match.index + match[0].length);
   }
 
+  // Escaped characters are literal, so they can't open or close emphasis.
+  text = masked.join("");
+  const escapeRe = /\\[*_~\\]/g;
+  while ((match = escapeRe.exec(text)) !== null) {
+    maskRange(masked, match.index, match.index + 2);
+  }
+
   // Emphasis, longest delimiters first so `***x***` isn't read as `*` + `**`.
   // Lengths are capped because an unclosed delimiter is searched to the limit.
   parseDelimited(

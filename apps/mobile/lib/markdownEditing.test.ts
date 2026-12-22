@@ -71,8 +71,16 @@ describe("toggleStyle bold", () => {
 
   it("undoes itself when the markers can't be rendered", () => {
     expect(bold("**one\ntwo**", 2, 9)).toBe("one\ntwo");
-    expect(bold("**one **", 2, 6)).toBe("one ");
     expect(bold("a ****", 4, 4)).toBe("a ");
+  });
+
+  it("leaves spaces at the edges of the selection out", () => {
+    expect(toggleStyle("a word b", { start: 1, end: 7 }, "bold")).toEqual({
+      text: "a **word** b",
+      selection: { start: 4, end: 8 },
+    });
+    expect(bold("**word** ", 0, 9)).toBe("word ");
+    expect(bold("word\n", 0, 5)).toBe("**word**\n");
   });
 
   it("moves the cursor out of the styled text and back in", () => {
@@ -134,6 +142,11 @@ describe("toggleStyle italic", () => {
   it("uses stars around text with underscores", () => {
     expect(italic("a snake_case b", 0, 14)).toBe("*a snake_case b*");
     expect(italic("*a snake_case b*", 1, 15)).toBe("a snake_case b");
+  });
+
+  it("keeps escaped markers", () => {
+    expect(italic("\\*word*", 2, 6)).toBe("\\*_word_*");
+    expect(italic("\\\\*word*", 3, 7)).toBe("\\\\word");
   });
 
   it("undoes itself on an empty selection", () => {
