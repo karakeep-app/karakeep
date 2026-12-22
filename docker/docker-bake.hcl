@@ -33,7 +33,9 @@ function "tags" {
   ])
 }
 
-# Each image exports its full (mode=max) build graph to its own cache ref.
+# The web, workers and aio images are the same build except for their last step,
+# so they share the aio cache, and only aio exports it. The cli and mcp images
+# have their own. Caches hold the full (mode=max) build graph.
 # packages/e2e_tests/docker-compose.yml imports the aio-amd64 cache, so keep it
 # in sync when renaming the refs.
 function "cache_from" {
@@ -41,9 +43,12 @@ function "cache_from" {
   result = ["type=registry,ref=${CACHE_REPO}:${name}-${ARCH}"]
 }
 
+# zstd is much faster than gzip for the large build-only layers. It only applies
+# to layers that aren't compressed yet, so the ones that ship in the images,
+# which are exported first, stay gzip for older Docker versions.
 function "cache_to" {
   params = [name]
-  result = ["type=registry,mode=max,ref=${CACHE_REPO}:${name}-${ARCH}"]
+  result = ["type=registry,mode=max,compression=zstd,ref=${CACHE_REPO}:${name}-${ARCH}"]
 }
 
 group "default" {
@@ -63,16 +68,14 @@ target "web" {
   inherits   = ["_common"]
   target     = "web"
   tags       = tags(["ghcr.io/hoarder-app/hoarder-web", "ghcr.io/karakeep-app/karakeep-web"])
-  cache-from = cache_from("web")
-  cache-to   = cache_to("web")
+  cache-from = cache_from("aio")
 }
 
 target "workers" {
   inherits   = ["_common"]
   target     = "workers"
   tags       = tags(["ghcr.io/hoarder-app/hoarder-workers", "ghcr.io/karakeep-app/karakeep-workers"])
-  cache-from = cache_from("workers")
-  cache-to   = cache_to("workers")
+  cache-from = cache_from("aio")
 }
 
 target "cli" {
