@@ -1,5 +1,16 @@
-import type { SQL, SQLWrapper } from "drizzle-orm";
-import { and, asc, desc, eq, not, or, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { DB } from "@karakeep/db";
 import type {
@@ -8,7 +19,7 @@ import type {
   SearchOptions,
   SearchResponse,
 } from "@karakeep/shared/search";
-import { ciContains } from "@karakeep/db/helpers";
+import { ciContains, ciNotContains } from "@karakeep/db/helpers";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -18,9 +29,6 @@ import {
   tagsOnBookmarks,
 } from "@karakeep/db/schema";
 import logger from "@karakeep/shared/logger";
-
-// Matches in these count towards a hit's relevance score.
-const TITLE_COLUMNS = [bookmarks.title, bookmarkLinks.title];
 
 const SEARCHED_COLUMNS = [
   bookmarks.title,
@@ -63,37 +71,42 @@ export function parseTerms(query: string): SearchTerm[] {
   return terms;
 }
 
-// COALESCE keeps NULL columns from turning an exclusion into NULL, which
-// would drop the row instead of keeping it.
-function columnMatches(column: SQLWrapper, text: string): SQL {
-  return ciContains(sql`COALESCE(${column}, '')`, text);
-}
-
-function termCondition(term: SearchTerm): SQL {
+function termCondition(db: DB, term: SearchTerm): SQL {
   // A subquery rather than a join, so bookmarks with several tags aren't
   // returned more than once.
-  const tagMatches = sql`EXISTS (SELECT 1 FROM ${tagsOnBookmarks} INNER JOIN ${bookmarkTags} ON ${bookmarkTags.id} = ${tagsOnBookmarks.tagId} WHERE ${tagsOnBookmarks.bookmarkId} = ${bookmarks.id} AND ${columnMatches(bookmarkTags.name, term.text)})`;
-  const matches = or(
-    ...SEARCHED_COLUMNS.map((column) => columnMatches(column, term.text)),
-    tagMatches,
+  const matchingTags = db
+    .select({ id: tagsOnBookmarks.tagId })
+    .from(tagsOnBookmarks)
+    .innerJoin(bookmarkTags, eq(bookmarkTags.id, tagsOnBookmarks.tagId))
+    .where(
+      and(
+        eq(tagsOnBookmarks.bookmarkId, bookmarks.id),
+        ciContains(bookmarkTags.name, term.text),
+      ),
+    );
+  if (term.exclude) {
+    return and(
+      ...SEARCHED_COLUMNS.map((column) =>
+        or(isNull(column), ciNotContains(column, term.text)),
+      ),
+      notExists(matchingTags),
+    )!;
+  }
+  return or(
+    ...SEARCHED_COLUMNS.map((column) => ciContains(column, term.text)),
+    exists(matchingTags),
   )!;
-  return term.exclude ? not(matches) : matches;
 }
 
 // The number of included terms found in a title, so title matches rank first
 // when sorting by relevance.
-function scoreExpression(terms: SearchTerm[]): SQL<number> {
-  const included = terms.filter((term) => !term.exclude);
-  if (included.length === 0) {
-    return sql<number>`0`;
-  }
-  const termScores = included.map((term) => {
-    const inTitle = or(
-      ...TITLE_COLUMNS.map((column) => columnMatches(column, term.text)),
-    );
-    return sql`(CASE WHEN ${inTitle} THEN 1 ELSE 0 END)`;
-  });
-  return sql<number>`(${sql.join(termScores, sql` + `)})`;
+function scoreTitles(terms: SearchTerm[], titles: (string | null)[]): number {
+  const lowerTitles = titles.map((title) => title?.toLowerCase() ?? "");
+  return terms.filter(
+    (term) =>
+      !term.exclude &&
+      lowerTitles.some((title) => title.includes(term.text.toLowerCase())),
+  ).length;
 }
 
 function filterCondition(filter: FilterQuery): SQL | null {
@@ -104,7 +117,12 @@ function filterCondition(filter: FilterQuery): SQL | null {
       if (filter.values.length === 0) {
         return null;
       }
-      return sql`${bookmarks.id} IN (SELECT value FROM json_each(${JSON.stringify(filter.values)}))`;
+      // The ids go in as one JSON parameter, as there can be more of them than
+      // the number of parameters SQLite allows in a query.
+      return inArray(
+        bookmarks.id,
+        sql`(SELECT value FROM json_each(${JSON.stringify(filter.values)}))`,
+      );
     default: {
       const exhaustiveCheck: never = filter;
       throw new Error(`Unhandled filter type: ${exhaustiveCheck}`);
@@ -157,11 +175,15 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
       }
       conditions.push(condition);
     }
-    conditions.push(...terms.map(termCondition));
+    conditions.push(...terms.map((term) => termCondition(this.db, term)));
 
     const order = options.sort?.[0]?.order === "asc" ? asc : desc;
     let query = this.db
-      .select({ id: bookmarks.id, score: scoreExpression(terms) })
+      .select({
+        id: bookmarks.id,
+        title: bookmarks.title,
+        linkTitle: bookmarkLinks.title,
+      })
       .from(bookmarks)
       .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, bookmarks.id))
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, bookmarks.id))
@@ -182,7 +204,10 @@ export class DatabaseSearchIndexClient implements SearchIndexClient {
       `[search-database] Searched userId=${options.userId} terms=${terms.length} hits=${rows.length} processingTimeMs=${processingTimeMs}`,
     );
     return {
-      hits: rows.map((row) => ({ id: row.id, score: row.score })),
+      hits: rows.map((row) => ({
+        id: row.id,
+        score: scoreTitles(terms, [row.title, row.linkTitle]),
+      })),
       processingTimeMs,
     };
   }
