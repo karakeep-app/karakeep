@@ -43,17 +43,33 @@ async function waitForAimockHealthy(
   );
 }
 
+async function waitForStripeProxyHealthy(
+  port: number,
+  timeout = 60000,
+): Promise<void> {
+  return waitUntil(
+    async () => {
+      const response = await fetch(`http://localhost:${port}/__test/health`);
+      return response.status === 200;
+    },
+    "Stripe mock proxy is healthy",
+    timeout,
+  );
+}
+
 export default async function ({ provide }: TestProject) {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const karakeepPort = await getRandomPort();
   const karakeepRemotePort = await getRandomPort();
+  const karakeepBillingPort = await getRandomPort();
   const aimockPort = await getRandomPort();
   const meiliPort = await getRandomPort();
+  const stripeProxyPort = await getRandomPort();
 
   const buildArg = process.env.E2E_TEST_NO_BUILD ? "" : "--build";
 
   console.log(
-    `Starting docker compose on ports karakeep=${karakeepPort} karakeep-remote=${karakeepRemotePort} aimock=${aimockPort} meili=${meiliPort}...`,
+    `Starting docker compose on ports karakeep=${karakeepPort} karakeep-remote=${karakeepRemotePort} karakeep-billing=${karakeepBillingPort} aimock=${aimockPort} meili=${meiliPort} stripe-proxy=${stripeProxyPort}...`,
   );
   execSync(`docker compose up ${buildArg} -d --wait --wait-timeout 60`, {
     cwd: __dirname,
@@ -62,8 +78,10 @@ export default async function ({ provide }: TestProject) {
       ...process.env,
       KARAKEEP_PORT: karakeepPort.toString(),
       KARAKEEP_REMOTE_PORT: karakeepRemotePort.toString(),
+      KARAKEEP_BILLING_PORT: karakeepBillingPort.toString(),
       AIMOCK_PORT: aimockPort.toString(),
       MEILI_PORT: meiliPort.toString(),
+      STRIPE_PROXY_PORT: stripeProxyPort.toString(),
     },
   });
 
@@ -71,7 +89,9 @@ export default async function ({ provide }: TestProject) {
   await Promise.all([
     waitForHealthy(karakeepPort),
     waitForHealthy(karakeepRemotePort),
+    waitForHealthy(karakeepBillingPort),
     waitForAimockHealthy(aimockPort),
+    waitForStripeProxyHealthy(stripeProxyPort),
   ]);
 
   // Wait 5 seconds for the worker to start
@@ -79,12 +99,16 @@ export default async function ({ provide }: TestProject) {
 
   provide("karakeepPort", karakeepPort);
   provide("karakeepRemotePort", karakeepRemotePort);
+  provide("karakeepBillingPort", karakeepBillingPort);
   provide("aimockPort", aimockPort);
   provide("meiliPort", meiliPort);
+  provide("stripeProxyPort", stripeProxyPort);
 
   process.env.KARAKEEP_PORT = karakeepPort.toString();
+  process.env.KARAKEEP_BILLING_PORT = karakeepBillingPort.toString();
   process.env.AIMOCK_PORT = aimockPort.toString();
   process.env.MEILI_PORT = meiliPort.toString();
+  process.env.STRIPE_PROXY_PORT = stripeProxyPort.toString();
 
   return async () => {
     console.log("Capturing docker logs...");
@@ -95,12 +119,15 @@ export default async function ({ provide }: TestProject) {
       const services = [
         "web",
         "web-remote",
+        "web-billing",
         "sandbox",
         "meilisearch",
         "chrome",
         "nginx",
         "garage",
         "aimock",
+        "stripe-mock",
+        "stripe-proxy",
       ];
       for (const service of services) {
         try {
@@ -132,7 +159,9 @@ declare module "vitest" {
   export interface ProvidedContext {
     karakeepPort: number;
     karakeepRemotePort: number;
+    karakeepBillingPort: number;
     aimockPort: number;
     meiliPort: number;
+    stripeProxyPort: number;
   }
 }
