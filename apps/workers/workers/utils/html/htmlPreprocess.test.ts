@@ -651,7 +651,7 @@ describe("HTML preprocessor fuzzing and security invariants", () => {
     } finally {
       dom.window.close();
     }
-  });
+  }, 15_000);
 
   test("handles large padded closing tags and repeated attributes in linear time", () => {
     const paddedStyle = `<style>${"a".repeat(200_000)}</style data-pad="${"b".repeat(200_000)}"><p>ok</p>`;

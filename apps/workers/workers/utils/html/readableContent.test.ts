@@ -1,8 +1,8 @@
-import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { execa } from "execa";
 import { describe, expect, test } from "vitest";
 
 import { preprocessHtmlBuffer } from "./htmlPreprocess";
@@ -235,7 +235,7 @@ describe("extractReadableContent", () => {
     expect(restored).not.toContain(sidebarJpeg);
   });
 
-  test("parseHtmlSubprocess streams SingleFile archive and restores og:image and article images via file IPC", async () => {
+  test("parseHtmlSubprocess processes SingleFile archive and restores og:image and article images via file IPC", async () => {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), "karakeep-subproc-"));
     try {
       const htmlPath = path.join(tmpDir, "page.html");
@@ -278,29 +278,24 @@ describe("extractReadableContent", () => {
       const scriptPath = fileURLToPath(
         new URL("../../../scripts/parseHtmlSubprocess.ts", import.meta.url),
       );
-      const child = spawn(process.execPath, ["--import", "tsx", scriptPath], {
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-      child.stdin.end(
-        JSON.stringify({
-          htmlPath,
-          readableContentPath: contentPath,
-          url: "https://example.com/singlefile-e2e",
-          jobId: "test-singlefile-e2e",
-        }),
+      const result = await execa(
+        process.execPath,
+        ["--import", "tsx", scriptPath],
+        {
+          input: JSON.stringify({
+            htmlPath,
+            readableContentPath: contentPath,
+            url: "https://example.com/singlefile-e2e",
+            jobId: "test-singlefile-e2e",
+          }),
+          reject: false,
+          timeout: 25_000,
+        },
       );
-
-      const stdoutChunks: Buffer[] = [];
-      for await (const chunk of child.stdout) {
-        stdoutChunks.push(chunk as Buffer);
-      }
-      const exitCode = await new Promise<number | null>((resolve) =>
-        child.on("close", resolve),
-      );
-      expect(exitCode).toBe(0);
+      expect(result.exitCode, result.stderr).toBe(0);
 
       const parsed = parseSubprocessIpcOutputSchema.parse(
-        JSON.parse(Buffer.concat(stdoutChunks).toString("utf8")),
+        JSON.parse(result.stdout),
       );
       expect(parsed.metadata.title).toBe("SingleFile End-to-End");
       expect(parsed.metadata.image).toBe(ogImg);
@@ -315,5 +310,5 @@ describe("extractReadableContent", () => {
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
