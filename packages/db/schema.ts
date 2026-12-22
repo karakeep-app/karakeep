@@ -14,6 +14,7 @@ import {
 
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
+import { AssetTypes } from "@karakeep/shared/types/assets";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import type { ZReaderViewReason } from "@karakeep/shared/types/bookmarks";
 
@@ -350,21 +351,7 @@ export const bookmarkLinks = sqliteTable(
   (bl) => [index("bookmarkLinks_url_idx").on(bl.url)],
 );
 
-export const enum AssetTypes {
-  LINK_BANNER_IMAGE = "linkBannerImage",
-  LINK_SCREENSHOT = "linkScreenshot",
-  LINK_PDF = "linkPdf",
-  ASSET_SCREENSHOT = "assetScreenshot",
-  LINK_FULL_PAGE_ARCHIVE = "linkFullPageArchive",
-  LINK_PRECRAWLED_ARCHIVE = "linkPrecrawledArchive",
-  LINK_VIDEO = "linkVideo",
-  LINK_HTML_CONTENT = "linkHtmlContent",
-  BOOKMARK_ASSET = "bookmarkAsset",
-  USER_UPLOADED = "userUploaded",
-  AVATAR = "avatar",
-  BACKUP = "backup",
-  UNKNOWN = "unknown",
-}
+export { AssetTypes };
 
 export const assets = sqliteTable(
   "assets",

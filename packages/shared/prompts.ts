@@ -12,6 +12,43 @@ function preprocessContent(content: string) {
   return content.replace(/(\s){10,}/g, "$1");
 }
 
+export interface TagPlaceholderInput {
+  name: string;
+  numBookmarksByAttachedType: Partial<Record<string, number>>;
+}
+
+/**
+ * Expand $tags / $aiTags / $userTags placeholders in custom prompt texts.
+ */
+export function expandTagPlaceholders(
+  texts: string[],
+  tags: TagPlaceholderInput[],
+): string[] {
+  const tagsStr = `[${tags.map((t) => t.name).join(", ")}]`;
+  const aiTagsStr = `[${tags
+    .filter((t) => (t.numBookmarksByAttachedType["human"] ?? 0) === 0)
+    .map((t) => t.name)
+    .join(", ")}]`;
+  const userTagsStr = `[${tags
+    .filter((t) => t.numBookmarksByAttachedType["human"] ?? false)
+    .map((t) => t.name)
+    .join(", ")}]`;
+
+  return texts.map((text) =>
+    text
+      .replace(/\$tags/g, () => tagsStr)
+      .replace(/\$aiTags/g, () => aiTagsStr)
+      .replace(/\$userTags/g, () => userTagsStr),
+  );
+}
+
+export function hasTagPlaceholder(texts: string[]): boolean {
+  return texts.some(
+    (t) =>
+      t.includes("$tags") || t.includes("$aiTags") || t.includes("$userTags"),
+  );
+}
+
 export function buildImagePrompt(
   lang: string,
   customPrompts: string[],

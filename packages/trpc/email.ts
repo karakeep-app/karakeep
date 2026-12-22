@@ -6,7 +6,7 @@ import type {
   ZProblemReportClientDiagnostics,
   ZProblemReportCategory,
 } from "@karakeep/shared/types/problemReports";
-import { escapeHtml } from "@karakeep/shared/utils/htmlUtils";
+import { escapeHtml } from "@karakeep/shared/utils/escapeHtml";
 
 const tracer = getTracer("@karakeep/trpc");
 

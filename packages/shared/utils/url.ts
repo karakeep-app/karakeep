@@ -15,3 +15,16 @@ export function isAllowedBookmarkUrl(url: string): boolean {
     return false;
   }
 }
+
+export function getDisplayDomain(
+  url: string,
+  options?: { includePort?: boolean },
+): string {
+  try {
+    const parsed = new URL(url);
+    const raw = options?.includePort ? parsed.host : parsed.hostname;
+    return raw.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}

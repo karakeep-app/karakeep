@@ -1,6 +1,7 @@
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkTitle } from "@karakeep/shared/utils/bookmarkUtils";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
 import { i18n } from "@/lib/i18n";
 
@@ -52,9 +53,5 @@ export function getNoteBody(bookmark: ZBookmark): string {
 }
 
 export function getDisplayHost(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+  return getDisplayDomain(url, { includePort: true });
 }

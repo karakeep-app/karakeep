@@ -52,21 +52,14 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { z } from "zod";
 
-import type { AssetTypes } from "@karakeep/db/schema";
+import type { AssetTypes } from "@karakeep/shared/types/assets";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { zBookmarkSourceSchema } from "@karakeep/shared/types/bookmarks";
+import { mapDBAssetTypeToUserType } from "@karakeep/shared/utils/assetUtils";
+import { formatBytes } from "@karakeep/shared/utils/formatBytes";
 import { WRAPPED_YEAR } from "@karakeep/shared/wrapped";
-import { mapDBAssetTypeToUserType } from "@karakeep/trpc/lib/attachments";
 
 type BookmarkSource = z.infer<typeof zBookmarkSourceSchema>;
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-}
 
 function formatNumber(num: number): string {
   if (num >= 1000000) {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { isAllowedBookmarkUrl, setUrlHostnameFromResolvedAddress } from "./url";
+import {
+  getDisplayDomain,
+  isAllowedBookmarkUrl,
+  setUrlHostnameFromResolvedAddress,
+} from "./url";
 
 describe("setUrlHostnameFromResolvedAddress", () => {
   it("sets IPv4 addresses as URL hostnames", () => {
@@ -65,5 +69,31 @@ describe("isAllowedBookmarkUrl", () => {
   it("rejects strings that are not URLs", () => {
     expect(isAllowedBookmarkUrl("not a url")).toBe(false);
     expect(isAllowedBookmarkUrl("")).toBe(false);
+  });
+});
+
+describe("getDisplayDomain", () => {
+  it("strips leading www. from hostnames", () => {
+    expect(getDisplayDomain("https://www.example.com/path")).toBe(
+      "example.com",
+    );
+    expect(getDisplayDomain("https://sub.example.com/path")).toBe(
+      "sub.example.com",
+    );
+  });
+
+  it("optionally includes non-default ports", () => {
+    expect(getDisplayDomain("http://www.example.com:8080/path")).toBe(
+      "example.com",
+    );
+    expect(
+      getDisplayDomain("http://www.example.com:8080/path", {
+        includePort: true,
+      }),
+    ).toBe("example.com:8080");
+  });
+
+  it("falls back to the original string for invalid URLs", () => {
+    expect(getDisplayDomain("not-a-url")).toBe("not-a-url");
   });
 });

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { BookmarkTypes, ZBookmark } from "../types/bookmarks";
 import { ZBookmarkList } from "../types/lists";
-import { escapeHtml } from "../utils/htmlUtils";
+import { escapeHtml } from "../utils/escapeHtml";
 import { isAllowedBookmarkUrl } from "../utils/url";
 
 export const zExportListSchema = z.object({
