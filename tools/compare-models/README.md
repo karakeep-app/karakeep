@@ -34,7 +34,7 @@ COMPARISON_MODE=model-vs-model
 # MODEL1_NAME: The new model to test (always required)
 # MODEL2_NAME: The second model to compare against (required only for model-vs-model mode)
 MODEL1_NAME=gpt-4o-mini
-MODEL2_NAME=claude-3-5-sonnet
+MODEL2_NAME=anthropic/claude-sonnet-5.5
 
 # OpenAI/OpenRouter API configuration (for running inference)
 OPENAI_API_KEY=your_openai_or_openrouter_key
@@ -78,7 +78,7 @@ Create a `.env` file:
 KARAKEEP_API_KEY=your_api_key
 KARAKEEP_SERVER_ADDR=https://your-karakeep-instance.com
 MODEL1_NAME=gpt-4o-mini
-MODEL2_NAME=claude-3-5-sonnet
+MODEL2_NAME=anthropic/claude-sonnet-5.5
 OPENAI_API_KEY=your_openai_key
 COMPARE_LIMIT=10
 ```
@@ -97,7 +97,7 @@ pnpm build
 export KARAKEEP_API_KEY=your_api_key
 export KARAKEEP_SERVER_ADDR=https://your-karakeep-instance.com
 export MODEL1_NAME=gpt-4o-mini
-export MODEL2_NAME=claude-3-5-sonnet
+export MODEL2_NAME=anthropic/claude-sonnet-5.5
 export OPENAI_API_KEY=your_openai_key
 node dist/index.js
 ```
@@ -111,7 +111,7 @@ Compare two different AI models against each other:
 ```bash
 COMPARISON_MODE=model-vs-model
 MODEL1_NAME=gpt-4o-mini
-MODEL2_NAME=claude-3-5-sonnet
+MODEL2_NAME=anthropic/claude-sonnet-5.5
 ```
 
 This mode runs inference with both models on each bookmark and lets you choose which tags are better.
@@ -174,7 +174,7 @@ This mode is useful for:
    === FINAL RESULTS ===
    ───────────────────────────────────────
    gpt-4o-mini: 6 votes
-   claude-3-5-sonnet: 3 votes
+   anthropic/claude-sonnet-5.5: 3 votes
    Skipped: 1
    Errors: 0
    ───────────────────────────────────────
