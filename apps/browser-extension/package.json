@@ -30,7 +30,7 @@
     "lucide-react": "^0.501.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router-dom": "^6.30.6",
+    "react-router": "^8.5.5",
     "single-file-core": "^1.5.84",
     "superjson": "^2.2.1",
     "tailwind-merge": "^2.2.1",
