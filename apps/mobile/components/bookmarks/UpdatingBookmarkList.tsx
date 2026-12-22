@@ -12,11 +12,13 @@ import BookmarkList from "./BookmarkList";
 export default function UpdatingBookmarkList({
   query,
   header,
+  errorFooter,
   emptyState,
   scrollToTopOnSave,
 }: {
   query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order is handled by mobile settings
   header?: React.ReactElement;
+  errorFooter?: React.ReactElement; // The header isn't shown when nothing could be loaded
   emptyState?: BookmarkListEmptyState;
   scrollToTopOnSave?: boolean;
 }) {
@@ -49,7 +51,13 @@ export default function UpdatingBookmarkList({
   );
 
   if (!data) {
-    return <QueryPageState error={error} onRetry={() => refetch()} />;
+    return (
+      <QueryPageState
+        error={error}
+        onRetry={() => refetch()}
+        footer={errorFooter}
+      />
+    );
   }
 
   const onRefresh = () => {

@@ -7,15 +7,24 @@ import { getOfflineLibraryScope } from "@/lib/offlineLibrary";
 import { usePendingBookmarkCount } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
+import { cn } from "@/lib/utils";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { CloudOff, CloudUpload, WifiOff } from "lucide-react-native";
 
 /**
  * Says up front that the feed is a saved copy, rather than letting people find
  * out when an action fails, and leads to anything still waiting to be sent.
+ *
+ * `pendingOnly` leaves out the connection status, for full-page errors that
+ * already explain it.
  */
-export function ConnectionBanner() {
-  const status = useConnectionStatus();
+export function ConnectionBanner({
+  pendingOnly = false,
+}: {
+  pendingOnly?: boolean;
+}) {
+  const connectionStatus = useConnectionStatus();
+  const status = pendingOnly ? undefined : connectionStatus;
   const router = useRouter();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
@@ -57,7 +66,10 @@ export function ConnectionBanner() {
       }
       disabled={pendingCount === 0}
       onPress={() => router.push("/dashboard/pending")}
-      className="mb-2.5 flex-row items-center gap-2 rounded-xl bg-card px-3 py-2 active:opacity-70"
+      className={cn(
+        "flex-row items-center gap-2 rounded-xl bg-card px-3 py-2 active:opacity-70",
+        pendingOnly ? "mt-6 w-full" : "mb-2.5",
+      )}
       style={{ borderCurve: "continuous" }}
     >
       <Icon size={15} color={colors.grey} />
