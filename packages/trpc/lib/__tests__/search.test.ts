@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
@@ -19,7 +20,10 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { Matcher } from "@karakeep/shared/types/search";
 
 import { AuthedContext } from "../..";
-import { getBookmarkIdsFromMatcher } from "../search";
+import {
+  getBookmarkIdsFromMatcher,
+  getBookmarksConditionFromMatcher,
+} from "../search";
 
 let mockCtx: AuthedContext;
 let testUserId: string;
@@ -302,6 +306,33 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6"]);
   });
 
+  it("should handle non-existent tagName matcher for both positive and inverse", async () => {
+    await mockCtx.db
+      .insert(bookmarkTags)
+      .values({ id: "t-other", userId: "other-user", name: "missing-tag" });
+    await mockCtx.db
+      .insert(tagsOnBookmarks)
+      .values({ bookmarkId: "b1", tagId: "t-other", attachedBy: "human" });
+
+    expect(
+      await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "tagName",
+        tagName: "missing-tag",
+        inverse: false,
+      }),
+    ).toEqual([]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "tagName",
+          tagName: "missing-tag",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+  });
+
   it("should handle listName matcher", async () => {
     const matcher: Matcher = {
       type: "listName",
@@ -375,6 +406,25 @@ describe("getBookmarkIdsFromMatcher", () => {
 
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result).toEqual([]);
+  });
+
+  it("should handle inverse listName matcher when manual and smart lists share a name", async () => {
+    await mockCtx.db.insert(bookmarkLists).values({
+      id: "l5",
+      userId: testUserId,
+      name: "list1",
+      icon: "🚀",
+      type: "smart",
+      query: "title:page",
+    });
+
+    // list1 manual has b1, b6; list1 smart matches b2, b4.
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "listName",
+      listName: "list1",
+      inverse: true,
+    });
+    expect(result.sort()).toEqual(["b3", "b5"]);
   });
 
   it("should handle listName matcher referencing a smart list", async () => {
@@ -494,6 +544,23 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b1", "b2", "b4", "b5", "b6"]);
+  });
+
+  it("should not duplicate bookmarks with multiple highlights", async () => {
+    await mockCtx.db.insert(highlights).values({
+      id: "h3",
+      bookmarkId: "b3",
+      userId: testUserId,
+      startOffset: 5,
+      endOffset: 10,
+      text: "is a",
+    });
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "hasHighlights",
+      hasHighlights: true,
+    });
+    expect(result).toEqual(["b3"]);
   });
 
   it("should handle url matcher", async () => {
@@ -842,6 +909,103 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b2", "b3", "b4", "b6"]);
+  });
+
+  it("should handle rssFeedName with missing feed, null bookmarkIds, and duplicate feed names", async () => {
+    await mockCtx.db.insert(rssFeedsTable).values([
+      { id: "f3", userId: testUserId, name: "feed1", url: "url3" },
+      { id: "f-other", userId: "other-user", name: "missing-feed", url: "u4" },
+    ]);
+    await mockCtx.db.insert(rssFeedImportsTable).values([
+      { id: "imp4", entryId: "entry4", rssFeedId: "f1", bookmarkId: null },
+      { id: "imp5", entryId: "entry5", rssFeedId: "f3", bookmarkId: "b2" },
+      { id: "imp6", entryId: "entry6", rssFeedId: "f-other", bookmarkId: "b1" },
+    ]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "feed1",
+          inverse: false,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b5"]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "feed1",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b3", "b4", "b6"]);
+
+    expect(
+      await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "rssFeedName",
+        feedName: "missing-feed",
+        inverse: false,
+      }),
+    ).toEqual([]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "missing-feed",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+  });
+
+  it("should match identical results with preferOrderedScan=true for tagName and hasHighlights", async () => {
+    await mockCtx.db
+      .insert(bookmarkTags)
+      .values({ id: "t5", userId: testUserId, name: "TAG1" });
+    await mockCtx.db
+      .insert(tagsOnBookmarks)
+      .values({ bookmarkId: "b2", tagId: "t5", attachedBy: "human" });
+    await mockCtx.db.insert(highlights).values({
+      id: "h3",
+      bookmarkId: "b3",
+      userId: testUserId,
+      startOffset: 5,
+      endOffset: 10,
+      text: "is a",
+    });
+
+    const runOrdered = async (matcher: Matcher) => {
+      const cond = await getBookmarksConditionFromMatcher(
+        mockCtx,
+        matcher,
+        undefined,
+        { preferOrderedScan: true },
+      );
+      const rows = await mockCtx.db
+        .select({ id: bookmarks.id })
+        .from(bookmarks)
+        .where(and(eq(bookmarks.userId, testUserId), cond));
+      return rows.map((r) => r.id).sort();
+    };
+
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: false }),
+    ).toEqual(["b1", "b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag2", inverse: false }),
+    ).toEqual(["b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: true }),
+    ).toEqual(["b3", "b4", "b5", "b6"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: true }),
+    ).toEqual(["b3"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: false }),
+    ).toEqual(["b1", "b2", "b4", "b5", "b6"]);
   });
 
   it("should throw error for unknown matcher type", async () => {
