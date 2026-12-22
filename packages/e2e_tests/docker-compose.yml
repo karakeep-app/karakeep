@@ -38,6 +38,10 @@ services:
       OPENAI_BASE_URL: http://aimock:4010/v1
       EMBEDDING_DIMENSIONS: 384
       EMBEDDING_ENABLE_AUTO_INDEXING: "true"
+      # Every bookmark the tests create queues embedding and tagging jobs. One
+      # worker each (the default) builds up a backlog that later tests wait on.
+      EMBEDDING_NUM_WORKERS: 10
+      INFERENCE_NUM_WORKERS: 5
       INFERENCE_ENABLE_AUTO_SUMMARIZATION: "true"
   # A second instance whose crawler worker sends all its crawls to the remote
   # crawler below. It's only on the default network, so it can't reach the test
