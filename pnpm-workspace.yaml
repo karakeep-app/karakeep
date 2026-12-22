@@ -20,8 +20,6 @@ trustPolicyExclude:
   - chokidar@4.0.3
   # lukastaegert, a 2.x backport after 4.x moved to trusted publishing.
   - rollup@2.80.0
-  # lukekarrys (npm team), a 6.x backport after 7.5.1 shipped with provenance.
-  - semver@6.3.1
   # faisalman (the author), 1.x maintenance after 2.0 prereleases had provenance.
   - ua-parser-js@1.0.41
 # Only direct dependencies may come from git repos or tarball URLs. This is
@@ -97,6 +95,14 @@ overrides:
   # Unmaintained, and pins a markdown-it whose parsing can be made quadratic by
   # bookmark text, which freezes the mobile app.
   "react-native-markdown-display@7>markdown-it": 14.3.3
+  # cheerio 1.x pins parse5 7, which has no patched release. Crawled pages can
+  # crash it or keep it busy for seconds. v8 is ESM-only but keeps the API.
+  "parse5@>=7.0.0 <8.1.1": 8.1.1
+  # Only used by the docs dev server. sockjs asks for 0.7, which has no patched
+  # release, but only uses it through faye-websocket, which accepts 0.8.
+  "sockjs@0.3>websocket-driver": 0.8.3
+  # Pins semver exactly.
+  "postman-collection@5>semver": 7.8.6
   i18next-fs-backend: 2.6.6
   shell-quote: 1.11.0
   # React Native vendors a renderer built against one exact React version and
