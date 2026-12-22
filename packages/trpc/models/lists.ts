@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   inArray,
+  notInArray,
   or,
   SQL,
   sql,
@@ -369,8 +370,12 @@ export abstract class List {
     return [...ownedLists, ...sharedLists];
   }
 
+  /**
+   * The number of bookmarks each list's page shows the viewer by default, so
+   * archived bookmarks don't count if the viewer hides them in lists.
+   */
   static async getAllSizes(ctx: AuthedContext): Promise<Map<string, number>> {
-    const [ownedLists, sharedLists] = await Promise.all([
+    const [ownedLists, sharedLists, settings] = await Promise.all([
       ctx.db
         .select({
           id: bookmarkLists.id,
@@ -385,6 +390,10 @@ export abstract class List {
         })
         .from(listCollaborators)
         .where(eq(listCollaborators.userId, ctx.user.id)),
+      ctx.db.query.users.findFirst({
+        where: eq(users.id, ctx.user.id),
+        columns: { archiveDisplayBehaviour: true },
+      }),
     ]);
 
     const lists: ListSizeDescriptor[] = [
@@ -397,12 +406,15 @@ export abstract class List {
       ...sharedLists.map((list) => ({ id: list.id, type: "manual" as const })),
     ];
 
-    return this.getSizes(ctx, lists);
+    return this.getSizes(ctx, lists, {
+      hideArchived: settings?.archiveDisplayBehaviour === "hide",
+    });
   }
 
   static async getSizes(
     ctx: AuthedContext,
     lists: readonly ListSizeDescriptor[],
+    { hideArchived }: { hideArchived: boolean },
   ): Promise<Map<string, number>> {
     const manualListIds = lists
       .filter((list) => list.type === "manual")
@@ -420,7 +432,27 @@ export abstract class List {
               size: count(),
             })
             .from(bookmarksInLists)
-            .where(inArray(bookmarksInLists.listId, manualListIds))
+            .where(
+              and(
+                inArray(bookmarksInLists.listId, manualListIds),
+                // Other users' bookmarks in shared lists always count, as
+                // they're presented to the viewer as not archived.
+                hideArchived
+                  ? notInArray(
+                      bookmarksInLists.bookmarkId,
+                      ctx.db
+                        .select({ id: bookmarks.id })
+                        .from(bookmarks)
+                        .where(
+                          and(
+                            eq(bookmarks.userId, ctx.user.id),
+                            eq(bookmarks.archived, true),
+                          ),
+                        ),
+                    )
+                  : undefined,
+              ),
+            )
             .groupBy(bookmarksInLists.listId)
         : Promise.resolve([]),
       Promise.all(
@@ -428,7 +460,9 @@ export abstract class List {
           async (list) =>
             [
               list.id,
-              await SmartList.getSizeForQuery(ctx, list.id, list.query),
+              await SmartList.getSizeForQuery(ctx, list.id, list.query, {
+                hideArchived,
+              }),
             ] as const,
         ),
       ),
@@ -1217,6 +1251,7 @@ export class SmartList extends List {
     ctx: AuthedContext,
     listId: string,
     query: string | null,
+    { hideArchived = false } = {},
   ): Promise<number> {
     invariant(query);
     const parsedQuery = parseSearchQuery(query);
@@ -1231,7 +1266,8 @@ export class SmartList extends List {
     // Fast path: count directly on tagsOnBookmarks without PK lookups into
     // bookmarks. Tags are only ever attached to their owner's bookmarks, and
     // DISTINCT avoids double-counting when case variants share a bookmark.
-    if (matcher.type === "tagName" && !matcher.inverse) {
+    // Leaving out archived bookmarks needs the bookmarks table.
+    if (matcher.type === "tagName" && !matcher.inverse && !hideArchived) {
       const [result] = await ctx.db
         .select({
           count: countDistinct(tagsOnBookmarks.bookmarkId),
@@ -1255,7 +1291,13 @@ export class SmartList extends List {
     const [result] = await ctx.db
       .select({ count: count() })
       .from(bookmarks)
-      .where(and(eq(bookmarks.userId, ctx.user.id), condition));
+      .where(
+        and(
+          eq(bookmarks.userId, ctx.user.id),
+          condition,
+          hideArchived ? eq(bookmarks.archived, false) : undefined,
+        ),
+      );
     return result.count;
   }
 
