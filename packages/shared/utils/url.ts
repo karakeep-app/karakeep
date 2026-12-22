@@ -28,3 +28,93 @@ export function getDisplayDomain(
     return url;
   }
 }
+
+// Query params that only exist to track clicks. Kept to names that are never
+// load-bearing on any site, so stripping them can't break a link. Matched
+// case-insensitively.
+const TRACKING_PARAM_PREFIXES = ["utm_", "mtm_", "hsa_"];
+const TRACKING_PARAMS = new Set([
+  // Google
+  "gclid",
+  "gclsrc",
+  "dclid",
+  "gbraid",
+  "wbraid",
+  "gad_source",
+  "gad_campaignid",
+  "srsltid",
+  "_ga",
+  "_gl",
+  // Meta
+  "fbclid",
+  "igshid",
+  "igsh",
+  // Microsoft, X, TikTok, LinkedIn, Yandex
+  "msclkid",
+  "twclid",
+  "ttclid",
+  "li_fat_id",
+  "yclid",
+  // Email and marketing platforms
+  "mc_cid",
+  "mc_eid",
+  "_hsenc",
+  "_hsmi",
+  "__hssc",
+  "__hstc",
+  "__hsfp",
+  "mkt_tok",
+  "_bhlid",
+  "_kx",
+  "ck_subscriber_id",
+  "vero_id",
+  "vero_conv",
+  "oly_anon_id",
+  "oly_enc_id",
+  "wickedid",
+  // Matomo
+  "pk_campaign",
+  "pk_kwd",
+  "pk_keyword",
+  "pk_source",
+  "pk_medium",
+  "pk_content",
+  "pk_cid",
+]);
+
+function isTrackingParam(rawName: string): boolean {
+  let name: string;
+  try {
+    name = decodeURIComponent(rawName.replace(/\+/g, " ")).toLowerCase();
+  } catch {
+    return false;
+  }
+  return (
+    TRACKING_PARAMS.has(name) ||
+    TRACKING_PARAM_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
+/**
+ * Removes click-tracking query params (utm_*, fbclid, ...) from a URL. The
+ * remaining params are kept byte for byte, and a URL with nothing to strip (or
+ * that can't be parsed) is returned unchanged.
+ */
+export function stripTrackingParams(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!parsed.search) {
+    return url;
+  }
+  const pairs = parsed.search.slice(1).split("&");
+  const kept = pairs.filter((pair) => !isTrackingParam(pair.split("=")[0]));
+  if (kept.length === pairs.length) {
+    return url;
+  }
+  parsed.search = kept.join("&");
+  return parsed.toString();
+}

@@ -64,6 +64,7 @@ import {
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
+import { stripTrackingParams } from "@karakeep/shared/utils/url";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
@@ -225,6 +226,9 @@ export const bookmarksAppRouter = router({
       ),
     )
     .mutation(async ({ input, ctx }) => {
+      if (input.type === BookmarkTypes.LINK) {
+        input = { ...input, url: stripTrackingParams(input.url) };
+      }
       addLogFields<"bookmark.create">({
         "bookmark.type": input.type,
         "bookmark.source": input.source ?? undefined,
@@ -1223,7 +1227,7 @@ export const bookmarksAppRouter = router({
       }
 
       // Strip hash before querying so the prefix range can match
-      const normalizedInput = normalizeUrl(input.url);
+      const normalizedInput = normalizeUrl(stripTrackingParams(input.url));
       // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
       // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
       const prefixEnd =
@@ -1249,7 +1253,8 @@ export const bookmarksAppRouter = router({
       }
 
       const exactMatch = results.find(
-        (r) => r.url && normalizeUrl(r.url) === normalizedInput,
+        (r) =>
+          r.url && normalizeUrl(stripTrackingParams(r.url)) === normalizedInput,
       );
 
       return { bookmarkId: exactMatch?.id ?? null };

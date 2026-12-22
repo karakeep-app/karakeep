@@ -836,6 +836,33 @@ describe("Bookmark Routes", () => {
     expect(bookmark3User1.alreadyExists).toEqual(false);
   });
 
+  test<CustomTestContext>("strips tracking params from links and dedups on the clean URL", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const first = await api.createBookmark({
+      url: "https://example.com/post?id=1&utm_source=newsletter",
+      type: BookmarkTypes.LINK,
+    });
+    assert(first.content.type === BookmarkTypes.LINK);
+    expect(first.content.url).toEqual("https://example.com/post?id=1");
+
+    const second = await api.createBookmark({
+      url: "https://example.com/post?fbclid=abc&id=1",
+      type: BookmarkTypes.LINK,
+    });
+    expect(second.alreadyExists).toEqual(true);
+    expect(second.id).toEqual(first.id);
+
+    expect(
+      (
+        await api.checkUrl({
+          url: "https://example.com/post?id=1&gclid=xyz",
+        })
+      ).bookmarkId,
+    ).toEqual(first.id);
+  });
+
   test<CustomTestContext>("re-saving a link restores and refreshes the existing bookmark", async ({
     apiCallers,
     db,
@@ -2075,6 +2102,27 @@ describe("Bookmark Routes", () => {
 
       const result = await api.checkUrl({
         url: "https://example.com/page#section",
+      });
+      expect(result.bookmarkId).toEqual(bookmark.id);
+    });
+
+    test<CustomTestContext>("matches links saved with tracking params", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://example.com/page",
+        type: BookmarkTypes.LINK,
+      });
+      // Links saved before tracking params were stripped still carry them.
+      await db
+        .update(bookmarkLinks)
+        .set({ url: "https://example.com/page?utm_source=rss" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+
+      const result = await api.checkUrl({
+        url: "https://example.com/page?utm_source=rss",
       });
       expect(result.bookmarkId).toEqual(bookmark.id);
     });
