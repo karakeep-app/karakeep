@@ -1,8 +1,6 @@
-// Thanks to @t3dotgg for the recommendations (https://github.com/t3dotgg/stripe-recommendations)!
-
 import { TRPCError } from "@trpc/server";
 import { count, eq, inArray, sum } from "drizzle-orm";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { z } from "zod";
 
 import {
@@ -12,11 +10,10 @@ import {
   subscriptions,
   users,
 } from "@karakeep/db/schema";
-import { addLogFields, withEventLog } from "@karakeep/shared-server";
+import { addLogFields } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 
 import {
-  Context,
   createAdminScopedProcedure,
   createEventLogMiddleware,
   publicProcedure,
@@ -31,294 +28,15 @@ import {
   zRevenueCatWebhookBody,
 } from "../lib/revenueCat";
 import {
+  processStripeWebhookEvent,
+  requireStripeConfig,
+  stripe,
+  syncStripeDataToDatabase,
+} from "../lib/stripe";
+import {
   applyUserTierQuotas,
   isPaidStatus,
 } from "../lib/subscriptionEntitlements";
-
-const stripe = serverConfig.stripe.secretKey
-  ? new Stripe(serverConfig.stripe.secretKey, {
-      // @ts-expect-error overrides the pinned API version
-      apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
-    })
-  : null;
-
-function requireStripeConfig() {
-  if (!stripe || !serverConfig.stripe.priceId) {
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: "Stripe is not configured. Please contact your administrator.",
-    });
-  }
-  return {
-    stripe,
-    priceId: serverConfig.stripe.priceId,
-    yearlyPriceId: serverConfig.stripe.yearlyPriceId,
-  };
-}
-
-// Taken from https://github.com/t3dotgg/stripe-recommendations
-
-const allowedEvents: Stripe.Event.Type[] = [
-  "checkout.session.completed",
-  "customer.subscription.created",
-  "customer.subscription.updated",
-  "customer.subscription.deleted",
-  "customer.subscription.paused",
-  "customer.subscription.resumed",
-  "customer.subscription.pending_update_applied",
-  "customer.subscription.pending_update_expired",
-  "customer.subscription.trial_will_end",
-  "invoice.paid",
-  "invoice.payment_failed",
-  "invoice.payment_action_required",
-  "invoice.upcoming",
-  "invoice.marked_uncollectible",
-  "invoice.payment_succeeded",
-  "payment_intent.succeeded",
-  "payment_intent.payment_failed",
-  "payment_intent.canceled",
-];
-
-type SubscriptionTransition =
-  | "upgrade"
-  | "downgrade"
-  | "renewed"
-  | "scheduled_cancellation"
-  | "resubscribe"
-  | "payment_failed"
-  | "no_change";
-
-function computeSubscriptionTransition(
-  prev: { tier?: string; status?: string | null; cancelAtPeriodEnd?: boolean },
-  next: { tier: string; status: string; cancelAtPeriodEnd: boolean },
-): SubscriptionTransition {
-  const wasPaid = prev.tier === "paid";
-  const isPaid = next.tier === "paid";
-  if (!wasPaid && isPaid) {
-    return prev.status === "past_due" ? "renewed" : "upgrade";
-  }
-  if (wasPaid && !isPaid) {
-    return "downgrade";
-  }
-  if (prev.status !== "past_due" && next.status === "past_due") {
-    return "payment_failed";
-  }
-  if (!prev.cancelAtPeriodEnd && next.cancelAtPeriodEnd) {
-    return "scheduled_cancellation";
-  }
-  if (prev.cancelAtPeriodEnd && !next.cancelAtPeriodEnd) {
-    return "resubscribe";
-  }
-  if (prev.status !== next.status) {
-    return "renewed";
-  }
-  return "no_change";
-}
-
-export async function syncStripeDataToDatabase(
-  customerId: string,
-  db: Context["db"],
-) {
-  return withEventLog("subscription.synced", async () => {
-    addLogFields<"subscription.synced">({
-      "stripe.customer_id": customerId,
-    });
-
-    if (!stripe) {
-      throw new Error("Stripe is not configured");
-    }
-
-    const existingSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.stripeCustomerId, customerId),
-    });
-    const prevTier = existingSubscription?.tier;
-    const prevStatus = existingSubscription?.status;
-    const prevCancelAtPeriodEnd =
-      existingSubscription?.cancelAtPeriodEnd ?? false;
-
-    if (!existingSubscription) {
-      console.warn(
-        `Ignoring Stripe webhook for unknown customer ID ${customerId}`,
-      );
-      addLogFields<"subscription.synced">({
-        "subscription.sync_skipped_reason": "unknown_customer",
-      });
-      return;
-    }
-
-    addLogFields<"subscription.synced">({
-      "user.id": existingSubscription.userId,
-      "subscription.prev_tier": prevTier,
-      "subscription.prev_status": prevStatus ?? undefined,
-    });
-
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, existingSubscription.userId),
-      columns: {
-        manualTierName: true,
-      },
-    });
-    const manualTierName = user?.manualTierName ?? null;
-
-    try {
-      const subscriptionsList = await stripe.subscriptions.list({
-        customer: customerId,
-        limit: 100,
-        status: "all",
-      });
-
-      if (subscriptionsList.data.length === 0) {
-        if (manualTierName) {
-          // The user's entitlements were granted manually (e.g. through a
-          // collaboration); don't downgrade them to the free tier.
-          addLogFields<"subscription.synced">({
-            "subscription.sync_skipped_reason": "manual_tier",
-          });
-          return;
-        }
-        await db.transaction((trx) => {
-          trx
-            .update(subscriptions)
-            .set({
-              status: "canceled",
-              tier: "free",
-              stripeSubscriptionId: null,
-              priceId: null,
-              cancelAtPeriodEnd: false,
-              startDate: null,
-              endDate: null,
-            })
-            .where(eq(subscriptions.stripeCustomerId, customerId))
-            .run();
-
-          // Moves the user to the free tier, unless they're still entitled to
-          // the paid tier through an in-app purchase.
-          applyUserTierQuotas(trx, existingSubscription.userId);
-        });
-        addLogFields<"subscription.synced">({
-          "subscription.tier": "free",
-          "subscription.status": "canceled",
-          "subscription.cancel_at_period_end": false,
-          "subscription.transition": computeSubscriptionTransition(
-            {
-              tier: prevTier,
-              status: prevStatus,
-              cancelAtPeriodEnd: prevCancelAtPeriodEnd,
-            },
-            { tier: "free", status: "canceled", cancelAtPeriodEnd: false },
-          ),
-        });
-        return;
-      }
-
-      // A customer can have more than one subscription. For example, while
-      // upgrading from a monthly to a yearly plan the old monthly subscription
-      // lingers until its period ends. The subscription that reflects the
-      // user's entitlement is the paid one whose period extends
-      // furthest into the future: when the old monthly plan is finally
-      // canceled it fires `customer.subscription.deleted`, and a naive
-      // `data[0]` (or `limit: 1`) can pick up that canceled subscription and
-      // wrongly downgrade a user who still has an active yearly plan. Prefer
-      // the paid subscription with the latest end date, and only fall back to
-      // the newest one when none are paid.
-      const periodEnd = (sub: Stripe.Subscription) =>
-        sub.items.data[0]?.current_period_end ?? 0;
-      const activeSubscriptions = subscriptionsList.data.filter((sub) =>
-        isPaidStatus(sub.status),
-      );
-      const subscription =
-        activeSubscriptions.length > 0
-          ? activeSubscriptions.reduce((latest, sub) =>
-              periodEnd(sub) > periodEnd(latest) ? sub : latest,
-            )
-          : subscriptionsList.data[0];
-      const subscriptionItem = subscription.items.data[0];
-
-      const subData = {
-        stripeSubscriptionId: subscription.id,
-        status: subscription.status,
-        tier: isPaidStatus(subscription.status)
-          ? ("paid" as const)
-          : ("free" as const),
-        priceId: subscription.items.data[0]?.price.id || null,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        startDate: subscriptionItem.current_period_start
-          ? new Date(subscriptionItem.current_period_start * 1000)
-          : null,
-        endDate: subscriptionItem.current_period_end
-          ? new Date(subscriptionItem.current_period_end * 1000)
-          : null,
-      };
-
-      if (subData.tier === "free" && manualTierName) {
-        // The user's entitlements were granted manually (e.g. through a
-        // collaboration); don't downgrade them to the free tier.
-        addLogFields<"subscription.synced">({
-          "subscription.sync_skipped_reason": "manual_tier",
-        });
-        return;
-      }
-
-      await db.transaction((trx) => {
-        trx
-          .update(subscriptions)
-          .set(subData)
-          .where(eq(subscriptions.stripeCustomerId, customerId))
-          .run();
-
-        // An active subscription enables the paid tier quotas (and supersedes
-        // a manually granted tier). Otherwise, the user goes back to the free
-        // tier unless they have an active in-app purchase.
-        applyUserTierQuotas(trx, existingSubscription.userId);
-      });
-
-      addLogFields<"subscription.synced">({
-        "subscription.tier": subData.tier,
-        "subscription.status": subData.status,
-        "subscription.cancel_at_period_end": subData.cancelAtPeriodEnd,
-        "subscription.transition": computeSubscriptionTransition(
-          {
-            tier: prevTier,
-            status: prevStatus,
-            cancelAtPeriodEnd: prevCancelAtPeriodEnd,
-          },
-          {
-            tier: subData.tier,
-            status: subData.status,
-            cancelAtPeriodEnd: subData.cancelAtPeriodEnd,
-          },
-        ),
-      });
-
-      return subData;
-    } catch (error) {
-      console.error("Error syncing Stripe data:", error);
-      throw error;
-    }
-  });
-}
-
-async function processEvent(event: Stripe.Event, db: Context["db"]) {
-  if (!allowedEvents.includes(event.type)) {
-    return;
-  }
-
-  const { customer: customerId } = event.data.object as {
-    customer: string;
-  };
-
-  if (typeof customerId !== "string") {
-    throw new Error(
-      `[STRIPE HOOK] Customer ID isn't string. Event type: ${event.type}`,
-    );
-  }
-
-  addLogFields<"subscription.webhook_received">({
-    "stripe.customer_id": customerId,
-  });
-
-  return await syncStripeDataToDatabase(customerId, db);
-}
 
 const subscriptionsProcedure = createScopedAuthedProcedure("subscriptions");
 const adminSubscriptionsProcedure = createAdminScopedProcedure("subscriptions");
@@ -399,14 +117,7 @@ export const subscriptionsRouter = router({
   }),
 
   getSubscriptionPrice: subscriptionsProcedure.query(async () => {
-    if (!stripe) {
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: "Stripe is not configured. Please contact your administrator.",
-      });
-    }
-
-    const { priceId, yearlyPriceId } = requireStripeConfig();
+    const { stripe, priceId, yearlyPriceId } = requireStripeConfig();
 
     const monthlyPrice = await stripe.prices.retrieve(priceId);
 
@@ -855,7 +566,7 @@ export const subscriptionsRouter = router({
       });
 
       try {
-        await processEvent(event, ctx.db);
+        await processStripeWebhookEvent(event, ctx.db);
         return { received: true };
       } catch (error) {
         console.error("Error processing webhook:", error);

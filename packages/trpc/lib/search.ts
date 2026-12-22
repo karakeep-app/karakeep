@@ -30,10 +30,13 @@ import {
   rssFeedsTable,
   tagsOnBookmarks,
 } from "@karakeep/db/schema";
+import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { Matcher } from "@karakeep/shared/types/search";
 import { toAbsoluteDate } from "@karakeep/shared/utils/relativeDateUtils";
 
 import { AuthedContext } from "..";
+
+const MAX_VISITED_LISTS = 30;
 
 // SQLite caps expression depth at 1000 and a flat chain of N ANDs/ORs nests N
 // deep, so combine conditions as a balanced tree (depth log2(N)) instead.
@@ -160,14 +163,10 @@ export async function getBookmarksConditionFromMatcher(
         );
       }
 
-      // Use List model to resolve list membership (manual and smart)
-      // Import dynamically to avoid circular dependency
-      const { List } = await import("../models/lists");
       const conditions = await Promise.all(
-        lists.map(async (list) => {
-          const listModel = await List.fromId(ctx, list.id);
-          return await listModel.getBookmarksCondition(visitedListIds, options);
-        }),
+        lists.map((list) =>
+          getBookmarksConditionForList(ctx, list, visitedListIds, options),
+        ),
       );
       const inLists = combineBalanced(or, conditions);
       // Smart list conditions can evaluate to NULL (e.g. LIKE on a NULL
@@ -387,6 +386,49 @@ export async function getBookmarksConditionFromMatcher(
       throw new Error("Unknown matcher type");
     }
   }
+}
+
+export async function getBookmarksConditionForList(
+  ctx: AuthedContext,
+  list: { id: string; type: "manual" | "smart"; query?: string | null },
+  visitedListIds = new Set<string>(),
+  options?: BookmarkConditionOptions,
+): Promise<SQL> {
+  if (list.type === "manual") {
+    return inArray(
+      bookmarks.id,
+      ctx.db
+        .select({ id: bookmarksInLists.bookmarkId })
+        .from(bookmarksInLists)
+        .where(eq(bookmarksInLists.listId, list.id)),
+    );
+  }
+
+  if (visitedListIds.size >= MAX_VISITED_LISTS || visitedListIds.has(list.id)) {
+    return sqlFalse();
+  }
+
+  if (!list.query) {
+    throw new Error("Invalid smart list query");
+  }
+
+  const parsedQuery = parseSearchQuery(list.query);
+  if (parsedQuery.result !== "full") {
+    throw new Error("Invalid smart list query");
+  }
+  if (!parsedQuery.matcher) {
+    return sqlFalse();
+  }
+
+  const newVisitedListIds = new Set(visitedListIds);
+  newVisitedListIds.add(list.id);
+
+  return await getBookmarksConditionFromMatcher(
+    ctx,
+    parsedQuery.matcher,
+    newVisitedListIds,
+    options,
+  );
 }
 
 export async function getBookmarkIdsFromMatcher(

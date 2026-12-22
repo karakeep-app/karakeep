@@ -10,6 +10,7 @@ import { zBookmarkListSchema } from "@karakeep/shared/types/lists";
 import { zCursorV2 } from "@karakeep/shared/types/pagination";
 
 import { publicProcedure, router } from "../index";
+import { getPublicListContents } from "../lib/publicLists";
 import { List } from "../models/lists";
 
 export const publicBookmarks = router({
@@ -63,15 +64,10 @@ export const publicBookmarks = router({
       }),
     )
     .query(async ({ input, ctx }) => {
-      return await List.getPublicListContents(
-        ctx,
-        input.listId,
-        /* token */ null,
-        {
-          limit: input.limit,
-          order: input.sortOrder,
-          cursor: input.cursor,
-        },
-      );
+      return await getPublicListContents(ctx, input.listId, /* token */ null, {
+        limit: input.limit,
+        order: input.sortOrder,
+        cursor: input.cursor,
+      });
     }),
 });

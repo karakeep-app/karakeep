@@ -49,7 +49,7 @@ export type RequestAuth =
 
 export interface Context {
   user: User | null;
-  auth?: RequestAuth;
+  auth: RequestAuth;
   db: typeof db;
   req: {
     ip: string | null;
@@ -58,7 +58,7 @@ export interface Context {
 
 export interface AuthedContext {
   user: User;
-  auth?: RequestAuth;
+  auth: RequestAuth;
   db: typeof db;
   req: {
     ip: string | null;

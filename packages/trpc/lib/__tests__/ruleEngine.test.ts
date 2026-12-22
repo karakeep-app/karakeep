@@ -99,6 +99,7 @@ describe("RuleEngine", () => {
 
     ctx = {
       user: { id: userId, role: "user" },
+      auth: { type: "session" },
       db: db, // Cast needed because TestDB might have extra test methods
       req: { ip: null },
     };

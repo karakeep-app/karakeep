@@ -19,13 +19,11 @@ import {
   bookmarkTexts,
 } from "@karakeep/db/schema";
 import { deleteAsset } from "@karakeep/shared-server";
-import serverConfig from "@karakeep/shared/config";
-import { createSignedToken } from "@karakeep/shared-server/signedTokens";
-import { zAssetSignedTokenSchema } from "@karakeep/shared/types/assets";
 import { zAssetTypesSchema } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 
 import { AuthedContext } from "..";
+import { getPublicSignedAssetUrl } from "../lib/assetUrls";
 import {
   isAllowedToAttachAsset,
   isAllowedToDetachAsset,
@@ -412,15 +410,6 @@ export class Asset {
     assetOwnerId: string,
     expireAt: number,
   ) {
-    const payload: z.infer<typeof zAssetSignedTokenSchema> = {
-      assetId,
-      userId: assetOwnerId,
-    };
-    const signedToken = createSignedToken(
-      payload,
-      serverConfig.signingSecret(),
-      expireAt,
-    );
-    return `${serverConfig.publicApiUrl}/public/assets/${assetId}?token=${signedToken}`;
+    return getPublicSignedAssetUrl(assetId, assetOwnerId, expireAt);
   }
 }

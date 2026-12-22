@@ -14,11 +14,9 @@ import {
   SQL,
   sql,
 } from "drizzle-orm";
-import invariant from "tiny-invariant";
 import TurndownService from "turndown";
 import { z } from "zod";
 
-import { db as DONT_USE_db } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
@@ -61,13 +59,14 @@ import {
 import { htmlToPlainText } from "@karakeep/shared-server/htmlToPlainText";
 
 import { AuthedContext } from "..";
+import { getPublicSignedAssetUrl } from "../lib/assetUrls";
 import { mapDBAssetTypeToUserType } from "../lib/attachments";
 import { getPreferredLinkPreview } from "../lib/linkPreview";
-import { Asset } from "./assets";
 import { List } from "./lists";
 
-async function dummyDrizzleReturnType() {
-  const x = await DONT_USE_db.query.bookmarks.findFirst({
+function fetchFullBookmark(db: AuthedContext["db"], bookmarkId: string) {
+  return db.query.bookmarks.findFirst({
+    where: eq(bookmarks.id, bookmarkId),
     with: {
       tagsOnBookmarks: {
         with: {
@@ -80,14 +79,10 @@ async function dummyDrizzleReturnType() {
       assets: true,
     },
   });
-  if (!x) {
-    throw new Error();
-  }
-  return x;
 }
 
-type FullBookmarkQueryReturnType = Awaited<
-  ReturnType<typeof dummyDrizzleReturnType>
+type FullBookmarkQueryReturnType = NonNullable<
+  Awaited<ReturnType<typeof fetchFullBookmark>>
 >;
 
 type BookmarkQueryReturnType = Omit<
@@ -105,6 +100,132 @@ type BookmarkQueryReturnType = Omit<
       })
     | null;
 };
+
+interface HydrateBookmarkInput {
+  bookmark: Omit<
+    BookmarkQueryReturnType,
+    "tagsOnBookmarks" | "link" | "text" | "asset" | "assets"
+  >;
+  link: BookmarkQueryReturnType["link"] | null;
+  text: BookmarkQueryReturnType["text"] | null;
+  asset: BookmarkQueryReturnType["asset"] | null;
+  assets: {
+    id: string;
+    assetType: AssetTypes;
+    fileName: string | null;
+    size: number;
+  }[];
+  tags: (typeof bookmarkTags.$inferSelect & { attachedBy: "ai" | "human" })[];
+  htmlContent: string | null;
+  assetContent: string | null;
+}
+
+function hydrateZBookmark({
+  bookmark,
+  link,
+  text,
+  asset,
+  assets: rawAssets,
+  tags,
+  htmlContent,
+  assetContent,
+}: HydrateBookmarkInput): ZBookmark {
+  let content: ZBookmarkContent = {
+    type: BookmarkTypes.UNKNOWN,
+  };
+  if (link) {
+    let screenshotAssetId: string | undefined;
+    let pdfAssetId: string | undefined;
+    let fullPageArchiveAssetId: string | undefined;
+    let precrawledArchiveAssetId: string | undefined;
+    let imageAssetId: string | undefined;
+    let videoAssetId: string | undefined;
+    for (const a of rawAssets) {
+      switch (a.assetType) {
+        case AssetTypes.LINK_SCREENSHOT:
+          screenshotAssetId ??= a.id;
+          break;
+        case AssetTypes.LINK_PDF:
+          pdfAssetId ??= a.id;
+          break;
+        case AssetTypes.LINK_FULL_PAGE_ARCHIVE:
+          fullPageArchiveAssetId ??= a.id;
+          break;
+        case AssetTypes.LINK_PRECRAWLED_ARCHIVE:
+          precrawledArchiveAssetId ??= a.id;
+          break;
+        case AssetTypes.LINK_BANNER_IMAGE:
+          imageAssetId ??= a.id;
+          break;
+        case AssetTypes.LINK_VIDEO:
+          videoAssetId ??= a.id;
+          break;
+      }
+    }
+    content = {
+      type: BookmarkTypes.LINK,
+      screenshotAssetId,
+      pdfAssetId,
+      fullPageArchiveAssetId,
+      precrawledArchiveAssetId,
+      imageAssetId,
+      videoAssetId,
+      url: link.url,
+      title: link.title,
+      description: link.description,
+      imageUrl: link.imageUrl,
+      favicon: link.favicon,
+      htmlContent,
+      contentAssetId: link.contentAssetId,
+      readerViewStatus: link.readerViewStatus,
+      readerViewScore: link.readerViewScore,
+      preferredPreview: getPreferredLinkPreview({
+        readerViewStatus: link.readerViewStatus,
+        readerViewReasons: link.readerViewReasons,
+        crawlStatusCode: link.crawlStatusCode,
+        hasScreenshot: screenshotAssetId !== undefined,
+      }),
+      crawledAt: link.crawledAt,
+      crawlStatus: link.crawlStatus,
+      author: link.author,
+      publisher: link.publisher,
+      datePublished: link.datePublished,
+      dateModified: link.dateModified,
+    };
+  } else if (text) {
+    content = {
+      type: BookmarkTypes.TEXT,
+      // It's ok to include the text content as it's usually not big and is used to render the text bookmark card.
+      text: text.text ?? "",
+      sourceUrl: text.sourceUrl ?? null,
+    };
+  } else if (asset) {
+    content = {
+      type: BookmarkTypes.ASSET,
+      assetType: asset.assetType,
+      assetId: asset.assetId,
+      fileName: asset.fileName,
+      sourceUrl: asset.sourceUrl ?? null,
+      size: rawAssets.find((a) => a.id === asset.assetId)?.size ?? null,
+      content: assetContent,
+    };
+  }
+
+  return {
+    tags: [...tags].sort((a, b) =>
+      a.attachedBy === "ai" ? 1 : b.attachedBy === "ai" ? -1 : 0,
+    ),
+    content,
+    assets: rawAssets.map((a) => ({
+      id: a.id,
+      assetType: mapDBAssetTypeToUserType(a.assetType),
+      fileName: a.fileName,
+      size: a.size,
+    })),
+    firstCreatedAt: bookmark.dbCreatedAt,
+    ...bookmark,
+  };
+}
 
 const turndownService = new TurndownService({
   bulletListMarker: "-",
@@ -185,99 +306,30 @@ export class Bookmark extends BareBookmark {
     includeContent: boolean,
   ): Promise<ZBookmark> {
     const { tagsOnBookmarks, link, text, asset, assets, ...rest } = bookmark;
+    const htmlContent =
+      link && includeContent
+        ? await Bookmark.getBookmarkHtmlContent(
+            {
+              contentAssetId: link.contentAssetId,
+              htmlContent: link.htmlContent ?? null,
+            },
+            bookmark.userId,
+          )
+        : null;
 
-    let content: ZBookmarkContent = {
-      type: BookmarkTypes.UNKNOWN,
-    };
-    if (link) {
-      content = {
-        type: BookmarkTypes.LINK,
-        screenshotAssetId: assets.find(
-          (a) => a.assetType == AssetTypes.LINK_SCREENSHOT,
-        )?.id,
-        pdfAssetId: assets.find((a) => a.assetType == AssetTypes.LINK_PDF)?.id,
-        fullPageArchiveAssetId: assets.find(
-          (a) => a.assetType == AssetTypes.LINK_FULL_PAGE_ARCHIVE,
-        )?.id,
-        precrawledArchiveAssetId: assets.find(
-          (a) => a.assetType == AssetTypes.LINK_PRECRAWLED_ARCHIVE,
-        )?.id,
-        imageAssetId: assets.find(
-          (a) => a.assetType == AssetTypes.LINK_BANNER_IMAGE,
-        )?.id,
-        videoAssetId: assets.find((a) => a.assetType == AssetTypes.LINK_VIDEO)
-          ?.id,
-        url: link.url,
-        title: link.title,
-        description: link.description,
-        imageUrl: link.imageUrl,
-        favicon: link.favicon,
-        htmlContent: includeContent
-          ? await Bookmark.getBookmarkHtmlContent(
-              {
-                contentAssetId: link.contentAssetId,
-                htmlContent: link.htmlContent ?? null,
-              },
-              bookmark.userId,
-            )
-          : null,
-        readerViewStatus: link.readerViewStatus,
-        readerViewScore: link.readerViewScore,
-        preferredPreview: getPreferredLinkPreview({
-          readerViewStatus: link.readerViewStatus,
-          readerViewReasons: link.readerViewReasons,
-          crawlStatusCode: link.crawlStatusCode,
-          hasScreenshot: assets.some(
-            (asset) => asset.assetType === AssetTypes.LINK_SCREENSHOT,
-          ),
-        }),
-        crawledAt: link.crawledAt,
-        crawlStatus: link.crawlStatus,
-        author: link.author,
-        publisher: link.publisher,
-        datePublished: link.datePublished,
-        dateModified: link.dateModified,
-      };
-    }
-    if (text) {
-      content = {
-        type: BookmarkTypes.TEXT,
-        // It's ok to include the text content as it's usually not big and is used to render the text bookmark card.
-        text: text.text ?? "",
-        sourceUrl: text.sourceUrl,
-      };
-    }
-    if (asset) {
-      content = {
-        type: BookmarkTypes.ASSET,
-        assetType: asset.assetType,
-        assetId: asset.assetId,
-        fileName: asset.fileName,
-        sourceUrl: asset.sourceUrl,
-        size: assets.find((a) => a.id == asset.assetId)?.size,
-        content: includeContent ? (asset.content ?? null) : null,
-      };
-    }
-
-    return {
-      tags: tagsOnBookmarks
-        .map((t) => ({
-          attachedBy: t.attachedBy,
-          ...t.tag,
-        }))
-        .sort((a, b) =>
-          a.attachedBy === "ai" ? 1 : b.attachedBy === "ai" ? -1 : 0,
-        ),
-      content,
-      assets: assets.map((a) => ({
-        id: a.id,
-        assetType: mapDBAssetTypeToUserType(a.assetType),
-        fileName: a.fileName,
-        size: a.size,
+    return hydrateZBookmark({
+      bookmark: rest,
+      link,
+      text,
+      asset,
+      assets,
+      tags: tagsOnBookmarks.map((t) => ({
+        attachedBy: t.attachedBy,
+        ...t.tag,
       })),
-      firstCreatedAt: bookmark.dbCreatedAt,
-      ...rest,
-    };
+      htmlContent,
+      assetContent: asset && includeContent ? (asset.content ?? null) : null,
+    });
   }
 
   static async fromId(
@@ -286,20 +338,7 @@ export class Bookmark extends BareBookmark {
     includeContent: boolean,
   ) {
     const bookmark = includeContent
-      ? await ctx.db.query.bookmarks.findFirst({
-          where: eq(bookmarks.id, bookmarkId),
-          with: {
-            tagsOnBookmarks: {
-              with: {
-                tag: true,
-              },
-            },
-            link: true,
-            text: true,
-            asset: true,
-            assets: true,
-          },
-        })
+      ? await fetchFullBookmark(ctx.db, bookmarkId)
       : await ctx.db.query.bookmarks.findFirst({
           where: eq(bookmarks.id, bookmarkId),
           with: {
@@ -440,7 +479,7 @@ export class Bookmark extends BareBookmark {
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 mins
       // Exclude userUploaded assets for privacy reasons
       const url = !PRIVACY_REDACTED_ASSET_TYPES.has(a.assetType)
-        ? Asset.getPublicSignedAssetUrl(a.id, bookmark.userId, expiresAt)
+        ? getPublicSignedAssetUrl(a.id, bookmark.userId, expiresAt)
         : null;
 
       return {
@@ -684,71 +723,10 @@ export class Bookmark extends BareBookmark {
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, sq.id))
       .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, sq.id));
 
-    const bookmarksById = new Map<string, ZBookmark>();
-    const linksById = new Map<
-      string,
-      (typeof results)[number]["bookmarkLinks"]
-    >();
+    const rowsById = new Map<string, (typeof results)[number]>();
     for (const row of results) {
-      const bookmarkId = row.bookmarksSq.id;
-      if (!bookmarksById.has(bookmarkId)) {
-        let content: ZBookmarkContent;
-        if (row.bookmarkLinks) {
-          content = {
-            type: BookmarkTypes.LINK,
-            url: row.bookmarkLinks.url,
-            title: row.bookmarkLinks.title,
-            description: row.bookmarkLinks.description,
-            imageUrl: row.bookmarkLinks.imageUrl,
-            favicon: row.bookmarkLinks.favicon,
-            htmlContent: row.bookmarkLinks.contentAssetId
-              ? null // Will be populated later from asset
-              : (row.bookmarkLinks.htmlContent ?? null),
-            contentAssetId: row.bookmarkLinks.contentAssetId,
-            readerViewStatus: row.bookmarkLinks.readerViewStatus,
-            readerViewScore: row.bookmarkLinks.readerViewScore,
-            preferredPreview: getPreferredLinkPreview({
-              readerViewStatus: row.bookmarkLinks.readerViewStatus,
-              readerViewReasons: row.bookmarkLinks.readerViewReasons,
-              crawlStatusCode: row.bookmarkLinks.crawlStatusCode,
-              hasScreenshot: false, // Updated in the asset loop
-            }),
-            crawlStatus: row.bookmarkLinks.crawlStatus,
-            crawledAt: row.bookmarkLinks.crawledAt,
-            author: row.bookmarkLinks.author,
-            publisher: row.bookmarkLinks.publisher,
-            datePublished: row.bookmarkLinks.datePublished,
-            dateModified: row.bookmarkLinks.dateModified,
-          };
-        } else if (row.bookmarkTexts) {
-          content = {
-            type: BookmarkTypes.TEXT,
-            text: row.bookmarkTexts.text ?? "",
-            sourceUrl: row.bookmarkTexts.sourceUrl ?? null,
-          };
-        } else if (row.bookmarkAssets) {
-          content = {
-            type: BookmarkTypes.ASSET,
-            assetId: row.bookmarkAssets.assetId,
-            assetType: row.bookmarkAssets.assetType,
-            fileName: row.bookmarkAssets.fileName,
-            sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
-            size: null, // This will get filled in the asset loop
-            content: row.bookmarkAssets.content ?? null,
-          };
-        } else {
-          content = {
-            type: BookmarkTypes.UNKNOWN,
-          };
-        }
-        bookmarksById.set(bookmarkId, {
-          ...row.bookmarksSq,
-          firstCreatedAt: row.bookmarksSq.dbCreatedAt,
-          content,
-          tags: [],
-          assets: [],
-        });
-        linksById.set(bookmarkId, row.bookmarkLinks);
+      if (!rowsById.has(row.bookmarksSq.id)) {
+        rowsById.set(row.bookmarksSq.id, row);
       }
     }
 
@@ -757,29 +735,30 @@ export class Bookmark extends BareBookmark {
     // and row-value cursor comparison.
     const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-    const bookmarksArr = Array.from(bookmarksById.values());
-    bookmarksArr.sort((a, b) => {
-      const timeDiff = a.createdAt.getTime() - b.createdAt.getTime();
+    const pageRows = Array.from(rowsById.values());
+    pageRows.sort((a, b) => {
+      const timeDiff =
+        a.bookmarksSq.createdAt.getTime() - b.bookmarksSq.createdAt.getTime();
       if (timeDiff !== 0) {
         return input.sortOrder === "asc" ? timeDiff : -timeDiff;
       }
       return input.sortOrder === "asc"
-        ? compareIds(a.id, b.id)
-        : compareIds(b.id, a.id);
+        ? compareIds(a.bookmarksSq.id, b.bookmarksSq.id)
+        : compareIds(b.bookmarksSq.id, a.bookmarksSq.id);
     });
 
     // Slice off the sentinel row and compute nextCursor before loading tags,
     // assets, or external HTML content so we don't fetch data for the extra row.
     let nextCursor: ZCursor | null = null;
-    if (bookmarksArr.length > input.limit) {
-      const nextItem = bookmarksArr.pop()!;
+    if (pageRows.length > input.limit) {
+      const nextItem = pageRows.pop()!;
       nextCursor = {
-        id: nextItem.id,
-        createdAt: nextItem.createdAt,
+        id: nextItem.bookmarksSq.id,
+        createdAt: nextItem.bookmarksSq.createdAt,
       };
     }
 
-    const bookmarkIds = bookmarksArr.map((b) => b.id);
+    const bookmarkIds = pageRows.map((r) => r.bookmarksSq.id);
     const [tagRows, assetRows] =
       bookmarkIds.length > 0
         ? await Promise.all([
@@ -808,93 +787,78 @@ export class Bookmark extends BareBookmark {
           ])
         : [[], []];
 
+    const tagsByBookmarkId = new Map<string, HydrateBookmarkInput["tags"]>();
     for (const row of tagRows) {
-      bookmarksById.get(row.bookmarkId)!.tags.push({
-        ...row.tag,
-        attachedBy: row.attachedBy,
-      });
+      let list = tagsByBookmarkId.get(row.bookmarkId);
+      if (!list) {
+        list = [];
+        tagsByBookmarkId.set(row.bookmarkId, list);
+      }
+      list.push({ ...row.tag, attachedBy: row.attachedBy });
     }
 
+    const assetsByBookmarkId = new Map<
+      string,
+      HydrateBookmarkInput["assets"]
+    >();
     for (const asset of assetRows) {
-      const bookmark = bookmarksById.get(asset.bookmarkId!)!;
-      if (bookmark.content.type == BookmarkTypes.LINK) {
-        const content = bookmark.content;
-        const link = linksById.get(asset.bookmarkId!);
-        invariant(
-          link,
-          "a link bookmark must have a corresponding bookmarkLinks row",
-        );
-        if (asset.assetType == AssetTypes.LINK_SCREENSHOT) {
-          content.screenshotAssetId = asset.id;
-          content.preferredPreview = getPreferredLinkPreview({
-            readerViewStatus: link.readerViewStatus,
-            readerViewReasons: link.readerViewReasons,
-            crawlStatusCode: link.crawlStatusCode,
-            hasScreenshot: true,
-          });
-        }
-        if (asset.assetType == AssetTypes.LINK_PDF) {
-          content.pdfAssetId = asset.id;
-        }
-        if (asset.assetType == AssetTypes.LINK_FULL_PAGE_ARCHIVE) {
-          content.fullPageArchiveAssetId = asset.id;
-        }
-        if (asset.assetType == AssetTypes.LINK_BANNER_IMAGE) {
-          content.imageAssetId = asset.id;
-        }
-        if (asset.assetType == AssetTypes.LINK_VIDEO) {
-          content.videoAssetId = asset.id;
-        }
-        if (asset.assetType == AssetTypes.LINK_PRECRAWLED_ARCHIVE) {
-          content.precrawledArchiveAssetId = asset.id;
-        }
+      let list = assetsByBookmarkId.get(asset.bookmarkId!);
+      if (!list) {
+        list = [];
+        assetsByBookmarkId.set(asset.bookmarkId!, list);
       }
-      if (bookmark.content.type == BookmarkTypes.ASSET) {
-        if (asset.id == bookmark.content.assetId) {
-          // If this is the bookmark's main aset, caputure its size.
-          bookmark.content.size = asset.size;
-        }
-      }
-      bookmark.assets.push({
-        id: asset.id,
-        assetType: mapDBAssetTypeToUserType(asset.assetType),
-        fileName: asset.fileName,
-        size: asset.size,
-      });
+      list.push(asset);
     }
 
     // Fetch HTML content from assets for bookmarks that have contentAssetId (large content)
+    const htmlContentByBookmarkId = new Map<string, string | null>();
     if (input.includeContent) {
       await Promise.all(
-        bookmarksArr.map(async (bookmark) => {
-          if (
-            bookmark.content.type === BookmarkTypes.LINK &&
-            bookmark.content.contentAssetId &&
-            !bookmark.content.htmlContent // Only fetch if not already inline
-          ) {
+        pageRows.map(async (row) => {
+          const link = row.bookmarkLinks;
+          if (!link) return;
+          if (link.contentAssetId) {
             try {
               const asset = await readAsset({
-                userId: bookmark.userId,
-                assetId: bookmark.content.contentAssetId,
+                userId: row.bookmarksSq.userId,
+                assetId: link.contentAssetId,
               });
-              bookmark.content.htmlContent = asset.asset.toString("utf8");
+              htmlContentByBookmarkId.set(
+                row.bookmarksSq.id,
+                asset.asset.toString("utf8"),
+              );
             } catch (error) {
               // If asset reading fails, keep htmlContent as null
               console.warn(
-                `Failed to read HTML content asset ${bookmark.content.contentAssetId}:`,
+                `Failed to read HTML content asset ${link.contentAssetId}:`,
                 error,
               );
+              htmlContentByBookmarkId.set(row.bookmarksSq.id, null);
             }
+          } else {
+            htmlContentByBookmarkId.set(
+              row.bookmarksSq.id,
+              link.htmlContent ?? null,
+            );
           }
         }),
       );
     }
 
-    bookmarksArr.forEach((b) => {
-      b.tags.sort((a, b) =>
-        a.attachedBy === "ai" ? 1 : b.attachedBy === "ai" ? -1 : 0,
-      );
-    });
+    const bookmarksArr = pageRows.map((row) =>
+      hydrateZBookmark({
+        bookmark: row.bookmarksSq,
+        link: row.bookmarkLinks,
+        text: row.bookmarkTexts,
+        asset: row.bookmarkAssets,
+        assets: assetsByBookmarkId.get(row.bookmarksSq.id) ?? [],
+        tags: tagsByBookmarkId.get(row.bookmarksSq.id) ?? [],
+        htmlContent: htmlContentByBookmarkId.get(row.bookmarksSq.id) ?? null,
+        assetContent: input.includeContent
+          ? (row.bookmarkAssets?.content ?? null)
+          : null,
+      }),
+    );
 
     return {
       bookmarks: bookmarksArr.map((b) => Bookmark.fromData(ctx, b)),
@@ -960,9 +924,9 @@ export class Bookmark extends BareBookmark {
   }
 
   asPublicBookmark(): ZPublicBookmark {
-    const getPublicSignedAssetUrl = (assetId: string) => {
+    const buildPublicAssetUrl = (assetId: string) => {
       // Tokens will expire in 1 hour and will have a grace period of 15mins
-      return Asset.getPublicSignedAssetUrl(
+      return getPublicSignedAssetUrl(
         assetId,
         this.bookmark.userId,
         getAlignedExpiry(3600, 900),
@@ -989,7 +953,7 @@ export class Bookmark extends BareBookmark {
             type: BookmarkTypes.ASSET,
             assetType: content.assetType,
             assetId: content.assetId,
-            assetUrl: getPublicSignedAssetUrl(content.assetId),
+            assetUrl: buildPublicAssetUrl(content.assetId),
             fileName: content.fileName,
             sourceUrl: content.sourceUrl,
           };
@@ -1008,7 +972,7 @@ export class Bookmark extends BareBookmark {
             return null;
           }
           if (assetIdOrUrl.localAsset) {
-            return getPublicSignedAssetUrl(assetIdOrUrl.assetId);
+            return buildPublicAssetUrl(assetIdOrUrl.assetId);
           } else {
             return assetIdOrUrl.url;
           }
@@ -1019,7 +983,7 @@ export class Bookmark extends BareBookmark {
         case BookmarkTypes.ASSET: {
           switch (content.assetType) {
             case "image":
-              return `${getPublicSignedAssetUrl(content.assetId)}`;
+              return `${buildPublicAssetUrl(content.assetId)}`;
             case "pdf": {
               const screenshotAssetId = this.bookmark.assets.find(
                 (r) => r.assetType === "assetScreenshot",
@@ -1027,7 +991,7 @@ export class Bookmark extends BareBookmark {
               if (!screenshotAssetId) {
                 return null;
               }
-              return getPublicSignedAssetUrl(screenshotAssetId);
+              return buildPublicAssetUrl(screenshotAssetId);
             }
             default: {
               const _exhaustiveCheck: never = content.assetType;
