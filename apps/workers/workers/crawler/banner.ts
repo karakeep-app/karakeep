@@ -5,7 +5,7 @@
 import { dataUriToBuffer } from "data-uri-to-buffer";
 import type { MimeBuffer } from "data-uri-to-buffer";
 
-import { IMAGE_ASSET_TYPES } from "@karakeep/shared-server";
+import { BANNER_IMAGE_TYPES } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 
 import type { Banner, CrawlContext, Crawler } from "./common";
@@ -51,10 +51,10 @@ function decodeDataUriImage(ctx: CrawlContext, url: string) {
   }
 
   // Guardrail 2: never trust the declared mediatype for anything but the raster
-  // image types we actually serve as banners. Rejects svg/html/etc.;
+  // image types we accept as banners. Rejects svg/html/etc.;
   // saveAsset's SUPPORTED_ASSET_TYPES check is the backstop.
   const contentType = normalizeContentType(asset.type);
-  if (!contentType || !IMAGE_ASSET_TYPES.has(contentType)) {
+  if (!contentType || !BANNER_IMAGE_TYPES.has(contentType)) {
     log.warn(
       `Skipping data URI image with unsupported content type: ${contentType}`,
     );
