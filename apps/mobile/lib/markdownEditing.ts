@@ -1,6 +1,6 @@
 // Pure text transforms behind the markdown editor's formatting toolbar.
 
-import { isWordChar } from "./markdownParser";
+import { isWordChar, parseMarkdown } from "./markdownParser";
 
 export interface Selection {
   start: number;
@@ -82,20 +82,37 @@ export function toggleInline(
   };
 }
 
+/** Whether `marker` makes the selection italic, from inside or around it. */
+function isItalic(text: string, { start, end }: Selection, marker: string) {
+  const countFrom = (pos: number, step: 1 | -1) => {
+    let count = 0;
+    while (text[pos + count * step] === marker) {
+      count++;
+    }
+    return count;
+  };
+  const around = Math.min(countFrom(start - 1, -1), countFrom(end, 1));
+  const inside = Math.min(countFrom(start, 1), countFrom(end - 1, -1));
+  // One marker is italic and three are bold italic, but two are only bold.
+  return around % 2 === 1 || inside % 2 === 1;
+}
+
 /**
- * Toggles italic with `_`, or with `*` where `_` wouldn't work (inside a word)
- * or the text is already wrapped in it. `*` isn't the default because it's
- * ambiguous next to bold's `**`.
+ * Toggles italic. New italics use `_`, except inside a word, where it has no
+ * effect, or next to another `_`, where it would read as bold.
  */
 export function toggleItalic(text: string, selection: Selection): EditResult {
   const { start, end } = selection;
-  const intraword = isWordChar(text[start - 1]) || isWordChar(text[end]);
-  // One star is italic and three are bold italic, but two are only bold.
-  const starred =
-    text[start - 1] === "*" &&
-    text[end] === "*" &&
-    (text[start - 2] !== "*" || text[start - 3] === "*");
-  return toggleInline(text, selection, intraword || starred ? "*" : "_");
+  for (const marker of ["*", "_"]) {
+    if (isItalic(text, selection, marker)) {
+      return toggleInline(text, selection, marker);
+    }
+  }
+  const useStar =
+    isWordChar(text[start - 1]) ||
+    isWordChar(text[end]) ||
+    [start - 1, start, end - 1, end].some((pos) => text[pos] === "_");
+  return toggleInline(text, selection, useStar ? "*" : "_");
 }
 
 /**
@@ -188,7 +205,7 @@ export function insertLink(text: string, selection: Selection): EditResult {
 /**
  * Continues a list when Enter is pressed at the end of a list item, and ends
  * the list when Enter is pressed on an empty item. Returns null when the edit
- * wasn't a newline typed after a list item.
+ * wasn't a newline typed after a list item, or was in a code block.
  */
 export function continueList(
   prevText: string,
@@ -217,8 +234,16 @@ export function continueList(
   if (!match) {
     return null;
   }
+  const inCodeBlock = parseMarkdown(prevText).some(
+    ({ type, start, length }) =>
+      type === "pre" && start <= at && at <= start + length,
+  );
+  if (inCodeBlock) {
+    return null;
+  }
 
-  if (line.length === match[0].length) {
+  const atLineEnd = at === prevText.length || prevText[at] === "\n";
+  if (atLineEnd && line.length === match[0].length) {
     // Enter on an empty item: drop the marker instead of adding another.
     return {
       text: prevText.slice(0, lineStart) + prevText.slice(at),

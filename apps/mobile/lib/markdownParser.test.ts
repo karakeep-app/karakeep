@@ -58,6 +58,15 @@ describe("parseMarkdown", () => {
     expect(parse("https://x.com/a_b_c.")).toEqual(["link:https://x.com/a_b_c"]);
   });
 
+  it("matches code spans by whole runs of backticks", () => {
+    expect(parse("``a ` b``")).toEqual([
+      "syntax:``",
+      "code:a ` b",
+      "syntax:``",
+    ]);
+    expect(parse("``a`")).toEqual([]);
+  });
+
   it("parses links", () => {
     expect(parse("[docs](https://karakeep.app) after")).toEqual([
       "syntax:[",

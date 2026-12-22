@@ -83,8 +83,9 @@ function parseInline(
   let text = masked.join("");
   let match;
 
-  // Code spans first: nothing else is parsed inside them.
-  const codeRe = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
+  // Code spans first: nothing else is parsed inside them. The lookbehind stops
+  // a long run of backticks from being retried from each one.
+  const codeRe = /(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
   while ((match = codeRe.exec(text)) !== null) {
     const delim = match[1]!.length;
     const s = match.index;

@@ -57,6 +57,18 @@ describe("toggleItalic", () => {
     expect(italic("**word**", 2, 6)).toBe("**_word_**");
     expect(italic("***word***", 3, 7)).toBe("**word**");
   });
+
+  it("removes markers that are part of the selection", () => {
+    expect(italic("*word*", 0, 6)).toBe("word");
+    expect(italic("_word_", 0, 6)).toBe("word");
+    expect(italic("**word**", 0, 8)).toBe("_**word**_");
+  });
+
+  it("keeps bold written with underscores", () => {
+    expect(italic("__word__", 2, 6)).toBe("__*word*__");
+    expect(italic("__word__", 0, 8)).toBe("*__word__*");
+    expect(italic("___word___", 3, 7)).toBe("__word__");
+  });
 });
 
 describe("toggleLineFormat", () => {
@@ -179,6 +191,23 @@ describe("continueList", () => {
       text: "- a\n",
       selection: { start: 4, end: 4 },
     });
+  });
+
+  it("keeps the item when Enter is pressed right after its marker", () => {
+    expect(continueList("- one", "- \none", end(2))).toEqual({
+      text: "- \n- one",
+      selection: { start: 5, end: 5 },
+    });
+  });
+
+  it("leaves code blocks alone", () => {
+    expect(
+      continueList("```\n- old\n```", "```\n- old\n\n```", end(9)),
+    ).toBeNull();
+    expect(continueList("```\n- ", "```\n- \n", end(6))).toBeNull();
+    expect(
+      continueList("```\na\n```\n- b", "```\na\n```\n- b\n", end(13))?.text,
+    ).toBe("```\na\n```\n- b\n- ");
   });
 
   it("ignores edits that aren't a newline after a list item", () => {
