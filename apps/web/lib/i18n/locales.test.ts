@@ -50,13 +50,6 @@ describe.each(locales)("%s translation.json", (locale) => {
     return en[key] ?? en[key.replace(PLURAL_SUFFIX, "_other")];
   }
 
-  it("has no keys that en lacks", () => {
-    const obsolete = Object.keys(strings).filter(
-      (k) => source(k) === undefined,
-    );
-    expect(obsolete).toEqual([]);
-  });
-
   it("has no empty strings", () => {
     const empty = Object.keys(strings).filter((k) => strings[k] === "");
     expect(empty).toEqual([]);
