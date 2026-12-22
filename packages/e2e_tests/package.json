@@ -11,6 +11,7 @@
     "lint": "oxlint --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' .",
     "lint:fix": "oxlint --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' . --fix",
     "test": "vitest run",
+    "test:extension": "vitest run tests/extension",
     "test:web": "vitest run tests/web",
     "test:watch": "vitest",
     "test:no-build": "E2E_TEST_NO_BUILD=1 vitest run"

@@ -176,18 +176,19 @@ jobs:
             docker compose build chrome
           fi
 
-      # Only what the e2e tests need, a small part of the monorepo's
-      # dependencies.
+      # Only what the e2e tests (and the browser extension build they test) need,
+      # a small part of the monorepo's dependencies.
       - name: Setup
         uses: $/tooling/github/setup
         with:
-          install-args: --filter @karakeep/e2e_tests...
+          install-args: --filter @karakeep/e2e_tests... --filter @karakeep/browser-extension...
 
       # Without --with-deps: the runner image already has the libraries that
-      # Chromium needs.
+      # Chromium needs. Full Chromium (not --only-shell) is required because
+      # chromium_headless_shell cannot load unpacked browser extensions.
       - name: Install Playwright Chromium
         working-directory: packages/e2e_tests
-        run: pnpm exec playwright install --only-shell chromium
+        run: pnpm exec playwright install chromium
 
       - name: Wait for the E2E images
         wait: [e2e-web-image, e2e-pulled-images]

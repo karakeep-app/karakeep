@@ -10,7 +10,11 @@ export default defineConfig({
     alias: {
       "@/*": "./*",
     },
-    globalSetup: ["./setup/startContainers.ts", "./setup/seed.ts"],
+    globalSetup: [
+      "./setup/startContainers.ts",
+      "./setup/seed.ts",
+      "./setup/buildExtension.ts",
+    ],
     teardownTimeout: 30000,
     include: ["tests/**/*.test.ts"],
     testTimeout: 60000,
