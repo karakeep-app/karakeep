@@ -56,7 +56,10 @@ import {
   useCreateBookmarkList,
   useEditBookmarkList,
 } from "@karakeep/shared-react/hooks/lists";
-import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
+import {
+  isArchiveOnlyQuery,
+  parseSearchQuery,
+} from "@karakeep/shared/searchQueryParser";
 import {
   ZBookmarkList,
   zNewBookmarkListSchema,
@@ -193,7 +196,13 @@ export function EditListModal({
   });
 
   const { mutate: editList, isPending: isEditing } = useEditBookmarkList({
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // The server page supplies the grid's default archive filter.
+      if (
+        isArchiveOnlyQuery(list?.query) !== isArchiveOnlyQuery(updated.query)
+      ) {
+        router.refresh();
+      }
       toast({
         description: t("toasts.lists.updated"),
       });
