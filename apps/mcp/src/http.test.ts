@@ -78,6 +78,7 @@ karakeep.on(["GET", "DELETE"], "/api/v1/lists/:listId", async (c) => {
 
 let server: ServerType;
 let app: Hono;
+let karakeepClient: (typeof import("./shared"))["karakeepClient"];
 
 beforeAll(async () => {
   server = await new Promise<ServerType>((resolve) => {
@@ -91,10 +92,11 @@ beforeAll(async () => {
   vi.stubEnv("KARAKEEP_API_KEY", "api-key");
 
   // These read the environment when they're imported.
-  const { createMcpServer } = await import("./shared");
+  const shared = await import("./shared");
+  karakeepClient = shared.karakeepClient;
   await import("./lists");
   const { createHttpApp } = await import("./http");
-  app = createHttpApp(createMcpServer);
+  app = createHttpApp(shared.createMcpServer);
 });
 
 afterAll(() => {
@@ -108,13 +110,18 @@ beforeEach(() => {
 });
 
 // Deleting a list takes two API requests: getting it, then deleting it.
-function deleteList(listId: string, token?: string) {
+function deleteList(
+  listId: string,
+  token?: string,
+  headers: Record<string, string> = {},
+) {
   return app.request(MCP_URL, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -148,6 +155,25 @@ describe("discovery", () => {
   });
 });
 
+describe("origin", () => {
+  it.each(["https://evil.example.com", "null"])(
+    "rejects requests from %s",
+    async (origin) => {
+      const res = await deleteList("list", createToken(), { origin });
+      expect(res.status).toBe(403);
+      expect(apiRequests).toEqual([]);
+    },
+  );
+
+  it("accepts requests from its own origin", async () => {
+    const res = await deleteList("list", createToken(), {
+      origin: "https://mcp.example.com",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("Deleted list");
+  });
+});
+
 describe("access tokens", () => {
   it.each([
     ["for another resource", { aud: "https://other.example.com/mcp" }],
@@ -169,6 +195,10 @@ describe("access tokens", () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Deleted list");
     expect(apiRequests).toEqual(["alice: GET list", "alice: DELETE list"]);
+  });
+
+  it("never falls back to the API key", () => {
+    expect(() => karakeepClient.GET).toThrow("The API key can't be used");
   });
 
   it("keeps overlapping requests of different users apart", async () => {

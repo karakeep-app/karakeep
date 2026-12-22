@@ -50,7 +50,13 @@ export function runWithAccessToken<T>(token: string, fn: () => T): T {
 const apiKeyClient = createClient(apiKey);
 
 export const karakeepClient = new Proxy(apiKeyClient, {
-  get: (target, prop) => Reflect.get(requestClient.getStore() ?? target, prop),
+  get: (target, prop) => {
+    const client = requestClient.getStore();
+    if (!client && process.env.KARAKEEP_MCP_SERVER_URL) {
+      throw new Error("The API key can't be used when serving over HTTP");
+    }
+    return Reflect.get(client ?? target, prop);
+  },
 });
 
 type ToolRegistration = (server: McpServer) => void;

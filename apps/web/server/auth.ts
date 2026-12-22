@@ -513,6 +513,9 @@ function createMcpPlugins() {
       loginPage: "/signin",
       consentPage: MCP_CONSENT_PAGE,
       resource,
+      // MCP clients act on behalf of users but don't need to know who they
+      // are, so there's no openid, profile or email.
+      scopes: ["offline_access"],
       // MCP prefers client ID metadata documents (cimd below), but a lot of
       // clients still only support dynamic client registration. Clients
       // registered either way have to be approved on the consent page.

@@ -973,7 +973,6 @@ describe("mcp authorization server", () => {
       response_type: "code",
       client_id: clientId,
       redirect_uri: REDIRECT_URI,
-      scope: "offline_access",
       state: "the-state",
       code_challenge: challenge,
       code_challenge_method: "S256",
@@ -1007,6 +1006,9 @@ describe("mcp authorization server", () => {
       .parse(signIn.json);
     const consentPage = new URL(consentUrl, BASE_URL);
     expect(consentPage.pathname).toBe("/oauth/consent");
+    // Clients that don't ask for any scope get all of them, which shouldn't
+    // include the user's identity.
+    expect(consentPage.searchParams.get("scope")).toBe("offline_access");
 
     const consent = await ctx.call("/oauth2/consent", {
       cookie: signIn.cookie,

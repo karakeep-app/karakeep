@@ -1,7 +1,10 @@
 import type { McpServerFactory } from "@modelcontextprotocol/server";
 import { createMcpProtectedRequestHandler } from "@better-auth/mcp";
 import { serve } from "@hono/node-server";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import {
+  createMcpHandler,
+  originValidationResponse,
+} from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 
 import { apiAddr, runWithAccessToken } from "./shared";
@@ -26,7 +29,8 @@ export function createHttpApp(createServer: McpServerFactory) {
   }
 
   const issuer = `${publicAddr}/api/auth`;
-  const resourcePath = new URL(resource).pathname.replace(/\/$/, "");
+  const { hostname, pathname } = new URL(resource);
+  const resourcePath = pathname.replace(/\/$/, "");
 
   const mcpHandler = createMcpHandler(createServer);
   const handleMcpRequest = createMcpProtectedRequestHandler(
@@ -36,9 +40,6 @@ export function createHttpApp(createServer: McpServerFactory) {
       jwksUrl: `${apiAddr}/api/auth/jwks`,
       // Only access tokens: ID tokens are signed with the same keys.
       jwtVerifyOptions: { typ: "at+jwt", requiredClaims: ["azp"] },
-      // Asks clients for a refresh token, so that users don't have to sign in
-      // again every time the access token expires.
-      challengeScopes: ["offline_access"],
     },
     (request) => {
       const token = (request.headers.get("authorization") ?? "").replace(
@@ -67,7 +68,14 @@ export function createHttpApp(createServer: McpServerFactory) {
       });
     },
   );
-  app.all(resourcePath || "/", (c) => handleMcpRequest(c.req.raw));
+  app.all(
+    resourcePath || "/",
+    (c) =>
+      // Required by the MCP spec against DNS rebinding. Only browsers send an
+      // Origin, other clients aren't affected.
+      originValidationResponse(c.req.raw, [hostname]) ??
+      handleMcpRequest(c.req.raw),
+  );
   return app;
 }
 
