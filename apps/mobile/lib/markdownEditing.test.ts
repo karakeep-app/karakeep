@@ -180,6 +180,14 @@ describe("toggleCode", () => {
     expect(code("``x = `y`;``", 0, 12)).toBe("x = `y`;");
   });
 
+  it("leaves spaces at the edges of the selection out", () => {
+    const text = "before x = `y`; after";
+    const wrapped = toggleCode(text, { start: 6, end: 16 });
+    expect(wrapped.text).toBe("before ``x = `y`;`` after");
+    expect(toggleCode(wrapped.text, wrapped.selection).text).toBe(text);
+    expect(code("a `b` c", 1, 6)).toBe("a b c");
+  });
+
   it("adds a space where backticks would touch", () => {
     const wrapped = toggleCode("`a` or `b`", { start: 0, end: 10 });
     expect(wrapped.text).toBe("`` `a` or `b` ``");

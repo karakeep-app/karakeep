@@ -51,6 +51,18 @@ function moveCursor(text: string, cursor: number): EditResult {
   return { text, selection: { start: cursor, end: cursor } };
 }
 
+/** Leaves out spaces at the edges, unless there's nothing else selected. */
+function trimSelection(text: string, selection: Selection): Selection {
+  const selected = text.slice(selection.start, selection.end);
+  if (!selected.trim()) {
+    return selection;
+  }
+  return {
+    start: selection.end - selected.trimStart().length,
+    end: selection.start + selected.trimEnd().length,
+  };
+}
+
 /** Wraps the selection in markers, keeping the same text selected. */
 function wrap(
   text: string,
@@ -142,14 +154,8 @@ export function toggleStyle(
   selection: Selection,
   style: InlineStyle,
 ): EditResult {
-  // Markers have no effect next to a space, so those at the edges are left out.
-  const selected = text.slice(selection.start, selection.end);
-  if (selected.trim()) {
-    selection = {
-      start: selection.end - selected.trimStart().length,
-      end: selection.start + selected.trimEnd().length,
-    };
-  }
+  // Markers have no effect next to a space.
+  selection = trimSelection(text, selection);
   const { start, end } = selection;
   const size = style === "italic" ? 1 : 2;
 
@@ -229,8 +235,7 @@ function styleMarker({ text, selection }: EditResult, style: InlineStyle) {
  * around it, and a space where the two would touch.
  */
 export function toggleCode(text: string, selection: Selection): EditResult {
-  const { start, end } = selection;
-  const selected = text.slice(start, end);
+  let { start, end } = selection;
 
   let ticksBefore = 0;
   while (text[start - 1 - ticksBefore] === "`") {
@@ -249,8 +254,15 @@ export function toggleCode(text: string, selection: Selection): EditResult {
     };
   };
   if (ticksBefore > 0 && ticksBefore === ticksAfter) {
-    return unwrap(start - ticksBefore, end + ticksAfter, selected);
+    return unwrap(
+      start - ticksBefore,
+      end + ticksAfter,
+      text.slice(start, end),
+    );
   }
+
+  ({ start, end } = trimSelection(text, selection));
+  const selected = text.slice(start, end);
   const whole = /^(`+)(?!`)([^]*[^`])\1$/.exec(selected);
   if (whole && !whole[2]!.match(/`+/g)?.includes(whole[1]!)) {
     return unwrap(start, end, whole[2]!);
