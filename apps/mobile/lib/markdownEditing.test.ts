@@ -4,6 +4,7 @@ import {
   continueList,
   insertLink,
   toggleInline,
+  toggleItalic,
   toggleLineFormat,
 } from "./markdownEditing";
 
@@ -34,6 +35,27 @@ describe("toggleInline", () => {
       text: "a b c",
       selection: { start: 2, end: 3 },
     });
+  });
+});
+
+describe("toggleItalic", () => {
+  const italic = (text: string, start: number, end: number) =>
+    toggleItalic(text, { start, end }).text;
+
+  it("uses underscores around whole words", () => {
+    expect(italic("a word", 2, 6)).toBe("a _word_");
+    expect(italic("a _word_", 3, 7)).toBe("a word");
+  });
+
+  it("uses stars inside a word", () => {
+    expect(italic("foobar", 0, 3)).toBe("*foo*bar");
+    expect(italic("*foo*bar", 1, 4)).toBe("foobar");
+  });
+
+  it("removes stars without touching bold", () => {
+    expect(italic("*word*", 1, 5)).toBe("word");
+    expect(italic("**word**", 2, 6)).toBe("**_word_**");
+    expect(italic("***word***", 3, 7)).toBe("**word**");
   });
 });
 
@@ -75,6 +97,34 @@ describe("toggleLineFormat", () => {
     expect(
       toggleLineFormat("  - nested", { start: 10, end: 10 }, "task").text,
     ).toBe("  - [ ] nested");
+  });
+
+  it("formats an empty first line", () => {
+    expect(toggleLineFormat("\nhello", { start: 0, end: 0 }, "bullet")).toEqual(
+      {
+        text: "- \nhello",
+        selection: { start: 2, end: 2 },
+      },
+    );
+  });
+
+  it("leaves out a line the selection only reaches the start of", () => {
+    expect(
+      toggleLineFormat("one\ntwo", { start: 0, end: 4 }, "bullet"),
+    ).toEqual({
+      text: "- one\ntwo",
+      selection: { start: 2, end: 6 },
+    });
+  });
+
+  it("keeps quotes around the other formats", () => {
+    const toggle = (text: string, format: "bullet" | "heading" | "quote") =>
+      toggleLineFormat(text, { start: text.length, end: text.length }, format)
+        .text;
+    expect(toggle("> - item", "bullet")).toBe("> item");
+    expect(toggle("> - item", "heading")).toBe("> ## item");
+    expect(toggle("- item", "quote")).toBe("> - item");
+    expect(toggle("> - item", "quote")).toBe("- item");
   });
 });
 

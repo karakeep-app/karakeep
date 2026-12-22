@@ -64,6 +64,7 @@ describe("parseMarkdown", () => {
       "link:docs",
       "syntax:](https://karakeep.app)",
     ]);
+    expect(parse("[a [b](c)")).toEqual(["syntax:[", "link:b", "syntax:](c)"]);
   });
 
   it("parses list and task markers", () => {

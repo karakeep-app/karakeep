@@ -19,7 +19,7 @@ function maskRange(masked: string[], start: number, end: number) {
   }
 }
 
-function isWordChar(ch: string | undefined) {
+export function isWordChar(ch: string | undefined) {
   "worklet";
   // Non-ASCII characters count as word characters.
   return (
@@ -103,10 +103,11 @@ function parseInline(
   }
 
   // Links and images: [label](url "title"). The label stays styleable, the
-  // rest is syntax.
+  // rest is syntax. Labels can't contain `[`, or a line full of them would be
+  // rescanned from every one.
   text = masked.join("");
   const linkRe =
-    /(!?\[)([^\]\uE000]+)(\]\([^)\s\uE000]*(?:\s+"[^"\uE000]*")?\))/g;
+    /(!?\[)([^[\]\uE000]+)(\]\([^)\s\uE000]*(?:\s+"[^"\uE000]*")?\))/g;
   while ((match = linkRe.exec(text)) !== null) {
     const s = match.index;
     const open = match[1]!.length;

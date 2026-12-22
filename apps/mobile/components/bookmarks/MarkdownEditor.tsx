@@ -10,6 +10,7 @@ import {
   continueList,
   insertLink,
   toggleInline,
+  toggleItalic,
   toggleLineFormat,
 } from "@/lib/markdownEditing";
 import { parseMarkdown } from "@/lib/markdownParser";
@@ -50,7 +51,7 @@ const TOOLBAR_ACTIONS = [
   {
     labelKey: "bookmarks.format_italic",
     Icon: Italic,
-    apply: inlineAction("_"),
+    apply: toggleItalic,
   },
   {
     labelKey: "bookmarks.format_strikethrough",

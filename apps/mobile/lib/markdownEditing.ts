@@ -1,5 +1,7 @@
 // Pure text transforms behind the markdown editor's formatting toolbar.
 
+import { isWordChar } from "./markdownParser";
+
 export interface Selection {
   start: number;
   end: number;
@@ -12,8 +14,11 @@ export interface EditResult {
 
 export type LineFormat = "heading" | "bullet" | "numbered" | "task" | "quote";
 
+// Quotes wrap the other formats, so they're matched on their own and count as
+// indentation for the rest.
+const QUOTE_PREFIX_RE = /^([ \t]*)(>[ \t]?)?/;
 const LINE_PREFIX_RE =
-  /^([ \t]*)(#{1,6}[ \t]+|>[ \t]?|(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/;
+  /^([ \t]*(?:>[ \t]?)*[ \t]*)(#{1,6}[ \t]+|(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/;
 
 const LINE_FORMAT_RE: Record<LineFormat, RegExp> = {
   heading: /^#{1,6}[ \t]+$/,
@@ -78,24 +83,47 @@ export function toggleInline(
 }
 
 /**
+ * Toggles italic with `_`, or with `*` where `_` wouldn't work (inside a word)
+ * or the text is already wrapped in it. `*` isn't the default because it's
+ * ambiguous next to bold's `**`.
+ */
+export function toggleItalic(text: string, selection: Selection): EditResult {
+  const { start, end } = selection;
+  const intraword = isWordChar(text[start - 1]) || isWordChar(text[end]);
+  // One star is italic and three are bold italic, but two are only bold.
+  const starred =
+    text[start - 1] === "*" &&
+    text[end] === "*" &&
+    (text[start - 2] !== "*" || text[start - 3] === "*");
+  return toggleInline(text, selection, intraword || starred ? "*" : "_");
+}
+
+/**
  * Applies a block format to every line touched by the selection. If all of
- * those lines already have it, it's removed instead. Any other block prefix
- * on a line (another list type, a heading, a quote) is replaced.
+ * those lines already have it, it's removed instead. Headings and lists replace
+ * each other, while quotes are added around them.
  */
 export function toggleLineFormat(
   text: string,
   selection: Selection,
   format: LineFormat,
 ): EditResult {
-  const blockStart = text.lastIndexOf("\n", selection.start - 1) + 1;
-  let blockEnd = text.indexOf("\n", selection.end);
+  // lastIndexOf treats a negative position as 0.
+  const blockStart =
+    selection.start === 0 ? 0 : text.lastIndexOf("\n", selection.start - 1) + 1;
+  // A selection that ends right after a newline doesn't touch the next line.
+  let blockEnd = text.indexOf(
+    "\n",
+    selection.end > selection.start ? selection.end - 1 : selection.end,
+  );
   if (blockEnd === -1) {
     blockEnd = text.length;
   }
 
   const lines = text.slice(blockStart, blockEnd).split("\n");
+  const prefixRe = format === "quote" ? QUOTE_PREFIX_RE : LINE_PREFIX_RE;
   const parsed = lines.map((line) => {
-    const match = LINE_PREFIX_RE.exec(line)!;
+    const match = prefixRe.exec(line)!;
     return {
       indent: match[1]!,
       prefix: match[2] ?? "",
