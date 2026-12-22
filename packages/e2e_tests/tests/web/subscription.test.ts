@@ -10,15 +10,18 @@ import {
   it as defaultIt,
   reload,
   signIn,
+  waitForHydration,
 } from "../../utils/browser";
 import {
   buildStripeEvent,
   getStripeCustomerId,
+  getStripeRequests,
   maturePendingReferral,
   sendStripeWebhook,
   setCustomerSubscriptions,
   setMockInvoice,
   STRIPE_MONTHLY_PRICE_ID,
+  STRIPE_YEARLY_PRICE_ID,
 } from "../../utils/stripe";
 import { getTrpcClient } from "../../utils/trpc";
 
@@ -110,6 +113,18 @@ billingIt(
     ).toBeVisible();
     expect(checkoutRedirectUrl).toMatch(/^https:\/\/checkout\.stripe\.com\//);
 
+    // Verify the UI actually sent the selected yearly billing period to Stripe.
+    const customerId = await getStripeCustomerId(stripeProxyPort, { userId });
+    const checkoutRequests = await getStripeRequests(stripeProxyPort, {
+      customer: customerId,
+      path: "/v1/checkout/sessions",
+      method: "POST",
+    });
+    expect(checkoutRequests).toHaveLength(1);
+    expect(checkoutRequests[0].form["line_items[0][price]"]).toBe(
+      STRIPE_YEARLY_PRICE_ID,
+    );
+
     // Returning without completing checkout keeps the user on Free tier even
     // after SubscriptionSettings triggers syncWithStripe on mount.
     await goto(page, "/settings/subscription?canceled=true");
@@ -119,7 +134,6 @@ billingIt(
     ).toBeVisible();
 
     // Simulate checkout completion via signed Stripe webhook.
-    const customerId = await getStripeCustomerId(stripeProxyPort, { userId });
     const periodStart = 1767225600; // Jan 1, 2026
     const periodEnd = 1769904000; // Feb 1, 2026
     await setCustomerSubscriptions(stripeProxyPort, customerId, [
@@ -371,9 +385,13 @@ billingIt(
       expect(refCookie?.value).toBe(referralCode);
 
       // 5. Completing sign up attributes the referral and clears karakeep_ref.
+      // /r/<code> -> /continue -> /signup is a full page load, so wait for
+      // React to hydrate the form before filling controlled inputs.
+      const fullNameInput = guestPage.getByLabel("Full name", { exact: true });
+      await waitForHydration(fullNameInput);
       const random = Math.random().toString(36).substring(2, 10);
       const referredEmail = `webreferred-${random}@example.com`;
-      await guestPage.getByLabel("Full name", { exact: true }).fill("Friend");
+      await fullNameInput.fill("Friend");
       await guestPage.getByLabel("Email", { exact: true }).fill(referredEmail);
       await guestPage.getByLabel("Password", { exact: true }).fill("test1234");
       await guestPage

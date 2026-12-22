@@ -21,8 +21,6 @@ const UPSTREAM_URL = process.env.STRIPE_MOCK_URL ?? "http://stripe-mock:12111";
  */
 
 /** @type {Map<string, string>} */
-const customersByEmail = new Map();
-/** @type {Map<string, string>} */
 const customersByUserId = new Map();
 /** @type {Map<string, Array<{
  *   id: string;
@@ -106,11 +104,8 @@ async function handleControlRequest(req, res, url) {
   }
 
   if (req.method === "GET" && url.pathname === "/__test/customer") {
-    const email = url.searchParams.get("email")?.toLowerCase();
     const userId = url.searchParams.get("userId");
-    const customerId =
-      (email ? customersByEmail.get(email) : undefined) ??
-      (userId ? customersByUserId.get(userId) : undefined);
+    const customerId = userId ? customersByUserId.get(userId) : undefined;
 
     if (!customerId) {
       return sendJson(res, 404, { error: "Customer not found" });
@@ -161,14 +156,6 @@ async function handleControlRequest(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
-  const priceMatch = url.pathname.match(/^\/__test\/prices\/([^/]+)$/);
-  if (req.method === "PUT" && priceMatch) {
-    const priceId = decodeURIComponent(priceMatch[1]);
-    const body = JSON.parse((await readBody(req)).toString("utf-8"));
-    priceOverrides.set(priceId, body);
-    return sendJson(res, 200, { ok: true });
-  }
-
   return sendJson(res, 404, { error: "Unknown control endpoint" });
 }
 
@@ -180,7 +167,7 @@ function hydrateSubscription(template, customerId, override) {
   sub.status = override.status;
   sub.cancel_at_period_end = override.cancel_at_period_end ?? false;
   sub.trial_end = override.trial_end ?? null;
-  sub.metadata = { ...(override.metadata ?? {}) };
+  sub.metadata = { ...override.metadata };
   if (sub.items?.data?.[0]) {
     if (override.priceId) {
       sub.items.data[0].price.id = override.priceId;
@@ -278,9 +265,6 @@ async function handleStripeRequest(req, res, url) {
   if (req.method === "POST" && url.pathname === "/v1/customers") {
     const customerId = data.id;
     recordedCustomer = customerId;
-    if (form.email) {
-      customersByEmail.set(form.email.toLowerCase(), customerId);
-    }
     if (form["metadata[userId]"]) {
       customersByUserId.set(form["metadata[userId]"], customerId);
     }
@@ -307,7 +291,18 @@ async function handleStripeRequest(req, res, url) {
     const customerId = url.searchParams.get("customer");
     if (customerId && data.data?.[0]) {
       const template = data.data[0];
-      const overrides = subscriptionsByCustomer.get(customerId) ?? [];
+      const statusFilter = url.searchParams.get("status");
+      const overrides = (subscriptionsByCustomer.get(customerId) ?? []).filter(
+        (override) => {
+          if (!statusFilter) {
+            return (
+              override.status !== "canceled" &&
+              override.status !== "incomplete_expired"
+            );
+          }
+          return statusFilter === "all" || override.status === statusFilter;
+        },
+      );
       data.data = overrides.map((override) =>
         hydrateSubscription(template, customerId, override),
       );
@@ -350,24 +345,11 @@ async function handleStripeRequest(req, res, url) {
         const metaMatch = key.match(/^metadata\[(.+)\]$/);
         if (metaMatch) {
           tracked.sub.metadata = {
-            ...(tracked.sub.metadata ?? {}),
+            ...tracked.sub.metadata,
             [metaMatch[1]]: value,
           };
         }
       }
-      data = hydrateSubscription(data, tracked.customerId, tracked.sub);
-    }
-  } else if (
-    req.method === "DELETE" &&
-    url.pathname.startsWith("/v1/subscriptions/")
-  ) {
-    const subId = decodeURIComponent(
-      url.pathname.slice("/v1/subscriptions/".length),
-    );
-    const tracked = findTrackedSubscription(subId);
-    if (tracked) {
-      recordedCustomer = tracked.customerId;
-      tracked.sub.status = "canceled";
       data = hydrateSubscription(data, tracked.customerId, tracked.sub);
     }
   } else if (req.method === "GET" && url.pathname.startsWith("/v1/invoices/")) {

@@ -111,11 +111,9 @@ export async function sendStripeWebhook(
 
 export async function getStripeCustomerId(
   stripeProxyPort: number,
-  lookup: { email?: string; userId?: string },
+  lookup: { userId: string },
 ): Promise<string> {
-  const params = new URLSearchParams();
-  if (lookup.email) params.set("email", lookup.email);
-  if (lookup.userId) params.set("userId", lookup.userId);
+  const params = new URLSearchParams({ userId: lookup.userId });
   const res = await fetch(
     `http://localhost:${stripeProxyPort}/__test/customer?${params.toString()}`,
   );
@@ -196,7 +194,7 @@ export async function getStripeRequests(
 export function maturePendingReferral(referredUserId: string): void {
   const script = `
     const { DatabaseSync } = require("node:sqlite");
-    const db = new DatabaseSync("/tmp/db.db");
+    const db = new DatabaseSync("/tmp/db.db", { timeout: 5000 });
     const pastSec = Math.floor(Date.now() / 1000) - 60;
     const res = db
       .prepare("UPDATE referrals SET eligibleAt = ? WHERE referredUserId = ? AND status = 'pending_hold'")
