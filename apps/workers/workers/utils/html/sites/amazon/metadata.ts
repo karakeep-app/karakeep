@@ -97,7 +97,12 @@ function extractAuthor({ $ }: MetadataPage): string | undefined {
 }
 
 export const amazonMetadataRules: MetadataRules = {
-  title: [text("#productTitle"), text("h1.a-size-large")],
+  title: [
+    text("#productTitle"),
+    text("#btAsinTitle"),
+    text("h1.a-size-large"),
+    text("#item_name"),
+  ],
   author: [extractAuthor],
   publisher: [() => "Amazon"],
   // `.a-dynamic-image` alone often matches the Prime logo first, so target the
