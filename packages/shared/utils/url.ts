@@ -32,8 +32,8 @@ export function getDisplayDomain(
 // Query params that only exist to track clicks. Kept to names that are never
 // load-bearing on any site, so stripping them can't break a link. Matched
 // case-insensitively.
-const TRACKING_PARAM_PREFIXES = ["utm_", "mtm_", "hsa_"];
-const TRACKING_PARAMS = new Set([
+export const TRACKING_PARAM_PREFIXES = ["utm_", "mtm_", "hsa_"];
+export const TRACKING_PARAMS = new Set([
   // Google
   "gclid",
   "gclsrc",

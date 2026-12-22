@@ -2175,6 +2175,76 @@ describe("Bookmark Routes", () => {
       ).toEqual(bookmark.id);
     });
 
+    test<CustomTestContext>("only matches URL variants of the same page", async ({
+      apiCallers,
+      db,
+    }) => {
+      const [api, otherApi] = apiCallers.map((c) => c.bookmarks);
+      const bookmark = await api.createBookmark({
+        url: "https://placeholder.example.com",
+        type: BookmarkTypes.LINK,
+      });
+
+      const cases: [stored: string, checked: string, matches: boolean][] = [
+        ["https://example.com/page/", "https://example.com/page", true],
+        ["https://example.com/page#a", "https://example.com/page", true],
+        ["https://example.com/page/#a", "https://example.com/page#b", true],
+        ["https://example.com/page?fbclid=1", "https://example.com/page", true],
+        [
+          "https://example.com/page/?utm_source=rss&gclid=1#a",
+          "https://example.com/page",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1#a",
+          "https://example.com/page?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1&utm_source=rss",
+          "https://example.com/page?id=1",
+          true,
+        ],
+        ["https://example.com/", "https://example.com", true],
+        ["https://example.com/#a", "https://example.com/", true],
+        ["https://example.com/?utm_source=rss", "https://example.com/", true],
+        ["https://example.com/page", "https://example.com/", false],
+        ["https://example.com/?id=1", "https://example.com/", false],
+        ["https://example.com/page?id=1", "https://example.com/page", false],
+        [
+          "https://example.com/page?utm_source=rss&id=1",
+          "https://example.com/page",
+          false,
+        ],
+        ["https://example.com/page/sub", "https://example.com/page", false],
+        [
+          "https://example.com/page?id=12",
+          "https://example.com/page?id=1",
+          false,
+        ],
+        [
+          "https://example.com/page?id=1&b=2",
+          "https://example.com/page?id=1",
+          false,
+        ],
+      ];
+      for (const [stored, checked, matches] of cases) {
+        // Set the URL directly, as tracking params are stripped on creation.
+        await db
+          .update(bookmarkLinks)
+          .set({ url: stored })
+          .where(eq(bookmarkLinks.id, bookmark.id));
+
+        const message = `stored ${stored}, checked ${checked}`;
+        expect(await api.checkUrl({ url: checked }), message).toEqual({
+          bookmarkId: matches ? bookmark.id : null,
+        });
+        expect(await otherApi.checkUrl({ url: checked }), message).toEqual({
+          bookmarkId: null,
+        });
+      }
+    });
+
     test<CustomTestContext>("does not match different URLs on same domain", async ({
       apiCallers,
     }) => {

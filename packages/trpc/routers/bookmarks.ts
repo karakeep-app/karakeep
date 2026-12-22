@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
+import { and, between, eq, gt, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -64,7 +64,11 @@ import {
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
-import { stripTrackingParams } from "@karakeep/shared/utils/url";
+import {
+  stripTrackingParams,
+  TRACKING_PARAM_PREFIXES,
+  TRACKING_PARAMS,
+} from "@karakeep/shared/utils/url";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
@@ -1228,31 +1232,41 @@ export const bookmarksAppRouter = router({
         return u.toString();
       }
 
-      // Strip hash before querying so the prefix range can match
       const normalizedInput = normalizeUrl(stripTrackingParams(input.url));
       // Also search from the URL as given, so links saved with their tracking
-      // params before those were stripped on save stay in range.
-      const prefixes = [...new Set([normalizedInput, normalizeUrl(input.url)])];
-      // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
-      // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
-      const prefixRange = (prefix: string) =>
-        and(
-          gte(bookmarkLinks.url, prefix),
-          lt(
-            bookmarkLinks.url,
-            prefix.slice(0, -1) +
-              String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1),
-          ),
-        );
+      // params before those were stripped on save are still found.
+      const urls = [...new Set([normalizedInput, normalizeUrl(input.url)])];
 
+      // A matching stored URL is one of those, plus an optional trailing slash,
+      // tracking params and hash. Look up just those variants, as a range over
+      // everything starting with the URL would read the links of all users
+      // (e.g. every saved video for https://www.youtube.com/watch).
+      const startsWith = (prefix: string) =>
+        between(bookmarkLinks.url, prefix, `${prefix}\u{10FFFF}`);
+      const variantsOf = (url: string, paramSeparator: "?" | "&") => [
+        eq(bookmarkLinks.url, url),
+        startsWith(`${url}#`),
+        ...[...TRACKING_PARAM_PREFIXES, ...TRACKING_PARAMS].map((param) =>
+          startsWith(`${url}${paramSeparator}${param}`),
+        ),
+      ];
+      const urlVariants = urls.flatMap((url) =>
+        url.includes("?")
+          ? variantsOf(url, "&")
+          : [...variantsOf(url, "?"), ...variantsOf(`${url}/`, "?")],
+      );
+
+      // A cross join because SQLite never reorders it. With any other join, it
+      // walks all of the user's bookmarks instead of using bookmarkLinks_url_idx.
       const results = await ctx.db
         .select({ id: bookmarkLinks.id, url: bookmarkLinks.url })
         .from(bookmarkLinks)
-        .leftJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
+        .crossJoin(bookmarks)
         .where(
           and(
+            eq(bookmarks.id, bookmarkLinks.id),
             eq(bookmarks.userId, ctx.user.id),
-            or(...prefixes.map(prefixRange)),
+            or(...urlVariants),
           ),
         );
 
