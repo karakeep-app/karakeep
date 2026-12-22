@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Bookmarks from "@/components/dashboard/bookmarks/Bookmarks";
 import ListHeader from "@/components/dashboard/lists/ListHeader";
-import { api } from "@/server/api/client";
+import { getCachedList, getCachedUserSettings } from "@/server/api/client";
 import { TRPCError } from "@trpc/server";
 
 import { BookmarkListContextProvider } from "@karakeep/shared-react/hooks/bookmark-list-context";
@@ -12,7 +12,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const params = await props.params;
   try {
-    const list = await api.lists.get({ listId: params.listId });
+    const list = await getCachedList(params.listId);
     return {
       title: `${list.name} | Karakeep`,
     };
@@ -32,10 +32,10 @@ export default async function ListPage(props: {
 }) {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const userSettings = await api.users.settings();
+  const userSettings = await getCachedUserSettings();
   let list;
   try {
-    list = await api.lists.get({ listId: params.listId });
+    list = await getCachedList(params.listId);
   } catch (e) {
     if (e instanceof TRPCError) {
       if (e.code == "NOT_FOUND") {

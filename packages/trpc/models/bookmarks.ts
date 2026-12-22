@@ -86,9 +86,25 @@ async function dummyDrizzleReturnType() {
   return x;
 }
 
-type BookmarkQueryReturnType = Awaited<
+type FullBookmarkQueryReturnType = Awaited<
   ReturnType<typeof dummyDrizzleReturnType>
 >;
+
+type BookmarkQueryReturnType = Omit<
+  FullBookmarkQueryReturnType,
+  "link" | "asset"
+> & {
+  link:
+    | (Omit<NonNullable<FullBookmarkQueryReturnType["link"]>, "htmlContent"> & {
+        htmlContent?: string | null;
+      })
+    | null;
+  asset:
+    | (Omit<NonNullable<FullBookmarkQueryReturnType["asset"]>, "content"> & {
+        content?: string | null;
+      })
+    | null;
+};
 
 const turndownService = new TurndownService({
   bulletListMarker: "-",
@@ -173,7 +189,7 @@ export class Bookmark extends BareBookmark {
     let content: ZBookmarkContent = {
       type: BookmarkTypes.UNKNOWN,
     };
-    if (bookmark.link) {
+    if (link) {
       content = {
         type: BookmarkTypes.LINK,
         screenshotAssetId: assets.find(
@@ -197,7 +213,13 @@ export class Bookmark extends BareBookmark {
         imageUrl: link.imageUrl,
         favicon: link.favicon,
         htmlContent: includeContent
-          ? await Bookmark.getBookmarkHtmlContent(link, bookmark.userId)
+          ? await Bookmark.getBookmarkHtmlContent(
+              {
+                contentAssetId: link.contentAssetId,
+                htmlContent: link.htmlContent ?? null,
+              },
+              bookmark.userId,
+            )
           : null,
         readerViewStatus: link.readerViewStatus,
         readerViewScore: link.readerViewScore,
@@ -217,7 +239,7 @@ export class Bookmark extends BareBookmark {
         dateModified: link.dateModified,
       };
     }
-    if (bookmark.text) {
+    if (text) {
       content = {
         type: BookmarkTypes.TEXT,
         // It's ok to include the text content as it's usually not big and is used to render the text bookmark card.
@@ -225,7 +247,7 @@ export class Bookmark extends BareBookmark {
         sourceUrl: text.sourceUrl,
       };
     }
-    if (bookmark.asset) {
+    if (asset) {
       content = {
         type: BookmarkTypes.ASSET,
         assetType: asset.assetType,
@@ -233,7 +255,7 @@ export class Bookmark extends BareBookmark {
         fileName: asset.fileName,
         sourceUrl: asset.sourceUrl,
         size: assets.find((a) => a.id == asset.assetId)?.size,
-        content: includeContent ? asset.content : null,
+        content: includeContent ? (asset.content ?? null) : null,
       };
     }
 
@@ -263,20 +285,43 @@ export class Bookmark extends BareBookmark {
     bookmarkId: string,
     includeContent: boolean,
   ) {
-    const bookmark = await ctx.db.query.bookmarks.findFirst({
-      where: eq(bookmarks.id, bookmarkId),
-      with: {
-        tagsOnBookmarks: {
+    const bookmark = includeContent
+      ? await ctx.db.query.bookmarks.findFirst({
+          where: eq(bookmarks.id, bookmarkId),
           with: {
-            tag: true,
+            tagsOnBookmarks: {
+              with: {
+                tag: true,
+              },
+            },
+            link: true,
+            text: true,
+            asset: true,
+            assets: true,
           },
-        },
-        link: true,
-        text: true,
-        asset: true,
-        assets: true,
-      },
-    });
+        })
+      : await ctx.db.query.bookmarks.findFirst({
+          where: eq(bookmarks.id, bookmarkId),
+          with: {
+            tagsOnBookmarks: {
+              with: {
+                tag: true,
+              },
+            },
+            link: {
+              columns: {
+                htmlContent: false,
+              },
+            },
+            text: true,
+            asset: {
+              columns: {
+                content: false,
+              },
+            },
+            assets: true,
+          },
+        });
 
     if (!bookmark) {
       throw new TRPCError({
@@ -639,7 +684,102 @@ export class Bookmark extends BareBookmark {
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, sq.id))
       .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, sq.id));
 
-    const bookmarkIds = results.map((r) => r.bookmarksSq.id);
+    const bookmarksById = new Map<string, ZBookmark>();
+    const linksById = new Map<
+      string,
+      (typeof results)[number]["bookmarkLinks"]
+    >();
+    for (const row of results) {
+      const bookmarkId = row.bookmarksSq.id;
+      if (!bookmarksById.has(bookmarkId)) {
+        let content: ZBookmarkContent;
+        if (row.bookmarkLinks) {
+          content = {
+            type: BookmarkTypes.LINK,
+            url: row.bookmarkLinks.url,
+            title: row.bookmarkLinks.title,
+            description: row.bookmarkLinks.description,
+            imageUrl: row.bookmarkLinks.imageUrl,
+            favicon: row.bookmarkLinks.favicon,
+            htmlContent: row.bookmarkLinks.contentAssetId
+              ? null // Will be populated later from asset
+              : (row.bookmarkLinks.htmlContent ?? null),
+            contentAssetId: row.bookmarkLinks.contentAssetId,
+            readerViewStatus: row.bookmarkLinks.readerViewStatus,
+            readerViewScore: row.bookmarkLinks.readerViewScore,
+            preferredPreview: getPreferredLinkPreview({
+              readerViewStatus: row.bookmarkLinks.readerViewStatus,
+              readerViewReasons: row.bookmarkLinks.readerViewReasons,
+              crawlStatusCode: row.bookmarkLinks.crawlStatusCode,
+              hasScreenshot: false, // Updated in the asset loop
+            }),
+            crawlStatus: row.bookmarkLinks.crawlStatus,
+            crawledAt: row.bookmarkLinks.crawledAt,
+            author: row.bookmarkLinks.author,
+            publisher: row.bookmarkLinks.publisher,
+            datePublished: row.bookmarkLinks.datePublished,
+            dateModified: row.bookmarkLinks.dateModified,
+          };
+        } else if (row.bookmarkTexts) {
+          content = {
+            type: BookmarkTypes.TEXT,
+            text: row.bookmarkTexts.text ?? "",
+            sourceUrl: row.bookmarkTexts.sourceUrl ?? null,
+          };
+        } else if (row.bookmarkAssets) {
+          content = {
+            type: BookmarkTypes.ASSET,
+            assetId: row.bookmarkAssets.assetId,
+            assetType: row.bookmarkAssets.assetType,
+            fileName: row.bookmarkAssets.fileName,
+            sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
+            size: null, // This will get filled in the asset loop
+            content: row.bookmarkAssets.content ?? null,
+          };
+        } else {
+          content = {
+            type: BookmarkTypes.UNKNOWN,
+          };
+        }
+        bookmarksById.set(bookmarkId, {
+          ...row.bookmarksSq,
+          firstCreatedAt: row.bookmarksSq.dbCreatedAt,
+          content,
+          tags: [],
+          assets: [],
+        });
+        linksById.set(bookmarkId, row.bookmarkLinks);
+      }
+    }
+
+    // Match SQLite's BINARY collation on id (code-unit order equals UTF-8 byte
+    // order for ASCII/BMP IDs) so the tie-breaker agrees with the SQL ORDER BY
+    // and row-value cursor comparison.
+    const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+    const bookmarksArr = Array.from(bookmarksById.values());
+    bookmarksArr.sort((a, b) => {
+      const timeDiff = a.createdAt.getTime() - b.createdAt.getTime();
+      if (timeDiff !== 0) {
+        return input.sortOrder === "asc" ? timeDiff : -timeDiff;
+      }
+      return input.sortOrder === "asc"
+        ? compareIds(a.id, b.id)
+        : compareIds(b.id, a.id);
+    });
+
+    // Slice off the sentinel row and compute nextCursor before loading tags,
+    // assets, or external HTML content so we don't fetch data for the extra row.
+    let nextCursor: ZCursor | null = null;
+    if (bookmarksArr.length > input.limit) {
+      const nextItem = bookmarksArr.pop()!;
+      nextCursor = {
+        id: nextItem.id,
+        createdAt: nextItem.createdAt,
+      };
+    }
+
+    const bookmarkIds = bookmarksArr.map((b) => b.id);
     const [tagRows, assetRows] =
       bookmarkIds.length > 0
         ? await Promise.all([
@@ -668,85 +808,15 @@ export class Bookmark extends BareBookmark {
           ])
         : [[], []];
 
-    const bookmarksRes = results.reduce<Record<string, ZBookmark>>(
-      (acc, row) => {
-        const bookmarkId = row.bookmarksSq.id;
-        if (!acc[bookmarkId]) {
-          let content: ZBookmarkContent;
-          if (row.bookmarkLinks) {
-            content = {
-              type: BookmarkTypes.LINK,
-              url: row.bookmarkLinks.url,
-              title: row.bookmarkLinks.title,
-              description: row.bookmarkLinks.description,
-              imageUrl: row.bookmarkLinks.imageUrl,
-              favicon: row.bookmarkLinks.favicon,
-              htmlContent: row.bookmarkLinks.contentAssetId
-                ? null // Will be populated later from asset
-                : (row.bookmarkLinks.htmlContent ?? null),
-              contentAssetId: row.bookmarkLinks.contentAssetId,
-              readerViewStatus: row.bookmarkLinks.readerViewStatus,
-              readerViewScore: row.bookmarkLinks.readerViewScore,
-              preferredPreview: getPreferredLinkPreview({
-                readerViewStatus: row.bookmarkLinks.readerViewStatus,
-                readerViewReasons: row.bookmarkLinks.readerViewReasons,
-                crawlStatusCode: row.bookmarkLinks.crawlStatusCode,
-                hasScreenshot: false, // Updated in the asset loop
-              }),
-              crawlStatus: row.bookmarkLinks.crawlStatus,
-              crawledAt: row.bookmarkLinks.crawledAt,
-              author: row.bookmarkLinks.author,
-              publisher: row.bookmarkLinks.publisher,
-              datePublished: row.bookmarkLinks.datePublished,
-              dateModified: row.bookmarkLinks.dateModified,
-            };
-          } else if (row.bookmarkTexts) {
-            content = {
-              type: BookmarkTypes.TEXT,
-              text: row.bookmarkTexts.text ?? "",
-              sourceUrl: row.bookmarkTexts.sourceUrl ?? null,
-            };
-          } else if (row.bookmarkAssets) {
-            content = {
-              type: BookmarkTypes.ASSET,
-              assetId: row.bookmarkAssets.assetId,
-              assetType: row.bookmarkAssets.assetType,
-              fileName: row.bookmarkAssets.fileName,
-              sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
-              size: null, // This will get filled in the asset loop
-              content: row.bookmarkAssets.content ?? null,
-            };
-          } else {
-            content = {
-              type: BookmarkTypes.UNKNOWN,
-            };
-          }
-          acc[bookmarkId] = {
-            ...row.bookmarksSq,
-            firstCreatedAt: row.bookmarksSq.dbCreatedAt,
-            content,
-            tags: [],
-            assets: [],
-          };
-        }
-
-        return acc;
-      },
-      {},
-    );
-
     for (const row of tagRows) {
-      bookmarksRes[row.bookmarkId].tags.push({
+      bookmarksById.get(row.bookmarkId)!.tags.push({
         ...row.tag,
         attachedBy: row.attachedBy,
       });
     }
 
-    const linksById = new Map(
-      results.map((r) => [r.bookmarksSq.id, r.bookmarkLinks]),
-    );
     for (const asset of assetRows) {
-      const bookmark = bookmarksRes[asset.bookmarkId!];
+      const bookmark = bookmarksById.get(asset.bookmarkId!)!;
       if (bookmark.content.type == BookmarkTypes.LINK) {
         const content = bookmark.content;
         const link = linksById.get(asset.bookmarkId!);
@@ -793,8 +863,6 @@ export class Bookmark extends BareBookmark {
       });
     }
 
-    const bookmarksArr = Object.values(bookmarksRes);
-
     // Fetch HTML content from assets for bookmarks that have contentAssetId (large content)
     if (input.includeContent) {
       await Promise.all(
@@ -822,35 +890,11 @@ export class Bookmark extends BareBookmark {
       );
     }
 
-    // Match SQLite's BINARY collation on id (code-unit order equals UTF-8 byte
-    // order for ASCII/BMP IDs) so the tie-breaker agrees with the SQL ORDER BY
-    // and row-value cursor comparison.
-    const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-    bookmarksArr.sort((a, b) => {
-      const timeDiff = a.createdAt.getTime() - b.createdAt.getTime();
-      if (timeDiff !== 0) {
-        return input.sortOrder === "asc" ? timeDiff : -timeDiff;
-      }
-      return input.sortOrder === "asc"
-        ? compareIds(a.id, b.id)
-        : compareIds(b.id, a.id);
-    });
-
     bookmarksArr.forEach((b) => {
       b.tags.sort((a, b) =>
         a.attachedBy === "ai" ? 1 : b.attachedBy === "ai" ? -1 : 0,
       );
     });
-
-    let nextCursor = null;
-    if (bookmarksArr.length > input.limit) {
-      const nextItem = bookmarksArr.pop()!;
-      nextCursor = {
-        id: nextItem.id,
-        createdAt: nextItem.createdAt,
-      };
-    }
 
     return {
       bookmarks: bookmarksArr.map((b) => Bookmark.fromData(ctx, b)),

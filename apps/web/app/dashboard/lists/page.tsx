@@ -4,7 +4,7 @@ import { NewListButton } from "@/components/dashboard/lists/NewListButton";
 import { PendingInvitationsCard } from "@/components/dashboard/lists/PendingInvitationsCard";
 import { PageHeader } from "@/components/ui/page-header";
 import { useTranslation } from "@/lib/i18n/server";
-import { api } from "@/server/api/client";
+import { api, getCachedLists } from "@/server/api/client";
 
 export async function generateMetadata(): Promise<Metadata> {
   // oxlint-disable-next-line rules-of-hooks
@@ -18,7 +18,7 @@ export default async function ListsPage() {
   // oxlint-disable-next-line rules-of-hooks
   const { t } = await useTranslation();
   const [lists, stats] = await Promise.all([
-    api.lists.list(),
+    getCachedLists(),
     api.users.bookmarkCounts(),
   ]);
 
