@@ -9,6 +9,10 @@ export const parseSubprocessInputSchema = z.object({
   // Path to a temp file containing the HTML to parse. The parent process
   // owns this file and deletes it once the subprocess exits.
   htmlPath: z.string(),
+  // Optional path where the subprocess streams restored readable HTML so
+  // large inlined-image articles don't have to be materialized as JSON over
+  // stdout.
+  readableContentPath: z.string().optional(),
   url: z.string(),
   jobId: z.string(),
   // When true, only run metadata extraction and skip the (expensive)
@@ -40,6 +44,13 @@ export const parseSubprocessOutputSchema = z.object({
     })
     .nullable(),
 });
+
+export const parseSubprocessIpcOutputSchema =
+  parseSubprocessOutputSchema.extend({
+    // When true, the restored readable HTML was streamed to
+    // `readableContentPath` instead of being serialized inline on stdout.
+    readableContentInFile: z.boolean().optional(),
+  });
 
 export const parseSubprocessErrorSchema = z.object({
   error: z.string(),

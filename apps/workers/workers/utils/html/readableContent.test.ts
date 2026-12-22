@@ -1,5 +1,12 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 
+import { preprocessHtmlBuffer } from "./htmlPreprocess";
+import { parseSubprocessIpcOutputSchema } from "./parseHtmlSubprocessIpc";
 import {
   extractReadableContent,
   sanitizeProvidedContent,
@@ -165,5 +172,148 @@ describe("extractReadableContent", () => {
     expect(result.readableContent.content).not.toContain("<script>");
     expect(result.readableContent.content).toContain("article paragraph");
     expect(result.readerViewAssessment.status).toBe("readable");
+  });
+
+  test("preserves archived article data images while dropping sidebar images and disallowed anchor data URIs", async () => {
+    const articleGif = `data:image/gif;base64,${"R0lGODlh".repeat(50)}`;
+    const articleJpeg = `data:image/jpeg;base64,${"ArtJpeg1".repeat(50)}`;
+    const pictureWebp = `data:image/webp;base64,${"UklGRh4A".repeat(50)}`;
+    const sidebarJpeg = `data:image/jpeg;base64,${"SideBarJ".repeat(50)}`;
+    const tinyPlaceholderGif =
+      "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+    const html = `
+      <!doctype html>
+      <html>
+        <head><meta property="og:type" content="article"><title>Archived Post</title></head>
+        <body>
+          <main>
+            <article>
+              <h1>Archived Post</h1>
+              <p>${paragraph}</p>
+              <img src="${articleGif}" data-lazy="https://remote.example.com/should-not-replace.gif" alt="Archived GIF">
+              <img src="${tinyPlaceholderGif}" data-lazy="https://remote.example.com/lazy-loaded.jpg" alt="Lazy Photo">
+              <picture>
+                <source srcset="${pictureWebp} 2x">
+                <img src="${articleJpeg}" alt="Picture Hero">
+              </picture>
+              <a href="${sidebarJpeg}">Disallowed data link</a>
+              <p>${paragraph}</p>
+              <p>${paragraph}</p>
+              <p>${paragraph}</p>
+            </article>
+            <aside class="sidebar">
+              <img src="${sidebarJpeg}" alt="Sidebar Ad">
+            </aside>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const buf = Buffer.from(html, "utf8");
+    const pre = preprocessHtmlBuffer(buf, { internDataImages: true });
+    const extracted = extractReadableContent(
+      pre.htmlContent,
+      "https://example.com/posts/archived",
+      { alreadyPreprocessed: true },
+    );
+    expect(extracted.readableContent).not.toBeNull();
+    expect(extracted.readerViewAssessment.status).toBe("readable");
+
+    const restored = await pre.vault.resolveString(
+      extracted.readableContent!.content,
+      async (start, end) => buf.subarray(start, end),
+    );
+    // Real archived GIF preserved (not overwritten by data-lazy) and restored.
+    expect(restored).toContain(`src="${articleGif}"`);
+    expect(restored).not.toContain("should-not-replace.gif");
+    // Tiny 1x1 placeholder replaced by data-lazy.
+    expect(restored).toContain("https://remote.example.com/lazy-loaded.jpg");
+    // Picture img preserved and restored.
+    expect(restored).toContain(`src="${articleJpeg}"`);
+    // Sidebar image and disallowed <a href="data:..."> were dropped and not restored.
+    expect(restored).not.toContain(sidebarJpeg);
+  });
+
+  test("parseHtmlSubprocess streams SingleFile archive and restores og:image and article images via file IPC", async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "karakeep-subproc-"));
+    try {
+      const htmlPath = path.join(tmpDir, "page.html");
+      const contentPath = path.join(tmpDir, "content.html");
+      const ogImg = `data:image/jpeg;base64,${"OgBanner".repeat(80)}`;
+      const articleImg = `data:image/png;base64,${"ArticleP".repeat(80)}`;
+      const sidebarImg = `data:image/jpeg;base64,${"SidebarX".repeat(80)}`;
+      const fontData = `data:font/woff2;base64,${"FontData".repeat(200)}`;
+
+      const html = `<!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <title>SingleFile End-to-End</title>
+            <meta property="og:type" content="article">
+            <meta property="og:title" content="SingleFile End-to-End">
+            <meta property="og:image" content="${ogImg}">
+            <link rel="stylesheet" href="data:text/css;base64,${"Q1NT".repeat(200)}">
+            <style>@font-face{src:url(${fontData})}</style>
+          </head>
+          <body>
+            <main>
+              <article>
+                <h1>SingleFile End-to-End</h1>
+                <p>${paragraph}</p>
+                <figure><img src="${articleImg}" alt="Diagram"><figcaption>Diagram</figcaption></figure>
+                <p>${paragraph}</p>
+                <p>${paragraph}</p>
+                <p>${paragraph}</p>
+              </article>
+              <aside>
+                <img src="${sidebarImg}" alt="Sidebar">
+                <iframe srcdoc="<html><body><img src=&quot;${sidebarImg}&quot;></body></html>"></iframe>
+              </aside>
+            </main>
+          </body>
+        </html>`;
+      await writeFile(htmlPath, html, "utf8");
+
+      const scriptPath = fileURLToPath(
+        new URL("../../../scripts/parseHtmlSubprocess.ts", import.meta.url),
+      );
+      const child = spawn(process.execPath, ["--import", "tsx", scriptPath], {
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      child.stdin.end(
+        JSON.stringify({
+          htmlPath,
+          readableContentPath: contentPath,
+          url: "https://example.com/singlefile-e2e",
+          jobId: "test-singlefile-e2e",
+        }),
+      );
+
+      const stdoutChunks: Buffer[] = [];
+      for await (const chunk of child.stdout) {
+        stdoutChunks.push(chunk as Buffer);
+      }
+      const exitCode = await new Promise<number | null>((resolve) =>
+        child.on("close", resolve),
+      );
+      expect(exitCode).toBe(0);
+
+      const parsed = parseSubprocessIpcOutputSchema.parse(
+        JSON.parse(Buffer.concat(stdoutChunks).toString("utf8")),
+      );
+      expect(parsed.metadata.title).toBe("SingleFile End-to-End");
+      expect(parsed.metadata.image).toBe(ogImg);
+      expect(parsed.readableContentInFile).toBe(true);
+      expect(parsed.readableContent).toBeNull();
+      expect(parsed.readerViewAssessment?.status).toBe("readable");
+
+      const contentHtml = await readFile(contentPath, "utf8");
+      expect(contentHtml).toContain(`src="${articleImg}"`);
+      expect(contentHtml).not.toContain(sidebarImg);
+      expect(contentHtml).not.toContain("FontData");
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

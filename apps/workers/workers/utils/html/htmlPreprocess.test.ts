@@ -1,6 +1,11 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 
 import {
+  preprocessHtmlBuffer,
+  preprocessHtmlFile,
   preprocessHtmlForMetadata,
   stripNonContentMarkupForDom,
 } from "./htmlPreprocess";
@@ -177,5 +182,172 @@ describe("preprocessHtmlForMetadata", () => {
     expect(result.htmlContent).not.toContain("body{}");
     expect(result.htmlContent).not.toContain("dropMe()");
     expect(result.htmlContent).toContain('"@type":"Article"');
+  });
+});
+
+describe("SingleFile streaming preprocessing and DataUriVault", () => {
+  const bigJpeg = `data:image/jpeg;base64,${"AbCd1234".repeat(60)}`;
+  const bigWebp = `data:image/webp;base64,${"EfGh5678".repeat(60)}`;
+  const bigPng = `data:image/png;base64,${"IjKl90+/".repeat(60)}`;
+  const tinyGif =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+  test("interns large image data URIs and strips SingleFile bloat while keeping tiny placeholders and layout styles", async () => {
+    const bigCss = `data:text/css;base64,${"AAAA".repeat(100)}`;
+    const bigFont = `data:font/woff2;base64,${"BBBB".repeat(100)}`;
+    const bigIframeHtml = `data:text/html;base64,${"CCCC".repeat(100)}`;
+    const html = [
+      `<!doctype html><html><head>`,
+      `<meta property="og:image" content="${bigJpeg}">`,
+      `<link rel="icon" href="${bigPng}">`,
+      `<link rel="stylesheet" href="${bigCss}">`,
+      `<link rel="preload" href="${bigFont}">`,
+      `<style>@font-face{src:url(${bigFont})}</style>`,
+      `</head><body>`,
+      `<div style="background-image:url(${bigWebp});font-weight:700" title="Example: data:text/plain,hello">`,
+      `<img src="${bigJpeg}" srcset="${bigJpeg} 1x, ${bigWebp} 2x">`,
+      `<img src="${tinyGif}" data-src="https://example.com/lazy.jpg">`,
+      `<img src=${bigPng} alt="unquoted">`,
+      `<svg><image href="${bigPng}"/></svg>`,
+      `<iframe srcdoc="<html><body><img src=&quot;${bigJpeg}&quot;></body></html>"></iframe>`,
+      `<iframe src="${bigIframeHtml}"></iframe>`,
+      `</div></body></html>`,
+    ].join("");
+
+    const buf = Buffer.from(html, "utf8");
+    const pre = preprocessHtmlBuffer(buf, { internDataImages: true });
+
+    // Large images in image-bearing attributes were interned (not left raw).
+    expect(pre.internedCount).toBe(6); // og:image, img src, srcset x2, unquoted img src, svg image href
+    expect(pre.htmlContent).not.toContain("AbCd1234".repeat(10));
+    expect(pre.htmlContent).not.toContain("EfGh5678".repeat(10));
+    expect(pre.htmlContent).not.toContain("IjKl90+/".repeat(10));
+
+    // Tiny 1x1 placeholder and short prose example stayed verbatim.
+    expect(pre.htmlContent).toContain(tinyGif);
+    expect(pre.htmlContent).toContain('title="Example: data:text/plain,hello"');
+
+    // Non-content SingleFile bloat was stripped.
+    expect(pre.htmlContent).toContain(
+      'style="background-image:url(about:blank);font-weight:700"',
+    );
+    expect(pre.htmlContent).toContain('<link rel="icon" href="about:blank">');
+    expect(pre.htmlContent).toContain(
+      '<link rel="stylesheet" href="about:blank">',
+    );
+    expect(pre.htmlContent).toContain('<iframe srcdoc=""></iframe>');
+    expect(pre.htmlContent).toContain('<iframe src="about:blank"></iframe>');
+
+    // Restoring recovers all interned images byte-for-byte.
+    const restored = await pre.vault.resolveString(
+      pre.htmlContent,
+      async (start, end) => buf.subarray(start, end),
+    );
+    expect(restored).toContain(
+      `<meta property="og:image" content="${bigJpeg}">`,
+    );
+    expect(restored).toContain(
+      `<img src="${bigJpeg}" srcset="${bigJpeg} 1x, ${bigWebp} 2x">`,
+    );
+    expect(restored).toContain(`<img src=${bigPng} alt="unquoted">`);
+    expect(restored).toContain(`<svg><image href="${bigPng}"/></svg>`);
+  });
+
+  test("rejects unsafe/forged payloads from interning and strips whitespace in multiline base64 on restore", async () => {
+    const multilineB64 = `data:image/png;base64,\n${"AAAA".repeat(40)}\n${"BBBB".repeat(40)}`;
+    const unsafeSvgInSingleQuotes = `data:image/svg+xml,<svg onload="alert(1)">${"x".repeat(300)}</svg>`;
+    const forgedToken = `data:image/png;base64,KARAKEEPDATAURIREF${"0".repeat(24)}00000000${"A".repeat(130)}`;
+    const html = [
+      `<img id="multi" src="${multilineB64}">`,
+      `<img id="unsafe" src='${unsafeSvgInSingleQuotes}'>`,
+      `<img id="forged" src="${forgedToken}">`,
+    ].join("");
+
+    const buf = Buffer.from(html, "utf8");
+    const pre = preprocessHtmlBuffer(buf, { internDataImages: true });
+
+    // Only multilineB64 should be interned; unsafe SVG stays verbatim for
+    // DOMPurify, and forgedToken (short, wrong nonce) is not treated as a ref.
+    expect(pre.internedCount).toBe(1);
+    expect(pre.htmlContent).toContain(unsafeSvgInSingleQuotes);
+    expect(pre.htmlContent).toContain(forgedToken);
+
+    const restored = await pre.vault.resolveString(
+      pre.htmlContent,
+      async (start, end) => buf.subarray(start, end),
+    );
+    expect(restored).toContain(
+      `src="data:image/png;base64,${"AAAA".repeat(40)}${"BBBB".repeat(40)}"`,
+    );
+    expect(restored).toContain(forgedToken);
+  });
+
+  test("produces byte-for-byte identical output across arbitrary chunk sizes (including 1-byte chunks)", async () => {
+    const complexHtml = [
+      `<!doctype html><!-- comment with <style> and — emoji 🚀 --><html><head>`,
+      `<title>Héllo 世界 &lt;style&gt;</title>`,
+      `<meta property="og:image" content="${bigJpeg}">`,
+      `<style>body { background: url(${bigWebp}); }</style>`,
+      `<script src="https://cdn.example.com/bundle.js"></script>`,
+      `<script>var drop = 1;</script>`,
+      `<script type="application/ld+json">{"x":"<!--<script></script><style>"}</script>`,
+      `<script>window.ytInitialData = {"ok":true};</script>`,
+      `</head><body>`,
+      `<svg><style/><script/><image href="${bigPng}"/></svg>`,
+      `<select><style>ignored</select>`,
+      `<div style="background:url(${bigWebp});color:red">`,
+      `<img src="${bigJpeg}" srcset="${bigJpeg} 1x, ${bigWebp} 2x">`,
+      `<video src="data:video/mp4;base64,AAAA"></video>`,
+      `<iframe srcdoc="<p>nested ${bigPng}</p>">fallback</iframe>`,
+      `<p>Unicode café 日本語 🎉</p>`,
+      `</div></body></html>`,
+    ].join("");
+
+    const buf = Buffer.from(complexHtml, "utf8");
+    const baseline = preprocessHtmlBuffer(buf, { internDataImages: true });
+    const baselineRestored = await baseline.vault.resolveString(
+      baseline.htmlContent,
+      async (start, end) => buf.subarray(start, end),
+    );
+
+    for (const chunkSize of [1, 2, 3, 7, 17, 64, 257]) {
+      const chunked = preprocessHtmlBuffer(buf, {
+        internDataImages: true,
+        chunkSize,
+      });
+      expect(chunked.internedCount).toBe(baseline.internedCount);
+      expect(chunked.replacementCount).toBe(baseline.replacementCount);
+      expect(chunked.replacedBytes).toBe(baseline.replacedBytes);
+
+      const chunkedRestored = await chunked.vault.resolveString(
+        chunked.htmlContent,
+        async (start, end) => buf.subarray(start, end),
+      );
+      expect(chunkedRestored).toBe(baselineRestored);
+    }
+  });
+
+  test("preprocessHtmlFile streams from disk and resolveToFile streams restored output back to disk", async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "karakeep-pre-test-"));
+    try {
+      const inPath = path.join(tmpDir, "in.html");
+      const outPath = path.join(tmpDir, "out.html");
+      const html = `<html><head><meta property="og:image" content="${bigJpeg}"><style>body{}</style></head><body><article><img src="${bigPng}"></article></body></html>`;
+      await writeFile(inPath, html, "utf8");
+
+      const pre = await preprocessHtmlFile(inPath, { chunkSize: 37 });
+      expect(pre.internedCount).toBe(2);
+      expect(pre.htmlContent).not.toContain("IjKl90+/".repeat(10));
+
+      await pre.vault.resolveToFile(pre.htmlContent, inPath, outPath);
+      const restored = await readFile(outPath, "utf8");
+      expect(restored).toContain(
+        `<meta property="og:image" content="${bigJpeg}">`,
+      );
+      expect(restored).toContain(`<img src="${bigPng}">`);
+      expect(restored).not.toContain("<style>");
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

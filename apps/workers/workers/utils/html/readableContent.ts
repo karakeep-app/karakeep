@@ -11,7 +11,8 @@ import { stripNonContentMarkupForDom } from "./htmlPreprocess";
 import type { ReaderViewAssessment } from "./readerViewAssessment";
 import { getSiteAdapters } from "./sites";
 import {
-  assessReaderView,
+  assessReaderViewFromExtracted,
+  extractSourceDocumentSignals,
   unavailableReaderViewAssessment,
 } from "./readerViewAssessment";
 
@@ -137,6 +138,23 @@ const LAZY_SRC_ATTRS = [
   "data-url",
 ];
 
+const PLACEHOLDER_MAX_LENGTH = 200;
+const PLACEHOLDER_PREFIX_GIF = "data:image/gif";
+const PLACEHOLDER_PREFIX_PNG = "data:image/png";
+
+function isWhitespaceCode(code: number): boolean {
+  return (
+    code === 32 ||
+    code === 9 ||
+    code === 10 ||
+    code === 11 ||
+    code === 12 ||
+    code === 13 ||
+    code === 0xa0 ||
+    code === 0xfeff
+  );
+}
+
 function isPlaceholderDataImage(src: string): boolean {
   // Tiny data-URI images are commonly used as lazy-load placeholders. Do not
   // treat every data:image/gif as a placeholder: SingleFile and some sites
@@ -145,13 +163,44 @@ function isPlaceholderDataImage(src: string): boolean {
   // 200 chars is a deliberately generous cutoff: a 1x1 transparent GIF/PNG
   // placeholder is only ~60-100 chars, while a real inlined image is many KB,
   // so anything under this limit is safely a placeholder rather than an asset.
-  const PLACEHOLDER_MAX_LENGTH = 200;
-  const normalizedSrc = src.replace(/\s/g, "").toLowerCase();
-  return (
-    normalizedSrc.length <= PLACEHOLDER_MAX_LENGTH &&
-    (normalizedSrc.startsWith("data:image/gif") ||
-      normalizedSrc.startsWith("data:image/png"))
-  );
+  //
+  // Check prefix and non-whitespace length without copying `src`, so huge
+  // inlined data URIs never allocate intermediate strings.
+  const prefixLen = PLACEHOLDER_PREFIX_GIF.length;
+  let nonWsCount = 0;
+  let matchesGif = true;
+  let matchesPng = true;
+
+  for (let i = 0; i < src.length; i++) {
+    const code = src.charCodeAt(i);
+    if (isWhitespaceCode(code)) {
+      continue;
+    }
+    if (nonWsCount < prefixLen) {
+      const lower = code >= 65 && code <= 90 ? code + 32 : code;
+      if (
+        matchesGif &&
+        lower !== PLACEHOLDER_PREFIX_GIF.charCodeAt(nonWsCount)
+      ) {
+        matchesGif = false;
+      }
+      if (
+        matchesPng &&
+        lower !== PLACEHOLDER_PREFIX_PNG.charCodeAt(nonWsCount)
+      ) {
+        matchesPng = false;
+      }
+      if (!matchesGif && !matchesPng) {
+        return false;
+      }
+    }
+    nonWsCount++;
+    if (nonWsCount > PLACEHOLDER_MAX_LENGTH) {
+      return false;
+    }
+  }
+
+  return nonWsCount >= prefixLen && (matchesGif || matchesPng);
 }
 
 function normalizeLazyLoadImages(document: Document): void {
@@ -238,44 +287,60 @@ export function extractReadableContent(
   const domHtml = opts?.alreadyPreprocessed
     ? htmlContent
     : stripNonContentMarkupForDom(htmlContent);
-  const sourceDocument = parseSourceDocument(domHtml, url);
+  let sourceDocument: Document | null = parseSourceDocument(domHtml, url);
   // Keep JSDOM for DOMPurify sanitization so mXSS defenses rely on a full
   // HTML5 parser (only the smaller extracted article HTML passes through it).
-  const purifyWindow = new JSDOM("").window;
+  let purifyWindow: InstanceType<typeof JSDOM>["window"] | undefined;
+  let purify: ReturnType<typeof DOMPurify> | undefined;
+
   try {
     normalizeLazyLoadImages(sourceDocument);
     for (const adapter of getSiteAdapters(url)) {
       adapter.prepareDocument?.(sourceDocument);
     }
-    const purify = DOMPurify(purifyWindow);
+    const sourceSignals = extractSourceDocumentSignals(sourceDocument);
+
     // Defuddle clones internally and leaves `sourceDocument` intact;
     // Readability mutates its input, so only the fallback clones the document.
     let published: string | null = null;
-    const extractors = [
+    const extractors: (() => string | null)[] = [
       () => {
-        const result = runDefuddle(sourceDocument, url);
+        const result = runDefuddle(sourceDocument!, url);
         published = result.published;
         return result.content;
       },
       // Fallback for the rare pages where Defuddle extracts nothing.
-      () => runReadability(sourceDocument, url),
+      () => runReadability(sourceDocument!, url),
     ];
 
-    let purifiedHTML: string | null = null;
-    for (const extract of extractors) {
-      const content = extract();
+    let sanitizedBody: HTMLElement | null = null;
+    for (let i = 0; i < extractors.length; i++) {
+      const content = extractors[i]();
+      if (i === extractors.length - 1) {
+        // Last extractor finished; release the full source DOM before JSDOM
+        // sanitization runs.
+        sourceDocument = null;
+      }
       if (content === null) {
         continue;
       }
-      const sanitized = purify.sanitize(content);
-      purifyWindow.document.body.innerHTML = sanitized;
-      if (hasVisibleContent(purifyWindow.document.body)) {
-        purifiedHTML = sanitized;
+      if (!purify) {
+        purifyWindow = new JSDOM("").window;
+        purify = DOMPurify(purifyWindow);
+      }
+      // RETURN_DOM parses and sanitizes in a single JSDOM pass, avoiding a
+      // second full parse just to inspect visibility and assess reader view.
+      const candidate = purify.sanitize(content, {
+        RETURN_DOM: true,
+      }) as HTMLElement | null;
+      if (candidate && hasVisibleContent(candidate)) {
+        sourceDocument = null;
+        sanitizedBody = candidate;
         break;
       }
     }
 
-    if (purifiedHTML === null) {
+    if (sanitizedBody === null) {
       return {
         readableContent: null,
         readerViewAssessment: unavailableReaderViewAssessment(),
@@ -283,17 +348,18 @@ export function extractReadableContent(
       };
     }
 
+    const readerViewAssessment = assessReaderViewFromExtracted(
+      sourceSignals,
+      sanitizedBody,
+      url,
+    );
     return {
-      readableContent: { content: purifiedHTML },
-      readerViewAssessment: assessReaderView(
-        sourceDocument,
-        purifyWindow.document,
-        url,
-      ),
+      readableContent: { content: sanitizedBody.innerHTML },
+      readerViewAssessment,
       published,
     };
   } finally {
-    purifyWindow.close();
+    purifyWindow?.close();
   }
 }
 
@@ -310,21 +376,25 @@ export function sanitizeProvidedContent(
   readableContent: { content: string };
   readerViewAssessment: ReaderViewAssessment;
 } {
+  const domHtml = opts?.alreadyPreprocessed
+    ? sourceHtml
+    : stripNonContentMarkupForDom(sourceHtml);
+  const sourceSignals = extractSourceDocumentSignals(
+    parseSourceDocument(domHtml, url),
+  );
   const purifyWindow = new JSDOM("").window;
   try {
-    const purifiedHTML = DOMPurify(purifyWindow).sanitize(contentHtml);
-    purifyWindow.document.body.innerHTML = purifiedHTML;
-    const domHtml = opts?.alreadyPreprocessed
-      ? sourceHtml
-      : stripNonContentMarkupForDom(sourceHtml);
-    const sourceDocument = parseSourceDocument(domHtml, url);
+    const sanitizedBody = DOMPurify(purifyWindow).sanitize(contentHtml, {
+      RETURN_DOM: true,
+    }) as HTMLElement | null;
+    const readerViewAssessment = assessReaderViewFromExtracted(
+      sourceSignals,
+      sanitizedBody,
+      url,
+    );
     return {
-      readableContent: { content: purifiedHTML },
-      readerViewAssessment: assessReaderView(
-        sourceDocument,
-        purifyWindow.document,
-        url,
-      ),
+      readableContent: { content: sanitizedBody?.innerHTML ?? "" },
+      readerViewAssessment,
     };
   } finally {
     purifyWindow.close();
