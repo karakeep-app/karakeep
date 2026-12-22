@@ -65,6 +65,7 @@ describe("createRateLimitMiddleware", () => {
         email: "user@example.com",
         role: "user",
       },
+      auth: { type: "session" },
       db: {} as never,
       req: { ip: "127.0.0.1" },
     }).request("http://localhost/");
@@ -79,6 +80,7 @@ describe("createRateLimitMiddleware", () => {
   it("keys unauthed requests by ip", async () => {
     await buildApp({
       user: null,
+      auth: null,
       db: {} as never,
       req: { ip: "127.0.0.1" },
     }).request("http://localhost/");
@@ -96,6 +98,7 @@ describe("createRateLimitMiddleware", () => {
         email: "user@example.com",
         role: "user",
       },
+      auth: { type: "session" },
       db: {} as never,
       req: { ip: null },
     }).request("http://localhost/");
@@ -109,6 +112,7 @@ describe("createRateLimitMiddleware", () => {
   it("skips rate limiting when there's neither a user nor an ip", async () => {
     const response = await buildApp({
       user: null,
+      auth: null,
       db: {} as never,
       req: { ip: null },
     }).request("http://localhost/");

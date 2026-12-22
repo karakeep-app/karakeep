@@ -15,11 +15,7 @@ import {
 import invariant from "tiny-invariant";
 import { z } from "zod";
 
-import {
-  isUniqueConstraintError,
-  KarakeepDBTransaction,
-  sqlFalse,
-} from "@karakeep/db";
+import { isUniqueConstraintError, KarakeepDBTransaction } from "@karakeep/db";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -34,24 +30,21 @@ import {
   users,
 } from "@karakeep/db/schema";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
-import { ZSortOrder } from "@karakeep/shared/types/bookmarks";
 import {
   ZBookmarkList,
   zEditBookmarkListSchemaWithValidation,
   zNewBookmarkListSchema,
 } from "@karakeep/shared/types/lists";
-import { ZCursor } from "@karakeep/shared/types/pagination";
 import { getTextDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 import { switchCase } from "@karakeep/shared/utils/switch";
 
 import { AuthedContext, Context } from "..";
-import { buildImpersonatingAuthedContext } from "../lib/impersonate";
-import { RuleEngine } from "../lib/ruleEngine";
+import { triggerRuleEngineOnEvent } from "../lib/ruleEvents";
 import {
   BookmarkConditionOptions,
+  getBookmarksConditionForList,
   getBookmarksConditionFromMatcher,
 } from "../lib/search";
-import { Bookmark } from "./bookmarks";
 import { ListInvitation } from "./listInvitations";
 import { zRuleEngineRuleEventSchema } from "@karakeep/shared/types/rules";
 
@@ -98,7 +91,7 @@ export abstract class List {
     };
   }
 
-  private static fromData(
+  static fromData(
     ctx: AuthedContext,
     data: ZBookmarkList & { userId: string },
     collaboratorEntry: ListCollaboratorEntry | null,
@@ -186,7 +179,7 @@ export abstract class List {
     }
   }
 
-  private static async getPublicList(
+  static async getPublicList(
     ctx: Context,
     listId: string,
     token: string | null,
@@ -228,60 +221,6 @@ export abstract class List {
       description: listdb.description,
       icon: listdb.icon,
       ownerName: listdb.user.name,
-    };
-  }
-
-  static async getPublicListContents(
-    ctx: Context,
-    listId: string,
-    token: string | null,
-    pagination: {
-      limit: number;
-      order: Exclude<ZSortOrder, "relevance">;
-      cursor: ZCursor | null | undefined;
-    },
-  ) {
-    const listdb = await this.getPublicList(ctx, listId, token);
-
-    // The token here acts as an authed context, so we can create
-    // an impersonating context for the list owner as long as
-    // we don't leak the context.
-    const authedCtx = await buildImpersonatingAuthedContext(
-      listdb.userId,
-      ctx.db,
-    );
-    const listObj = List.fromData(
-      authedCtx,
-      {
-        ...listdb,
-        userRole: "public",
-        hasCollaborators: false, // Public lists don't expose collaborators
-      },
-      null,
-    );
-    const numItems = await listObj.getSize();
-    const list = listObj.asZBookmarkList();
-
-    // Filtering by listId instead of by ids, because the ids path is scoped to
-    // the list owner and would hide the bookmarks added by collaborators.
-    const bookmarks = await Bookmark.loadMulti(authedCtx, {
-      listId: listObj.id,
-      includeContent: false,
-      limit: pagination.limit,
-      sortOrder: pagination.order,
-      cursor: pagination.cursor,
-    });
-
-    return {
-      list: {
-        icon: list.icon,
-        name: list.name,
-        description: list.description,
-        ownerName: listdb.user.name,
-        numItems,
-      },
-      bookmarks: bookmarks.bookmarks.map((b) => b.asPublicBookmark()),
-      nextCursor: bookmarks.nextCursor,
     };
   }
 
@@ -1120,7 +1059,6 @@ export abstract class List {
 }
 
 export class SmartList extends List {
-  private static readonly MAX_VISITED_LISTS = 30;
   private static readonly PREVIEW_SAMPLE_SIZE = 3;
   private static readonly PREVIEW_TEXT_PREFIX = 2000;
 
@@ -1188,8 +1126,6 @@ export class SmartList extends List {
     };
   }
 
-  parsedQuery: ReturnType<typeof parseSearchQuery> | null = null;
-
   constructor(ctx: AuthedContext, list: ZBookmarkList & { userId: string }) {
     super(ctx, list);
   }
@@ -1204,40 +1140,14 @@ export class SmartList extends List {
     return this.list.query;
   }
 
-  getParsedQuery() {
-    if (!this.parsedQuery) {
-      const result = parseSearchQuery(this.query);
-      if (result.result !== "full") {
-        throw new Error("Invalid smart list query");
-      }
-      this.parsedQuery = result;
-    }
-    return this.parsedQuery;
-  }
-
   async getBookmarksCondition(
     visitedListIds = new Set<string>(),
     options?: BookmarkConditionOptions,
   ): Promise<SQL> {
-    if (visitedListIds.size >= SmartList.MAX_VISITED_LISTS) {
-      return sqlFalse();
-    }
-
-    if (visitedListIds.has(this.list.id)) {
-      return sqlFalse();
-    }
-
-    const newVisitedListIds = new Set(visitedListIds);
-    newVisitedListIds.add(this.list.id);
-
-    const parsedQuery = this.getParsedQuery();
-    if (!parsedQuery.matcher) {
-      return sqlFalse();
-    }
-    return await getBookmarksConditionFromMatcher(
+    return await getBookmarksConditionForList(
       this.ctx,
-      parsedQuery.matcher,
-      newVisitedListIds,
+      this.list,
+      visitedListIds,
       options,
     );
   }
@@ -1361,15 +1271,14 @@ export class ManualList extends List {
   }
 
   async getBookmarksCondition(
-    _visitedListIds?: Set<string>,
-    _options?: BookmarkConditionOptions,
+    visitedListIds?: Set<string>,
+    options?: BookmarkConditionOptions,
   ): Promise<SQL> {
-    return inArray(
-      bookmarks.id,
-      this.ctx.db
-        .select({ id: bookmarksInLists.bookmarkId })
-        .from(bookmarksInLists)
-        .where(eq(bookmarksInLists.listId, this.list.id)),
+    return await getBookmarksConditionForList(
+      this.ctx,
+      this.list,
+      visitedListIds,
+      options,
     );
   }
 
@@ -1395,7 +1304,7 @@ export class ManualList extends List {
         columns: { userId: true },
       });
       if (bookmark) {
-        await RuleEngine.triggerOnEvent(
+        await triggerRuleEngineOnEvent(
           bookmark.userId,
           bookmarkId,
           [
@@ -1444,7 +1353,7 @@ export class ManualList extends List {
       columns: { userId: true },
     });
     if (bookmark) {
-      await RuleEngine.triggerOnEvent(
+      await triggerRuleEngineOnEvent(
         bookmark.userId,
         bookmarkId,
         [

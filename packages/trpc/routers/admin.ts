@@ -48,7 +48,7 @@ import { setUserPassword } from "../auth";
 import { createAdminScopedProcedure, router } from "../index";
 import { Bookmark } from "../models/bookmarks";
 import { User } from "../models/users";
-import { syncStripeDataToDatabase } from "./subscriptions";
+import { syncStripeDataToDatabase } from "../lib/stripe";
 
 const adminBookmarksProcedure = createAdminScopedProcedure("bookmarks");
 const adminJobsProcedure = createAdminScopedProcedure("jobs");

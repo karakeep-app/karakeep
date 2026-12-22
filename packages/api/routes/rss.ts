@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import serverConfig from "@karakeep/shared/config";
 import { MAX_NUM_BOOKMARKS_PER_PAGE } from "@karakeep/shared/types/bookmarks";
-import { List } from "@karakeep/trpc/models/lists";
+import { getPublicListContents } from "@karakeep/trpc/lib/publicLists";
 
 import { unauthedMiddleware } from "../middlewares/auth";
 import { toRSS } from "../utils/rss";
@@ -28,16 +28,11 @@ const app = new Hono().get(
     const searchParams = c.req.valid("query");
     const token = searchParams.token;
 
-    const res = await List.getPublicListContents(
-      c.var.ctx,
-      listId,
-      token ?? null,
-      {
-        limit: searchParams.limit ?? 20,
-        order: "desc",
-        cursor: null,
-      },
-    );
+    const res = await getPublicListContents(c.var.ctx, listId, token ?? null, {
+      limit: searchParams.limit ?? 20,
+      order: "desc",
+      cursor: null,
+    });
     const list = res.list;
 
     const rssFeed = toRSS(

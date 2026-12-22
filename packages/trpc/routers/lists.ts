@@ -19,7 +19,7 @@ import {
 } from "../index";
 import { ListInvitation } from "../models/listInvitations";
 import { List, SmartList } from "../models/lists";
-import { ensureBookmarkOwnership } from "./bookmarks";
+import { ensureBookmarkOwnership } from "../middlewares/bookmarkAuth";
 
 const listsProcedure = createScopedAuthedProcedure("lists");
 

@@ -1,4 +1,4 @@
-import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
+import { TRPCError } from "@trpc/server";
 import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
@@ -79,8 +79,12 @@ import { RuleEngine } from "../lib/ruleEngine";
 import { getBookmarkIdsFromMatcher } from "../lib/search";
 import { reciprocalRankFusion } from "../lib/searchRanking";
 import { Asset } from "../models/assets";
-import { BareBookmark, Bookmark } from "../models/bookmarks";
+import { Bookmark } from "../models/bookmarks";
 import { WebhooksService } from "../models/webhooks.service";
+import {
+  ensureBookmarkAccess,
+  ensureBookmarkOwnership,
+} from "../middlewares/bookmarkAuth";
 
 const bookmarksProcedure = createScopedAuthedProcedure("bookmarks");
 const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
@@ -91,42 +95,6 @@ const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
  * `(1 + cosine) / 2`), so this drops anything below ~0.2 cosine similarity.
  */
 const SEMANTIC_SCORE_THRESHOLD = 0.6;
-
-export const ensureBookmarkOwnership = experimental_trpcMiddleware<{
-  ctx: AuthedContext;
-  input: { bookmarkId: string };
-}>().create(async (opts) => {
-  const bookmark = await BareBookmark.bareFromId(
-    opts.ctx,
-    opts.input.bookmarkId,
-  );
-  bookmark.ensureOwnership();
-
-  return opts.next({
-    ctx: {
-      ...opts.ctx,
-      bookmark,
-    },
-  });
-});
-
-export const ensureBookmarkAccess = experimental_trpcMiddleware<{
-  ctx: AuthedContext;
-  input: { bookmarkId: string };
-}>().create(async (opts) => {
-  // Throws if bookmark doesn't exist or user doesn't have access
-  const bookmark = await BareBookmark.bareFromId(
-    opts.ctx,
-    opts.input.bookmarkId,
-  );
-
-  return opts.next({
-    ctx: {
-      ...opts.ctx,
-      bookmark,
-    },
-  });
-});
 
 async function attemptToDedupLink(ctx: AuthedContext, url: string) {
   const result = await ctx.db

@@ -235,6 +235,7 @@ beforeEach(async () => {
       email: "test@example.com",
       role: "user",
     },
+    auth: { type: "session" },
     req: {
       ip: "127.0.0.1",
     },
