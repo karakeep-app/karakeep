@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 import { PopoverAnchor } from "@radix-ui/react-popover";
 import { Check, Trash2, X } from "lucide-react";
 

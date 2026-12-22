@@ -4,19 +4,17 @@ import {
   SettingsPage,
   SettingsSection,
 } from "@/components/settings/SettingsPage";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("cleanups.cleanups")} | Karakeep`,
   };
 }
 
 export default async function CleanupsPage() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
 
   return (
     <SettingsPage

@@ -25,19 +25,13 @@ import { z } from "zod";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { zAdminUserSchema } from "@karakeep/shared/types/admin";
+import { formatBytes } from "@karakeep/shared/utils/formatBytes";
 
 import ActionConfirmingDialog from "../ui/action-confirming-dialog";
 import AddUserDialog from "./AddUserDialog";
 import { AdminCard } from "./AdminCard";
 import ResetPasswordDialog from "./ResetPasswordDialog";
 import UpdateUserDialog from "./UpdateUserDialog";
-
-function toHumanReadableSize(size: number) {
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
-  if (size === 0) return "0 Bytes";
-  const i = Math.floor(Math.log(size) / Math.log(1024));
-  return (size / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
-}
 
 type AdminUser = z.infer<typeof zAdminUserSchema>;
 type UserDialog = "delete" | "resetPassword" | "edit";
@@ -70,9 +64,9 @@ const UserRow = memo(function UserRow({
         {u.bookmarkQuota ?? t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">
-        {toHumanReadableSize(stats.assetSizes)} /{" "}
+        {formatBytes(stats.assetSizes, { fixedDecimals: true })} /{" "}
         {u.storageQuota
-          ? toHumanReadableSize(u.storageQuota)
+          ? formatBytes(u.storageQuota, { fixedDecimals: true })
           : t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">

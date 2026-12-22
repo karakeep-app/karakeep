@@ -13,6 +13,7 @@ import { getIntlLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { MobileTFunction } from "@/lib/i18n/hooks";
 import { useContainerWidth } from "@/lib/responsive";
+import { formatStorageSize } from "@/lib/storageSize";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -47,12 +48,6 @@ type UserStats = z.infer<typeof zUserStatsResponseSchema>;
 function getNumberFormatter() {
   return new Intl.NumberFormat(getIntlLocale(), {
     notation: "compact",
-    maximumFractionDigits: 1,
-  });
-}
-
-function getStorageFormatter() {
-  return new Intl.NumberFormat(getIntlLocale(), {
     maximumFractionDigits: 1,
   });
 }
@@ -104,18 +99,7 @@ function formatNumber(value: number) {
 }
 
 function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${getCountFormatter().format(bytes)} B`;
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${getStorageFormatter().format(value)} ${units[unitIndex]}`;
+  return formatStorageSize(bytes, getIntlLocale());
 }
 
 function formatHour(hour: number, locale: string) {
@@ -330,12 +314,6 @@ function RankedList({
   );
 }
 
-function formatHourTick(hour: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-  }).format(new Date(2024, 0, 7, hour));
-}
-
 function ActivityCharts({ stats }: { stats: UserStats }) {
   const { colors } = useColorScheme();
   const { t } = useTranslation();
@@ -448,7 +426,7 @@ function ActivityCharts({ stats }: { stats: UserStats }) {
               key={hour}
               className="flex-1 text-[10px] text-muted-foreground"
             >
-              {formatHourTick(hour, locale)}
+              {formatHour(hour, locale)}
             </Text>
           ))}
         </View>

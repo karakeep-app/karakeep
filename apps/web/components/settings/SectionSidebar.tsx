@@ -1,6 +1,6 @@
 import SidebarItem from "@/components/shared/sidebar/SidebarItem";
 import SidebarVersion from "@/components/shared/sidebar/SidebarVersion";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { ArrowLeft } from "lucide-react";
 
 import serverConfig from "@karakeep/shared/config";
@@ -13,8 +13,7 @@ export default async function SectionSidebar({
 }: {
   groups: SectionNavGroup[];
 }) {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
 
   return (
     <aside className="flex h-[calc(100vh-64px)] w-60 flex-col gap-4 overflow-y-auto p-4 xl:w-72">

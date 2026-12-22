@@ -4,13 +4,12 @@ import InvitesList from "@/components/admin/InvitesList";
 import InvitesListSkeleton from "@/components/admin/InvitesListSkeleton";
 import UserList from "@/components/admin/UserList";
 import UserListSkeleton from "@/components/admin/UserListSkeleton";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { getQueryClient, serverTrpc } from "@/server/api/trpc";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("admin.users_list.users_list")} | Karakeep`,
   };

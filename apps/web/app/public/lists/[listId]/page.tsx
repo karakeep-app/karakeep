@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/empty";
 import PublicBookmarkGrid from "@/components/public/lists/PublicBookmarkGrid";
 import PublicListHeader from "@/components/public/lists/PublicListHeader";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { api } from "@/server/api/client";
 import { TRPCError } from "@trpc/server";
 import { Bookmark } from "lucide-react";
@@ -48,8 +48,7 @@ export default async function PublicListPage(props: {
   params: Promise<{ listId: string }>;
 }) {
   const params = await props.params;
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   try {
     const { list, bookmarks, nextCursor } =
       await api.publicBookmarks.getPublicBookmarksInList({

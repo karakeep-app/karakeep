@@ -10,16 +10,11 @@ import { getAPIClient } from "@/lib/trpc";
 import { Command, InvalidArgumentError } from "@commander-js/extra-typings";
 import { getBorderCharacters, table } from "table";
 
+import { formatBytes } from "@karakeep/shared/utils/formatBytes";
+
 export const adminCmd = new Command()
   .name("admin")
   .description("admin commands");
-
-function toHumanReadableSize(size: number): string {
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
-  if (size === 0) return "0 Bytes";
-  const i = Math.floor(Math.log(size) / Math.log(1024));
-  return (size / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
-}
 
 function parseDuration(value: string): number {
   const match = /^(\d+(?:\.\d+)?)(s|m|h|d|w)?$/.exec(
@@ -96,7 +91,7 @@ usersCmd
           };
 
           const numBookmarksDisplay = `${stats.numBookmarks} / ${user.bookmarkQuota?.toString() ?? "Unlimited"}`;
-          const assetSizesDisplay = `${toHumanReadableSize(stats.assetSizes)} / ${user.storageQuota ? toHumanReadableSize(user.storageQuota) : "Unlimited"}`;
+          const assetSizesDisplay = `${formatBytes(stats.assetSizes, { fixedDecimals: true })} / ${user.storageQuota ? formatBytes(user.storageQuota, { fixedDecimals: true }) : "Unlimited"}`;
 
           data.push([
             user.id,
@@ -351,7 +346,7 @@ bookmarksCmd
           debugInfo.assets.forEach((asset) => {
             assetsData.push([
               asset.assetType,
-              toHumanReadableSize(asset.size),
+              formatBytes(asset.size, { fixedDecimals: true }),
               asset.url ?? "N/A",
             ]);
           });

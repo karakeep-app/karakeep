@@ -35,11 +35,11 @@ import {
   ZAssetType,
   ZBookmark,
 } from "@karakeep/shared/types/bookmarks";
-import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import {
+  getAssetUrl,
   isAllowedToAttachAsset,
   isAllowedToDetachAsset,
-} from "@karakeep/trpc/lib/attachments";
+} from "@karakeep/shared/utils/assetUtils";
 
 import {
   DESTRUCTIVE_ICON_CONTROL_CLASS,

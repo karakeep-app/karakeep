@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { KeyRound } from "lucide-react";
 
 import AddApiKey from "./AddApiKey";
@@ -38,8 +38,7 @@ export default async function ApiKeys({
   isAdmin: boolean;
   keys: ApiKeyList;
 }) {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   if (keys.length === 0) {
     return (
       <Empty className="border">

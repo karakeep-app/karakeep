@@ -13,6 +13,7 @@ import { db } from "@karakeep/db";
 import {
   assets,
   AssetTypes,
+  backupsTable,
   bookmarksInLists,
   users,
 } from "@karakeep/db/schema";
@@ -21,6 +22,7 @@ import {
   BackupQueue,
   QuotaService,
   saveAssetFromFile,
+  silentDeleteAsset,
 } from "@karakeep/shared-server";
 import {
   toExportFormat,
@@ -140,17 +142,19 @@ export class BackupWorker {
             `[backup][${jobId}] Backup job failed: ${job.error}\n${job.error?.stack}`,
           );
 
-          // Mark backup as failed
+          // Mark backup as failed if not already updated inside run()
           if (job.data?.backupId && job.data?.userId) {
             try {
               const authCtx = await buildImpersonatingAuthedContext(
                 job.data.userId,
               );
               const backup = await Backup.fromId(authCtx, job.data.backupId);
-              await backup.update({
-                status: "failure",
-                errorMessage: job.error?.message || "Unknown error",
-              });
+              if (backup.asPublic().status === "pending") {
+                await backup.update({
+                  status: "failure",
+                  errorMessage: job.error?.message || "Unknown error",
+                });
+              }
             } catch (err) {
               logger.error(
                 `[backup][${jobId}] Failed to mark backup as failed: ${err}`,
@@ -211,7 +215,7 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
       ? Backup.fromId(ctx, backupId)
       : Backup.create(ctx));
     backup = backupInstance;
-    // Ensure backupId is attached to job data so error handler can mark failure.
+    // Attach backupId so Liteque's onError can mark timed-out scheduled backups as failed.
     req.data.backupId = backupInstance.id;
     addLogFields<"backupWorker.run">({ "backup.id": backupInstance.id });
 
@@ -253,16 +257,7 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
     const assetId = createId();
     const fileName = `karakeep-backup-${timestamp}.zip`;
 
-    // Step 4: Create asset record
-    await db.insert(assets).values({
-      id: assetId,
-      assetType: AssetTypes.BACKUP,
-      size: compressedSize,
-      contentType: "application/zip",
-      fileName: fileName,
-      bookmarkId: null,
-      userId: userId,
-    });
+    // Step 4: Upload asset before inserting DB record so failed uploads never leave dangling rows
     await saveAssetFromFile({
       userId,
       assetId,
@@ -274,13 +269,40 @@ async function run(req: DequeuedJob<ZBackupRequest>) {
       quotaApproved: quotaApproval,
     });
 
-    // Step 5: Update backup record
-    await backupInstance.update({
-      size: compressedSize,
-      bookmarkCount: bookmarkCount,
-      status: "success",
-      assetId,
-    });
+    try {
+      // Step 4 & 5: Insert asset and update backup atomically so a failure never leaves an orphaned asset row
+      await db.transaction((tx) => {
+        tx.insert(assets)
+          .values({
+            id: assetId,
+            assetType: AssetTypes.BACKUP,
+            size: compressedSize,
+            contentType: "application/zip",
+            fileName: fileName,
+            bookmarkId: null,
+            userId: userId,
+          })
+          .run();
+
+        tx.update(backupsTable)
+          .set({
+            size: compressedSize,
+            bookmarkCount: bookmarkCount,
+            status: "success",
+            assetId,
+          })
+          .where(
+            and(
+              eq(backupsTable.id, backupInstance.id),
+              eq(backupsTable.userId, userId),
+            ),
+          )
+          .run();
+      });
+    } catch (dbError) {
+      await silentDeleteAsset(userId, assetId);
+      throw dbError;
+    }
 
     logger.info(
       `[backup][${jobId}] Successfully created backup for user ${userId} with ${bookmarkCount} bookmarks (${compressedSize} bytes)`,

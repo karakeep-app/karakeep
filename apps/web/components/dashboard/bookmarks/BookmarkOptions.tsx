@@ -722,21 +722,27 @@ export default function BookmarkOptions({
       {manageListsModal}
       {tagModal}
       {moveToListModal}
-      <EditBookmarkDialog
-        bookmark={bookmark}
-        open={isEditBookmarkDialogOpen}
-        setOpen={setEditBookmarkDialogOpen}
-      />
-      <DeleteBookmarkConfirmationDialog
-        bookmark={bookmark}
-        open={deleteBookmarkDialogOpen}
-        setOpen={setDeleteBookmarkDialogOpen}
-      />
-      <BookmarkedTextEditor
-        bookmark={bookmark}
-        open={isTextEditorOpen}
-        setOpen={setTextEditorOpen}
-      />
+      {isEditBookmarkDialogOpen && (
+        <EditBookmarkDialog
+          bookmark={bookmark}
+          open={isEditBookmarkDialogOpen}
+          setOpen={setEditBookmarkDialogOpen}
+        />
+      )}
+      {deleteBookmarkDialogOpen && (
+        <DeleteBookmarkConfirmationDialog
+          bookmark={bookmark}
+          open={deleteBookmarkDialogOpen}
+          setOpen={setDeleteBookmarkDialogOpen}
+        />
+      )}
+      {isTextEditorOpen && (
+        <BookmarkedTextEditor
+          bookmark={bookmark}
+          open={isTextEditorOpen}
+          setOpen={setTextEditorOpen}
+        />
+      )}
       {isPhone ? (
         <BookmarkOptionsSheet
           bookmark={bookmark}

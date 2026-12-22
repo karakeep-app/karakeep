@@ -10,8 +10,10 @@ import {
 import { useTranslation } from "@/lib/i18n/client";
 import { ExternalLink } from "lucide-react";
 
+import { getDisplayDomain as getSharedDisplayDomain } from "@karakeep/shared/utils/url";
+
 export function getDisplayDomain(url: string) {
-  return new URL(url).host.replace(/^www\./, "");
+  return getSharedDisplayDomain(url, { includePort: true });
 }
 
 export default function FooterLinkURL({ url }: { url: string | null }) {
