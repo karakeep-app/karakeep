@@ -5,6 +5,11 @@ applies one of them, and they double as upgrade fixtures: each one is a real
 database written by a released Karakeep version, so migrating it to HEAD shows
 whether a user on that release can upgrade.
 
+On a fresh setup, `pnpm dev:worktree` runs `src/dev-bookmarks.ts` after
+migration to add nine illustrated links to `test1@example.com`. The generated
+artwork in `banners/` is stored locally so the cards work offline. Existing
+worktrees and standalone `pnpm seed:apply` runs keep their original data.
+
 ## Generating
 
 ```sh

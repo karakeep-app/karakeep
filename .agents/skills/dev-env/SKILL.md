@@ -25,7 +25,7 @@ for i in $(seq 1 150); do grep -qE "is ready|exited|didn't become" $TMPDIR/karak
 The script:
 
 1. Sets up only the pieces that are missing: runs `pnpm install`, writes `.env` (random `NEXTAUTH_SECRET`, absolute `DATA_DIR`), symlinks `.env` into `apps/web`, `apps/workers` and `packages/db`, and applies the seed snapshot into `data/`.
-2. Migrates the main DB and the queue DB. The seed snapshot is older than HEAD, so this always runs.
+2. Migrates the main DB and the queue DB. On a fresh setup it also adds nine illustrated bookmarks for the dashboard.
 3. Picks the first free port in 3100–3199 and sets `NEXTAUTH_URL` to match.
 4. Starts the workers, then `next dev` with `WATCHPACK_POLLING=true`, and waits until `/signin` returns 200.
 5. Prints the URL, the seed users, and the log paths (`$TMPDIR/karakeep-dev-<worktree>/{web,workers}.log`).
@@ -44,7 +44,7 @@ Seed users (all share the password `test1234`):
 
 | Email | Role | Data |
 | --- | --- | --- |
-| `test1@example.com` | admin | 24 bookmarks (links, notes, an image, a PDF), highlights, rules, prompts, a feed, a webhook; shares "Reading Queue" |
+| `test1@example.com` | admin | 24 bookmarks (links, notes, an image, a PDF) plus 9 illustrated links on fresh setups, highlights, rules, prompts, a feed, a webhook; shares "Reading Queue" |
 | `test2@example.com` | user | 7 bookmarks (incl. an import session), editor on test1's "Reading Queue" |
 | `test3@example.com` | user | empty, with a pending invite to "Reading Queue" |
 
@@ -52,7 +52,7 @@ Login flow with any browser automation tool:
 
 1. Navigate to `http://localhost:$PORT/signin`.
 2. Type the email into `input[type='email']` and the password into `input[type='password']`, then press Enter.
-3. Wait for the URL to contain `/dashboard` and the page to show `Seed snapshot bookmark`.
+3. Wait for the URL to contain `/dashboard` and the page to show `Mount Fuji in Cherry Blossom Season` (or `Seed snapshot bookmark` on older worktrees).
 
 Browser gotchas:
 
@@ -72,6 +72,6 @@ Browser gotchas:
 - **`EMFILE: too many open files, watch`**: native file watching is blocked in the sandbox. For `next dev` this shows up as `.next/dev` "was deleted" and endless restarts; keep `WATCHPACK_POLLING=true`. `pnpm workers` (`node --watch`) fails the same way; use `pnpm dev:worktree`, which runs the workers without watching.
 - **A stray `packages/db/db.db`**: migrations ran with an empty `DATA_DIR`. Scripts must `import "dotenv/config"` before `@karakeep/shared/config`, which parses `process.env` at import time. Delete the stray file and re-run.
 - **Jobs never run / queue errors**: `queue.db` needs `pnpm db:migrate:queue` (or `(cd apps/workers && node --import tsx scripts/migrateQueue.ts)`). The workers also migrate it on startup; the web app never does.
-- **Reset the data**: stop the script, then run `(cd tools/seed-snapshot && node --import tsx src/apply.ts --force)`.
+- **Reset the data**: stop the script, move `data/` aside, then run `pnpm dev:worktree setup` to apply the snapshot and add the illustrated bookmarks.
 - **Never copy `.env` or `data/` from the main checkout**: the seed gives every worktree the same known state.
 - **`$TMPDIR` is shared by all agent sessions**: generic names like `web.log` collide with other worktrees, and zsh `noclobber` refuses to overwrite them. Put the worktree name in log file names and use `>|`.
