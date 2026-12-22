@@ -29,7 +29,7 @@ export function isDataUriTooLarge(ctx: CrawlContext, url: string): boolean {
 
 /**
  * SingleFile / precrawled archives inline images as `data:` URIs, so the image
- * URL metascraper extracts can be a base64 blob rather than something fetchable
+ * URL we extract can be a base64 blob rather than something fetchable
  * over the network. Decode it locally instead of failing on the unsupported
  * protocol.
  */

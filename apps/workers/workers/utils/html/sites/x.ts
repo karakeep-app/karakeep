@@ -6,11 +6,14 @@ export const x: SiteAdapter = {
   id: "x",
   matches: (hostname) => X_HOST_PATTERN.test(hostname),
 
-  metascraper: {
-    // The generic rules still win author, publisher, title and description.
-    "before-image": async () => {
-      const { default: metascraperX } = await import("metascraper-x");
-      return [metascraperX()];
-    },
-  },
+  metadata: () => ({
+    // The post's own media, as `og:image` is often the author's avatar.
+    image: [
+      ({ $ }) => $("video[poster]").attr("poster"),
+      ({ $ }) => $('[data-testid="tweetPhoto"] img').attr("src"),
+      ({ $ }) => $('[data-testid="card.layoutLarge.media"] img').attr("src"),
+      ({ metaTags }) =>
+        metaTags.get("og:image")?.replace(/_200x200\.jpg$/, "_400x400.jpg"),
+    ],
+  }),
 };

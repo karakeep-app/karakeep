@@ -39,7 +39,6 @@ allowBuilds:
   "@swc/core": true
   better-sqlite3: true
   esbuild: true
-  re2: true
   sharp: true
   tesseract.js: true
   # These install scripts are informational or unnecessary for our installs.
