@@ -155,6 +155,32 @@ async function writeBuffer(
   }
 }
 
+/**
+ * Ensures the leading `data:` scheme is lowercase (DOMPurify's data-URI check
+ * is case-sensitive on `"data:"`), copying only when an uppercase scheme byte
+ * is actually present.
+ */
+function normalizeDataScheme(buf: Buffer): Buffer {
+  if (
+    buf.length >= 5 &&
+    buf[0] === 100 && // d
+    buf[1] === 97 && // a
+    buf[2] === 116 && // t
+    buf[3] === 97 && // a
+    buf[4] === 58 // :
+  ) {
+    return buf;
+  }
+  const out = Buffer.from(buf);
+  const limit = Math.min(4, out.length);
+  for (let i = 0; i < limit; i++) {
+    if (out[i] >= 65 && out[i] <= 90) {
+      out[i] += 32;
+    }
+  }
+  return out;
+}
+
 async function streamEntryToWriter(
   sourceFd: FileHandle,
   entry: DataUriVaultEntry,
@@ -163,6 +189,7 @@ async function streamEntryToWriter(
 ): Promise<void> {
   let offset = entry.byteStart;
   const end = entry.byteEnd;
+  let isFirstChunk = true;
   while (offset < end) {
     const toRead = Math.min(scratchBuf.length, end - offset);
     const { bytesRead } = await sourceFd.read(scratchBuf, 0, toRead, offset);
@@ -171,10 +198,14 @@ async function streamEntryToWriter(
     }
     offset += bytesRead;
     const view = scratchBuf.subarray(0, bytesRead);
-    const toWrite = entry.stripWhitespace ? compactAsciiWhitespace(view) : view;
+    let toWrite = entry.stripWhitespace ? compactAsciiWhitespace(view) : view;
+    if (isFirstChunk) {
+      toWrite = normalizeDataScheme(toWrite);
+      isFirstChunk = false;
+    }
     if (toWrite.length > 0) {
-      // Must copy if we didn't allocate a compacted buffer and the stream
-      // applies backpressure before consuming scratchBuf.
+      // Must copy if we didn't allocate a new buffer and the stream applies
+      // backpressure before consuming scratchBuf.
       const chunk = toWrite === view ? Buffer.from(toWrite) : toWrite;
       await writeBuffer(dest, chunk);
     }
@@ -237,7 +268,9 @@ export class DataUriVault {
       return value;
     }
     const raw = await readRange(entry.byteStart, entry.byteEnd);
-    const clean = entry.stripWhitespace ? compactAsciiWhitespace(raw) : raw;
+    const clean = normalizeDataScheme(
+      entry.stripWhitespace ? compactAsciiWhitespace(raw) : raw,
+    );
     return clean.toString("ascii");
   }
 
@@ -266,7 +299,9 @@ export class DataUriVault {
       const entry = this.entries[parseInt(match[1], 16)];
       if (entry) {
         const raw = await readRange(entry.byteStart, entry.byteEnd);
-        const clean = entry.stripWhitespace ? compactAsciiWhitespace(raw) : raw;
+        const clean = normalizeDataScheme(
+          entry.stripWhitespace ? compactAsciiWhitespace(raw) : raw,
+        );
         parts.push(clean.toString("ascii"));
       } else {
         parts.push(match[0]);
