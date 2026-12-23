@@ -184,7 +184,11 @@ export default function CredentialsForm({
         <p className="text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            // Keeps the signed OAuth query when authorizing an MCP client, so
+            // that signing up continues the authorization too.
+            href={
+              searchParams.has("sig") ? `/signup?${searchParams}` : "/signup"
+            }
             className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
           >
             Sign up

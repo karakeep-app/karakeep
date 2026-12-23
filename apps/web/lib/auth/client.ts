@@ -74,7 +74,7 @@ export interface AuthResult {
   // better-auth's error code, e.g. "EMAIL_NOT_VERIFIED".
   code?: string;
   // Whether better-auth is navigating away, e.g. to continue authorizing an
-  // MCP client after signing in.
+  // MCP client after signing in or up.
   redirected?: boolean;
 }
 
@@ -143,6 +143,9 @@ export async function signUp(input: {
   );
   return {
     ...toAuthResult(result),
+    // Not part of the type, since only the OAuth provider plugin returns it.
+    redirected:
+      !!result.data && "redirect" in result.data && !!result.data.redirect,
     // No session is created when the email address needs to be verified first.
     signedIn: !!result.data?.token,
   };
