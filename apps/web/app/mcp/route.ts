@@ -1,7 +1,9 @@
 import { auth, MCP_RESOURCE } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 import { requireMcpAuth } from "@better-auth/mcp";
+import { createResourceServerChallenge } from "@better-auth/oauth-provider";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { APIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
@@ -45,6 +47,17 @@ function createClient(ctx: Context) {
   });
 }
 
+// Answers a valid token that no longer grants access the way requireMcpAuth
+// answers invalid ones, so that the client asks the user to sign in again.
+function rejectToken(request: Request) {
+  const challenge = createResourceServerChallenge(
+    new APIError("UNAUTHORIZED", { error: "invalid_token" }),
+    MCP_RESOURCE,
+    { request },
+  );
+  return new Response(null, { status: 401, headers: challenge?.headers });
+}
+
 async function handler(request: Request) {
   if (!serverConfig.auth.mcp.enabled) {
     return new Response(null, { status: 404 });
@@ -62,7 +75,7 @@ async function handler(request: Request) {
     auth as Parameters<typeof requireMcpAuth>[0],
     async (_, { sub, azp }) => {
       if (!sub || typeof azp !== "string") {
-        return new Response(null, { status: 401 });
+        return rejectToken(request);
       }
       // Access tokens stay valid until they expire, so requiring the user's
       // consent here is what cuts off an app as soon as it's disconnected.
@@ -75,7 +88,7 @@ async function handler(request: Request) {
         )
         .limit(1);
       if (!grant) {
-        return new Response(null, { status: 401 });
+        return rejectToken(request);
       }
       const client = createClient({
         user: grant.user,

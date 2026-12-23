@@ -31,6 +31,9 @@ export default function ConnectedAppRowActions({
         setOpen(false);
         router.refresh();
       },
+      onError: () => {
+        toast.error(t("common.something_went_wrong"));
+      },
     }),
   );
 

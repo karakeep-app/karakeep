@@ -1137,16 +1137,21 @@ describe("mcp server", () => {
       db: ctx.db,
       req: { ip: null },
     });
-    const callAs = async ({ authorization }: typeof alice) =>
-      (await ctx.callTool("get-lists", {}, { authorization })).status;
-    expect(await callAs(alice)).toBe(200);
+    const callAs = ({ authorization }: typeof alice) =>
+      ctx.callTool("get-lists", {}, { authorization });
+    expect((await callAs(alice)).status).toBe(200);
 
     const { apps } = await api.connectedApps.list();
     expect(apps.map((app) => app.name)).toEqual(["Test MCP Client"]);
     await api.connectedApps.disconnect({ clientId: apps[0].clientId });
 
-    expect(await callAs(alice)).toBe(401);
-    expect(await callAs(bob)).toBe(200);
+    const rejected = await callAs(alice);
+    expect(rejected.status).toBe(401);
+    // Tells the client to ask the user to sign in again.
+    expect(rejected.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect((await callAs(bob)).status).toBe(200);
   });
 
   test("rejects requests from other origins", async () => {
