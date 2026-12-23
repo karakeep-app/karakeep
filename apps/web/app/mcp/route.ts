@@ -2,11 +2,13 @@ import { auth, MCP_RESOURCE } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import allApp from "@karakeep/api";
 import { db } from "@karakeep/db";
+import { oauthConsents, users } from "@karakeep/db/schema";
 import { createMcpServer } from "@karakeep/mcp/src/server";
 import { createKarakeepClient } from "@karakeep/sdk";
 import serverConfig from "@karakeep/shared/config";
@@ -58,17 +60,25 @@ async function handler(request: Request) {
     // The options of the verification table only set its model name, which
     // TypeScript considers unrelated to the (optional) options this reads.
     auth as Parameters<typeof requireMcpAuth>[0],
-    async (_, { sub }) => {
-      const user = sub
-        ? await db.query.users.findFirst({
-            where: (u, { eq }) => eq(u.id, sub),
-          })
-        : undefined;
-      if (!user) {
+    async (_, { sub, azp }) => {
+      if (!sub || typeof azp !== "string") {
+        return new Response(null, { status: 401 });
+      }
+      // Access tokens stay valid until they expire, so requiring the user's
+      // consent here is what cuts off an app as soon as it's disconnected.
+      const [grant] = await db
+        .select({ user: users })
+        .from(oauthConsents)
+        .innerJoin(users, eq(users.id, oauthConsents.userId))
+        .where(
+          and(eq(oauthConsents.userId, sub), eq(oauthConsents.clientId, azp)),
+        )
+        .limit(1);
+      if (!grant) {
         return new Response(null, { status: 401 });
       }
       const client = createClient({
-        user,
+        user: grant.user,
         // The key id doesn't match any API key.
         auth: { type: "apiKey", keyId: "mcp", scopes: MCP_SCOPES },
         db,

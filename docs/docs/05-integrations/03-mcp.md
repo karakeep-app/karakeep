@@ -79,7 +79,7 @@ Karakeep can also serve MCP itself, at `/mcp`. Instead of running the MCP server
 1. Set `MCP_SERVER_ENABLED=true` on the Karakeep server. `NEXTAUTH_URL` must be the address users reach Karakeep at, and must use HTTPS (except on localhost).
 2. Add `https://<YOUR_SERVER_ADDR>/mcp` as a remote MCP server in your MCP client. It will send you to Karakeep to sign in and approve its access.
 
-MCP clients only get access to bookmarks, lists, tags, highlights and assets, and can't manage your account or API keys.
+MCP clients only get access to bookmarks, lists, tags, highlights and assets, and can't manage your account or API keys. You can disconnect them at any time under Settings > Connected apps.
 
 # Usage with Codex Desktop
 

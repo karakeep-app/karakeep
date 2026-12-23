@@ -606,6 +606,18 @@
       "copy_failed": "Couldn't copy the key. Browsers only allow copying from https pages, so select it and copy it yourself.",
       "your_key": "Your API key"
     },
+    "connected_apps": {
+      "connected_apps": "Connected apps",
+      "page_description": "Apps that can access your Karakeep account.",
+      "no_apps": "No connected apps",
+      "no_apps_description": "Apps you allow to access your account show up here.",
+      "website": "Website",
+      "connected": "Connected",
+      "disconnect": "Disconnect",
+      "disconnect_title": "Disconnect app?",
+      "disconnect_description": "\"{{name}}\" loses access to your account right away. To use it again, connect it from the app.",
+      "disconnected": "App disconnected"
+    },
     "broken_links": {
       "broken_links": "Broken links",
       "last_crawled_at": "Last checked",

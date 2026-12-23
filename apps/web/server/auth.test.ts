@@ -1126,6 +1126,29 @@ describe("mcp server", () => {
     expect(await ctx.db.query.bookmarkLists.findMany()).toEqual([]);
   });
 
+  test("rejects apps as soon as the user disconnects them", async () => {
+    const ctx = await setupMcp();
+    const alice = await connect(ctx, "alice@example.com");
+    const bob = await connect(ctx, "bob@example.com");
+    const { createTrcpClientFromCtx } = await import("./api/client");
+    const api = createTrcpClientFromCtx({
+      user: { id: alice.userId, role: "user" },
+      auth: { type: "session" },
+      db: ctx.db,
+      req: { ip: null },
+    });
+    const callAs = async ({ authorization }: typeof alice) =>
+      (await ctx.callTool("get-lists", {}, { authorization })).status;
+    expect(await callAs(alice)).toBe(200);
+
+    const { apps } = await api.connectedApps.list();
+    expect(apps.map((app) => app.name)).toEqual(["Test MCP Client"]);
+    await api.connectedApps.disconnect({ clientId: apps[0].clientId });
+
+    expect(await callAs(alice)).toBe(401);
+    expect(await callAs(bob)).toBe(200);
+  });
+
   test("rejects requests from other origins", async () => {
     const ctx = await setupMcp();
     const { authorization } = await connect(ctx, "user@example.com");
