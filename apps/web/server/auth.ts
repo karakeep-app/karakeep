@@ -12,7 +12,6 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
-import { verifyJwsAccessToken } from "better-auth/oauth2";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 
@@ -66,6 +65,8 @@ const CUSTOM_OAUTH_PROVIDER_ID = "custom";
 const DEFAULT_DISPLAY_NAME = "User";
 
 export const MCP_CONSENT_PAGE = "/oauth/consent";
+// The MCP endpoint, which the access tokens of MCP clients are bound to.
+export const MCP_RESOURCE = `${serverConfig.publicUrl}/mcp`;
 
 // The better-auth endpoints Karakeep uses. Everything else (update-user,
 // delete-user, account linking, session listing, ...) is rejected, because
@@ -85,7 +86,7 @@ const ALLOWED_PATHS = new Set([
   "/sign-in/social",
   "/callback/:id",
   // The OAuth authorization server used by the MCP server. These only exist
-  // when MCP_SERVER_URL is set.
+  // when MCP_SERVER_ENABLED is set.
   "/jwks",
   "/.well-known/oauth-authorization-server",
   "/.well-known/openid-configuration",
@@ -496,13 +497,11 @@ function createOAuthConfig(): GenericOAuthConfig | null {
 
 const oauthConfig = createOAuthConfig();
 
-// Makes Karakeep the OAuth authorization server of the standalone MCP server.
-// MCP clients discover it from the MCP server, sign the user in here and get
-// a JWT access token bound to the MCP server, which the MCP server then uses
-// to call the API on the user's behalf (see verifyMcpAccessToken).
+// Makes Karakeep the OAuth authorization server of its MCP endpoint. MCP
+// clients sign the user in here and get a JWT access token that is only
+// accepted by the MCP endpoint (see app/mcp/route.ts).
 function createMcpPlugins() {
-  const resource = serverConfig.auth.mcp.serverUrl;
-  if (!resource) {
+  if (!serverConfig.auth.mcp.enabled) {
     return [];
   }
   return [
@@ -512,7 +511,10 @@ function createMcpPlugins() {
     mcp({
       loginPage: "/signin",
       consentPage: MCP_CONSENT_PAGE,
-      resource,
+      resource: MCP_RESOURCE,
+      // MCP clients act on behalf of users but don't need to know who they
+      // are, so there's no openid, profile or email.
+      scopes: ["offline_access"],
       // MCP prefers client ID metadata documents (cimd below), but a lot of
       // clients still only support dynamic client registration. Clients
       // registered either way have to be approved on the consent page.
@@ -774,42 +776,6 @@ export const auth = betterAuth({
     ...createMcpPlugins(),
   ],
 });
-
-// Verifies an access token that Karakeep issued to an MCP client, which the MCP
-// server forwards when calling the API. Returns the id of the user it was issued
-// to. The token is checked against the signing keys in the database, so this
-// doesn't need to reach Karakeep over HTTP.
-export async function verifyMcpAccessToken(
-  token: string,
-): Promise<string | null> {
-  const resource = serverConfig.auth.mcp.serverUrl;
-  if (!resource) {
-    return null;
-  }
-  const { baseURL } = await auth.$context;
-  let payload;
-  try {
-    payload = await verifyJwsAccessToken(token, {
-      jwksFetch: () => auth.api.getJwks(),
-      jwksCacheKey: auth,
-      // Only access tokens: ID tokens are signed with the same keys.
-      verifyOptions: {
-        issuer: baseURL,
-        audience: resource,
-        typ: "at+jwt",
-        requiredClaims: ["azp"],
-      },
-    });
-  } catch {
-    return null;
-  }
-  // DPoP bound tokens are only valid along with a proof of possession, which
-  // the MCP server can't produce on the client's behalf.
-  if (payload.cnf || !payload.sub) {
-    return null;
-  }
-  return payload.sub;
-}
 
 async function fetchServerAuthSession(): Promise<AuthSession | null> {
   let session;

@@ -136,7 +136,9 @@ FROM server_packages AS web_builder
 
 COPY tooling/tailwind ./tooling/tailwind
 COPY packages/api ./packages/api
+COPY packages/sdk ./packages/sdk
 COPY packages/shared-react ./packages/shared-react
+COPY apps/mcp ./apps/mcp
 COPY apps/web ./apps/web
 
 RUN (cd apps/web && pnpm exec next build --experimental-build-mode compile)

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
   Icon,
@@ -11,26 +12,18 @@ import { createKarakeepClient } from "@karakeep/sdk";
 
 import packageJson from "../package.json";
 
-const addr = process.env.KARAKEEP_API_ADDR;
-const apiKey = process.env.KARAKEEP_API_KEY;
+type KarakeepClient = ReturnType<typeof createKarakeepClient>;
 
-const getCustomHeaders = () => {
-  try {
-    return process.env.KARAKEEP_CUSTOM_HEADERS
-      ? JSON.parse(process.env.KARAKEEP_CUSTOM_HEADERS)
-      : {};
-  } catch (e) {
-    console.error("Failed to parse KARAKEEP_CUSTOM_HEADERS", e);
-    return {};
-  }
-};
+const currentClient = new AsyncLocalStorage<KarakeepClient>();
 
-export const karakeepClient = createKarakeepClient({
-  baseUrl: `${addr}/api/v1`,
-  headers: {
-    ...getCustomHeaders(),
-    "Content-Type": "application/json",
-    authorization: `Bearer ${apiKey}`,
+// The client of the server that's running the tool (see createMcpServer).
+export const karakeepClient = new Proxy({} as KarakeepClient, {
+  get: (_, prop) => {
+    const client = currentClient.getStore();
+    if (!client) {
+      throw new Error("karakeepClient can only be used by a running tool");
+    }
+    return Reflect.get(client, prop);
   },
 });
 
@@ -55,19 +48,23 @@ export function registerTool<
   callback: ToolCallback<InputArgs>,
 ) {
   toolRegistrations.push((server) => {
-    server.registerTool(name, config, callback);
+    // Keeps the client that createMcpServer registers the tool with.
+    server.registerTool(name, config, AsyncLocalStorage.bind(callback));
   });
 }
 
-export function createMcpServer() {
+// The tools of the server call Karakeep with the given client.
+export function createMcpServer(client: KarakeepClient) {
   const server = new McpServer({
     name: "Karakeep",
     version: packageJson.version,
   });
 
-  for (const register of toolRegistrations) {
-    register(server);
-  }
+  currentClient.run(client, () => {
+    for (const register of toolRegistrations) {
+      register(server);
+    }
+  });
 
   return server;
 }
