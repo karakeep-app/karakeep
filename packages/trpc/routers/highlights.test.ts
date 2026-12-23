@@ -99,6 +99,11 @@ describe("Highlight Routes", () => {
     const res = await api.get({ highlightId: highlight.id });
     expect(res.color).toEqual("blue");
     expect(res.text).toEqual("Original text"); // Only color is updated in the router
+
+    // Empty update (no fields provided) should be a no-op
+    const unchanged = await api.update({ highlightId: highlight.id });
+    expect(unchanged.color).toEqual("blue");
+    expect(unchanged.note).toEqual("Original note");
   });
 
   test<CustomTestContext>("get highlight", async ({ apiCallers }) => {

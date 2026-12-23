@@ -41,6 +41,12 @@ describe("Webhook Routes", () => {
     expect(updatedWebhook.events).toEqual(["created", "edited"]);
     expect(updatedWebhook.hasToken).toBe(true);
 
+    // Empty update (no fields provided) should be a no-op
+    const unchangedWebhook = await api.update({ webhookId: createdWebhook.id });
+    expect(unchangedWebhook.url).toEqual("https://updated-example.com/webhook");
+    expect(unchangedWebhook.events).toEqual(["created", "edited"]);
+    expect(unchangedWebhook.hasToken).toBe(true);
+
     // Test updating a non-existent webhook
     await expect(() =>
       api.update({

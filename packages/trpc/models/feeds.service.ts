@@ -54,6 +54,14 @@ export class FeedsService {
     feed: Authorized<Feed>,
     input: z.infer<typeof zUpdateFeedSchema>,
   ): Promise<Feed> {
+    if (
+      input.name === undefined &&
+      input.url === undefined &&
+      input.enabled === undefined &&
+      input.importTags === undefined
+    ) {
+      return feed;
+    }
     const updated = await this.repo.update(feed.id, input);
     if (!updated) {
       throw new TRPCError({ code: "NOT_FOUND" });

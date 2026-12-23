@@ -394,6 +394,9 @@ export class Tag {
   }
 
   async update(input: z.infer<typeof zUpdateTagRequestSchema>): Promise<void> {
+    if (input.name === undefined) {
+      return;
+    }
     try {
       const result = await this.ctx.db
         .update(bookmarkTags)

@@ -104,6 +104,10 @@ describe("Tags Routes", () => {
       name: "newName",
     });
     expect(updatedTag.name).toEqual("newName");
+
+    // Empty update (no fields provided) should be a no-op
+    const unchangedTag = await api.update({ tagId: createdTag.id });
+    expect(unchangedTag.name).toEqual("newName");
   });
 
   test<CustomTestContext>("update tag - conflict", async ({ apiCallers }) => {

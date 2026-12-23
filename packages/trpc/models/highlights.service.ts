@@ -92,6 +92,9 @@ export class HighlightsService {
     highlight: Authorized<Highlight>,
     input: z.infer<typeof zUpdateHighlightSchema>,
   ): Promise<Highlight> {
+    if (input.color === undefined && input.note === undefined) {
+      return highlight;
+    }
     const updated = await this.repo.update(highlight.id, input);
     if (!updated) {
       throw new TRPCError({ code: "NOT_FOUND" });

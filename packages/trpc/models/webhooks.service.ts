@@ -56,6 +56,13 @@ export class WebhooksService {
     webhook: Authorized<Webhook>,
     input: z.infer<typeof zUpdateWebhookSchema>,
   ): Promise<Webhook> {
+    if (
+      input.url === undefined &&
+      input.events === undefined &&
+      input.token === undefined
+    ) {
+      return webhook;
+    }
     const updated = await this.repo.update(webhook.id, input);
     if (!updated) {
       throw new TRPCError({ code: "NOT_FOUND" });

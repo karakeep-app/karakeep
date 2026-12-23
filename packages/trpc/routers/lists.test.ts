@@ -109,6 +109,12 @@ describe("Lists Routes", () => {
     await expect(() =>
       api.edit({ listId: "non-existent-id", name: "Fail" }),
     ).rejects.toThrow(/List not found/);
+
+    // Empty update (no fields provided) should be a no-op rather than crashing Drizzle
+    const unchangedList = await api.edit({ listId: createdList.id });
+    expect(unchangedList.name).toEqual(updatedListInput.name);
+    expect(unchangedList.description).toEqual(updatedListInput.description);
+    expect(unchangedList.icon).toEqual(updatedListInput.icon);
   });
 
   describe("previewSmartQuery", () => {

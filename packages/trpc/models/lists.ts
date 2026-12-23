@@ -733,6 +733,17 @@ export abstract class List {
     input: z.infer<typeof zEditBookmarkListSchemaWithValidation>,
   ): Promise<void> {
     this.ensureCanManage();
+    const values = {
+      name: input.name,
+      description: input.description,
+      icon: input.icon,
+      parentId: input.parentId,
+      query: input.query,
+      public: input.public,
+    };
+    if (Object.values(values).every((v) => v === undefined)) {
+      return;
+    }
     // The ancestry check and the write share an immediate transaction so
     // that concurrent moves can't both pass the check and form a cycle.
     const result = await this.ctx.db.transaction(
@@ -747,14 +758,7 @@ export abstract class List {
         }
         return tx
           .update(bookmarkLists)
-          .set({
-            name: input.name,
-            description: input.description,
-            icon: input.icon,
-            parentId: input.parentId,
-            query: input.query,
-            public: input.public,
-          })
+          .set(values)
           .where(
             and(
               eq(bookmarkLists.id, this.list.id),

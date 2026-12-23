@@ -43,6 +43,12 @@ describe("Feed Routes", () => {
     expect(updatedFeed.url).toEqual("https://updated-example.com/feed.xml");
     expect(updatedFeed.enabled).toBe(false);
 
+    // Empty update (no fields provided) should be a no-op
+    const unchangedFeed = await api.update({ feedId: createdFeed.id });
+    expect(unchangedFeed.name).toEqual("Updated Feed");
+    expect(unchangedFeed.url).toEqual("https://updated-example.com/feed.xml");
+    expect(unchangedFeed.enabled).toBe(false);
+
     // Test updating a non-existent feed
     await expect(() =>
       api.update({
