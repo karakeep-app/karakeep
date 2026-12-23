@@ -137,6 +137,10 @@ type EventLogInternal =
     }
   | { ["event.name"]: "apiKey.revoke"; "apiKey.id": string }
   | {
+      ["event.name"]: "connectedApp.disconnect";
+      "connectedApp.client_id": string;
+    }
+  | {
       ["event.name"]: "bookmark.create";
       ["user.id"]: string;
       "bookmark.type": string;

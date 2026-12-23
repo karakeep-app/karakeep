@@ -1126,6 +1126,34 @@ describe("mcp server", () => {
     expect(await ctx.db.query.bookmarkLists.findMany()).toEqual([]);
   });
 
+  test("rejects apps as soon as the user disconnects them", async () => {
+    const ctx = await setupMcp();
+    const alice = await connect(ctx, "alice@example.com");
+    const bob = await connect(ctx, "bob@example.com");
+    const { createTrcpClientFromCtx } = await import("./api/client");
+    const api = createTrcpClientFromCtx({
+      user: { id: alice.userId, role: "user" },
+      auth: { type: "session" },
+      db: ctx.db,
+      req: { ip: null },
+    });
+    const callAs = ({ authorization }: typeof alice) =>
+      ctx.callTool("get-lists", {}, { authorization });
+    expect((await callAs(alice)).status).toBe(200);
+
+    const { apps } = await api.connectedApps.list();
+    expect(apps.map((app) => app.name)).toEqual(["Test MCP Client"]);
+    await api.connectedApps.disconnect({ clientId: apps[0].clientId });
+
+    const rejected = await callAs(alice);
+    expect(rejected.status).toBe(401);
+    // Tells the client to ask the user to sign in again.
+    expect(rejected.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect((await callAs(bob)).status).toBe(200);
+  });
+
   test("rejects requests from other origins", async () => {
     const ctx = await setupMcp();
     const { authorization } = await connect(ctx, "user@example.com");
