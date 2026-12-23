@@ -3,7 +3,7 @@
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,11 @@ export default function SignUpForm({
   });
   const [errorMessage, setErrorMessage] = useState("");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Keeps the signed OAuth query when authorizing an MCP client.
+  const signInHref = searchParams.has("sig")
+    ? `/signin?${searchParams}`
+    : "/signin";
   const clientConfig = useClientConfig();
   const turnstileSiteKey = clientConfig.turnstile?.siteKey;
   const turnstileRef = useRef<TurnstileInstance>(null);
@@ -92,7 +97,7 @@ export default function SignUpForm({
               </AlertDescription>
             </Alert>
             <Button asChild className="w-full">
-              <Link href="/signin">Back to sign in</Link>
+              <Link href={signInHref}>Back to sign in</Link>
             </Button>
           </div>
         </CardContent>
@@ -142,6 +147,11 @@ export default function SignUpForm({
                   turnstileRef.current?.reset();
                   form.setValue("turnstileToken", "");
                 }
+                return;
+              }
+              if (resp.redirected) {
+                // better-auth is continuing an authorization (e.g. of an MCP
+                // client) and navigates on its own.
                 return;
               }
               if (!resp.signedIn) {
@@ -334,7 +344,7 @@ export default function SignUpForm({
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link
-              href="/signin"
+              href={signInHref}
               className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
             >
               Sign in

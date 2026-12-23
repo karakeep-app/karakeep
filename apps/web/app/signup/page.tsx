@@ -17,16 +17,27 @@ import {
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirectUrl?: string; skipSessionRedirect?: string }>;
+  searchParams: Promise<{
+    redirectUrl?: string;
+    skipSessionRedirect?: string;
+    sig?: string;
+  }>;
 }) {
   const session = await getServerAuthSession();
-  const { redirectUrl: rawRedirectUrl, skipSessionRedirect } =
-    await searchParams;
+  const {
+    redirectUrl: rawRedirectUrl,
+    skipSessionRedirect,
+    sig,
+  } = await searchParams;
   const redirectUrl = validateRedirectUrl(rawRedirectUrl) ?? "/";
   const shouldSkipSessionRedirect =
     isMobileAppRedirect(redirectUrl) && skipSessionRedirect === "1";
 
-  if (session && !shouldSkipSessionRedirect) {
+  // Same as on the sign in page: signed in users can get here while authorizing
+  // an MCP client.
+  const isAuthorizingClient = sig !== undefined;
+
+  if (session && !shouldSkipSessionRedirect && !isAuthorizingClient) {
     redirect(redirectUrl);
   }
 
