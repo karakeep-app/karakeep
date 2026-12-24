@@ -1,3 +1,11 @@
+/
+  # Setting Link replaces the header the host generates from the page's preconnect tag, so repeat it.
+  Link: <https://fonts.googleapis.com>; rel="preconnect"
+  Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"
+  Link: <https://raw.githubusercontent.com/karakeep-app/karakeep/refs/heads/main/packages/open-api/karakeep-openapi-spec.json>; rel="service-desc"; type="application/json"
+  Link: <https://docs.karakeep.com/api/karakeep-api>; rel="service-doc"; type="text/html"
+  Link: </llms.txt>; rel="describedby"; type="text/plain"
+
 /.well-known/api-catalog
   Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
   Link: <https://karakeep.com/.well-known/api-catalog>; rel="api-catalog"
