@@ -58,6 +58,18 @@ const nextConfig = {
           },
         ],
       },
+      // Point agents that are given the server's address to its API and to how
+      // they get access. "/" redirects to the sign-in page when signed out.
+      ...["/", "/signin"].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "Link",
+            value:
+              '</.well-known/api-catalog>; rel="api-catalog", </auth.md>; rel="describedby"; type="text/markdown"',
+          },
+        ],
+      })),
     ];
   },
 
