@@ -946,8 +946,10 @@ describe("mcp server", () => {
   const API_URL = `${BASE_URL}/api`;
   const REDIRECT_URI = "http://localhost:9999/callback";
 
-  async function setupMcp() {
-    const ctx = await setup({ MCP_SERVER_ENABLED: "true" });
+  async function setupMcp(
+    env: Record<string, string> = { MCP_SERVER_ENABLED: "true" },
+  ) {
+    const ctx = await setup(env);
     const { POST } = await import("@/app/mcp/route");
 
     function callTool(
@@ -1319,6 +1321,24 @@ describe("mcp server", () => {
     );
     expect(callback.searchParams.get("error")).toBe("access_denied");
     expect(callback.searchParams.has("code")).toBe(false);
+  });
+
+  test("OAuth can be enabled for the API without serving MCP", async () => {
+    const ctx = await setupMcp({ OAUTH_SERVER_ENABLED: "true" });
+    const api = await connect(ctx, "api@example.com", API_URL);
+    expect((await callApi("/lists", api.authorization)).status).toBe(200);
+
+    const mcp = await connect(ctx, "mcp@example.com");
+    for (const { authorization } of [api, mcp]) {
+      const res = await ctx.callTool("get-lists", {}, { authorization });
+      expect(res.status).toBe(404);
+    }
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(
+      new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
+    );
+    expect(metadata.status).toBe(404);
   });
 
   test("is disabled by default", async () => {

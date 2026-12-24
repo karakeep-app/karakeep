@@ -83,7 +83,9 @@ MCP clients only get access to bookmarks, lists, tags, highlights and assets, an
 
 ### Using OAuth with the API
 
-When the remote MCP server is enabled, other OAuth clients can get access tokens for the API the same way, by requesting `resource=https://<YOUR_SERVER_ADDR>/api` instead of `/mcp`. They get the same access as MCP clients, and send the token as `Authorization: Bearer <token>` like an API key. These tokens don't work with `/mcp`.
+Other OAuth clients can get access tokens for the API the same way, by requesting `resource=https://<YOUR_SERVER_ADDR>/api` instead of `/mcp`. They get the same access as MCP clients, and send the token as `Authorization: Bearer <token>` like an API key. These tokens don't work with `/mcp`.
+
+This is available when the remote MCP server is enabled. To allow it without serving `/mcp`, set `OAUTH_SERVER_ENABLED=true` instead of `MCP_SERVER_ENABLED`.
 
 Clients that support OAuth discovery (RFC 9728) find everything they need from the API's `401` responses. For the others, the OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
 

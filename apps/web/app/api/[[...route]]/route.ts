@@ -22,7 +22,7 @@ export const nextAuth = createMiddleware<{
 // Points OAuth clients to where they can get an access token (RFC 9728).
 const oauthChallenge = createMiddleware(async (c, next) => {
   await next();
-  if (c.res.status === 401 && serverConfig.auth.mcp.enabled) {
+  if (c.res.status === 401 && serverConfig.auth.oauthServer.enabled) {
     c.res.headers.set(
       "WWW-Authenticate",
       `Bearer resource_metadata="${serverConfig.publicUrl}/.well-known/oauth-protected-resource/api"`,

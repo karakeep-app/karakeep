@@ -65,7 +65,7 @@ import { verifyTurnstileToken } from "@karakeep/trpc/lib/turnstile";
 const CUSTOM_OAUTH_PROVIDER_ID = "custom";
 const DEFAULT_DISPLAY_NAME = "User";
 
-export const MCP_CONSENT_PAGE = "/oauth/consent";
+export const OAUTH_CONSENT_PAGE = "/oauth/consent";
 // What access tokens can be bound to. Tokens are only accepted by the resource
 // the client asked for, so those of MCP clients don't work with the API.
 export const MCP_RESOURCE = `${serverConfig.publicUrl}/mcp`;
@@ -88,8 +88,8 @@ const ALLOWED_PATHS = new Set([
   "/change-password",
   "/sign-in/social",
   "/callback/:id",
-  // The OAuth authorization server used by the MCP server. These only exist
-  // when MCP_SERVER_ENABLED is set.
+  // The OAuth authorization server. These only exist when OAUTH_SERVER_ENABLED
+  // or MCP_SERVER_ENABLED is set.
   "/jwks",
   "/.well-known/oauth-authorization-server",
   "/.well-known/openid-configuration",
@@ -504,8 +504,8 @@ const oauthConfig = createOAuthConfig();
 // Clients sign the user in here and get a JWT access token that is only
 // accepted by the resource they asked for: the MCP endpoint (see
 // app/mcp/route.ts) or the API (see verifyApiAccessToken).
-function createMcpPlugins() {
-  if (!serverConfig.auth.mcp.enabled) {
+function createOAuthServerPlugins() {
+  if (!serverConfig.auth.oauthServer.enabled) {
     return [];
   }
   return [
@@ -514,7 +514,9 @@ function createMcpPlugins() {
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       loginPage: "/signin",
-      consentPage: MCP_CONSENT_PAGE,
+      consentPage: OAUTH_CONSENT_PAGE,
+      // Registered even if /mcp is disabled, so that clients keep working when
+      // it's enabled again.
       resource: MCP_RESOURCE,
       // Lets every client ask for API access too. The user has to consent to
       // each resource, and refreshing a token can't switch to another one.
@@ -781,13 +783,13 @@ export const auth = betterAuth({
   },
   plugins: [
     ...(oauthConfig ? [genericOAuth({ config: [oauthConfig] })] : []),
-    ...createMcpPlugins(),
+    ...createOAuthServerPlugins(),
   ],
 });
 
 // Verifies an OAuth access token issued for the API, and returns its claims.
 export async function verifyApiAccessToken(token: string) {
-  if (!serverConfig.auth.mcp.enabled) {
+  if (!serverConfig.auth.oauthServer.enabled) {
     return null;
   }
   const { baseURL } = await auth.$context;
