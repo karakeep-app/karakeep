@@ -123,7 +123,9 @@ describe("extractFromShreddit", () => {
     expect(data?.bodyHtml).toBe(
       "<p>Hello &amp;amp; <strong>world</strong></p>",
     );
-    expect(data?.image).toBe("https://preview.redd.it/pic.jpg?width=640&s=sig");
+    expect(data?.images).toEqual([
+      "https://preview.redd.it/pic.jpg?width=640&s=sig",
+    ]);
     expect(data?.comments.map((c) => c.author)).toEqual(["bob", "carol"]);
     expect(data?.comments[1]).toMatchObject({
       score: 50,
@@ -139,7 +141,7 @@ describe("extractFromShreddit", () => {
       </shreddit-post>`),
       "g1",
     );
-    expect(gallery?.image).toBe("https://preview.redd.it/g1.jpg");
+    expect(gallery?.images).toEqual(["https://preview.redd.it/g1.jpg"]);
 
     const direct = extractFromShreddit(
       load(
@@ -147,7 +149,7 @@ describe("extractFromShreddit", () => {
       ),
       "d1",
     );
-    expect(direct?.image).toBe("https://i.redd.it/x.jpg");
+    expect(direct?.images).toEqual(["https://i.redd.it/x.jpg"]);
   });
 
   test("only accepts the shreddit-post matching the requested post id", () => {
@@ -677,6 +679,41 @@ describe("provided content", () => {
     expect(html).not.toContain("cat.jpg");
   });
 
+  test("a gallery keeps every image in order, loaded or not", async () => {
+    // Each slide also has a blurred and a zoomable copy of its image. Reddit
+    // only loads the first few: the others have no usable src yet.
+    const slide = (name: string, attributes: string) => `
+      <li><img class="post-background-image-filter" src="https://preview.redd.it/${name}.jpg?blurred">
+        <figure><img class="non-lightboxed-content media-lightbox-img" ${attributes}>
+          <div class="lightboxed-content hidden"><img src="https://preview.redd.it/${name}.jpg?zoomed"></div>
+        </figure></li>`;
+    const url = "https://www.reddit.com/gallery/gal444";
+    const htmlDom = load(`
+      <shreddit-post id="t3_gal444" post-title="Trip" content-href="${url}">
+        <gallery-carousel><ul>
+          ${slide("a", 'src="https://preview.redd.it/a.jpg?width=640&amp;s=1"')}
+          ${slide("b", 'src="" data-lazy-src="https://preview.redd.it/b.jpg?width=640&amp;s=2"')}
+          ${slide("c", 'data-lazy-src="https://preview.redd.it/c.jpg?width=640&amp;s=3"')}
+        </ul></gallery-carousel>
+        <div id="t3_gal444-post-rtjson-content"><p>Day one <img src="https://emoji.redditmedia.com/x/sun"></p></div>
+      </shreddit-post>`);
+
+    expect(await runRules("image", { url, htmlDom })).toBe(
+      "https://preview.redd.it/a.jpg?width=640&s=1",
+    );
+    const $ = load((await readable({ url, htmlDom })) ?? "");
+    expect(
+      $("img")
+        .map((_, el) => $(el).attr("src"))
+        .get(),
+    ).toEqual([
+      "https://preview.redd.it/a.jpg?width=640&s=1",
+      "https://preview.redd.it/b.jpg?width=640&s=2",
+      "https://preview.redd.it/c.jpg?width=640&s=3",
+      "https://emoji.redditmedia.com/x/sun",
+    ]);
+  });
+
   test("relative links and media are resolved against the page", async () => {
     const url = "https://www.reddit.com/r/test/comments/rel333/slug/";
     const htmlDom = load(`
@@ -712,7 +749,9 @@ describe("provided content", () => {
       </shreddit-post>`),
       "vid444",
     );
-    expect(data?.image).toBe("https://preview.redd.it/clip.jpg?width=640");
+    expect(data?.images).toEqual([
+      "https://preview.redd.it/clip.jpg?width=640",
+    ]);
 
     const videoOnly = extractFromShreddit(
       load(
@@ -720,7 +759,7 @@ describe("provided content", () => {
       ),
       "vid555",
     );
-    expect(videoOnly?.image).toBeUndefined();
+    expect(videoOnly?.images).toEqual([]);
   });
 });
 
@@ -818,5 +857,45 @@ describe("OAuth path", () => {
     });
     expect(mockedFetch).toHaveBeenCalledTimes(2);
     expect(second).toBe(first);
+  });
+
+  test("keeps a gallery's images in the order they're shown", async () => {
+    const post = {
+      title: "Trip",
+      gallery_data: {
+        items: ["b", "gif", "broken", "a"].map((media_id) => ({ media_id })),
+      },
+      media_metadata: {
+        a: { s: { u: "https://preview.redd.it/a.jpg?width=640&amp;s=1" } },
+        b: { s: { u: "https://preview.redd.it/b.jpg?width=640&amp;s=2" } },
+        gif: { s: { gif: "https://i.redd.it/gif.gif" } },
+        broken: {},
+      },
+    };
+    mockedFetch.mockImplementation(async (url) =>
+      response(
+        JSON.stringify(
+          String(url).endsWith("/access_token")
+            ? { access_token: "tok", expires_in: 3600 }
+            : [{ data: { children: [{ kind: "t3", data: post }] } }],
+        ),
+      ),
+    );
+
+    const html = await readable({
+      url: "https://www.reddit.com/gallery/oag555",
+      htmlDom: load(""),
+    });
+
+    const $ = load(html ?? "");
+    expect(
+      $("img")
+        .map((_, el) => $(el).attr("src"))
+        .get(),
+    ).toEqual([
+      "https://preview.redd.it/b.jpg?width=640&s=2",
+      "https://i.redd.it/gif.gif",
+      "https://preview.redd.it/a.jpg?width=640&s=1",
+    ]);
   });
 });

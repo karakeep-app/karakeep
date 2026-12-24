@@ -18,7 +18,7 @@ import { getRedditWallDestination, isRedditWallUrl } from "./wall";
  * Metadata rules for Reddit posts, and the content the site adapter provides
  * for them.
  *
- * Post data (title, author, body, top comments, image) comes from, in order:
+ * Post data (title, author, body, top comments, images) comes from, in order:
  * the Reddit API (when REDDIT_CLIENT_ID/SECRET are configured), the
  * <shreddit-post> markup in the crawled page, or an anonymous fetch of the
  * rendered post page (solving Reddit's JS challenge). Reddit blocks the
@@ -35,7 +35,10 @@ const redditPreviewImageSchema = z.object({
 });
 
 const redditMediaMetadataItemSchema = z.object({
-  s: z.object({ u: z.string().optional() }).optional(),
+  // Animated images have `gif` rather than `u`.
+  s: z
+    .object({ u: z.string().optional(), gif: z.string().optional() })
+    .optional(),
   p: z.array(z.object({ u: z.string().optional() })).optional(),
 });
 
@@ -50,6 +53,10 @@ const redditPostSchema = z.object({
   media_metadata: z
     .record(z.string(), redditMediaMetadataItemSchema)
     .optional(),
+  // The order of a gallery's images, whose URLs are in media_metadata.
+  gallery_data: z
+    .object({ items: z.array(z.object({ media_id: z.string() })).optional() })
+    .nullish(),
   author: z.string().optional(),
   created_utc: z.number().optional(),
   selftext: z.string().nullish(),
@@ -97,7 +104,7 @@ interface ShredditExtraction {
   subredditPrefixed?: string;
   createdUtc?: number;
   bodyHtml: string;
-  image?: string;
+  images: string[];
   comments: RedditComment[];
 }
 
@@ -106,8 +113,8 @@ interface RedditFetchResult {
   post?: RedditPostData;
   // Ready-to-use HTML of the post body (already entity-decoded).
   bodyHtml?: string;
-  // Image taken from the rendered page; the OAuth JSON path derives it from post.
-  image?: string;
+  // The post's own images: all of a gallery's in order, else its one picture.
+  images?: string[];
   comments?: RedditComment[];
 }
 
@@ -622,23 +629,12 @@ const fetchRedditPostPage = async (
   return extractFromShreddit(load(await page.text()), postId);
 };
 
-const extractImageFromMediaMetadata = (
-  media_metadata?: RedditPostData["media_metadata"],
-): string | undefined => {
-  if (!media_metadata) {
-    return undefined;
-  }
-  const firstItem = Object.values(media_metadata)[0];
-  if (!firstItem) {
-    return undefined;
-  }
-
-  return (
-    decodeRedditUrl(firstItem.s?.u) ??
-    decodeRedditUrl(firstItem.p?.[0]?.u) ??
-    undefined
-  );
-};
+const extractMediaUrl = (
+  item?: z.infer<typeof redditMediaMetadataItemSchema>,
+): string | undefined =>
+  decodeRedditUrl(item?.s?.u) ??
+  decodeRedditUrl(item?.s?.gif) ??
+  decodeRedditUrl(item?.p?.[0]?.u);
 
 // Hosts that serve still images. Not every redd.it host does: v.redd.it serves
 // videos, which must not stand in for a post's thumbnail.
@@ -665,7 +661,7 @@ const extractImageFromPost = (post: RedditPostData): string | undefined => {
     return previewUrl;
   }
 
-  const mediaUrl = extractImageFromMediaMetadata(post.media_metadata);
+  const mediaUrl = extractMediaUrl(Object.values(post.media_metadata ?? {})[0]);
   if (mediaUrl) {
     return mediaUrl;
   }
@@ -680,6 +676,18 @@ const extractImageFromPost = (post: RedditPostData): string | undefined => {
   }
 
   return undefined;
+};
+
+const extractImagesFromPost = (post: RedditPostData): string[] => {
+  // Images that Reddit failed to process have no URL.
+  const gallery = (post.gallery_data?.items ?? []).flatMap(
+    ({ media_id }) => extractMediaUrl(post.media_metadata?.[media_id]) ?? [],
+  );
+  if (gallery.length > 0) {
+    return gallery;
+  }
+  const image = extractImageFromPost(post);
+  return image ? [image] : [];
 };
 
 const extractTitleFromPost = (post: RedditPostData): string | undefined =>
@@ -747,17 +755,23 @@ const escapeHtml = (value: string): string =>
 const escapeAttr = (value: string): string =>
   escapeHtml(value).replace(/"/g, "&quot;");
 
-// The post's picture as a figure for the readable content, which otherwise
-// only has text. Posts whose body already has images (inline media) are left
-// as they are.
+// The post's pictures for the readable content, which otherwise only has text.
+// A single one is left out when the body already has images, as it's usually one
+// of them. A gallery's never are: any image in its body is something else, such
+// as an emoji.
 const buildMediaHtml = (
-  image: string | undefined,
+  images: string[],
   title: string | undefined,
   bodyHtml: string,
 ): string =>
-  image && !/<img[\s>]/i.test(bodyHtml)
-    ? `<p><img src="${escapeAttr(image)}" alt="${escapeAttr(title ?? "")}" /></p>`
-    : "";
+  images.length === 1 && /<img[\s>]/i.test(bodyHtml)
+    ? ""
+    : images
+        .map(
+          (image) =>
+            `<p><img src="${escapeAttr(image)}" alt="${escapeAttr(title ?? "")}" /></p>`,
+        )
+        .join("");
 
 const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -831,27 +845,34 @@ const buildCommentsHtml = (comments?: RedditComment[]): string => {
 const cleanAttr = (value: string | undefined): string | undefined =>
   value?.trim() || undefined;
 
-const extractImageFromShreddit = (
+const extractImagesFromShreddit = (
   $: CheerioAPI,
   post: ReturnType<CheerioAPI>,
-): string | undefined => {
-  const galleryImage = cleanAttr(
-    post.find("gallery-carousel img.media-lightbox-img").first().attr("src"),
-  );
-  if (galleryImage) {
-    return galleryImage;
+): string[] => {
+  // Every slide also has a blurred copy of its image as the background. Slides
+  // that weren't loaded yet have their URL in data-lazy-src, and no usable src.
+  const gallery = post
+    .find("gallery-carousel img.media-lightbox-img")
+    .map(
+      (_, el) =>
+        cleanAttr($(el).attr("data-lazy-src")) ?? cleanAttr($(el).attr("src")),
+    )
+    .get();
+  if (gallery.length > 0) {
+    return gallery;
   }
 
   const contentHref = cleanAttr(post.attr("content-href"));
   if (contentHref && isRedditImageHost(contentHref)) {
-    return contentHref;
+    return [contentHref];
   }
 
-  return post
+  const preview = post
     .find('img[src*="preview.redd.it"]')
     .map((_, el) => $(el).attr("src"))
     .get()
     .find((src) => src && !src.includes("snoovatar"));
+  return preview ? [preview] : [];
 };
 
 // Extracts a post and its top-level comments from Reddit's rendered markup
@@ -908,7 +929,7 @@ export const extractFromShreddit = (
     createdUtc: Number.isNaN(createdAt) ? undefined : createdAt / 1000,
     bodyHtml:
       $(`[id="t3_${postId}-post-rtjson-content"]`).first().html()?.trim() ?? "",
-    image: extractImageFromShreddit($, post),
+    images: extractImagesFromShreddit($, post),
     comments,
   };
 };
@@ -924,7 +945,7 @@ const shredditToFetchResult = (
     subreddit_name_prefixed: data.subredditPrefixed,
   },
   bodyHtml: data.bodyHtml,
-  image: data.image,
+  images: data.images,
   comments: data.comments,
 });
 
@@ -1009,6 +1030,7 @@ const requestRedditOauthPostData = async (
     fetched: true,
     post,
     bodyHtml: decodeHtmlEntities(post?.selftext_html ?? ""),
+    images: post && extractImagesFromPost(post),
     comments,
   };
 };
@@ -1109,8 +1131,7 @@ export const redditMetadataRules: MetadataRules = {
   author: [fromPost(extractAuthorFromPost)],
   publisher: [fromPost(extractPublisherFromPost)],
   image: [
-    async ({ url, $ }) => (await fetchRedditPostData(url, $)).image,
-    fromPost(extractImageFromPost),
+    async ({ url, $ }) => (await fetchRedditPostData(url, $)).images?.[0],
     // When the post was read and had no image, the page's images belong to
     // something else (e.g. comments).
     fromPostPage(async ({ url, $ }) => {
@@ -1143,15 +1164,10 @@ export async function getRedditPostContent(
   }
   // Combine the post body (often empty on link/discussion posts) with the top
   // comments so the reader view and tagger have real content. A post with
-  // neither (e.g. an image post) is its title and picture.
+  // neither (e.g. an image post) is its title and pictures.
   const body = result.bodyHtml ?? "";
   const comments = buildCommentsHtml(result.comments);
-  const media = buildMediaHtml(
-    result.image ??
-      (result.post ? extractImageFromPost(result.post) : undefined),
-    result.post.title,
-    body,
-  );
+  const media = buildMediaHtml(result.images ?? [], result.post.title, body);
   const content =
     body || comments
       ? [media, body, comments].join("")
