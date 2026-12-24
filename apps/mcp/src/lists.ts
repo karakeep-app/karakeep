@@ -374,7 +374,7 @@ registerTool(
   "create-list",
   {
     title: "Create list",
-    description: `Create a list.`,
+    description: `Create a manual list, or a smart list if you pass a query.`,
     inputSchema: z.object({
       name: z.string().describe(`The name of the list.`),
       icon: z.string().describe(`The emoji icon of the list.`),
@@ -382,6 +382,13 @@ registerTool(
         .string()
         .optional()
         .describe(`The parent list id of this list.`),
+      query: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          `Makes this a smart list, which contains the bookmarks matching the query. Uses the qualifiers of search-bookmarks (e.g. "is:fav #work"), but not plain search text.`,
+        ),
     }),
     annotations: {
       readOnlyHint: false,
@@ -389,12 +396,14 @@ registerTool(
       openWorldHint: false,
     },
   },
-  async ({ name, icon, parentId }): Promise<CallToolResult> => {
+  async ({ name, icon, parentId, query }): Promise<CallToolResult> => {
     const res = await karakeepClient.POST("/lists", {
       body: {
         name,
         icon,
         parentId,
+        type: query ? "smart" : "manual",
+        query,
       },
     });
     if (!res.data) {

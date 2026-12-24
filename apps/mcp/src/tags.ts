@@ -238,6 +238,43 @@ registerTool(
   updateTagHandler,
 );
 
+registerTool(
+  "merge-tags",
+  {
+    title: "Merge tags",
+    description: `Merge tags into another tag. Bookmarks with the merged tags get the remaining tag instead, and the merged tags are deleted.`,
+    inputSchema: z.object({
+      intoTagId: z.string().min(1).describe(`The id of the tag to keep.`),
+      fromTagIds: z
+        .array(z.string().min(1))
+        .min(1)
+        .describe(`The ids of the tags to merge into it. They get deleted.`),
+    }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
+  },
+  async ({ intoTagId, fromTagIds }): Promise<CallToolResult> => {
+    const res = await karakeepClient.POST("/tags/{tagId}/merge", {
+      params: { path: { tagId: intoTagId } },
+      body: { fromTagIds },
+    });
+    if (!res.data) {
+      return toMcpToolError(res.error);
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Merged tags ${JSON.stringify(res.data.deletedTags)} into tag ${res.data.mergedIntoTagId}`,
+        },
+      ],
+    };
+  },
+);
+
 export const deleteTagInputSchema = {
   tagId: z.string().min(1).describe(`The id of the tag to delete.`),
 };

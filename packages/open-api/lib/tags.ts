@@ -4,6 +4,8 @@ import * as z from "zod";
 import { zSortOrder } from "@karakeep/shared/types/bookmarks";
 import {
   zCreateTagRequestSchema,
+  zMergeTagsRequestSchema,
+  zMergeTagsResponseSchema,
   zTagBasicSchema,
   zTagListQueryParamsSchema,
   zUpdateTagRequestSchema,
@@ -189,6 +191,55 @@ registry.registerPath({
     401: UnauthorizedResponse,
     404: {
       description: "Tag not found.",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  operationId: "mergeTags",
+  method: "post",
+  path: "/tags/{tagId}/merge",
+  description:
+    "Merge other tags into this tag. Their bookmarks get this tag instead, and the merged tags are deleted.",
+  summary: "Merge tags",
+  tags: ["Tags"],
+  security: [{ [BearerAuth.name]: [] }],
+  request: {
+    params: z.object({ tagId: TagIdSchema }),
+    body: {
+      description: "The tags to merge into this tag.",
+      content: {
+        "application/json": {
+          schema: zMergeTagsRequestSchema.omit({ intoTagId: true }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "The ids of the remaining tag and of the deleted tags.",
+      content: {
+        "application/json": {
+          schema: zMergeTagsResponseSchema,
+        },
+      },
+    },
+    400: {
+      description: "A tag can't be merged into itself.",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: "One or more tags not found.",
       content: {
         "application/json": {
           schema: ErrorSchema,
