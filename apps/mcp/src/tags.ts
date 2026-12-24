@@ -12,11 +12,17 @@ import {
 registerTool(
   "attach-tag-to-bookmark",
   {
+    title: "Attach tags to bookmark",
     description: `Attach a tag to a bookmark.`,
     inputSchema: z.object({
       bookmarkId: z.string().describe(`The bookmarkId to attach the tag to.`),
       tagsToAttach: z.array(z.string()).describe(`The tag names to attach.`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   async ({ bookmarkId, tagsToAttach }): Promise<CallToolResult> => {
     const res = await karakeepClient.POST(`/bookmarks/{bookmarkId}/tags`, {
@@ -46,11 +52,17 @@ registerTool(
 registerTool(
   "detach-tag-from-bookmark",
   {
+    title: "Detach tags from bookmark",
     description: `Detach a tag from a bookmark.`,
     inputSchema: z.object({
       bookmarkId: z.string().describe(`The bookmarkId to detach the tag from.`),
       tagsToDetach: z.array(z.string()).describe(`The tag names to detach.`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   async ({ bookmarkId, tagsToDetach }): Promise<CallToolResult> => {
     const res = await karakeepClient.DELETE(`/bookmarks/{bookmarkId}/tags`, {
@@ -133,8 +145,14 @@ export async function getTagsHandler(
 registerTool(
   "get-tags",
   {
+    title: "Get tags",
     description: `List tags with their bookmark counts. Supports filtering and pagination.`,
     inputSchema: z.object(getTagsInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getTagsHandler,
 );
@@ -162,8 +180,14 @@ export async function getTagHandler({
 registerTool(
   "get-tag",
   {
+    title: "Get tag",
     description: `Retrieve a single tag by id, including its bookmark counts.`,
     inputSchema: z.object(getTagInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getTagHandler,
 );
@@ -202,8 +226,14 @@ export async function updateTagHandler(
 registerTool(
   "update-tag",
   {
+    title: "Rename tag",
     description: `Rename a tag. The new name is normalized by the server.`,
     inputSchema: z.object(updateTagInputSchema),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   updateTagHandler,
 );
@@ -244,8 +274,14 @@ export async function deleteTagHandler({
 registerTool(
   "delete-tag",
   {
+    title: "Delete tag",
     description: `Delete a tag by id. Bookmarks that had this tag are not deleted; the tag is just removed from them.`,
     inputSchema: z.object(deleteTagInputSchema),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   deleteTagHandler,
 );
@@ -314,8 +350,14 @@ export async function getTagBookmarksHandler(
 registerTool(
   "get-tag-bookmarks",
   {
+    title: "Get bookmarks with a tag",
     description: `List bookmarks that have a given tag, with pagination.`,
     inputSchema: z.object(getTagBookmarksInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getTagBookmarksHandler,
 );

@@ -92,8 +92,14 @@ Next cursor: ${res.data.nextCursor ? `'${res.data.nextCursor}'` : "no more pages
 registerTool(
   "search-bookmarks",
   {
+    title: "Search bookmarks",
     description: `Search for bookmarks matching a specific query using full-text, semantic, or hybrid search.`,
     inputSchema: z.object(searchBookmarksInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   searchBookmarksHandler,
 );
@@ -101,10 +107,16 @@ registerTool(
 registerTool(
   "get-bookmark",
   {
+    title: "Get bookmark",
     description: `Get a bookmark by id.`,
     inputSchema: z.object({
       bookmarkId: z.string().describe(`The bookmarkId to get.`),
     }),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   async ({ bookmarkId }): Promise<CallToolResult> => {
     const res = await karakeepClient.GET(`/bookmarks/{bookmarkId}`, {
@@ -165,9 +177,14 @@ export async function getBookmarkListsHandler({
 registerTool(
   "get-bookmark-lists",
   {
+    title: "Get lists of a bookmark",
     description: `List every list that contains a bookmark.`,
     inputSchema: z.object(getBookmarkListsInputSchema),
-    annotations: { readOnlyHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getBookmarkListsHandler,
 );
@@ -175,6 +192,7 @@ registerTool(
 registerTool(
   "create-bookmark",
   {
+    title: "Create bookmark",
     description: `Create a link bookmark or a text bookmark`,
     inputSchema: z.object({
       type: z
@@ -187,6 +205,13 @@ registerTool(
           "If type is text, the text to be bookmarked. If the type is link, then it's the URL to be bookmarked.",
         ),
     }),
+    annotations: {
+      readOnlyHint: false,
+      // Saving a URL that's already bookmarked overwrites that bookmark's title.
+      destructiveHint: true,
+      // The server fetches the URL.
+      openWorldHint: true,
+    },
   },
   async ({ title, type, content }): Promise<CallToolResult> => {
     const res = await karakeepClient.POST(`/bookmarks`, {
@@ -220,6 +245,7 @@ registerTool(
 registerTool(
   "update-bookmark",
   {
+    title: "Update bookmark",
     description: `Update fields on an existing bookmark. Only the fields you pass are modified; omitted fields stay unchanged. Returns the updated bookmark.`,
     inputSchema: z.object({
       bookmarkId: z.string().describe(`The bookmarkId to update.`),
@@ -264,6 +290,11 @@ registerTool(
         .optional()
         .describe(`Override the bookmark's createdAt timestamp (ISO 8601).`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   async ({ bookmarkId, ...fields }): Promise<CallToolResult> => {
     const patchRes = await karakeepClient.PATCH(`/bookmarks/{bookmarkId}`, {
@@ -332,7 +363,7 @@ export async function getBookmarkContentHandler({
     content: [
       {
         type: "text",
-        text: content ?? "",
+        text: content?.trim() ? content : "This bookmark has no content.",
       },
     ],
   };
@@ -341,8 +372,14 @@ export async function getBookmarkContentHandler({
 registerTool(
   "get-bookmark-content",
   {
+    title: "Get bookmark content",
     description: `Get the content of the bookmark in markdown`,
     inputSchema: z.object(getBookmarkContentInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getBookmarkContentHandler,
 );
@@ -386,8 +423,14 @@ export async function deleteBookmarkHandler({
 registerTool(
   "delete-bookmark",
   {
+    title: "Delete bookmark",
     description: `Delete a bookmark by id. This is destructive — the bookmark, its highlights, and its assets are removed.`,
     inputSchema: z.object(deleteBookmarkInputSchema),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   deleteBookmarkHandler,
 );
