@@ -1495,6 +1495,7 @@
     "lists_search": "Search lists…",
     "lists_none_found": "No lists found",
     "renderer_error": "Renderer error",
+    "tweet_unavailable": "This post isn't available on X.",
     "upload_file": "Upload file",
     "saved": "Saved",
     "saving": "Saving…",
