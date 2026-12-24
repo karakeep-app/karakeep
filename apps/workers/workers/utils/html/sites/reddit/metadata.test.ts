@@ -1054,6 +1054,53 @@ describe("OAuth path", () => {
     );
   });
 
+  test("an answer without the comments is a stand-in when it's only a title", async () => {
+    const info = vi.spyOn(logger, "info");
+    const read = async (id: string, post: object, comments: object[] = []) => {
+      const answer = [
+        [{ kind: "t3", data: { title: "What now?", ...post } }],
+        comments.map((data) => ({ kind: "t1", data })),
+      ].map((children) => ({ data: { children } }));
+      mockedFetch.mockImplementation(async (url) =>
+        response(
+          JSON.stringify(
+            String(url).endsWith("/access_token")
+              ? { access_token: "tok", expires_in: 0 }
+              : answer,
+          ),
+        ),
+      );
+      const url = `https://www.reddit.com/r/AskReddit/comments/${id}/slug/`;
+      return {
+        content: await reddit.provideContent?.(url),
+        fallback: await reddit.provideFallbackContent?.(url),
+      };
+    };
+
+    expect(await read("oai001", { num_comments: 31 })).toEqual({
+      content: null,
+      fallback: { html: "<p>What now?</p>", pageWasRead: true },
+    });
+    expect(info).toHaveBeenLastCalledWith(
+      "[Reddit] Read only the title of post oai001 from the Reddit API",
+    );
+    // Nobody commented, so the title is the whole post.
+    expect(await read("oai002", { num_comments: 0 })).toEqual({
+      content: "<p>What now?</p>",
+      fallback: null,
+    });
+    // A picture, a body or a comment is content in itself.
+    for (const [id, post, comments, text] of [
+      ["oai003", { url: "https://i.redd.it/a.jpg" }, [], "i.redd.it/a.jpg"],
+      ["oai004", { selftext_html: "&lt;p&gt;Body&lt;/p&gt;" }, [], "Body"],
+      ["oai005", {}, [{ body: "Reply" }], "Reply"],
+    ] as const) {
+      expect(
+        await read(id, { num_comments: 31, ...post }, [...comments]),
+      ).toEqual({ content: expect.stringContaining(text), fallback: null });
+    }
+  });
+
   test("keeps a gallery's images in the order they're shown", async () => {
     const post = {
       title: "Trip",

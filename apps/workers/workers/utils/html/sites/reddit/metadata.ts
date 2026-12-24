@@ -66,6 +66,7 @@ const redditPostSchema = z.object({
   created_utc: z.number().optional(),
   selftext: z.string().nullish(),
   selftext_html: z.string().nullish(),
+  num_comments: z.number().nullish(),
   subreddit_name_prefixed: z.string().optional(),
 });
 
@@ -898,6 +899,18 @@ const extractImagesFromShreddit = (
   return poster ? [poster] : [];
 };
 
+// Whether there's nothing to read but the title, although Reddit counts
+// comments: it served none of them.
+const isOnlyTitle = (
+  {
+    bodyHtml,
+    images,
+    comments,
+  }: { bodyHtml: string; images: string[]; comments: RedditComment[] },
+  commentCount: number,
+): boolean =>
+  !bodyHtml && images.length === 0 && comments.length === 0 && commentCount > 0;
+
 // Extracts a post and its top-level comments from Reddit's rendered markup
 // (<shreddit-post> / <shreddit-comment> web components). Bodies are already
 // HTML, so they are not entity-decoded. Returns undefined when the page has no
@@ -957,11 +970,10 @@ export const extractFromShreddit = (
     bodyHtml,
     images,
     comments,
-    incomplete:
-      !bodyHtml &&
-      images.length === 0 &&
-      comments.length === 0 &&
-      Number(post.attr("comment-count")) > 0,
+    incomplete: isOnlyTitle(
+      { bodyHtml, images, comments },
+      Number(post.attr("comment-count")),
+    ),
   };
 };
 
@@ -1063,13 +1075,20 @@ const requestRedditOauthPostData = async (
       score: typeof child.data.score === "number" ? child.data.score : 0,
     }));
 
+  const bodyHtml = decodeHtmlEntities(post.selftext_html ?? "");
+  const images = extractImagesFromPost(post);
+
   return {
     fetched: true,
     source: "the Reddit API",
     post,
-    bodyHtml: decodeHtmlEntities(post.selftext_html ?? ""),
-    images: extractImagesFromPost(post),
+    bodyHtml,
+    images,
     comments,
+    incomplete: isOnlyTitle(
+      { bodyHtml, images, comments },
+      post.num_comments ?? 0,
+    ),
   };
 };
 
