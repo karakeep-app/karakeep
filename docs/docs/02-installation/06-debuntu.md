@@ -1,16 +1,17 @@
 ---
-sidebar_label: "Debian 12/Ubuntu 24.04"
+sidebar_label: "Debian 12/13 or Ubuntu 24.04"
 ---
 
-# Install Karakeep on Debian 12/Ubuntu 24.04
+# Install Karakeep on Debian 12/13 or Ubuntu 24.04
 
 :::warning
-This script is a stripped-down version of those found in the [Proxmox Community Scripts](https://github.com/community-scripts/ProxmoxVE) repo. It has been adapted to work on baremetal Debian 12 or Ubuntu 24.04 installs **only**. Any other use is not supported and you use this script at your own risk.
+This script is a stripped-down version of those found in the [Proxmox Community Scripts](https://github.com/community-scripts/ProxmoxVE) repo. It has been adapted to work on baremetal Debian 12, Debian 13 or Ubuntu 24.04 installs **only**. Any other use is not supported and you use this script at your own risk.
 :::
 
 ### Requirements
 
-- **Debian 12** (Buster) or
+- **Debian 12** (Bookworm),
+- **Debian 13** (Trixie) or
 - **Ubuntu 24.04** (Noble Numbat)
 
 The script will download and install all dependencies (except for Ollama), install Karakeep, do a basic configuration of Karakeep and Meilisearch (the search app used by Karakeep), and create and enable the systemd service files needed to run Karakeep on startup. Karakeep and Meilisearch are run in the context of their low-privilege user environments for more security.
