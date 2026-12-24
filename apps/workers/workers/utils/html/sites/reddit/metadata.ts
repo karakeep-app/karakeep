@@ -12,7 +12,11 @@ import type {
   MetadataRule,
   MetadataRules,
 } from "../../extractMetadata";
-import { getRedditWallDestination, isRedditWallUrl } from "./wall";
+import {
+  getRedditWallDestination,
+  isRedditHost,
+  isRedditWallUrl,
+} from "./wall";
 
 /**
  * Metadata rules for Reddit posts, and the content the site adapter provides
@@ -291,9 +295,6 @@ const isRedirectStatus = (status: number): boolean =>
   status === 303 ||
   status === 307 ||
   status === 308;
-
-const isRedditHost = (hostname: string): boolean =>
-  hostname === "reddit.com" || hostname.endsWith(".reddit.com");
 
 // The anonymous flow talks to one origin only. Cookies are kept per request
 // chain, not per host, so every hop (the first included) has to be HTTPS on

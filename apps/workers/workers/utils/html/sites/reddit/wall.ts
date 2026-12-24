@@ -7,7 +7,7 @@ const REDDIT_HOST = "www.reddit.com";
 // /login/?reason=tacfl&dest=<the post they asked for>.
 const WALL_PATH = /^\/(?:account\/)?(?:login|register)(?:\/|$)/i;
 
-const isRedditHost = (hostname: string): boolean =>
+export const isRedditHost = (hostname: string): boolean =>
   hostname === "reddit.com" || hostname.endsWith(".reddit.com");
 
 /** Whether `url` is a Reddit login/registration wall page, judged by its path. */

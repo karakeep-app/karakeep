@@ -1,11 +1,9 @@
 import type { SiteAdapter } from "../types";
-import { isRedditWallUrl } from "./wall";
-
-const REDDIT_HOST_PATTERN = /(?:^|\.)reddit\.[^.]+$/i;
+import { isRedditHost, isRedditWallUrl } from "./wall";
 
 export const reddit: SiteAdapter = {
   id: "reddit",
-  matches: (hostname) => REDDIT_HOST_PATTERN.test(hostname),
+  matches: isRedditHost,
 
   envVars: ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"],
 

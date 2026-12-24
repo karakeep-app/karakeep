@@ -16,4 +16,5 @@ test("the Reddit API credentials are only handed out for Reddit pages", () => {
   });
   expect(getSiteEnv("https://example.com/r/cpp/comments/abc123/")).toEqual({});
   expect(getSiteEnv("https://reddit.com.evil.example/")).toEqual({});
+  expect(getSiteEnv("https://www.reddit.example/r/cpp/")).toEqual({});
 });
