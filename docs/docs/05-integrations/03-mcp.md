@@ -28,11 +28,20 @@ The examples below use Karakeep Cloud. If you're self-hosting, replace the URL w
 
 ### Claude
 
+On Karakeep Cloud, use the Karakeep connector from Claude's directory:
+
+1. Open [Connectors](https://claude.ai/customize/connectors) in Claude and search the directory for Karakeep.
+2. Click Connect, then sign in to Karakeep and approve the access.
+
+The directory connector only works with Karakeep Cloud. If you're self-hosting, add a custom connector instead:
+
 1. Open [Connectors](https://claude.ai/customize/connectors) in Claude, then click Add > Add custom connector.
-2. Enter `https://cloud.karakeep.com/mcp` as the URL and follow the steps, keeping OAuth as the sign-in method.
+2. Enter `https://<YOUR_SERVER_ADDR>/mcp` as the URL and follow the steps, keeping OAuth as the sign-in method.
 3. Click Connect, then sign in to Karakeep and approve the access.
 
-The connector is also available in Claude Desktop. Claude connects from Anthropic's servers, so a self-hosted server must be reachable from the internet on port 443.
+Claude connects from Anthropic's servers, so a self-hosted server must be reachable from the internet on port 443.
+
+Both kinds of connector also work in Claude Desktop.
 
 ### Claude Code
 
