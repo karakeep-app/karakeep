@@ -35,6 +35,16 @@ export const zUpdateTagRequestSchema = z.object({
   name: zTagNameSchemaWithValidation.optional(),
 });
 
+export const zMergeTagsRequestSchema = z.object({
+  intoTagId: z.string(),
+  fromTagIds: z.array(z.string()),
+});
+
+export const zMergeTagsResponseSchema = z.object({
+  mergedIntoTagId: z.string(),
+  deletedTags: z.array(z.string()),
+});
+
 export const zTagBasicSchema = z.object({
   id: z.string(),
   name: z.string(),

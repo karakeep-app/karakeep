@@ -275,6 +275,44 @@ describe("Tags API", () => {
     expect(allPagedTagIds.sort()).toEqual(createdTagIds.sort());
   });
 
+  it("should merge tags", async () => {
+    const { data: bookmark } = await client.POST("/bookmarks", {
+      body: { type: "text", text: "Merge me" },
+    });
+    await client.POST("/bookmarks/{bookmarkId}/tags", {
+      params: { path: { bookmarkId: bookmark!.id } },
+      body: { tags: [{ tagName: "from" }] },
+    });
+    const { data: tags } = await client.GET("/tags");
+    const fromTagId = tags!.tags[0].id;
+    const { data: intoTag } = await client.POST("/tags", {
+      body: { name: "into" },
+    });
+    const intoTagId = intoTag!.id;
+
+    const { data: result, response } = await client.POST(
+      "/tags/{tagId}/merge",
+      {
+        params: { path: { tagId: intoTagId } },
+        body: { fromTagIds: [fromTagId] },
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(result).toEqual({
+      mergedIntoTagId: intoTagId,
+      deletedTags: [fromTagId],
+    });
+
+    const { data: remaining } = await client.GET("/tags");
+    expect(remaining!.tags).toMatchObject([{ id: intoTagId, numBookmarks: 1 }]);
+
+    const { response: selfMerge } = await client.POST("/tags/{tagId}/merge", {
+      params: { path: { tagId: intoTagId } },
+      body: { fromTagIds: [intoTagId] },
+    });
+    expect(selfMerge.status).toBe(400);
+  });
+
   it("Invalid cursor should return 400", async () => {
     const { response } = await client.GET("/tags", {
       params: {
