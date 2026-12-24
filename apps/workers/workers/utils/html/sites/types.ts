@@ -28,7 +28,8 @@ export interface SiteAdapter {
 
   /**
    * Metadata rules for the site, tried ahead of the generic ones. A field with
-   * no rules, or whose rules all come up empty, uses the generic rules.
+   * no rules, or whose rules all come up empty, uses the generic rules. A rule
+   * returns null to leave the field empty instead.
    */
   metadata?: () => MetadataRules | Promise<MetadataRules>;
 

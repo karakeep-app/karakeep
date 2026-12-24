@@ -27,7 +27,11 @@ export interface MetadataPage {
 
 type RuleResult = string | null | undefined;
 
-/** Reads one field's raw value from the page, or nothing. */
+/**
+ * Reads one field's raw value from the page. Finding nothing (undefined or an
+ * empty string) leaves the field to the next rule, while null says that the page
+ * has no value for it, so the rules after it aren't tried.
+ */
 export type MetadataRule = (
   page: MetadataPage,
 ) => RuleResult | Promise<RuleResult>;
@@ -358,6 +362,9 @@ export async function extractMetadata(
     ];
     for (const rule of rules) {
       const raw = await rule(page);
+      if (raw === null) {
+        return null;
+      }
       const value = raw ? NORMALIZERS[field](raw, url) : null;
       if (value && isValidMetadataValue(value, { propName: field })) {
         return value;

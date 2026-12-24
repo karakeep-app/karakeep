@@ -1132,11 +1132,12 @@ export const redditMetadataRules: MetadataRules = {
   publisher: [fromPost(extractPublisherFromPost)],
   image: [
     async ({ url, $ }) => (await fetchRedditPostData(url, $)).images?.[0],
-    // When the post was read and had no image, the page's images belong to
-    // something else (e.g. comments).
+    // When the post was read and has no image, the page's images belong to
+    // something else (the subreddit's icon and emoji, avatars, ads, comments),
+    // so the generic rules mustn't pick one of them either.
     fromPostPage(async ({ url, $ }) => {
       const { fetched } = await fetchRedditPostData(url, $);
-      return fetched ? undefined : fallbackDomImage($);
+      return fetched ? null : fallbackDomImage($);
     }),
   ],
   logo: [fromPost(() => REDDIT_LOGO_URL)],

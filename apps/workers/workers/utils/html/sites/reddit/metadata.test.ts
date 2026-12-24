@@ -19,6 +19,7 @@ vi.mock("@karakeep/shared/config", () => ({
 import { closeResponseBody, fetchWithProxy } from "../../../../../network";
 import { reddit } from "./index";
 import type { MetadataField, MetadataRules } from "../../extractMetadata";
+import { extractMetadata } from "../../extractMetadata";
 import {
   extractFromShreddit,
   getRedditPostContent,
@@ -712,6 +713,35 @@ describe("provided content", () => {
       "https://preview.redd.it/c.jpg?width=640&s=3",
       "https://emoji.redditmedia.com/x/sun",
     ]);
+  });
+
+  test("a post without an image doesn't get one of the page's others", async () => {
+    // The generic rules take these in turn: the emoji of the subreddit's status,
+    // its icon, then an advertiser's avatar.
+    const page = (post: string) => `<html><body>${post}
+      <img alt="r/cpp icon" src="https://styles.redditmedia.com/t5_x/styles/communityIcon_y.png">
+      <img alt="u/advertiser avatar" src="https://styles.redditmedia.com/t5_z/styles/profileIcon_a.png">
+      <aside><article slot="content"><img alt="" src="https://emoji.redditmedia.com/x/llama"></article></aside>
+      </body></html>`;
+    const image = async (url: string, post: string) =>
+      (await extractMetadata(page(post), url, [redditMetadataRules])).image;
+
+    expect(
+      await image(
+        "https://www.reddit.com/r/cpp/comments/txt555/slug/",
+        `<shreddit-post id="t3_txt555" post-title="Just text"></shreddit-post>`,
+      ),
+    ).toBeNull();
+    expect(
+      await image(
+        "https://www.reddit.com/r/cpp/comments/pic666/slug/",
+        `<shreddit-post id="t3_pic666" post-title="A cat" content-href="https://i.redd.it/cat.jpg"></shreddit-post>`,
+      ),
+    ).toBe("https://i.redd.it/cat.jpg");
+    // Pages other than posts are still left to the generic rules.
+    expect(await image("https://www.reddit.com/r/cpp/", "")).toBe(
+      "https://emoji.redditmedia.com/x/llama",
+    );
   });
 
   test("relative links and media are resolved against the page", async () => {

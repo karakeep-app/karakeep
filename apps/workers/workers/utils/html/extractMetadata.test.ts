@@ -64,4 +64,22 @@ describe("extractMetadata", () => {
 
     expect(meta.datePublished).toBe("2009-10-25T06:57:33.000Z");
   });
+
+  it("tries the generic rules after a site's, unless one returns null", async () => {
+    const extractImage = async (found: string | null | undefined) =>
+      (
+        await extractMetadata(
+          `<meta property="og:image" content="https://example.com/generic.png">`,
+          "https://example.com/articles/one",
+          [{ image: [() => found] }],
+        )
+      ).image;
+
+    expect(await extractImage("/own.png")).toBe("https://example.com/own.png");
+    expect(await extractImage(undefined)).toBe(
+      "https://example.com/generic.png",
+    );
+    expect(await extractImage("")).toBe("https://example.com/generic.png");
+    expect(await extractImage(null)).toBeNull();
+  });
 });
