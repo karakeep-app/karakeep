@@ -47,7 +47,6 @@ allowBuilds:
   protobufjs: false
 
 patchedDependencies:
-  react-tweet@3.2.2: "patches/react-tweet@3.2.2.patch"
   # Disables React 19's dev "component performance track" prop serialization,
   # which crashes when a changed prop is a tRPC proxy (RN 0.88 + new arch).
   react-native@0.88.1: patches/react-native@0.88.1.patch

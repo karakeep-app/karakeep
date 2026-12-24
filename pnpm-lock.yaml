@@ -31,7 +31,6 @@ patchedDependencies:
   patchright-core@1.59.4: 6dcb17b1174a6261df3b17b9f8d15c281a42c005d012a808cfd10dc06013d43e
   react-native-blob-util@0.21.2: af2bf8bc31749190e68d9ec920b4466ba11875e4a2443b275401bce60a0d72f7
   react-native@0.88.1: 491ba7dc2b54e34aae156987bef5916ac91c2440b53b0659f7504aea21f9f361
-  react-tweet@3.2.2: 23b8c88a3d3ed457923e1c28faad6081d700def76aa94960a04cd2bf68eefb3e
 
 importers:
 
@@ -827,9 +826,6 @@ importers:
       react-syntax-highlighter:
         specifier: ^15.6.6
         version: 15.6.6(react@19.3.0)
-      react-tweet:
-        specifier: ^3.2.2
-        version: 3.2.2(patch_hash=23b8c88a3d3ed457923e1c28faad6081d700def76aa94960a04cd2bf68eefb3e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       remark-breaks:
         specifier: ^4.0.0
         version: 4.0.0
@@ -1160,9 +1156,6 @@ importers:
       prom-client:
         specifier: ^15.1.3
         version: 15.1.3
-      react-tweet:
-        specifier: ^3.2.2
-        version: 3.2.2(patch_hash=23b8c88a3d3ed457923e1c28faad6081d700def76aa94960a04cd2bf68eefb3e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       rss:
         specifier: ^1.2.2
         version: 1.2.2
@@ -7285,9 +7278,6 @@ packages:
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
-
-  '@swc/helpers@0.5.5':
-    resolution: {integrity: sha512-KGYxvIOXcceOAbEk4bi/dVLEK9z8sZ0uBB3Il5b1rhfClSpcX0yfRO0KmTkqR2cnQDymwLB+25ZyMzICg/cm/A==}
 
   '@swc/types@0.1.28':
     resolution: {integrity: sha512-V6Mnml8v09QALx6K0elJ7o9K/MkVDtW3t6L+7Ou/JcWtb3xwId2AH4FeOceySd2JaO87IMw4+6vSZxLm34LPbw==}
@@ -13519,12 +13509,6 @@ packages:
     peerDependencies:
       react: 19.3.0
 
-  react-tweet@3.2.2:
-    resolution: {integrity: sha512-hIkxAVPpN2RqWoDEbo3TTnN/pDcp9/Jb6pTgiA4EbXa9S+m2vHIvvZKHR+eS0PDIsYqe+zTmANRa5k6+/iwGog==}
-    peerDependencies:
-      react: 19.3.0
-      react-dom: 19.3.0
-
   react@19.3.0:
     resolution: {integrity: sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog==}
     engines: {node: '>=0.10.0'}
@@ -14401,11 +14385,6 @@ packages:
   swagger2openapi@7.0.8:
     resolution: {integrity: sha512-upi/0ZGkYgEcLeGieoz8gT74oWHA0E7JivX7aN9mAf+Tc7BQoRBvnIGHoPDw+f9TXTW4s6kGYCZJtauP6OYp7g==}
     hasBin: true
-
-  swr@2.3.4:
-    resolution: {integrity: sha512-bYd2lrhc+VarcpkgWclcUi92wYCpOgMws9Sd1hG1ntAu0NEy+14CbotuFjshBU2kt9rYj9TSmDcybpxpeTU1fg==}
-    peerDependencies:
-      react: 19.3.0
 
   table@6.9.0:
     resolution: {integrity: sha512-9kY+CygyYM6j02t5YFHbNz2FN5QmYGv9zAjVp4lCDjlCw7amdckXlEt/bjMhUIfj4ThGRE4gCUH5+yGnNuPo5A==}
@@ -22033,11 +22012,6 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@swc/helpers@0.5.5':
-    dependencies:
-      '@swc/counter': 0.1.3
-      tslib: 2.8.1
-
   '@swc/types@0.1.28':
     dependencies:
       '@swc/counter': 0.1.3
@@ -29139,14 +29113,6 @@ snapshots:
       react: 19.3.0
       refractor: 3.6.0
 
-  react-tweet@3.2.2(patch_hash=23b8c88a3d3ed457923e1c28faad6081d700def76aa94960a04cd2bf68eefb3e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
-    dependencies:
-      '@swc/helpers': 0.5.5
-      clsx: 2.1.0
-      react: 19.3.0
-      react-dom: 19.3.0(react@19.3.0)
-      swr: 2.3.4(react@19.3.0)
-
   react@19.3.0: {}
 
   read-cache@1.0.0:
@@ -30207,12 +30173,6 @@ snapshots:
       yargs: 17.7.3
     transitivePeerDependencies:
       - encoding
-
-  swr@2.3.4(react@19.3.0):
-    dependencies:
-      dequal: 2.0.3
-      react: 19.3.0
-      use-sync-external-store: 1.5.0(react@19.3.0)
 
   table@6.9.0:
     dependencies:
