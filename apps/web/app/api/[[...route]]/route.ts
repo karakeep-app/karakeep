@@ -27,6 +27,8 @@ const oauthChallenge = createMiddleware(async (c, next) => {
       "WWW-Authenticate",
       `Bearer resource_metadata="${serverConfig.publicUrl}/.well-known/oauth-protected-resource/api"`,
     );
+    // Browsers don't let clients on other origins read it otherwise.
+    c.res.headers.append("Access-Control-Expose-Headers", "WWW-Authenticate");
   }
 });
 

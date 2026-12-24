@@ -87,7 +87,7 @@ Other OAuth clients can get access tokens for the API the same way, by requestin
 
 This is available when the remote MCP server is enabled. To allow it without serving `/mcp`, set `OAUTH_SERVER_ENABLED=true` instead of `MCP_SERVER_ENABLED`.
 
-Clients that support OAuth discovery (RFC 9728) find everything they need from the API's `401` responses. For the others, the OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
+Clients that support OAuth discovery (RFC 9728) find everything they need from the resource, `https://<YOUR_SERVER_ADDR>/api`. The API's `401` responses point to the same metadata, but strict clients may not accept it from there, as its resource isn't the exact URL they requested. For clients without discovery, the OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
 
 # Usage with Codex Desktop
 

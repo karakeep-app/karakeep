@@ -1221,6 +1221,9 @@ describe("mcp server", () => {
       expect(res.headers.get("www-authenticate")).toBe(
         `Bearer resource_metadata="${metadataUrl}"`,
       );
+      expect(res.headers.get("access-control-expose-headers")).toBe(
+        "WWW-Authenticate",
+      );
     }
 
     const { GET } =
