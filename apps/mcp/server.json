@@ -3,7 +3,7 @@
   "name": "com.karakeep/karakeep",
   "title": "Karakeep",
   "description": "Search, read, save and organize bookmarks in Karakeep.",
-  "version": "0.36.0",
+  "version": "0.36.1",
   "websiteUrl": "https://karakeep.com",
   "repository": {
     "url": "https://github.com/karakeep-app/karakeep",
@@ -28,7 +28,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@karakeep/mcp",
-      "version": "0.36.0",
+      "version": "0.36.1",
       "transport": {
         "type": "stdio"
       },
