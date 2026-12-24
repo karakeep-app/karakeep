@@ -213,6 +213,7 @@ registry.registerPath({
     params: z.object({ tagId: TagIdSchema }),
     body: {
       description: "The tags to merge into this tag.",
+      required: true,
       content: {
         "application/json": {
           schema: zMergeTagsRequestSchema.omit({ intoTagId: true }),

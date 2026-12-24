@@ -3537,6 +3537,7 @@
         ],
         "requestBody": {
           "description": "The tags to merge into this tag.",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {

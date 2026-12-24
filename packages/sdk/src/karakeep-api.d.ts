@@ -2640,7 +2640,7 @@ export interface operations {
       cookie?: never;
     };
     /** @description The tags to merge into this tag. */
-    requestBody?: {
+    requestBody: {
       content: {
         "application/json": {
           fromTagIds: string[];
