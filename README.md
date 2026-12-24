@@ -28,7 +28,7 @@ Karakeep (previously Hoarder) is a self-hostable bookmark-everything app with a 
 - Full text & semantic search of all the content stored.
 - LLM-based automatic tagging and summarization. With supports for local models using ollama!
 - LLM Agents (e.g. OpenClaw, Hermes) friendly with powerful [CLI](https://docs.karakeep.com/integrations/command-line), and [official skills](https://docs.karakeep.com/integrations/agentic-skills).
-- Official [MCP server](https://docs.karakeep.com/integrations/mcp) for Claude, Cursor, Codex and other AI assistants. On Karakeep Cloud, connect it from [Claude's directory](https://claude.ai/customize/connectors). You can also connect to the remote server at `/mcp` and sign in with OAuth, or run [`@karakeep/mcp`](https://www.npmjs.com/package/@karakeep/mcp) locally.
+- Official [MCP server](https://docs.karakeep.com/integrations/mcp) for Claude, Cursor, Codex and other AI assistants. On Karakeep Cloud, connect it from [Claude's directory](https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory). You can also connect to the remote server at `/mcp` and sign in with OAuth, or run [`@karakeep/mcp`](https://www.npmjs.com/package/@karakeep/mcp) locally.
 - Rule-based engine for customized management.
 - OCR for extracting text from images.
 - [Chrome plugin](https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje), [Firefox addon](https://addons.mozilla.org/en-US/firefox/addon/karakeep/), and [Safari extension](https://apps.apple.com/gb/app/karakeep-app/id6479258022?platform=mac) for quick bookmarking.

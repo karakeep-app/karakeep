@@ -30,7 +30,7 @@ The examples below use Karakeep Cloud. If you're self-hosting, replace the URL w
 
 On Karakeep Cloud, use the Karakeep connector from Claude's directory:
 
-1. Open [Connectors](https://claude.ai/customize/connectors) in Claude and search the directory for Karakeep.
+1. Open [Karakeep in Claude's directory](https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory).
 2. Click Connect, then sign in to Karakeep and approve the access.
 
 The directory connector only works with Karakeep Cloud. If you're self-hosting, add a custom connector instead:

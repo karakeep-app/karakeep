@@ -11,7 +11,7 @@ The remote server's URL is `https://cloud.karakeep.com/mcp`. You can disconnect 
 
 ### Claude
 
-1. Open [Connectors](https://claude.ai/customize/connectors) in Claude and search the directory for Karakeep.
+1. Open [Karakeep in Claude's directory](https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory).
 2. Click Connect, then sign in to Karakeep and approve the access.
 
 The connector also works in Claude Desktop.

@@ -6,7 +6,7 @@ These docs cover installing, configuring, using, and integrating with Karakeep. 
 
 To work with a user's bookmarks, prefer the remote MCP server or the CLI over calling the REST API directly. In the URLs below, self-hosted users should replace `https://cloud.karakeep.com` with the address of their server:
 
-- **Remote MCP server:** `https://cloud.karakeep.com/mcp` (streamable HTTP, sign in with OAuth). For Karakeep Cloud, Claude users can connect Karakeep from the connectors directory at <https://claude.ai/customize/connectors>. On self-hosted servers, it's off unless `MCP_SERVER_ENABLED=true` is set.
+- **Remote MCP server:** `https://cloud.karakeep.com/mcp` (streamable HTTP, sign in with OAuth). For Karakeep Cloud, Claude users can connect Karakeep from the connectors directory at <https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory>. On self-hosted servers, it's off unless `MCP_SERVER_ENABLED=true` is set.
 - **REST API:** `https://cloud.karakeep.com/api/v1`, with an `Authorization: Bearer <API key>` header.
 - **CLI:** `npm install -g @karakeep/cli`
 
