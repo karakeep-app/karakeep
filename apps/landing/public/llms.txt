@@ -47,7 +47,7 @@ Use the Karakeep CLI to manage bookmarks, lists, tags, and imports from the term
 
 Connect Karakeep to Claude, Cursor, Codex, and other MCP clients.
 
-- **Remote (Karakeep Cloud):** `https://cloud.karakeep.com/mcp`, over streamable HTTP. Sign in with OAuth, no API key needed.
+- **Remote (Karakeep Cloud):** `https://cloud.karakeep.com/mcp`, over streamable HTTP. Sign in with OAuth, no API key needed. In Claude, connect Karakeep from the connectors directory: <https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory>.
 - **Remote (self-hosted):** `https://<YOUR_SERVER_ADDR>/mcp`, when the server has `MCP_SERVER_ENABLED=true`. Off by default.
 - **Local:** run `npx @karakeep/mcp` with an API key.
 

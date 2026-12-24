@@ -242,7 +242,7 @@ export const INFO_SECTIONS: InfoSection[] = [
     items: [
       {
         label: "MCP server",
-        text: "Official MCP server that lets Claude, Cursor, Codex, and other MCP clients search, read, create, and organize bookmarks, lists, and tags. Connect to the remote server at https://cloud.karakeep.com/mcp and sign in with OAuth, without an API key. Self-hosted servers can serve it at /mcp (off by default), and @karakeep/mcp runs it locally with an API key.",
+        text: "Official MCP server that lets Claude, Cursor, Codex, and other MCP clients search, read, create, and organize bookmarks, lists, and tags. Connect to the remote server at https://cloud.karakeep.com/mcp and sign in with OAuth, without an API key. For Karakeep Cloud, it's also listed in Claude's connectors directory. Self-hosted servers can serve it at /mcp (off by default), and @karakeep/mcp runs it locally with an API key.",
         href: `${DOCS_LINK}/integrations/mcp`,
       },
       {

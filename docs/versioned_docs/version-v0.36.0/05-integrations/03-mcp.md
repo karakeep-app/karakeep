@@ -2,6 +2,49 @@
 
 Karakeep comes with a Model Context Protocol server that can allow LLMs (like claude and codex) to interact with your karakeep data.
 
+- **Karakeep Cloud**: [connect to the remote server](#connect-to-karakeep-cloud) and sign in with your Karakeep account. There's nothing to install and no API key to copy.
+- **Self-hosted**: run `@karakeep/mcp` on your machine with an API key, as shown for [Claude Desktop](#usage-with-claude-desktop) and [Codex Desktop](#usage-with-codex-desktop). The remote server isn't available on self-hosted servers in this version.
+
+## Connect to Karakeep Cloud
+
+The remote server's URL is `https://cloud.karakeep.com/mcp`. You can disconnect a client at any time under Settings > Connected apps.
+
+### Claude
+
+1. Open [Karakeep in Claude's directory](https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory).
+2. Click Connect, then sign in to Karakeep and approve the access.
+
+The connector also works in Claude Desktop.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http karakeep https://cloud.karakeep.com/mcp
+```
+
+Then run `/mcp` in Claude Code and pick `karakeep` to sign in.
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project, then sign in when Cursor asks you to:
+
+```json
+{
+  "mcpServers": {
+    "karakeep": {
+      "url": "https://cloud.karakeep.com/mcp"
+    }
+  }
+}
+```
+
+### Codex
+
+```bash
+codex mcp add karakeep --url https://cloud.karakeep.com/mcp
+codex mcp login karakeep
+```
+
 ## Supported Tools
 
 **Bookmarks**
@@ -72,7 +115,7 @@ From Docker:
 }
 ```
 
-# Usage with Codex Desktop
+## Usage with Codex Desktop
 
 1. Get an API Key from your Karakeep settings page.
 2. Go to Codex Settings > Integrations > Plugins > Add > Add MCP Server.
