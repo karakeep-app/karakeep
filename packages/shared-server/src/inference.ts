@@ -181,7 +181,7 @@ export interface OpenAIInferenceConfig {
   useMaxCompletionTokens: boolean;
   reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
   // Separate from reasoningEffort: the image model is often a different model,
-  // and non-reasoning models (e.g. the default gpt-4o-mini) reject the field.
+  // and non-reasoning models (e.g. gpt-4o-mini) reject the field.
   imageReasoningEffort?:
     | "none"
     | "minimal"
