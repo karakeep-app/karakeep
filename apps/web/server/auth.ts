@@ -12,6 +12,7 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { verifyJwsAccessToken } from "better-auth/oauth2";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 
@@ -65,8 +66,10 @@ const CUSTOM_OAUTH_PROVIDER_ID = "custom";
 const DEFAULT_DISPLAY_NAME = "User";
 
 export const MCP_CONSENT_PAGE = "/oauth/consent";
-// The MCP endpoint, which the access tokens of MCP clients are bound to.
+// What access tokens can be bound to. Tokens are only accepted by the resource
+// the client asked for, so those of MCP clients don't work with the API.
 export const MCP_RESOURCE = `${serverConfig.publicUrl}/mcp`;
+export const API_RESOURCE = `${serverConfig.publicUrl}/api`;
 
 // The better-auth endpoints Karakeep uses. Everything else (update-user,
 // delete-user, account linking, session listing, ...) is rejected, because
@@ -497,9 +500,10 @@ function createOAuthConfig(): GenericOAuthConfig | null {
 
 const oauthConfig = createOAuthConfig();
 
-// Makes Karakeep the OAuth authorization server of its MCP endpoint. MCP
-// clients sign the user in here and get a JWT access token that is only
-// accepted by the MCP endpoint (see app/mcp/route.ts).
+// Makes Karakeep the OAuth authorization server of its MCP endpoint and API.
+// Clients sign the user in here and get a JWT access token that is only
+// accepted by the resource they asked for: the MCP endpoint (see
+// app/mcp/route.ts) or the API (see verifyApiAccessToken).
 function createMcpPlugins() {
   if (!serverConfig.auth.mcp.enabled) {
     return [];
@@ -512,6 +516,10 @@ function createMcpPlugins() {
       loginPage: "/signin",
       consentPage: MCP_CONSENT_PAGE,
       resource: MCP_RESOURCE,
+      // Lets every client ask for API access too. The user has to consent to
+      // each resource, and refreshing a token can't switch to another one.
+      resources: [API_RESOURCE],
+      clientRegistrationDefaultResources: [API_RESOURCE],
       // MCP clients act on behalf of users but don't need to know who they
       // are, so there's no openid, profile or email.
       scopes: ["offline_access"],
@@ -776,6 +784,32 @@ export const auth = betterAuth({
     ...createMcpPlugins(),
   ],
 });
+
+// Verifies an OAuth access token issued for the API, and returns its claims.
+export async function verifyApiAccessToken(token: string) {
+  if (!serverConfig.auth.mcp.enabled) {
+    return null;
+  }
+  const { baseURL } = await auth.$context;
+  try {
+    const payload = await verifyJwsAccessToken(token, {
+      jwksFetch: () => auth.api.getJwks(),
+      jwksCacheKey: auth,
+      // Only access tokens: ID tokens are signed with the same keys.
+      verifyOptions: {
+        issuer: baseURL,
+        audience: API_RESOURCE,
+        typ: "at+jwt",
+        requiredClaims: ["azp"],
+      },
+    });
+    // DPoP bound tokens (cnf) need a proof of possession, which the API
+    // doesn't support.
+    return payload.cnf ? null : payload;
+  } catch {
+    return null;
+  }
+}
 
 async function fetchServerAuthSession(): Promise<AuthSession | null> {
   let session;

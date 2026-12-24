@@ -1,12 +1,55 @@
 import { cache } from "react";
 import { headers } from "next/headers";
-import { getServerAuthSession } from "@/server/auth";
+import { getServerAuthSession, verifyApiAccessToken } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
+import { and, eq } from "drizzle-orm";
 
+import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import { db } from "@karakeep/db";
+import { oauthConsents, users } from "@karakeep/db/schema";
 import { Context, createCallerFactory } from "@karakeep/trpc";
 import { authenticateApiKey } from "@karakeep/trpc/auth";
 import { appRouter } from "@karakeep/trpc/routers/_app";
+
+// OAuth clients are treated as API keys with these scopes, so everything API
+// keys can't do (e.g. managing API keys or the account) is off limits to them
+// as well. The consent page describes these to the user.
+const OAUTH_SCOPES: ZApiKeyScope[] = [
+  "bookmarks:readwrite",
+  "lists:readwrite",
+  "tags:readwrite",
+  "highlights:readwrite",
+  "assets:read",
+];
+
+// The context of a request made with an OAuth access token that has the given
+// (already verified) claims, or null if it no longer grants access.
+export async function createOAuthContext(
+  { sub, azp }: { sub?: string; azp?: unknown },
+  ip: string | null,
+): Promise<Context | null> {
+  if (!sub || typeof azp !== "string") {
+    return null;
+  }
+  // Access tokens stay valid until they expire, so requiring the user's
+  // consent here is what cuts off an app as soon as it's disconnected.
+  const [grant] = await db
+    .select({ user: users })
+    .from(oauthConsents)
+    .innerJoin(users, eq(users.id, oauthConsents.userId))
+    .where(and(eq(oauthConsents.userId, sub), eq(oauthConsents.clientId, azp)))
+    .limit(1);
+  if (!grant) {
+    return null;
+  }
+  return {
+    user: grant.user,
+    // The key id doesn't match any API key.
+    auth: { type: "apiKey", keyId: "oauth", scopes: OAUTH_SCOPES },
+    db,
+    req: { ip },
+  };
+}
 
 export async function createContextFromRequest(req: Request) {
   // TODO: This is a hack until we offer a proper REST API instead of the trpc based one.
@@ -30,8 +73,15 @@ export async function createContextFromRequest(req: Request) {
         },
       };
     } catch {
-      // Fallthrough to cookie-based auth
+      // Fallthrough to OAuth access tokens
     }
+
+    const claims = await verifyApiAccessToken(token);
+    const oauthContext = claims ? await createOAuthContext(claims, ip) : null;
+    if (oauthContext) {
+      return oauthContext;
+    }
+    // Fallthrough to cookie-based auth
   }
 
   return createContext(db, ip);
