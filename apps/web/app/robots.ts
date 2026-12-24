@@ -25,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           : []),
         // Allow social preview bots to read OpenGraph tags and image for
         // referral links (the page itself sets noindex, nofollow).
-        ...(serverConfig.referrals.enabled ? ["/r/", "/og-image.jpg"] : []),
+        ...(serverConfig.referrals.enabled ? ["/r/", "/og-image-v2.jpg"] : []),
         // What a public list needs to render: the JS/CSS bundles, the signed
         // asset URLs for its images, the query that loads more bookmarks as
         // you scroll, and the icons.

@@ -31,7 +31,7 @@ export async function generateMetadata(props: {
   const { code } = await props.params;
   const publicUrl = serverConfig.publicUrl;
   const pageUrl = `${publicUrl}/r/${encodeURIComponent(code)}`;
-  const ogImageUrl = `${publicUrl}/og-image.jpg`;
+  const ogImageUrl = `${publicUrl}/og-image-v2.jpg`;
 
   return {
     title: OG_TITLE,
