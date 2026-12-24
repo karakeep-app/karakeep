@@ -269,7 +269,8 @@ registerTool(
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,
-      openWorldHint: false,
+      // The list can be public.
+      openWorldHint: true,
     },
   },
   async ({ listId, bookmarkId }): Promise<CallToolResult> => {
