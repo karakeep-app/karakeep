@@ -190,6 +190,12 @@ type EventLogInternal =
     }
   | { ["event.name"]: "bookmarks.queried" }
   | {
+      ["event.name"]: "mcp.tool_call";
+      ["user.id"]: string;
+      "mcp.tool": string;
+      "mcp.client_id": string;
+    }
+  | {
       ["event.name"]: "subscription.checkout_started";
       "subscription.billing_period": "monthly" | "yearly";
     }

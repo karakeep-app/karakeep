@@ -1068,7 +1068,11 @@ describe("mcp server", () => {
     const user = await ctx.db.query.users.findFirst({
       where: eq(users.email, email),
     });
-    return { userId: user?.id ?? "", authorization: `Bearer ${token}` };
+    return {
+      userId: user?.id ?? "",
+      clientId,
+      authorization: `Bearer ${token}`,
+    };
   }
 
   test("tells clients where to get an access token", async () => {
@@ -1184,6 +1188,48 @@ describe("mcp server", () => {
       `resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/mcp"`,
     );
     expect((await callAs(bob)).status).toBe(200);
+  });
+
+  test("logs tool calls", async () => {
+    const ctx = await setupMcp();
+    const { userId, clientId, authorization } = await connect(
+      ctx,
+      "user@example.com",
+    );
+    const log = vi.fn();
+    const logger = globalThis.__karakeepEventLogger!;
+    logger.winstonLogger = { log } as unknown as typeof logger.winstonLogger;
+    try {
+      for (const [tool, args] of [
+        ["get-lists", {}],
+        ["get-list", { listId: "missing" }],
+      ] as const) {
+        const res = await ctx.callTool(tool, args, { authorization });
+        // The response is streamed, so wait for the tool to finish.
+        await res.text();
+      }
+    } finally {
+      logger.winstonLogger = null;
+    }
+
+    const event = {
+      "event.name": "mcp.tool_call",
+      "user.id": userId,
+      "mcp.client_id": clientId,
+      duration: expect.any(Number),
+    };
+    expect(log.mock.calls).toEqual([
+      ["info", { ...event, "mcp.tool": "get-lists" }],
+      [
+        "error",
+        {
+          ...event,
+          "mcp.tool": "get-list",
+          "exception.type": "string",
+          "exception.message": expect.stringContaining("not found"),
+        },
+      ],
+    ]);
   });
 
   test("rejects requests from other origins", async () => {
