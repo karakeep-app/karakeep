@@ -885,7 +885,17 @@ const extractImagesFromShreddit = (
     .map((_, el) => $(el).attr("src"))
     .get()
     .find((src) => src && !src.includes("snoovatar"));
-  return preview ? [preview] : [];
+  if (preview) {
+    return [preview];
+  }
+
+  // A video's thumbnail is only in the player's poster until the player loads.
+  const poster = post
+    .find("[poster]")
+    .map((_, el) => cleanAttr($(el).attr("poster")))
+    .get()
+    .find(isRedditImageHost);
+  return poster ? [poster] : [];
 };
 
 // Extracts a post and its top-level comments from Reddit's rendered markup

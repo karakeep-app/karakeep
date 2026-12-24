@@ -859,6 +859,28 @@ describe("provided content", () => {
     );
   });
 
+  test("a video post gets its thumbnail from the player's poster", async () => {
+    const image = async (id: string, poster: string) => {
+      const { image } = await extractMetadata(
+        `<shreddit-post id="t3_${id}" post-title="A clip" post-type="video" content-href="https://v.redd.it/${id}">
+           <shreddit-player src="https://v.redd.it/${id}/HLSPlaylist.m3u8" poster="${poster}"></shreddit-player>
+         </shreddit-post>`,
+        `https://www.reddit.com/r/aww/comments/${id}/slug/`,
+        [redditMetadataRules],
+      );
+      return image;
+    };
+
+    expect(
+      await image(
+        "vid111",
+        "https://external-preview.redd.it/clip.png?width=640&amp;s=1",
+      ),
+    ).toBe("https://external-preview.redd.it/clip.png?width=640&s=1");
+    // Like the post's other images, it has to be on one of Reddit's hosts.
+    expect(await image("vid222", "https://example.com/clip.png")).toBeNull();
+  });
+
   test("relative links and media are resolved against the page", async () => {
     const url = "https://www.reddit.com/r/test/comments/rel333/slug/";
     const htmlDom = load(`
