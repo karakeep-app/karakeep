@@ -66,20 +66,28 @@ describe("extractMetadata", () => {
   });
 
   it("tries the generic rules after a site's, unless one returns null", async () => {
-    const extractImage = async (found: string | null | undefined) =>
-      (
-        await extractMetadata(
-          `<meta property="og:image" content="https://example.com/generic.png">`,
-          "https://example.com/articles/one",
-          [{ image: [() => found] }],
-        )
-      ).image;
+    const extractImage = async (found: string | null | undefined) => {
+      const { image, absent } = await extractMetadata(
+        `<meta property="og:image" content="https://example.com/generic.png">`,
+        "https://example.com/articles/one",
+        [{ image: [() => found] }],
+      );
+      return { image, absent };
+    };
 
-    expect(await extractImage("/own.png")).toBe("https://example.com/own.png");
-    expect(await extractImage(undefined)).toBe(
-      "https://example.com/generic.png",
-    );
-    expect(await extractImage("")).toBe("https://example.com/generic.png");
-    expect(await extractImage(null)).toBeNull();
+    expect(await extractImage("/own.png")).toEqual({
+      image: "https://example.com/own.png",
+      absent: [],
+    });
+    for (const nothing of [undefined, ""]) {
+      expect(await extractImage(nothing)).toEqual({
+        image: "https://example.com/generic.png",
+        absent: [],
+      });
+    }
+    expect(await extractImage(null)).toEqual({
+      image: null,
+      absent: ["image"],
+    });
   });
 });

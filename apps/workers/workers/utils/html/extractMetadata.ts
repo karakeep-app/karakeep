@@ -25,12 +25,19 @@ export interface MetadataPage {
   jsonLd: Record<string, unknown>[];
 }
 
+/** A page's metadata, with null for what wasn't found. */
+export type ExtractedMetadata = Record<MetadataField, string | null> & {
+  /** The fields that a rule says the page has no value for. */
+  absent: MetadataField[];
+};
+
 type RuleResult = string | null | undefined;
 
 /**
  * Reads one field's raw value from the page. Finding nothing (undefined or an
  * empty string) leaves the field to the next rule, while null says that the page
- * has no value for it, so the rules after it aren't tried.
+ * has no value for it: the rules after it aren't tried, and nothing else should
+ * fill the field.
  */
 export type MetadataRule = (
   page: MetadataPage,
@@ -346,7 +353,7 @@ export async function extractMetadata(
   html: string,
   url: string,
   siteRules: MetadataRules[] = [],
-): Promise<Record<MetadataField, string | null>> {
+): Promise<ExtractedMetadata> {
   const $ = load(html);
   const page: MetadataPage = {
     url,
@@ -355,6 +362,7 @@ export async function extractMetadata(
     jsonLd: readJsonLd($),
   };
 
+  const absent: MetadataField[] = [];
   const extractField = async (field: MetadataField) => {
     const rules = [
       ...siteRules.flatMap((site) => site[field] ?? []),
@@ -363,6 +371,7 @@ export async function extractMetadata(
     for (const rule of rules) {
       const raw = await rule(page);
       if (raw === null) {
+        absent.push(field);
         return null;
       }
       const value = raw ? NORMALIZERS[field](raw, url) : null;
@@ -382,5 +391,6 @@ export async function extractMetadata(
     publisher: await extractField("publisher"),
     datePublished: await extractField("datePublished"),
     dateModified: await extractField("dateModified"),
+    absent,
   };
 }
