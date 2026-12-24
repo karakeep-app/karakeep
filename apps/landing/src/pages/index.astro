@@ -3,8 +3,11 @@ import Hero from "../components/Hero.astro";
 import {
   APP_STORE_LINK,
   BASE_URL,
+  CHROME_EXTENSION_LINK,
+  FIREFOX_ADDON_LINK,
   GITHUB_LINK,
   PLAY_STORE_LINK,
+  TWITTER_LINK,
 } from "../constants";
 import Homepage from "../Homepage";
 import Layout from "../layouts/Layout.astro";
@@ -39,8 +42,15 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
           "sameAs": [
             GITHUB_LINK,
             APP_STORE_LINK,
-            PLAY_STORE_LINK
+            PLAY_STORE_LINK,
+            TWITTER_LINK,
+            CHROME_EXTENSION_LINK,
+            FIREFOX_ADDON_LINK,
+            "https://www.npmjs.com/package/@karakeep/mcp",
+            "https://www.npmjs.com/package/@karakeep/cli"
           ],
+          "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+          "isAccessibleForFree": true,
           "offers": [
             {
               "@type": "Offer",
@@ -74,13 +84,20 @@ const ORGANIZATION_ID = `${BASE_URL}/#organization`;
             }
           ],
           "featureList": [
-            "AI-powered bookmark tagging",
-            "Full text search",
+            "AI-powered bookmark tagging and summaries, with OpenAI-compatible providers or local models through Ollama",
+            "Full-text and semantic search",
+            "OCR for text in images and screenshots",
+            "MCP server, CLI, and skills for AI agents",
+            "Full-page and video archiving against link rot",
+            "Reader view and highlights",
+            "Offline reading in the mobile apps",
             "Collaborative lists",
-            "RSS feed integration",
-            "Browser extensions",
-            "Self-hosting support",
+            "Rule engine for automatic organizing",
+            "RSS feed subscriptions and RSS feeds for lists",
+            "Browser extensions for Chrome, Firefox, and Safari",
             "REST API and webhooks",
+            "Self-hosting",
+            "Imports from Pocket, Omnivore, Linkwarden, Instapaper, Readwise Reader, Instagram, TikTok, and browser bookmarks",
             "Dark mode"
           ],
           "screenshot": `${BASE_URL}/og-image.jpg`,

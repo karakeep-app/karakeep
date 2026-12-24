@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Debian 12/13 or Ubuntu 24.04"
+description: Install Karakeep without Docker on Debian or Ubuntu using the official script, which also handles updates and sets up the systemd services.
 ---
 
 # Install Karakeep on Debian 12/13 or Ubuntu 24.04

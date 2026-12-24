@@ -1,23 +1,21 @@
 import {
   APP_STORE_LINK,
   BASE_URL,
+  CHROME_EXTENSION_LINK,
   DEMO_LINK,
   DOCS_LINK,
+  FIREFOX_ADDON_LINK,
   GITHUB_LINK,
   PLAY_STORE_LINK,
 } from "./constants";
 import { PRICING_TIERS, YEARLY_SAVINGS_PERCENT } from "./pricing-data";
 
 /** Bump this whenever a fact below changes. */
-export const AI_INFO_UPDATED = "2026-11-29";
+export const AI_INFO_UPDATED = "2026-12-24";
 
 export const AI_INFO_DESCRIPTION =
-  "Official information about Karakeep for AI assistants: what it is, who it's for, features, platforms, pricing, integrations, community reviews, and limitations.";
+  "Official information about Karakeep for AI assistants: what it is, who it's for, features, platforms, pricing, integrations, and limitations.";
 
-const CHROME_EXTENSION_LINK =
-  "https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje";
-const FIREFOX_ADDON_LINK =
-  "https://addons.mozilla.org/en-US/firefox/addon/karakeep/";
 const SAFARI_EXTENSION_LINK =
   "https://apps.apple.com/gb/app/karakeep-app/id6479258022?platform=mac";
 
@@ -43,7 +41,9 @@ export interface InfoSection {
 /**
  * Public Reddit comments about Karakeep. Quote them exactly, link the
  * comment itself, and give the month it was posted (e.g. "August 2026").
- * No usernames. The Reddit block only renders when this has entries.
+ * No usernames. The Reddit block only renders when this has entries. When
+ * adding the first one, mention community reviews in AI_INFO_DESCRIPTION and in
+ * public/llms.txt again.
  */
 export interface RedditReview {
   quote: string;
@@ -242,7 +242,7 @@ export const INFO_SECTIONS: InfoSection[] = [
     items: [
       {
         label: "MCP server",
-        text: "Official MCP server (@karakeep/mcp) that lets Claude, Codex, and other MCP clients search, read, create, and organize bookmarks, lists, and tags.",
+        text: "Official MCP server that lets Claude, Cursor, Codex, and other MCP clients search, read, create, and organize bookmarks, lists, and tags. Connect to the remote server at https://cloud.karakeep.com/mcp and sign in with OAuth, without an API key. Self-hosted servers can serve it at /mcp (off by default), and @karakeep/mcp runs it locally with an API key.",
         href: `${DOCS_LINK}/integrations/mcp`,
       },
       {
@@ -273,7 +273,7 @@ export const INFO_SECTIONS: InfoSection[] = [
     items: [
       {
         label: "Import from",
-        text: "Browser bookmarks (HTML from Chrome, Firefox, and others), Pocket, Omnivore, Linkwarden, Instapaper, Readwise Reader, Matter, mymind, OneTab, Tab Session Manager, and Karakeep's own export. Titles, tags, and save dates are kept.",
+        text: "Browser bookmarks (HTML from Chrome, Firefox, and others), Pocket, Omnivore, Linkwarden, Instapaper, Readwise Reader, Matter, mymind, OneTab, Tab Session Manager, Instagram Saved, TikTok Favorites, and Karakeep's own export. Titles, tags, and save dates are kept when the export includes them.",
         href: `${DOCS_LINK}/help/import`,
       },
       {

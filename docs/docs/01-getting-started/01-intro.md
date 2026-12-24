@@ -1,5 +1,6 @@
 ---
 slug: /
+description: Karakeep is an open source, self-hostable app for bookmarking links, notes, images, and PDFs, with AI tagging and full-text search. See what it can do.
 ---
 
 # Introduction

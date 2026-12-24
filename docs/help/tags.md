@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: Use tags in Karakeep to label bookmarks by topic, source, or status, filter your library, and build smart lists, with AI tags added for you.
 ---
 
 # Tags

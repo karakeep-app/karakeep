@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Minimal Installation"
+description: Run Karakeep as a single container without Meilisearch, Chrome, or AI. Learn which features you give up and get a minimal Docker Compose file.
 ---
 
 # Minimal Karakeep Installation

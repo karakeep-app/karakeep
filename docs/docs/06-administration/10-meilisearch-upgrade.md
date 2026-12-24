@@ -1,3 +1,7 @@
+---
+description: Fix the incompatible database version error after upgrading Meilisearch by migrating the database in place, or by letting Karakeep rebuild the index.
+---
+
 # Upgrading Meilisearch
 
 Meilisearch won't open a database that was written by an older Meilisearch

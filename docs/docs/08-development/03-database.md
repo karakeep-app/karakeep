@@ -1,3 +1,7 @@
+---
+description: "Change the Karakeep database schema: where the schema lives, how to generate and apply migrations, and how to browse the data in Drizzle Studio."
+---
+
 # Database Migrations
 
 - The database schema lives in `packages/db/schema.ts`.

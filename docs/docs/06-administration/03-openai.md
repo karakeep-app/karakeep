@@ -1,3 +1,7 @@
+---
+description: What automatic tagging in Karakeep costs with OpenAI, for text and for images, and which models are used, so you can estimate your monthly spend.
+---
+
 # Tagging Costs
 
 This service uses OpenAI for automatic tagging. This means that you'll incur some costs if automatic tagging is enabled. There are two type of inferences that we do:

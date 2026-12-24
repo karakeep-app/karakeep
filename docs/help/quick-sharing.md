@@ -1,6 +1,7 @@
 ---
 sidebar_position: 7
 slug: quick-sharing
+description: Save to Karakeep from anywhere with the iOS and Android apps, or in one click from your browser with the Chrome, Firefox, and Safari extensions.
 ---
 
 # Quick capture and sharing

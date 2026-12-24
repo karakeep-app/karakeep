@@ -1,0 +1,60 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.karakeep/karakeep",
+  "title": "Karakeep",
+  "description": "Search, read, save and organize bookmarks in Karakeep.",
+  "version": "0.36.0",
+  "websiteUrl": "https://karakeep.com",
+  "repository": {
+    "url": "https://github.com/karakeep-app/karakeep",
+    "source": "github",
+    "subfolder": "apps/mcp"
+  },
+  "icons": [
+    {
+      "src": "https://cloud.karakeep.com/icons/logo-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cloud.karakeep.com/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@karakeep/mcp",
+      "version": "0.36.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "KARAKEEP_API_ADDR",
+          "description": "Address of the Karakeep server. Use https://cloud.karakeep.com for Karakeep Cloud.",
+          "format": "string",
+          "isRequired": true,
+          "default": "https://cloud.karakeep.com"
+        },
+        {
+          "name": "KARAKEEP_API_KEY",
+          "description": "API key, created in the Karakeep settings under API keys.",
+          "format": "string",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "KARAKEEP_CUSTOM_HEADERS",
+          "description": "Extra HTTP headers to send to the Karakeep server, as a JSON object.",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

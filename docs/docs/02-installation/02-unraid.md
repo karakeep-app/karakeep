@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Unraid"
+description: Run Karakeep on Unraid with the Docker Compose Manager plugin, or install it and the services it needs from the Community Apps templates.
 ---
 
 # Install Karakeep on Unraid

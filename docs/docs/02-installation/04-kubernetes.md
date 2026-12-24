@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Kubernetes"
+description: Deploy Karakeep on a Kubernetes cluster with kustomize. Configure the manifests and secrets, expose the service, and set up ingress with TLS.
 ---
 
 # Deploy Karakeep on Kubernetes

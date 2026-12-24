@@ -1,3 +1,7 @@
+---
+description: Apps, extensions, and integrations that the community has built around Karakeep, including Raycast, Alfred, and other third-party projects.
+---
+
 # Community Projects
 
 This page lists community projects that are built around Karakeep, but not officially supported by the development team.

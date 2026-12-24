@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Docker"
+description: Install Karakeep with Docker Compose. Set up the compose file and environment variables, add AI tagging, start the server, and keep it up to date.
 ---
 
 # Install Karakeep with Docker
