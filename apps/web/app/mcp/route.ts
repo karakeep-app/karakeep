@@ -2,17 +2,22 @@ import { auth, MCP_RESOURCE } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import {
+  createMcpHandler,
+  isInputRequiredResult,
+} from "@modelcontextprotocol/server";
 import { APIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import allApp from "@karakeep/api";
 import { db } from "@karakeep/db";
 import { oauthConsents, users } from "@karakeep/db/schema";
 import { createMcpServer } from "@karakeep/mcp/src/server";
 import { createKarakeepClient } from "@karakeep/sdk";
+import { recordEventLogFailure, withEventLog } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import { Context } from "@karakeep/trpc";
 
@@ -58,6 +63,10 @@ function rejectToken(request: Request) {
   return new Response(null, { status: 401, headers: challenge?.headers });
 }
 
+function getErrorText({ content }: CallToolResult) {
+  return content.map((c) => (c.type === "text" ? c.text : c.type)).join("\n");
+}
+
 async function handler(request: Request) {
   if (!serverConfig.auth.mcp.enabled) {
     return new Response(null, { status: 404 });
@@ -97,7 +106,27 @@ async function handler(request: Request) {
         db,
         req: { ip: getClientIp(request.headers) },
       });
-      return createMcpHandler(() => createMcpServer(client)).fetch(request);
+      const server = () =>
+        createMcpServer(client, (tool, callTool) =>
+          withEventLog(
+            "mcp.tool_call",
+            async () => {
+              const result = await callTool();
+              // Tools return their errors instead of throwing them.
+              if (!isInputRequiredResult(result) && result.isError) {
+                recordEventLogFailure(getErrorText(result));
+              }
+              return result;
+            },
+            {
+              "user.id": grant.user.id,
+              "mcp.tool": tool,
+              // The OAuth client that the access token was issued to.
+              "mcp.client_id": azp,
+            },
+          ),
+        );
+      return createMcpHandler(server).fetch(request);
     },
     { resource: MCP_RESOURCE },
   )(request);
