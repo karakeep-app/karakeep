@@ -110,6 +110,8 @@ interface ShredditExtraction {
 
 interface RedditFetchResult {
   fetched: boolean;
+  // Where the post was read from, for the log.
+  source?: string;
   post?: RedditPostData;
   // Ready-to-use HTML of the post body (already entity-decoded).
   bodyHtml?: string;
@@ -598,14 +600,14 @@ export const normalizeRedditPostUrl = (url: string): string | undefined => {
 const fetchRedditPostPage = async (
   postId: string,
   signal: AbortSignal,
-): Promise<ShredditExtraction | undefined> => {
+): Promise<RedditFetchResult | undefined> => {
   const postUrl = `https://${REDDIT_HOST}/comments/${postId}/`;
   const jar: CookieJar = new Map();
   const warmup = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar, signal);
   let html = await warmup.text();
   const fromWarmup = extractFromShreddit(load(html), postId);
   if (fromWarmup) {
-    return fromWarmup;
+    return shredditToFetchResult(fromWarmup, "an anonymous request");
   }
   if (REDDIT_BLOCKED_MARKER.test(html)) {
     return undefined;
@@ -616,9 +618,10 @@ const fetchRedditPostPage = async (
     return undefined;
   }
   html = await solved.text();
+  const source = "an anonymous request that solved Reddit's challenge";
   const fromSolved = extractFromShreddit(load(html), postId);
   if (fromSolved) {
-    return fromSolved;
+    return shredditToFetchResult(fromSolved, source);
   }
   if (REDDIT_BLOCKED_MARKER.test(html) || jar.size === 0) {
     return undefined;
@@ -626,7 +629,8 @@ const fetchRedditPostPage = async (
   // The submit did not land on the rendered page (e.g. it only set the
   // clearance cookies); request the page again with them.
   const page = await browserGet(postUrl, REDDIT_HTML_ACCEPT, jar, signal);
-  return extractFromShreddit(load(await page.text()), postId);
+  const fromPage = extractFromShreddit(load(await page.text()), postId);
+  return fromPage && shredditToFetchResult(fromPage, source);
 };
 
 const extractMediaUrl = (
@@ -936,8 +940,10 @@ export const extractFromShreddit = (
 
 const shredditToFetchResult = (
   data: ShredditExtraction,
+  source: string,
 ): RedditFetchResult => ({
   fetched: true,
+  source,
   post: {
     title: data.title,
     author: data.author,
@@ -1009,6 +1015,9 @@ const requestRedditOauthPostData = async (
     (listing) => (listing.data.children?.length ?? 0) > 0,
   );
   const post = firstListingWithChildren?.data.children?.[0]?.data;
+  if (!post) {
+    return undefined;
+  }
 
   // Top-level comments (kind "t1") live in the second listing. Nested
   // replies are under each comment's `replies`, so iterating the listings'
@@ -1028,9 +1037,10 @@ const requestRedditOauthPostData = async (
 
   return {
     fetched: true,
+    source: "the Reddit API",
     post,
-    bodyHtml: decodeHtmlEntities(post?.selftext_html ?? ""),
-    images: post && extractImagesFromPost(post),
+    bodyHtml: decodeHtmlEntities(post.selftext_html ?? ""),
+    images: extractImagesFromPost(post),
     comments,
   };
 };
@@ -1074,7 +1084,7 @@ const fetchRedditPostData = async (
     // post, which needs no extra requests.
     const fromDom = htmlDom ? extractFromShreddit(htmlDom, postId) : undefined;
     if (fromDom) {
-      return shredditToFetchResult(fromDom);
+      return shredditToFetchResult(fromDom, "the crawled page");
     }
 
     try {
@@ -1083,7 +1093,7 @@ const fetchRedditPostData = async (
         (signal) => fetchRedditPostPage(postId, signal),
       );
       if (fromHtml) {
-        return shredditToFetchResult(fromHtml);
+        return fromHtml;
       }
     } catch (error) {
       logger.warn(
@@ -1160,9 +1170,15 @@ export async function getRedditPostContent(
     return null;
   }
   const result = await fetchRedditPostData(url);
+  // Logged here rather than when fetching, which the metadata-only parse of the
+  // crawler's preflight probe does too, so that a crawl logs this once.
   if (!result.post) {
+    logger.warn(
+      `[Reddit] Couldn't read post ${postId} from the crawled page or with an anonymous request`,
+    );
     return null;
   }
+  logger.info(`[Reddit] Read post ${postId} from ${result.source}`);
   // Combine the post body (often empty on link/discussion posts) with the top
   // comments so the reader view and tagger have real content. A post with
   // neither (e.g. an image post) is its title and pictures.

@@ -16,6 +16,8 @@ vi.mock("@karakeep/shared/config", () => ({
   default: mockConfig,
 }));
 
+import logger from "@karakeep/shared/logger";
+
 import { closeResponseBody, fetchWithProxy } from "../../../../../network";
 import { reddit } from "./index";
 import type { MetadataField, MetadataRules } from "../../extractMetadata";
@@ -648,6 +650,61 @@ describe("login wall", () => {
   });
 });
 
+describe("the log says where a post was read from", () => {
+  const page = (id: string) => response(postHtmlFor(id));
+  const challenge = () => response(challengePage("jsc_token"));
+  const clearance = () =>
+    response("", 200, [["set-cookie", "token_v2=tok; Path=/"]]);
+  const blocked = () => response("blocked by network security", 403);
+
+  beforeEach(() => {
+    mockedFetch.mockReset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test.each([
+    ["log101", true, [], "the crawled page"],
+    ["log202", false, [page], "an anonymous request"],
+    [
+      "log303",
+      false,
+      [challenge, page],
+      "an anonymous request that solved Reddit's challenge",
+    ],
+    [
+      "log404",
+      false,
+      [challenge, clearance, page],
+      "an anonymous request that solved Reddit's challenge",
+    ],
+    ["log505", false, [blocked], undefined],
+  ])("%s", async (id, inDom, responses, source) => {
+    const info = vi.spyOn(logger, "info");
+    const warn = vi.spyOn(logger, "warn");
+    for (const next of responses) {
+      mockedFetch.mockResolvedValueOnce(next(id));
+    }
+
+    await readable({
+      url: `https://www.reddit.com/r/cpp/comments/${id}/slug/`,
+      htmlDom: load(inDom ? postHtmlFor(id) : ""),
+    });
+
+    expect(mockedFetch).toHaveBeenCalledTimes(responses.length);
+    expect(info.mock.calls).toEqual(
+      source ? [[`[Reddit] Read post ${id} from ${source}`]] : [],
+    );
+    expect(warn.mock.calls).toEqual(
+      source
+        ? []
+        : [[expect.stringContaining(`[Reddit] Couldn't read post ${id}`)]],
+    );
+  });
+});
+
 describe("provided content", () => {
   beforeEach(() => {
     mockedFetch.mockReset();
@@ -834,6 +891,7 @@ describe("OAuth path", () => {
 
   afterEach(() => {
     mockConfig.reddit = {};
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -861,6 +919,7 @@ describe("OAuth path", () => {
   });
 
   test("requests the canonical post, so comment permalinks share one result", async () => {
+    const info = vi.spyOn(logger, "info");
     mockedFetch
       .mockResolvedValueOnce(
         response(JSON.stringify({ access_token: "tok", expires_in: 3600 })),
@@ -879,6 +938,9 @@ describe("OAuth path", () => {
     );
     expect(first).toContain("oauth body");
     expect(first).toContain("oauth comment");
+    expect(info).toHaveBeenCalledWith(
+      "[Reddit] Read post oau123 from the Reddit API",
+    );
 
     // A different permalink of the same post reuses the cached result.
     const second = await readable({
@@ -887,6 +949,29 @@ describe("OAuth path", () => {
     });
     expect(mockedFetch).toHaveBeenCalledTimes(2);
     expect(second).toBe(first);
+  });
+
+  test("an answer without the post falls back to the crawled page", async () => {
+    const info = vi.spyOn(logger, "info");
+    mockedFetch.mockImplementation(async (url) =>
+      response(
+        JSON.stringify(
+          String(url).endsWith("/access_token")
+            ? { access_token: "tok", expires_in: 3600 }
+            : [{ data: { children: [] } }],
+        ),
+      ),
+    );
+
+    const html = await readable({
+      url: "https://www.reddit.com/r/cpp/comments/oae888/slug/",
+      htmlDom: load(postHtmlFor("oae888")),
+    });
+
+    expect(html).toContain("top comment");
+    expect(info).toHaveBeenCalledWith(
+      "[Reddit] Read post oae888 from the crawled page",
+    );
   });
 
   test("keeps a gallery's images in the order they're shown", async () => {
