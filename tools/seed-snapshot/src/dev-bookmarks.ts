@@ -63,8 +63,8 @@ const links: {
     banner: "ramen",
     title: "Homemade Miso Ramen",
     description:
-      "Make a rich miso broth and top each bowl with chashu, scallions, and a soft-boiled egg.",
-    url: "https://www.justonecookbook.com/homemade-chashu-miso-ramen/",
+      "Make a rich miso broth and top each bowl with crispy tofu, scallions, and a soft-boiled egg.",
+    url: "https://www.justonecookbook.com/vegetarian-ramen/",
     tags: ["Japanese", "Noodles", "Dinner"],
     list: "Recipes",
     favourited: true,

@@ -108,7 +108,7 @@ const config: Config = {
   themes: ["docusaurus-theme-openapi-docs"],
 
   themeConfig: {
-    image: "img/opengraph-image.png",
+    image: "img/og-image-v2.jpg",
     navbar: {
       title: "",
       logo: {
