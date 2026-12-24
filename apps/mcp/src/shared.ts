@@ -31,17 +31,23 @@ type ToolRegistration = (server: McpServer) => void;
 
 const toolRegistrations: ToolRegistration[] = [];
 
+// The Claude and OpenAI directories require every tool to set these hints.
+type RequiredToolAnnotations = ToolAnnotations &
+  Required<
+    Pick<ToolAnnotations, "readOnlyHint" | "destructiveHint" | "openWorldHint">
+  >;
+
 export function registerTool<
   OutputArgs extends StandardSchemaWithJSON,
   InputArgs extends StandardSchemaWithJSON | undefined = undefined,
 >(
   name: string,
   config: {
-    title?: string;
+    title: string;
     description?: string;
     inputSchema?: InputArgs;
     outputSchema?: OutputArgs;
-    annotations?: ToolAnnotations;
+    annotations: RequiredToolAnnotations;
     icons?: Icon[];
     _meta?: Record<string, unknown>;
   },

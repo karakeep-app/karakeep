@@ -57,11 +57,12 @@ export async function submitFeedbackHandler({
 registerTool(
   "submit-feedback",
   {
+    title: "Submit feedback",
     description: `Report a problem or send feedback about Karakeep to the administrator of this Karakeep server. The report is emailed to them along with the user's account details. Only use this when the user explicitly asks to report a problem or send feedback, and confirm the content with them first.`,
     inputSchema: z.object(submitFeedbackInputSchema),
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: true,
     },

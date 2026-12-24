@@ -252,7 +252,7 @@ describe("get-bookmark-content", () => {
 
     expect(mockTurndown.turndown).toHaveBeenCalledWith("");
     expect(result.isError).toBeFalsy();
-    expect(textOf(result)).toBe("");
+    expect(textOf(result)).toBe("This bookmark has no content.");
   });
 
   it("passes htmlContent through to turndown when it is a string", async () => {

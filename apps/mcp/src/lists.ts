@@ -16,7 +16,15 @@ import {
 
 registerTool(
   "get-lists",
-  { description: `Retrieves a list of lists.` },
+  {
+    title: "Get lists",
+    description: `Retrieves a list of lists.`,
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
   async (): Promise<CallToolResult> => {
     const res = await karakeepClient.GET("/lists", {
       params: {},
@@ -63,8 +71,14 @@ export async function getListHandler({
 registerTool(
   "get-list",
   {
+    title: "Get list",
     description: `Retrieve a single list by its id.`,
     inputSchema: z.object(getListInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getListHandler,
 );
@@ -140,8 +154,15 @@ ${compactList(res.data)}`,
 registerTool(
   "update-list",
   {
+    title: "Update list",
     description: `Update a list. Only the fields you pass are changed. Length caps and smart-list query rules come from the shared list schema.`,
     inputSchema: z.object(updateListInputSchema),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      // Can make the list public.
+      openWorldHint: true,
+    },
   },
   updateListHandler,
 );
@@ -182,8 +203,14 @@ export async function deleteListHandler({
 registerTool(
   "delete-list",
   {
+    title: "Delete list",
     description: `Delete a list by id. Bookmarks inside the list are not deleted. Child lists are also not deleted. Any child lists become root-level lists (their parentId is set to null). If that isn't the tree change you want, move or re-parent the children before calling this.`,
     inputSchema: z.object(deleteListInputSchema),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   deleteListHandler,
 );
@@ -191,11 +218,18 @@ registerTool(
 registerTool(
   "add-bookmark-to-list",
   {
+    title: "Add bookmark to list",
     description: `Add a bookmark to a list.`,
     inputSchema: z.object({
       listId: z.string().describe(`The listId to add the bookmark to.`),
       bookmarkId: z.string().describe(`The bookmarkId to add.`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      // The list can be public.
+      openWorldHint: true,
+    },
   },
   async ({ listId, bookmarkId }): Promise<CallToolResult> => {
     const res = await karakeepClient.PUT(
@@ -226,11 +260,17 @@ registerTool(
 registerTool(
   "remove-bookmark-from-list",
   {
+    title: "Remove bookmark from list",
     description: `Remove a bookmark from a list.`,
     inputSchema: z.object({
       listId: z.string().describe(`The listId to remove the bookmark from.`),
       bookmarkId: z.string().describe(`The bookmarkId to remove.`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   async ({ listId, bookmarkId }): Promise<CallToolResult> => {
     const res = await karakeepClient.DELETE(
@@ -318,9 +358,14 @@ export async function getListBookmarksHandler(
 registerTool(
   "get-list-bookmarks",
   {
+    title: "Get bookmarks in a list",
     description: `List bookmarks in a list by its stable id. Smart lists are evaluated using their saved query.`,
     inputSchema: z.object(getListBookmarksInputSchema),
-    annotations: { readOnlyHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getListBookmarksHandler,
 );
@@ -328,6 +373,7 @@ registerTool(
 registerTool(
   "create-list",
   {
+    title: "Create list",
     description: `Create a list.`,
     inputSchema: z.object({
       name: z.string().describe(`The name of the list.`),
@@ -337,6 +383,11 @@ registerTool(
         .optional()
         .describe(`The parent list id of this list.`),
     }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   async ({ name, icon, parentId }): Promise<CallToolResult> => {
     const res = await karakeepClient.POST("/lists", {
