@@ -1,0 +1,25 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://cloud.karakeep.com/api/v1",
+      "service-desc": [
+        {
+          "href": "https://raw.githubusercontent.com/karakeep-app/karakeep/refs/heads/main/packages/open-api/karakeep-openapi-spec.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://docs.karakeep.com/api/karakeep-api",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://cloud.karakeep.com/api/health",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

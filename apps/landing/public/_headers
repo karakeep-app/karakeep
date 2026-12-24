@@ -1,0 +1,3 @@
+/.well-known/api-catalog
+  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+  Link: <https://karakeep.com/.well-known/api-catalog>; rel="api-catalog"
