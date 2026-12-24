@@ -42,6 +42,27 @@ describe("resolveContentHandling", () => {
     });
   });
 
+  test("a stand-in from a page that was read keeps the metadata on a blocked render", () => {
+    const resolve = (previouslyCrawled: boolean) =>
+      resolveContentHandling({
+        renderBlocked: true,
+        contentProvidedByAdapter: true,
+        contentIsFallback: true,
+        previouslyCrawled,
+      });
+
+    expect(resolve(false)).toEqual({
+      discardBlockedContent: false,
+      keepPreviousContent: false,
+      skipContentUpdate: false,
+    });
+    expect(resolve(true)).toEqual({
+      discardBlockedContent: false,
+      keepPreviousContent: true,
+      skipContentUpdate: true,
+    });
+  });
+
   test("a stand-in never replaces content from an earlier crawl", () => {
     expect(
       resolveContentHandling({

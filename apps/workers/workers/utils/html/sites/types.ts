@@ -1,5 +1,16 @@
 import type { MetadataRules } from "../extractMetadata";
 
+/** What `SiteAdapter.provideFallbackContent` stands in with. */
+export interface FallbackContent {
+  /** HTML, sanitized by the caller. */
+  html: string;
+  /**
+   * Whether the adapter did read the page, and this is just all there was. The
+   * page's metadata is then as good as it is with provided content.
+   */
+  pageWasRead: boolean;
+}
+
 /**
  * Everything the HTML parser knows about one site, in one place. The generic
  * pipeline stages call into the adapters that match the bookmark's URL.
@@ -45,9 +56,10 @@ export interface SiteAdapter {
    * found nothing and extraction would only scrape a wall, such as a consent
    * banner. It is stored on a first crawl, but it is not recovered content: it
    * never replaces content kept from an earlier crawl, and a blocked render
-   * still discards it. Returns null when there is nothing to stand in.
+   * still discards it unless the adapter read the page. Returns null when there
+   * is nothing to stand in.
    */
-  provideFallbackContent?(url: string): Promise<string | null>;
+  provideFallbackContent?(url: string): Promise<FallbackContent | null>;
 
   /**
    * Whether `url`, the page the browser ended up on, is one of the site's

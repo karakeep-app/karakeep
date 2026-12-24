@@ -38,7 +38,8 @@ export const parseSubprocessOutputSchema = z.object({
   readableContent: z.object({ content: z.string() }).nullable(),
   contentProvidedByAdapter: z.boolean().optional(),
   // The content is an adapter's stand-in (see SiteAdapter.provideFallbackContent)
-  // rather than recovered content; `contentProvidedByAdapter` is false then.
+  // rather than recovered content. `contentProvidedByAdapter` then says whether
+  // the adapter read the page.
   contentIsFallback: z.boolean().optional(),
   readerViewAssessment: z
     .object({

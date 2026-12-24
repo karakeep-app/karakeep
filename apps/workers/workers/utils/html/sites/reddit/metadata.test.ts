@@ -32,6 +32,10 @@ import {
 
 const mockedFetch = vi.mocked(fetchWithProxy);
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 const POST_HTML = `
 <html><body>
 <shreddit-post id="t3_abc123" post-title="vector&lt;T&gt; question" author="alice"
@@ -479,9 +483,10 @@ describe("anonymous challenge flow", () => {
     // Not real content: the adapter reports none, and only offers the stand-in
     // the crawler treats as non-recovered content.
     expect(await reddit.provideContent?.(url)).toBeNull();
-    expect(await reddit.provideFallbackContent?.(url)).toBe(
-      "<p>vector&lt;T&gt; &amp; friends</p>",
-    );
+    expect(await reddit.provideFallbackContent?.(url)).toEqual({
+      html: "<p>vector&lt;T&gt; &amp; friends</p>",
+      pageWasRead: false,
+    });
     expect(mockedFetch).toHaveBeenCalledTimes(1);
   });
 
@@ -492,6 +497,53 @@ describe("anonymous challenge flow", () => {
 
     expect(await reddit.provideContent?.(url)).toContain("top comment");
     expect(await reddit.provideFallbackContent?.(url)).toBeNull();
+  });
+
+  test("a post served without its comments is a stand-in when it's only a title", async () => {
+    const info = vi.spyOn(logger, "info");
+    const read = async (id: string, count: number, children = "") => {
+      const url = `https://www.reddit.com/r/AskReddit/comments/${id}/slug/`;
+      const htmlDom = load(
+        `<shreddit-post id="t3_${id}" post-title="What now?" comment-count="${count}">${children}</shreddit-post>`,
+      );
+      await runRules("title", { url, htmlDom });
+      return {
+        content: await reddit.provideContent?.(url),
+        fallback: await reddit.provideFallbackContent?.(url),
+      };
+    };
+
+    expect(await read("inc001", 31)).toEqual({
+      content: null,
+      fallback: { html: "<p>What now?</p>", pageWasRead: true },
+    });
+    expect(info).toHaveBeenLastCalledWith(
+      "[Reddit] Read only the title of post inc001 from the crawled page",
+    );
+    // Comments without any text (not loaded, or deleted since) don't count.
+    expect(
+      await read(
+        "inc004",
+        31,
+        `<shreddit-comment thingid="t1_a" depth="0"></shreddit-comment>`,
+      ),
+    ).toEqual({
+      content: null,
+      fallback: { html: "<p>What now?</p>", pageWasRead: true },
+    });
+    // Nobody commented, so the title is the whole post.
+    expect(await read("inc002", 0)).toEqual({
+      content: "<p>What now?</p>",
+      fallback: null,
+    });
+    // A picture (or a body) is content in itself.
+    expect(
+      await read("inc003", 31, `<img src="https://preview.redd.it/a.jpg">`),
+    ).toEqual({
+      content: expect.stringContaining("https://preview.redd.it/a.jpg"),
+      fallback: null,
+    });
+    expect(mockedFetch).not.toHaveBeenCalled();
   });
 });
 
@@ -669,10 +721,6 @@ describe("the log says where a post was read from", () => {
 
   beforeEach(() => {
     mockedFetch.mockReset();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   test.each([
@@ -901,7 +949,6 @@ describe("OAuth path", () => {
 
   afterEach(() => {
     mockConfig.reddit = {};
-    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 

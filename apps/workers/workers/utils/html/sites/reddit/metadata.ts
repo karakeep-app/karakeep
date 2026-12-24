@@ -12,6 +12,7 @@ import type {
   MetadataRule,
   MetadataRules,
 } from "../../extractMetadata";
+import type { FallbackContent } from "../types";
 import {
   getRedditWallDestination,
   isRedditHost,
@@ -110,6 +111,7 @@ interface ShredditExtraction {
   bodyHtml: string;
   images: string[];
   comments: RedditComment[];
+  incomplete: boolean;
 }
 
 interface RedditFetchResult {
@@ -122,6 +124,8 @@ interface RedditFetchResult {
   // The post's own images: all of a gallery's in order, else its one picture.
   images?: string[];
   comments?: RedditComment[];
+  // Reddit counts comments but served none to read, and there's only a title.
+  incomplete?: boolean;
 }
 
 const REDDIT_CACHE_TTL_MS = 60 * 1000; // 1 minute TTL to avoid stale data
@@ -929,6 +933,10 @@ export const extractFromShreddit = (
     });
   });
 
+  const bodyHtml =
+    $(`[id="t3_${postId}-post-rtjson-content"]`).first().html()?.trim() ?? "";
+  const images = extractImagesFromShreddit($, post);
+
   return {
     title: cleanAttr(post.attr("post-title")),
     author: cleanAttr(post.attr("author")),
@@ -936,10 +944,14 @@ export const extractFromShreddit = (
       cleanAttr(post.attr("subreddit-prefixed-name")) ??
       (subredditName ? `r/${subredditName}` : undefined),
     createdUtc: Number.isNaN(createdAt) ? undefined : createdAt / 1000,
-    bodyHtml:
-      $(`[id="t3_${postId}-post-rtjson-content"]`).first().html()?.trim() ?? "",
-    images: extractImagesFromShreddit($, post),
+    bodyHtml,
+    images,
     comments,
+    incomplete:
+      !bodyHtml &&
+      images.length === 0 &&
+      comments.length === 0 &&
+      Number(post.attr("comment-count")) > 0,
   };
 };
 
@@ -958,6 +970,7 @@ const shredditToFetchResult = (
   bodyHtml: data.bodyHtml,
   images: data.images,
   comments: data.comments,
+  incomplete: data.incomplete,
 });
 
 const fetchRedditOauthPostData = async (
@@ -1183,7 +1196,13 @@ export async function getRedditPostContent(
     );
     return null;
   }
-  logger.info(`[Reddit] Read post ${postId} from ${result.source}`);
+  logger.info(
+    `[Reddit] Read ${result.incomplete ? "only the title of " : ""}post ${postId} from ${result.source}`,
+  );
+  if (result.incomplete) {
+    // The title alone is only a stand-in (see getRedditFallbackContent).
+    return null;
+  }
   // Combine the post body (often empty on link/discussion posts) with the top
   // comments so the reader view and tagger have real content. A post with
   // neither (e.g. an image post) is its title and pictures.
@@ -1207,18 +1226,24 @@ export async function getRedditPostContent(
  * tagging and summaries. So stand in with the post title read from the crawled
  * DOM. The crawler treats it as a stand-in, not recovered content: it is
  * stored on a first crawl, never replaces content from an earlier crawl, and a
- * later re-crawl can still recover the full body.
+ * later re-crawl can still recover the full body. The same goes for the title of
+ * a post that Reddit served without its comments, when it has nothing else.
  */
 export async function getRedditFallbackContent(
   url: string,
-): Promise<string | null> {
+): Promise<FallbackContent | null> {
   const postId = resolveRedditPostId(url);
-  if (!postId || isRedditWallUrl(url)) {
+  if (!postId) {
     return null;
   }
-  const result = await fetchRedditPostData(url);
-  if (result.post) {
+  const { post, incomplete } = await fetchRedditPostData(url);
+  if (post && !incomplete) {
     return null;
   }
-  return titleToHtml(redditDomTitles.get(postId)) ?? null;
+  // A login wall's page has no title of the post's.
+  const domTitle = isRedditWallUrl(url)
+    ? undefined
+    : redditDomTitles.get(postId);
+  const html = titleToHtml(post ? post.title : domTitle);
+  return html ? { html, pageWasRead: !!post } : null;
 }

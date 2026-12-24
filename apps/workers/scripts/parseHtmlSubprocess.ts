@@ -15,6 +15,7 @@ import {
   parseSubprocessIpcOutputSchema,
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
+import type { FallbackContent } from "../workers/utils/html/sites/types";
 import { getSiteAdapters, isSiteWallUrl } from "../workers/utils/html/sites";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
@@ -135,9 +136,10 @@ async function main() {
       }
     }
     // With no real content, an adapter can still supply a stand-in (e.g. the
-    // post title) so extraction doesn't scrape the site's wall. It doesn't
-    // count as provided content: a blocked render still discards it.
-    let fallbackContent: string | null = null;
+    // post title) so extraction doesn't scrape the site's wall. Unless the
+    // adapter read the page, it doesn't count as provided content: a blocked
+    // render still discards it.
+    let fallbackContent: FallbackContent | null = null;
     if (!providedContent) {
       for (const adapter of siteAdapters) {
         if (!adapter.provideFallbackContent) {
@@ -158,10 +160,11 @@ async function main() {
     const sourceHtml = htmlContent;
     htmlContent = null;
     if (providedContent || fallbackContent) {
-      contentProvidedByAdapter = !!providedContent;
+      contentProvidedByAdapter =
+        !!providedContent || !!fallbackContent?.pageWasRead;
       contentIsFallback = !providedContent;
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
-        providedContent ?? fallbackContent ?? "",
+        providedContent ?? fallbackContent?.html ?? "",
         sourceHtml,
         url,
         { alreadyPreprocessed: true },

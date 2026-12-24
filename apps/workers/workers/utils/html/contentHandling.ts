@@ -3,7 +3,7 @@
 export interface ContentHandlingInput {
   /** The render is a block/challenge page or came back with a retryable status. */
   renderBlocked: boolean;
-  /** A site adapter supplied real content (e.g. from the site's API). */
+  /** A site adapter read the page itself (e.g. through the site's API). */
   contentProvidedByAdapter?: boolean;
   /** The content is only an adapter's stand-in, such as the page title. */
   contentIsFallback?: boolean;
