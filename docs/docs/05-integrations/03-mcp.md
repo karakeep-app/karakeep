@@ -85,7 +85,7 @@ MCP clients only get access to bookmarks, lists, tags, highlights and assets, an
 
 When the remote MCP server is enabled, other OAuth clients can get access tokens for the API the same way, by requesting `resource=https://<YOUR_SERVER_ADDR>/api` instead of `/mcp`. They get the same access as MCP clients, and send the token as `Authorization: Bearer <token>` like an API key. These tokens don't work with `/mcp`.
 
-The OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
+Clients that support OAuth discovery (RFC 9728) find everything they need from the API's `401` responses. For the others, the OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
 
 # Usage with Codex Desktop
 

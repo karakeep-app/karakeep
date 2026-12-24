@@ -1210,6 +1210,25 @@ describe("mcp server", () => {
     );
   }
 
+  test("tells API clients where to get an access token", async () => {
+    await setupMcp();
+    const metadataUrl = `${BASE_URL}/.well-known/oauth-protected-resource/api`;
+    for (const authorization of ["", "Bearer not-a-token"]) {
+      const res = await callApi("/lists", authorization);
+      expect(res.status).toBe(401);
+      expect(res.headers.get("www-authenticate")).toBe(
+        `Bearer resource_metadata="${metadataUrl}"`,
+      );
+    }
+
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/api/route");
+    expect(await (await GET()).json()).toMatchObject({
+      resource: API_URL,
+      authorization_servers: [`${BASE_URL}/api/auth`],
+    });
+  });
+
   test("tokens issued for the API only work with the API", async () => {
     const ctx = await setupMcp();
     const { authorization } = await connect(ctx, "user@example.com", API_URL);
@@ -1318,5 +1337,12 @@ describe("mcp server", () => {
       new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
     );
     expect(metadata.status).toBe(404);
+
+    const unauthorized = await callApi("/lists", "");
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.headers.has("www-authenticate")).toBe(false);
+    const { GET: getApiMetadata } =
+      await import("@/app/.well-known/oauth-protected-resource/api/route");
+    expect((await getApiMetadata()).status).toBe(404);
   });
 });
