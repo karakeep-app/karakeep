@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 // Instances that are meant to be found (e.g. the demo or the cloud) opt into
 // letting crawlers read the auth pages: if they're linked from elsewhere but
 // can't be crawled, Google lists them with "No information is available for
-// this page" instead of their title and description.
+// this page" instead of their title and description. The same goes for the
+// documents that tell agents how to use the API.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -21,7 +22,14 @@ export default function robots(): MetadataRoute.Robots {
         "/public/",
         // "/" redirects to the sign-in page for signed out visitors.
         ...(serverConfig.allowSigninPageIndexing
-          ? ["/$", "/signin$", "/signup$"]
+          ? [
+              "/$",
+              "/signin$",
+              "/signup$",
+              "/.well-known/",
+              "/auth.md$",
+              "/mcp/server-card$",
+            ]
           : []),
         // Allow social preview bots to read OpenGraph tags and image for
         // referral links (the page itself sets noindex, nofollow).
