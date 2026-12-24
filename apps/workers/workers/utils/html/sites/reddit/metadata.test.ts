@@ -942,6 +942,7 @@ describe("OAuth path", () => {
     },
   ];
 
+  // The tokens below expire at once, so no test runs with another one's.
   beforeEach(() => {
     mockedFetch.mockReset();
     mockConfig.reddit = { clientId: "id", clientSecret: "secret" };
@@ -979,7 +980,7 @@ describe("OAuth path", () => {
     const info = vi.spyOn(logger, "info");
     mockedFetch
       .mockResolvedValueOnce(
-        response(JSON.stringify({ access_token: "tok", expires_in: 3600 })),
+        response(JSON.stringify({ access_token: "tok", expires_in: 0 })),
       )
       .mockResolvedValueOnce(response(JSON.stringify(listing)));
 
@@ -1014,7 +1015,7 @@ describe("OAuth path", () => {
       response(
         JSON.stringify(
           String(url).endsWith("/access_token")
-            ? { access_token: "tok", expires_in: 3600 }
+            ? { access_token: "tok", expires_in: 0 }
             : [{ data: { children: [] } }],
         ),
       ),
@@ -1048,7 +1049,7 @@ describe("OAuth path", () => {
       response(
         JSON.stringify(
           String(url).endsWith("/access_token")
-            ? { access_token: "tok", expires_in: 3600 }
+            ? { access_token: "tok", expires_in: 0 }
             : [{ data: { children: [{ kind: "t3", data: post }] } }],
         ),
       ),
