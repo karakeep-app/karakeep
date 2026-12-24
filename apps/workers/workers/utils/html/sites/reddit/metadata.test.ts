@@ -859,6 +859,20 @@ describe("provided content", () => {
     );
   });
 
+  test("a gallery's image counts once when the slide has its preview and its original", () => {
+    const slide = (n: number, id: string) => `<li slot="page-${n}">
+      <img class="media-lightbox-img" src="https://preview.redd.it/a-trip-v0-${id}.png?width=640&amp;s=${n}">
+      <img class="media-lightbox-img" src="https://i.redd.it/${id}.png"></li>`;
+    const page = load(
+      `<shreddit-post id="t3_gal777"><gallery-carousel>${slide(1, "aaa111")}${slide(2, "bbb222")}</gallery-carousel></shreddit-post>`,
+    );
+
+    expect(extractFromShreddit(page, "gal777")?.images).toEqual([
+      "https://preview.redd.it/a-trip-v0-aaa111.png?width=640&s=1",
+      "https://preview.redd.it/a-trip-v0-bbb222.png?width=640&s=2",
+    ]);
+  });
+
   test("a video post gets its thumbnail from the player's poster", async () => {
     const image = async (id: string, poster: string) => {
       const { image } = await extractMetadata(

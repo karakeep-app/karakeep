@@ -859,6 +859,14 @@ const buildCommentsHtml = (comments?: RedditComment[]): string => {
 const cleanAttr = (value: string | undefined): string | undefined =>
   value?.trim() || undefined;
 
+// The file name's id, which an image's preview and its original share:
+// preview.redd.it/some-title-v0-abc123.png?width=640 and i.redd.it/abc123.png.
+const redditImageId = (url: string): string =>
+  /^https?:[^?#]*\/([^/?#]+)/i
+    .exec(url)?.[1]
+    .replace(/^.*-v0-/, "")
+    .replace(/\.\w+$/, "") ?? url;
+
 const extractImagesFromShreddit = (
   $: CheerioAPI,
   post: ReturnType<CheerioAPI>,
@@ -873,7 +881,10 @@ const extractImagesFromShreddit = (
     )
     .get();
   if (gallery.length > 0) {
-    return gallery;
+    // In the page served to an anonymous request, a slide has both the preview
+    // and the original of its image.
+    const ids = gallery.map(redditImageId);
+    return gallery.filter((_, i) => ids.indexOf(ids[i]) === i);
   }
 
   const contentHref = cleanAttr(post.attr("content-href"));
