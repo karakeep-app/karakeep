@@ -23,9 +23,12 @@ Send the access token as \`Authorization: Bearer <access token>\`. It only works
 // no `agent_auth` in the authorization server metadata.
 export function GET() {
   const url = serverConfig.publicUrl;
-  const signup = serverConfig.auth.disableSignups
-    ? ""
-    : ` If the user doesn't have an account yet, send them to ${url}/signup.`;
+  const { disableSignups, disablePasswordAuth } = serverConfig.auth;
+  // The sign-up page is only available with password auth.
+  const signup =
+    disableSignups || disablePasswordAuth
+      ? ""
+      : ` If the user doesn't have an account yet, send them to ${url}/signup.`;
 
   const body = `# Karakeep auth.md
 

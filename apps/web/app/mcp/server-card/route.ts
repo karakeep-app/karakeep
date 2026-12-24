@@ -5,7 +5,8 @@ import serverConfig from "@karakeep/shared/config";
 
 // Describes the MCP server to clients before they connect to it (SEP-2127).
 // They find it through /.well-known/ai-catalog.json. It leaves out the tools on
-// purpose, clients list those once they're connected.
+// purpose, clients list those once they're connected. The CORS headers that the
+// SEP requires are in next.config.mjs, so that they cover preflight requests.
 export function GET() {
   if (!serverConfig.auth.mcp.enabled) {
     return new Response(null, { status: 404 });
@@ -37,7 +38,6 @@ export function GET() {
 
   return new Response(JSON.stringify(card), {
     headers: {
-      "Access-Control-Allow-Origin": "*",
       "Cache-Control": "public, max-age=3600",
       "Content-Type": "application/mcp-server-card+json",
     },

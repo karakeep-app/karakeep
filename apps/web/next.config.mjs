@@ -58,6 +58,17 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/mcp/server-card",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Access-Control-Allow-Methods", value: "GET" },
+          {
+            key: "Access-Control-Allow-Headers",
+            value: "Content-Type, If-None-Match",
+          },
+        ],
+      },
       // Point agents that are given the server's address to its API and to how
       // they get access. "/" redirects to the sign-in page when signed out.
       ...["/", "/signin"].map((source) => ({

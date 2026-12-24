@@ -86,13 +86,18 @@ describe("auth.md", () => {
     expect(body).not.toContain("https://karakeep.example.com/mcp");
   });
 
-  test("only mentions what's enabled on the server", async () => {
-    const body = await getAuthMd({
-      MCP_SERVER_ENABLED: "true",
-      DISABLE_SIGNUPS: "true",
-    });
+  test("describes the MCP server when it's enabled", async () => {
+    const body = await getAuthMd({ MCP_SERVER_ENABLED: "true" });
 
     expect(body).toContain("https://karakeep.example.com/mcp\n");
-    expect(body).not.toContain("https://karakeep.example.com/signup");
   });
+
+  test.each(["DISABLE_SIGNUPS", "DISABLE_PASSWORD_AUTH"])(
+    "doesn't link to the sign-up page with %s",
+    async (name) => {
+      const body = await getAuthMd({ [name]: "true" });
+
+      expect(body).not.toContain("https://karakeep.example.com/signup");
+    },
+  );
 });
