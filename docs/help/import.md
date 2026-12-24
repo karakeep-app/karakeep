@@ -1,12 +1,20 @@
 ---
 sidebar_position: 8
 slug: import
+description: Import bookmarks into Karakeep from Chrome, Firefox, Pocket, Omnivore, Instagram, TikTok, Linkwarden, Instapaper, Readwise Reader, and more.
 ---
 
 # Import your library
 
+Karakeep can import bookmarks from:
 
-Karakeep supports importing bookmarks using the Netscape HTML Format, Pocket's new CSV format & Omnivore's JSONs. Titles, tags and addition date will be preserved during the import. An automatically created list will contain all the imported bookmarks.
+- Browsers such as Chrome and Firefox, and any other app that exports an HTML bookmarks file (the Netscape format)
+- Pocket, Instapaper, Matter, mymind and Readwise Reader (CSV)
+- Omnivore, Linkwarden, Tab Session Manager and other Karakeep accounts (JSON)
+- OneTab (text)
+- Instagram Saved (HTML) and TikTok Favorites (JSON)
+
+Titles, tags and the date you saved each bookmark are kept when the export includes them. An automatically created list will contain all the imported bookmarks.
 
 :::info
 All the URLs in the bookmarks file will be added automatically, you will not be able to pick and choose which bookmarks to import!

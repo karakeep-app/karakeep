@@ -1,3 +1,7 @@
+---
+description: Set up AI tagging, summaries, and semantic search in Karakeep with OpenAI, Ollama, Gemini, OpenRouter, Azure, or any OpenAI-compatible provider.
+---
+
 # Configuring different AI Providers
 
 Karakeep uses LLM providers for AI tagging and summarization. It also uses embedding models for stuff like semantic search. We support OpenAI-compatible providers and ollama. This guide will show you how to configure different providers.

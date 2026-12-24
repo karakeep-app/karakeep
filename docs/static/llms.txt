@@ -1,0 +1,83 @@
+# Karakeep documentation
+
+> Karakeep is an open source bookmark manager for links, notes, images, and PDFs, with AI tagging and full-text search. Self-host it for free or use Karakeep Cloud. Formerly called Hoarder.
+
+These docs cover installing, configuring, using, and integrating with Karakeep. Pages without a version in the URL describe the latest release. For facts about the product, such as pricing and platforms, see <https://karakeep.com/llms.txt>.
+
+To work with a user's bookmarks, prefer the remote MCP server or the CLI over calling the REST API directly. In the URLs below, self-hosted users should replace `https://cloud.karakeep.com` with the address of their server:
+
+- **Remote MCP server:** `https://cloud.karakeep.com/mcp` (streamable HTTP, sign in with OAuth). On self-hosted servers, it's off unless `MCP_SERVER_ENABLED=true` is set.
+- **REST API:** `https://cloud.karakeep.com/api/v1`, with an `Authorization: Bearer <API key>` header.
+- **CLI:** `npm install -g @karakeep/cli`
+
+## Getting started
+
+- [Introduction](https://docs.karakeep.com/): What Karakeep is, its features, and the public demo.
+- [Karakeep Cloud](https://docs.karakeep.com/installation/cloud-hosting): The managed version, with no server to run.
+- [Screenshots](https://docs.karakeep.com/getting-started/screenshots): What the app looks like.
+
+## Help center
+
+- [Welcome](https://docs.karakeep.com/help/): Overview of the guides for people using Karakeep.
+- [Bookmarking](https://docs.karakeep.com/help/bookmarking): Bookmark types, favourites, archiving, notes, highlights, and attachments.
+- [Lists](https://docs.karakeep.com/help/lists): Manual, smart, public, and collaborative lists.
+- [Tags](https://docs.karakeep.com/help/tags): Manual and AI tags.
+- [Quick capture and sharing](https://docs.karakeep.com/help/quick-sharing): Mobile apps and browser extensions.
+- [Import your library](https://docs.karakeep.com/help/import): Supported sources and how to export from them.
+- [Search query language](https://docs.karakeep.com/help/search-query-language): Qualifiers and operators, also used by smart lists, the API, the CLI, and the MCP server.
+- [Advanced workflows](https://docs.karakeep.com/help/advanced-workflows): Rule engine, API, and webhooks.
+- [Your account](https://docs.karakeep.com/help/account): Passwords and deleting your account.
+
+## Installation
+
+- [Docker](https://docs.karakeep.com/installation/docker): The recommended way to self-host, with Docker Compose.
+- [Kubernetes](https://docs.karakeep.com/installation/kubernetes): Deploy with kustomize.
+- [Debian/Ubuntu](https://docs.karakeep.com/installation/debuntu): Install script for servers without Docker.
+- [Arch Linux](https://docs.karakeep.com/installation/archlinux): Community-maintained AUR package.
+- [Unraid](https://docs.karakeep.com/installation/unraid): Docker Compose Manager or Community Apps.
+- [TrueNAS](https://docs.karakeep.com/installation/truenas): TrueNAS app catalog.
+- [PikaPods](https://docs.karakeep.com/installation/pikapods): Paid managed hosting.
+- [Hostinger](https://docs.karakeep.com/installation/hostinger): One-click template on your own VPS.
+- [Minimal installation](https://docs.karakeep.com/installation/minimal-install): A single container without search, Chrome, or AI.
+
+## Configuration
+
+- [Environment variables](https://docs.karakeep.com/configuration/environment-variables): Reference for all server settings.
+- [AI providers](https://docs.karakeep.com/configuration/different-ai-providers): OpenAI, Ollama, Gemini, OpenRouter, Azure, and other OpenAI-compatible providers.
+
+## Integrations
+
+- [MCP server](https://docs.karakeep.com/integrations/mcp): Connect Claude, Cursor, Codex, and other MCP clients.
+- [Command line tool](https://docs.karakeep.com/integrations/command-line): Install, authenticate, and use the CLI.
+- [Agentic skills](https://docs.karakeep.com/integrations/agentic-skills): Teach AI agents to use Karakeep through the CLI.
+- [RSS feeds](https://docs.karakeep.com/integrations/rss-feeds): Subscribe to feeds and publish lists as feeds.
+- [SingleFile](https://docs.karakeep.com/integrations/singlefile): Save pages from the browser as you see them.
+
+## REST API
+
+- [API documentation](https://docs.karakeep.com/api/karakeep-api): Authentication, pagination, and all endpoints.
+- [OpenAPI spec (JSON)](https://raw.githubusercontent.com/karakeep-app/karakeep/refs/heads/main/packages/open-api/karakeep-openapi-spec.json): Machine-readable description of the API.
+- [TypeScript SDK](https://www.npmjs.com/package/@karakeep/sdk): Official client, generated from the spec.
+- [How agents get access](https://karakeep.com/auth.md): OAuth for the MCP server and API keys for the REST API.
+
+## Administration
+
+- [FAQ](https://docs.karakeep.com/administration/FAQ): Lost passwords, user management, and other common questions.
+- [Troubleshooting](https://docs.karakeep.com/administration/troubleshooting): Fixes for common server problems.
+- [Security considerations](https://docs.karakeep.com/administration/security-considerations): Risks of giving access to untrusted users.
+- [Tagging costs](https://docs.karakeep.com/administration/openai): What AI tagging costs with OpenAI.
+- [Migrating between servers](https://docs.karakeep.com/administration/server-migration): Move your data with the CLI.
+- [Upgrading Meilisearch](https://docs.karakeep.com/administration/meilisearch-upgrade): Migrate or rebuild the search index.
+- [Chrome image migration](https://docs.karakeep.com/administration/chrome-image-migration): Move to the Karakeep Chrome image.
+- [Hoarder to Karakeep migration](https://docs.karakeep.com/administration/hoarder-to-karakeep-migration): Switch to the renamed image.
+- [Legacy container upgrade](https://docs.karakeep.com/administration/legacy-container-upgrade): Move to the single container introduced in 0.16.
+
+## Optional
+
+- [Community projects](https://docs.karakeep.com/community/community-projects): Third-party apps and integrations.
+- [Community channels](https://docs.karakeep.com/community/community-channels): Discord and X.
+- [Development setup](https://docs.karakeep.com/development/setup): Run Karakeep from source.
+- [Directory structure](https://docs.karakeep.com/development/directories): What each app and package contains.
+- [Architecture](https://docs.karakeep.com/development/architecture): How the web app, workers, and database fit together.
+- [Database migrations](https://docs.karakeep.com/development/database): Change the database schema.
+- [Source code](https://github.com/karakeep-app/karakeep)

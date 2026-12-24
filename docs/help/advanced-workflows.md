@@ -1,6 +1,7 @@
 ---
 sidebar_position: 10
 slug: advanced-workflows
+description: Automate Karakeep with the rule engine, API, and webhooks, and connect it to other tools to tag, organize, and process your bookmarks.
 ---
 
 # Advanced workflows

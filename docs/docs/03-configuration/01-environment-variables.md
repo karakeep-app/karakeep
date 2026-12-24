@@ -1,3 +1,7 @@
+---
+description: "Reference for the environment variables that configure a self-hosted Karakeep server: authentication, AI, crawling, search, storage, email, and more."
+---
+
 # Configuration
 
 The app is mainly configured by environment variables. All the used environment variables are listed in [packages/shared/config.ts](https://github.com/karakeep-app/karakeep/blob/main/packages/shared/config.ts). The most important ones are:

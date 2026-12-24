@@ -1,3 +1,7 @@
+---
+description: Set up a local Karakeep development environment and run the web app, background workers, mobile app, and browser extension from source.
+---
+
 # Setup
 
 ## Quick Start

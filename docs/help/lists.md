@@ -1,5 +1,6 @@
 ---
 sidebar_position: 2
+description: Organize bookmarks in Karakeep with manual lists you curate, smart lists that update from a search, and lists you share or edit with others.
 ---
 
 # Lists

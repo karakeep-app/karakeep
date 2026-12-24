@@ -1,3 +1,7 @@
+---
+description: Switch a custom Docker Compose setup from the unmaintained Alpine Chrome image to the Chrome image that Karakeep now publishes and tests.
+---
+
 # Migrating to the Karakeep Chrome Image
 
 Karakeep now publishes its own tested Chrome image instead of relying on the

@@ -1,3 +1,7 @@
+---
+description: "What to consider before giving others access to your Karakeep server: crawler risks, server-side request forgery (SSRF) protections, and their limits."
+---
+
 # Security Considerations
 
 If you're going to give app access to untrusted users, there's some security considerations that you'll need to be aware of given how the crawler works. The crawler is basically running a browser to fetch the content of the bookmarks. Any untrusted user can submit bookmarks to be crawled from your server and they'll be able to see the crawling result. This can be abused in multiple ways:

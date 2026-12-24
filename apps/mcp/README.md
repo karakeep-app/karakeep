@@ -75,6 +75,8 @@ From Docker:
       "command": "docker",
       "args": [
         "run",
+        "--rm",
+        "-i",
         "-e",
         "KARAKEEP_API_ADDR=https://<YOUR_SERVER_ADDR>",
         "-e",

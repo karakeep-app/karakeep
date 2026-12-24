@@ -1,3 +1,7 @@
+---
+description: "How Karakeep fits together: the Next.js web app, the SQLite database and job queue, and the workers that crawl, tag, and index bookmarks."
+---
+
 # Architecture
 
 ![Architecture Diagram](/img/architecture/arch.png)

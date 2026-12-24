@@ -1,3 +1,7 @@
+---
+description: Fix common problems on a self-hosted Karakeep server, including database errors, AI tagging that doesn't work, and pages that fail to crawl.
+---
+
 # Troubleshooting
 
 ## SqliteError: no such table: user

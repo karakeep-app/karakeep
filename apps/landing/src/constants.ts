@@ -5,6 +5,10 @@ export const APP_STORE_LINK =
   "https://apps.apple.com/us/app/karakeep-app/id6479258022";
 export const PLAY_STORE_LINK =
   "https://play.google.com/store/apps/details?id=app.hoarder.hoardermobile&pcampaignid=web_share";
+export const CHROME_EXTENSION_LINK =
+  "https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje";
+export const FIREFOX_ADDON_LINK =
+  "https://addons.mozilla.org/en-US/firefox/addon/karakeep/";
 export const DOCS_LINK = "https://docs.karakeep.com";
 export const DEMO_LINK = "https://try.karakeep.com";
 export const CLOUD_SIGNUP_LINK = "https://cloud.karakeep.com/signup";

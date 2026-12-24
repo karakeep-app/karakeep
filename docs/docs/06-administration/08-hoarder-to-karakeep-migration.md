@@ -1,3 +1,7 @@
+---
+description: Hoarder is now called Karakeep. Update your Docker image, or migrate a Debian or Ubuntu installation, to keep receiving new Karakeep releases.
+---
+
 # Hoarder to Karakeep Migration
 
 Hoarder is rebranding to Karakeep. Due to github limitations, the old docker image might not be getting new updates after the rebranding. You might need to update your docker image to point to the new karakeep image instead by applying the following change in the docker compose file.

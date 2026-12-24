@@ -28,6 +28,7 @@ Karakeep (previously Hoarder) is a self-hostable bookmark-everything app with a 
 - Full text & semantic search of all the content stored.
 - LLM-based automatic tagging and summarization. With supports for local models using ollama!
 - LLM Agents (e.g. OpenClaw, Hermes) friendly with powerful [CLI](https://docs.karakeep.com/integrations/command-line), and [official skills](https://docs.karakeep.com/integrations/agentic-skills).
+- Official [MCP server](https://docs.karakeep.com/integrations/mcp) for Claude, Cursor, Codex and other AI assistants. Connect to the remote server at `/mcp` and sign in with OAuth, or run [`@karakeep/mcp`](https://www.npmjs.com/package/@karakeep/mcp) locally.
 - Rule-based engine for customized management.
 - OCR for extracting text from images.
 - [Chrome plugin](https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje), [Firefox addon](https://addons.mozilla.org/en-US/firefox/addon/karakeep/), and [Safari extension](https://apps.apple.com/gb/app/karakeep-app/id6479258022?platform=mac) for quick bookmarking.
@@ -43,7 +44,7 @@ Karakeep (previously Hoarder) is a self-hostable bookmark-everything app with a 
 - SSO support.
 - Dark mode support.
 - Self-hosting first.
-- Bookmark importers from Chrome, Pocket, Linkwarden, Omnivore, Tab Session Manager.
+- Bookmark importers from browsers (Chrome, Firefox and others), Pocket, Omnivore, Linkwarden, Instapaper, Readwise Reader, Matter, mymind, OneTab, Tab Session Manager, Instagram Saved and TikTok Favorites.
 - Automatic sync with browser bookmarks via [floccus](https://floccus.org/).
 
 ## Documentation

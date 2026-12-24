@@ -1,3 +1,7 @@
+---
+description: "Answers to common questions about running a Karakeep server: resetting a lost password, adding administrators, and adding users when signups are off."
+---
+
 # Frequently Asked Questions (FAQ)
 
 ## User Management

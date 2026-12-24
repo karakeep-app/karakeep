@@ -1,6 +1,8 @@
 ---
 import { Image } from "astro:assets";
-import { GITHUB_LINK } from "../constants";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { CLOUD_SIGNUP_LINK, DOCS_LINK, GITHUB_LINK } from "../constants";
 import heroDashboard from "../assets/hero-dashboard.webp";
 import iosHome from "../assets/ios-home.webp";
 ---
@@ -36,6 +38,28 @@ import iosHome from "../assets/ios-home.webp";
       Save links, notes, images, and PDFs in one searchable library, and let AI
       tag them as you collect. Built for the data hoarders out there.
     </p>
+    <div class="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+      <a
+        href={CLOUD_SIGNUP_LINK}
+        class={cn(
+          "w-full px-9 shadow-[0_1px_2px_rgba(23,23,23,0.2),0_8px_24px_-8px_rgba(23,23,23,0.4)] sm:w-auto",
+          buttonVariants({ variant: "brand", size: "lg" }),
+        )}
+      >
+        Try Karakeep Cloud
+      </a>
+      <a
+        href={`${DOCS_LINK}/installation/docker`}
+        target="_blank"
+        rel="noreferrer"
+        class={cn(
+          "w-full px-9 sm:w-auto",
+          buttonVariants({ variant: "outline", size: "lg" }),
+        )}
+      >
+        Self-host with Docker
+      </a>
+    </div>
   </div>
 
   <!-- Hero screenshot in a browser frame -->

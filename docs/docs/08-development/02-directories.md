@@ -1,3 +1,7 @@
+---
+description: Find your way around the Karakeep monorepo, with a short description of what each app and shared package contains and where the main logic lives.
+---
+
 # Directory Structure
 
 ## Apps

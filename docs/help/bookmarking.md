@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 slug: bookmarking
+description: Learn what you can save in Karakeep, from links and notes to images and PDFs, and how favourites, archiving, highlights, and attachments work.
 ---
 
 # Bookmarking
