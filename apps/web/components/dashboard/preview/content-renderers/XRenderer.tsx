@@ -42,7 +42,7 @@ function XRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
   return (
     <div className="relative h-full w-full overflow-auto">
       <div className="flex justify-center p-4">
-        <Tweet id={tweetId} />
+        <Tweet id={tweetId} apiUrl={`/api/tweets/${tweetId}`} />
       </div>
     </div>
   );

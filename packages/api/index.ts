@@ -24,6 +24,7 @@ import publicRoute from "./routes/public";
 import rss from "./routes/rss";
 import tags from "./routes/tags";
 import trpc from "./routes/trpc";
+import tweets from "./routes/tweets";
 import users from "./routes/users";
 import version from "./routes/version";
 import webhooks from "./routes/webhooks";
@@ -99,6 +100,7 @@ app
   .route("/trpc", trpc)
   .route("/v1", v1)
   .route("/assets", assets)
+  .route("/tweets", tweets)
   .route("/public", publicRoute)
   .route("/metrics", metrics)
   .route("/webhooks", webhooks);
