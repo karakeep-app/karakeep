@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   GET as getApiCatalog,
@@ -54,5 +54,45 @@ describe("well-known routes", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Link")).toContain('rel="api-catalog"');
     expect(await response.text()).toBe("");
+  });
+});
+
+describe("auth.md", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function getAuthMd(env: Record<string, string>) {
+    vi.resetModules();
+    vi.stubEnv("NEXTAUTH_URL", "https://karakeep.example.com");
+    for (const [key, value] of Object.entries(env)) {
+      vi.stubEnv(key, value);
+    }
+    const { GET } = await import("../auth.md/route");
+    const response = GET();
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/markdown; charset=utf-8",
+    );
+    return response.text();
+  }
+
+  test("describes API keys using the server's own address", async () => {
+    const body = await getAuthMd({});
+
+    expect(body).toMatch(/^# .*auth\.md\n/);
+    expect(body).toContain("https://karakeep.example.com/settings/api-keys");
+    expect(body).toContain("https://karakeep.example.com/signup");
+    expect(body).not.toContain("https://karakeep.example.com/mcp");
+  });
+
+  test("only mentions what's enabled on the server", async () => {
+    const body = await getAuthMd({
+      MCP_SERVER_ENABLED: "true",
+      DISABLE_SIGNUPS: "true",
+    });
+
+    expect(body).toContain("https://karakeep.example.com/mcp\n");
+    expect(body).not.toContain("https://karakeep.example.com/signup");
   });
 });
