@@ -12,6 +12,7 @@ import type { RateLimitConfig } from "@karakeep/shared/ratelimiting";
 import { getInMemoryDB } from "@karakeep/db/drizzle";
 import {
   accounts,
+  oauthConsents,
   referralCodes,
   referrals,
   sessions,
@@ -44,6 +45,8 @@ async function setup(env: Record<string, string> = {}) {
   const db = getInMemoryDB(true);
   const sent: SentEmail[] = [];
   vi.doMock("@karakeep/db", () => ({ db }));
+  // API requests without a valid token fall back to the session cookie.
+  vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
   vi.doMock("@karakeep/trpc/email", () => ({
     sendVerificationEmail: async (
       email: string,
@@ -121,6 +124,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@karakeep/db");
   vi.doUnmock("@karakeep/trpc/email");
+  vi.doUnmock("next/headers");
 });
 
 describe("better-auth configuration", () => {
@@ -939,10 +943,13 @@ describe("referral attribution", () => {
 
 describe("mcp server", () => {
   const MCP_URL = `${BASE_URL}/mcp`;
+  const API_URL = `${BASE_URL}/api`;
   const REDIRECT_URI = "http://localhost:9999/callback";
 
-  async function setupMcp() {
-    const ctx = await setup({ MCP_SERVER_ENABLED: "true" });
+  async function setupMcp(
+    env: Record<string, string> = { MCP_SERVER_ENABLED: "true" },
+  ) {
+    const ctx = await setup(env);
     const { POST } = await import("@/app/mcp/route");
 
     function callTool(
@@ -988,6 +995,10 @@ describe("mcp server", () => {
   async function authorize(
     ctx: Awaited<ReturnType<typeof setupMcp>>,
     clientId: string,
+    {
+      resource = MCP_URL,
+      cookie = "",
+    }: { resource?: string | null; cookie?: string } = {},
   ) {
     const verifier = "a".repeat(64);
     const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -999,24 +1010,29 @@ describe("mcp server", () => {
       state: "the-state",
       code_challenge: challenge,
       code_challenge_method: "S256",
-      resource: MCP_URL,
+      ...(resource !== null ? { resource } : {}),
     })) {
       url.searchParams.set(key, value);
     }
-    const res = await ctx.auth.handler(new Request(url));
+    const res = await ctx.auth.handler(
+      new Request(url, { headers: { cookie } }),
+    );
     const location = new URL(res.headers.get("location") ?? "", BASE_URL);
-    return { location, verifier };
+    return { status: res.status, location, verifier };
   }
 
   // Signs up a user, and has them approve a new client.
   async function connect(
     ctx: Awaited<ReturnType<typeof setupMcp>>,
     email: string,
+    resource = MCP_URL,
   ) {
     await ctx.signUp(email);
     const clientId = await register(ctx.call);
 
-    const { location: login, verifier } = await authorize(ctx, clientId);
+    const { location: login, verifier } = await authorize(ctx, clientId, {
+      resource,
+    });
     expect(login.pathname).toBe("/signin");
 
     // Signing in continues the authorization, which needs the user's consent.
@@ -1056,19 +1072,25 @@ describe("mcp server", () => {
           redirect_uri: REDIRECT_URI,
           client_id: clientId,
           code_verifier: verifier,
-          resource: MCP_URL,
+          resource,
         }),
       }),
     );
     expect(tokenRes.status).toBe(200);
-    const { access_token: token } = z
+    const { access_token: token, refresh_token: refreshToken } = z
       .object({ access_token: z.string(), refresh_token: z.string() })
       .parse(await tokenRes.json());
 
     const user = await ctx.db.query.users.findFirst({
       where: eq(users.email, email),
     });
-    return { userId: user?.id ?? "", authorization: `Bearer ${token}` };
+    return {
+      userId: user?.id ?? "",
+      authorization: `Bearer ${token}`,
+      clientId,
+      refreshToken,
+      cookie: signIn.cookie,
+    };
   }
 
   test("tells clients where to get an access token", async () => {
@@ -1186,6 +1208,115 @@ describe("mcp server", () => {
     expect((await callAs(bob)).status).toBe(200);
   });
 
+  async function callApi(path: string, authorization: string) {
+    const { GET } = await import("@/app/api/[[...route]]/route");
+    return await GET(
+      new Request(`${BASE_URL}/api/v1${path}`, { headers: { authorization } }),
+    );
+  }
+
+  test("tells API clients where to get an access token", async () => {
+    await setupMcp();
+    const metadataUrl = `${BASE_URL}/.well-known/oauth-protected-resource/api`;
+    for (const authorization of ["", "Bearer not-a-token"]) {
+      const res = await callApi("/lists", authorization);
+      expect(res.status).toBe(401);
+      const error = authorization ? 'error="invalid_token", ' : "";
+      expect(res.headers.get("www-authenticate")).toBe(
+        `Bearer ${error}resource_metadata="${metadataUrl}"`,
+      );
+      expect(res.headers.get("access-control-expose-headers")).toBe(
+        "WWW-Authenticate",
+      );
+    }
+
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/api/route");
+    expect(await (await GET()).json()).toMatchObject({
+      resource: API_URL,
+      authorization_servers: [`${BASE_URL}/api/auth`],
+    });
+  });
+
+  test("tokens issued for the API only work with the API", async () => {
+    const ctx = await setupMcp();
+    const { authorization } = await connect(ctx, "user@example.com", API_URL);
+    expect((await callApi("/lists", authorization)).status).toBe(200);
+    // Not one of the permissions the user consents to.
+    expect((await callApi("/backups", authorization)).status).toBe(403);
+    expect(
+      (await ctx.callTool("get-lists", {}, { authorization })).status,
+    ).toBe(401);
+
+    // What disconnecting the app does.
+    await ctx.db.delete(oauthConsents);
+    expect((await callApi("/lists", authorization)).status).toBe(401);
+  });
+
+  test("tokens issued for MCP can't be used with the API", async () => {
+    const ctx = await setupMcp();
+    const { authorization, clientId, refreshToken, cookie } = await connect(
+      ctx,
+      "user@example.com",
+    );
+    expect(
+      (await ctx.callTool("get-lists", {}, { authorization })).status,
+    ).toBe(200);
+    expect((await callApi("/lists", authorization)).status).toBe(401);
+
+    // Neither refreshing the token nor the consent given for MCP can be used
+    // to get one for the API.
+    const refresh = await ctx.auth.handler(
+      new Request(`${BASE_URL}/api/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+          client_id: clientId,
+          resource: API_URL,
+        }),
+      }),
+    );
+    expect(refresh.status).toBe(400);
+    expect(await refresh.json()).toMatchObject({ error: "invalid_target" });
+    const { location } = await authorize(ctx, clientId, {
+      resource: API_URL,
+      cookie,
+    });
+    expect(location.pathname).toBe("/oauth/consent");
+    // Leaving out the resource would skip the consent page, and allow getting
+    // a token for any resource with the code.
+    const withoutResource = await authorize(ctx, clientId, {
+      resource: null,
+      cookie,
+    });
+    expect(withoutResource.status).toBe(400);
+    // The parameters of a POST are read from its body, not from the URL.
+    const post = await ctx.auth.handler(
+      new Request(
+        `${BASE_URL}/api/auth/oauth2/authorize?${new URLSearchParams({ resource: MCP_URL })}`,
+        {
+          method: "POST",
+          headers: {
+            cookie,
+            origin: BASE_URL,
+            "content-type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            response_type: "code",
+            client_id: clientId,
+            redirect_uri: REDIRECT_URI,
+            code_challenge: "a".repeat(43),
+            code_challenge_method: "S256",
+          }),
+        },
+      ),
+    );
+    expect(post.status).toBe(400);
+    expect(await post.json()).toMatchObject({ error: "invalid_target" });
+  });
+
   test("rejects requests from other origins", async () => {
     const ctx = await setupMcp();
     const { authorization } = await connect(ctx, "user@example.com");
@@ -1229,6 +1360,24 @@ describe("mcp server", () => {
     expect(callback.searchParams.has("code")).toBe(false);
   });
 
+  test("OAuth can be enabled for the API without serving MCP", async () => {
+    const ctx = await setupMcp({ OAUTH_SERVER_ENABLED: "true" });
+    const api = await connect(ctx, "api@example.com", API_URL);
+    expect((await callApi("/lists", api.authorization)).status).toBe(200);
+
+    const mcp = await connect(ctx, "mcp@example.com");
+    for (const { authorization } of [api, mcp]) {
+      const res = await ctx.callTool("get-lists", {}, { authorization });
+      expect(res.status).toBe(404);
+    }
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(
+      new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
+    );
+    expect(metadata.status).toBe(404);
+  });
+
   test("is disabled by default", async () => {
     const { call } = await setup();
     const register = await call("/oauth2/register", {
@@ -1245,5 +1394,12 @@ describe("mcp server", () => {
       new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
     );
     expect(metadata.status).toBe(404);
+
+    const unauthorized = await callApi("/lists", "");
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.headers.has("www-authenticate")).toBe(false);
+    const { GET: getApiMetadata } =
+      await import("@/app/.well-known/oauth-protected-resource/api/route");
+    expect((await getApiMetadata()).status).toBe(404);
   });
 });

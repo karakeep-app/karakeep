@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ConnectedAppsPage() {
-  if (!serverConfig.auth.mcp.enabled) {
+  if (!serverConfig.auth.oauthServer.enabled) {
     redirect("/settings");
   }
 

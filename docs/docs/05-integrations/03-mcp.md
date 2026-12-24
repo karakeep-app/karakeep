@@ -79,7 +79,15 @@ Karakeep can also serve MCP itself, at `/mcp`. Instead of running the MCP server
 1. Set `MCP_SERVER_ENABLED=true` on the Karakeep server. `NEXTAUTH_URL` must be the address users reach Karakeep at, and must use HTTPS (except on localhost).
 2. Add `https://<YOUR_SERVER_ADDR>/mcp` as a remote MCP server in your MCP client. It will send you to Karakeep to sign in and approve its access.
 
-MCP clients only get access to bookmarks, lists, tags, highlights and assets, and can't manage your account or API keys. You can disconnect them at any time under Settings > Connected apps.
+MCP clients only get access to bookmarks, lists, tags, highlights and assets, and can't manage your account or API keys. You can disconnect them at any time under Settings > Connected apps. The access tokens they get only work with `/mcp`, not with the API.
+
+### Using OAuth with the API
+
+Other OAuth clients can get access tokens for the API the same way, by requesting `resource=https://<YOUR_SERVER_ADDR>/api` instead of `/mcp`. They get the same access as MCP clients, and send the token as `Authorization: Bearer <token>` like an API key. These tokens don't work with `/mcp`.
+
+This is available when the remote MCP server is enabled. To allow it without serving `/mcp`, set `OAUTH_SERVER_ENABLED=true` instead of `MCP_SERVER_ENABLED`.
+
+Clients that support OAuth discovery (RFC 9728) find everything they need from the resource, `https://<YOUR_SERVER_ADDR>/api`. The API's `401` responses point to the same metadata, but strict clients may not accept it from there, as its resource isn't the exact URL they requested. For clients without discovery, the OAuth endpoints, including the one to register a client, are listed at `https://<YOUR_SERVER_ADDR>/.well-known/oauth-authorization-server/api/auth`.
 
 # Usage with Codex Desktop
 

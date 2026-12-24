@@ -90,11 +90,14 @@ When setting up OAuth, the allowed redirect URLs configured at the provider shou
 
 For more information on `OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING`, check the [Better Auth account-linking documentation](https://www.better-auth.com/docs/concepts/users-accounts#account-linking).
 
-### MCP Server
+### OAuth and MCP Server
 
-| Name               | Required | Default | Description                                                                                                                                                                                                                         |
-| ------------------ | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP_SERVER_ENABLED | No       | false   | Whether to serve the [remote MCP server](../integrations/mcp#remote-mcp-server) at `/mcp`, which users connect their MCP clients to by signing in with their Karakeep account. `NEXTAUTH_URL` must use HTTPS (except on localhost). |
+These let other apps access Karakeep by having users sign in with their Karakeep account. They're unrelated to the `OAUTH_*` settings above, which let users sign in to Karakeep with another provider.
+
+| Name                 | Required | Default | Description                                                                                                                                                                                                                                                              |
+| -------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OAUTH_SERVER_ENABLED | No       | false   | Whether apps can [use OAuth to access the API](../integrations/mcp#using-oauth-with-the-api) instead of an API key. `NEXTAUTH_URL` must use HTTPS (except on localhost).                                                                                                 |
+| MCP_SERVER_ENABLED   | No       | false   | Whether to serve the [remote MCP server](../integrations/mcp#remote-mcp-server) at `/mcp`, which users connect their MCP clients to by signing in with their Karakeep account. Also enables `OAUTH_SERVER_ENABLED`. `NEXTAUTH_URL` must use HTTPS (except on localhost). |
 
 ## Inference Configs (For automatic tagging)
 

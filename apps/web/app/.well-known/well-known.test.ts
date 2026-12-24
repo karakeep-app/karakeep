@@ -90,6 +90,14 @@ describe("auth.md", () => {
     const body = await getAuthMd({ MCP_SERVER_ENABLED: "true" });
 
     expect(body).toContain("https://karakeep.example.com/mcp\n");
+    expect(body).toContain("https://karakeep.example.com/api\n");
+  });
+
+  test("describes OAuth for the API when only that is enabled", async () => {
+    const body = await getAuthMd({ OAUTH_SERVER_ENABLED: "true" });
+
+    expect(body).toContain("https://karakeep.example.com/api\n");
+    expect(body).not.toContain("https://karakeep.example.com/mcp");
   });
 
   test.each(["DISABLE_SIGNUPS", "DISABLE_PASSWORD_AUTH"])(

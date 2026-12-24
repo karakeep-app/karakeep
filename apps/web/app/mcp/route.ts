@@ -1,31 +1,17 @@
+import { createOAuthContext } from "@/server/api/client";
 import { auth, MCP_RESOURCE } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { APIError } from "better-auth/api";
-import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
-import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import allApp from "@karakeep/api";
-import { db } from "@karakeep/db";
-import { oauthConsents, users } from "@karakeep/db/schema";
 import { createMcpServer } from "@karakeep/mcp/src/server";
 import { createKarakeepClient } from "@karakeep/sdk";
 import serverConfig from "@karakeep/shared/config";
 import { Context } from "@karakeep/trpc";
-
-// What the tools need. They call the API as if they were using an API key with
-// these scopes, so everything API keys can't do (e.g. managing API keys or the
-// account) is off limits to them as well.
-const MCP_SCOPES: ZApiKeyScope[] = [
-  "bookmarks:readwrite",
-  "lists:readwrite",
-  "tags:readwrite",
-  "highlights:readwrite",
-  "assets:read",
-];
 
 // The API, called in-process with an already authenticated context.
 const api = new Hono<{
@@ -73,30 +59,15 @@ async function handler(request: Request) {
     // The options of the verification table only set its model name, which
     // TypeScript considers unrelated to the (optional) options this reads.
     auth as Parameters<typeof requireMcpAuth>[0],
-    async (_, { sub, azp }) => {
-      if (!sub || typeof azp !== "string") {
+    async (_, claims) => {
+      const ctx = await createOAuthContext(
+        claims,
+        getClientIp(request.headers),
+      );
+      if (!ctx) {
         return rejectToken(request);
       }
-      // Access tokens stay valid until they expire, so requiring the user's
-      // consent here is what cuts off an app as soon as it's disconnected.
-      const [grant] = await db
-        .select({ user: users })
-        .from(oauthConsents)
-        .innerJoin(users, eq(users.id, oauthConsents.userId))
-        .where(
-          and(eq(oauthConsents.userId, sub), eq(oauthConsents.clientId, azp)),
-        )
-        .limit(1);
-      if (!grant) {
-        return rejectToken(request);
-      }
-      const client = createClient({
-        user: grant.user,
-        // The key id doesn't match any API key.
-        auth: { type: "apiKey", keyId: "mcp", scopes: MCP_SCOPES },
-        db,
-        req: { ip: getClientIp(request.headers) },
-      });
+      const client = createClient(ctx);
       return createMcpHandler(() => createMcpServer(client)).fetch(request);
     },
     { resource: MCP_RESOURCE },

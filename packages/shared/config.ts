@@ -69,6 +69,7 @@ const allEnv = z.object({
     .enum(["client_secret_basic", "client_secret_post"])
     .default("client_secret_basic"),
   OAUTH_PROVIDER_NAME: z.string().default("Custom Provider"),
+  OAUTH_SERVER_ENABLED: stringBool("false"),
   MCP_SERVER_ENABLED: stringBool("false"),
   TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
@@ -431,6 +432,11 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         scope: val.OAUTH_SCOPE,
         tokenEndpointAuthMethod: val.OAUTH_TOKEN_ENDPOINT_AUTH_METHOD,
         name: val.OAUTH_PROVIDER_NAME,
+      },
+      // Karakeep as an OAuth provider for other apps, unlike `oauth` above.
+      oauthServer: {
+        // MCP clients sign in with OAuth.
+        enabled: val.OAUTH_SERVER_ENABLED || val.MCP_SERVER_ENABLED,
       },
       mcp: {
         enabled: val.MCP_SERVER_ENABLED,

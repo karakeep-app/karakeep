@@ -129,7 +129,7 @@ export function settingsNavGroups(t: TFunction): SectionNavGroup[] {
           icon: <KeyRound className="size-4" />,
           path: "/settings/api-keys",
         },
-        ...(serverConfig.auth.mcp.enabled
+        ...(serverConfig.auth.oauthServer.enabled
           ? [
               {
                 name: t("settings.connected_apps.connected_apps"),

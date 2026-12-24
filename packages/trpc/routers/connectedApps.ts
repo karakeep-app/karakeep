@@ -44,9 +44,9 @@ export const connectedAppsAppRouter = router({
         .orderBy(desc(oauthConsents.createdAt));
       return { apps };
     }),
-  // Deleting the consent makes the MCP endpoint reject the access tokens that
-  // were already issued, and deleting the refresh tokens keeps the app from
-  // getting new ones.
+  // Deleting the consent makes the MCP endpoint and the API reject the access
+  // tokens that were already issued, and deleting the refresh tokens keeps the
+  // app from getting new ones.
   disconnect: sessionProcedure
     .use(createEventLogMiddleware("connectedApp.disconnect"))
     .input(z.object({ clientId: z.string() }))
