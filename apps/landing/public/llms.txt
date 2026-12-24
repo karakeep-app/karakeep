@@ -51,6 +51,8 @@ Connect Karakeep to Claude, Cursor, Codex, and other MCP clients.
 - **Remote (self-hosted):** `https://<YOUR_SERVER_ADDR>/mcp`, when the server has `MCP_SERVER_ENABLED=true`. Off by default.
 - **Local:** run `npx @karakeep/mcp` with an API key.
 
+- [MCP server overview and setup (Markdown)](https://karakeep.com/mcp.md)
+- [MCP server overview and setup (HTML)](https://karakeep.com/mcp/)
 - [MCP documentation](https://docs.karakeep.com/integrations/mcp)
 - [npm package](https://www.npmjs.com/package/@karakeep/mcp)
 - [Source code](https://github.com/karakeep-app/karakeep/tree/main/apps/mcp)

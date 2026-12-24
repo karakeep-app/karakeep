@@ -11,4 +11,6 @@ export const FIREFOX_ADDON_LINK =
   "https://addons.mozilla.org/en-US/firefox/addon/karakeep/";
 export const DOCS_LINK = "https://docs.karakeep.com";
 export const DEMO_LINK = "https://try.karakeep.com";
+export const CLAUDE_DIRECTORY_LINK =
+  "https://claude.ai/plugins/id/plugin_017rxRut82e2eEGvANx6Cqbk?via=directory";
 export const CLOUD_SIGNUP_LINK = "https://cloud.karakeep.com/signup";
