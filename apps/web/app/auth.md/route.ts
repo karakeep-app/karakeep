@@ -2,19 +2,33 @@ import serverConfig from "@karakeep/shared/config";
 
 const API_DOCUMENTATION_URL = "https://docs.karakeep.com/api/karakeep-api";
 
+function oauthDetails(url: string, path: string) {
+  return `- **Resource:** ${url}${path}
+- **Protected resource metadata:** ${url}/.well-known/oauth-protected-resource${path}
+- **Authorization server metadata:** ${url}/.well-known/oauth-authorization-server/api/auth
+
+Use the OAuth authorization code flow with PKCE (\`S256\`), and send the resource above as the \`resource\` parameter. Identify the client with a client ID metadata document, or register it at the \`registration_endpoint\`. The user then signs in and approves the client. Request the \`offline_access\` scope to also get a refresh token.`;
+}
+
 function mcpSection(url: string) {
   return `
 ## MCP server
 
 If your client supports remote MCP servers, prefer this over an API key: the user never has to handle a secret.
 
-- **Resource:** ${url}/mcp
-- **Protected resource metadata:** ${url}/.well-known/oauth-protected-resource/mcp
-- **Authorization server metadata:** ${url}/.well-known/oauth-authorization-server/api/auth
-
-Use the OAuth authorization code flow with PKCE (\`S256\`). Identify the client with a client ID metadata document, or register it at the \`registration_endpoint\`. The user then signs in and approves the client. Request the \`offline_access\` scope to also get a refresh token.
+${oauthDetails(url, "/mcp")}
 
 Send the access token as \`Authorization: Bearer <access token>\`. It only works for the MCP server, not for the REST API. The user can disconnect the client at ${url}/settings/connected-apps.
+`;
+}
+
+function apiOAuthSection(url: string) {
+  return `
+### OAuth instead of an API key
+
+${oauthDetails(url, "/api")}
+
+Send the access token as \`Authorization: Bearer <access token>\`. It only works for the REST API, and gives access to bookmarks, lists, tags, highlights and assets. The user can disconnect the client at ${url}/settings/connected-apps.
 `;
 }
 
@@ -42,6 +56,8 @@ ${serverConfig.auth.mcp.enabled ? mcpSection(url) : ""}
 2. Send it as \`Authorization: Bearer <API key>\` with every request to ${url}/api/v1.
 
 The user can delete the key on the same page to revoke the access. Treat keys as secrets: don't log them, and don't put them in URLs or bookmarks.
+${serverConfig.auth.oauthServer.enabled ? apiOAuthSection(url) : ""}
+### More
 
 - API documentation: ${API_DOCUMENTATION_URL}
 - API catalog: ${url}/.well-known/api-catalog

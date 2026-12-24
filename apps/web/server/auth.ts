@@ -421,6 +421,22 @@ function checkAllowed(path: string) {
   }
 }
 
+// Without a resource, better-auth skips the consent page if the user already
+// approved the client for another one, and then lets the client pick any
+// resource when it gets the token. That would turn access to MCP into access to
+// the API without asking the user.
+function checkOAuthResource(params: unknown) {
+  const resource = z
+    .object({ resource: z.union([z.string(), z.array(z.string()).min(1)]) })
+    .safeParse(params);
+  if (!resource.success) {
+    throw new APIError("BAD_REQUEST", {
+      error: "invalid_target",
+      error_description: "The resource parameter is required",
+    });
+  }
+}
+
 function logSignInFailure(path: string, body: unknown, returned: unknown) {
   if (path !== "/sign-in/email" || !isAPIError(returned)) {
     return;
@@ -748,6 +764,12 @@ export const auth = betterAuth({
       );
       if (ctx.path === "/sign-up/email") {
         await checkSignUp(ctx.body, ctx.headers);
+      }
+      if (ctx.path === "/oauth2/authorize") {
+        // Clients can also POST the parameters. After signing in, better-auth
+        // continues the authorization within the sign in request, with the
+        // parameters in the query.
+        checkOAuthResource(ctx.body?.client_id ? ctx.body : ctx.query);
       }
     }),
     after: createAuthMiddleware(async (ctx) => {

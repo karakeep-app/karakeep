@@ -23,9 +23,12 @@ export const nextAuth = createMiddleware<{
 const oauthChallenge = createMiddleware(async (c, next) => {
   await next();
   if (c.res.status === 401 && serverConfig.auth.oauthServer.enabled) {
+    const error = c.req.header("Authorization")?.startsWith("Bearer ")
+      ? 'error="invalid_token", '
+      : "";
     c.res.headers.set(
       "WWW-Authenticate",
-      `Bearer resource_metadata="${serverConfig.publicUrl}/.well-known/oauth-protected-resource/api"`,
+      `Bearer ${error}resource_metadata="${serverConfig.publicUrl}/.well-known/oauth-protected-resource/api"`,
     );
     // Browsers don't let clients on other origins read it otherwise.
     c.res.headers.append("Access-Control-Expose-Headers", "WWW-Authenticate");

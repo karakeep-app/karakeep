@@ -995,7 +995,10 @@ describe("mcp server", () => {
   async function authorize(
     ctx: Awaited<ReturnType<typeof setupMcp>>,
     clientId: string,
-    { resource = MCP_URL, cookie = "" } = {},
+    {
+      resource = MCP_URL,
+      cookie = "",
+    }: { resource?: string | null; cookie?: string } = {},
   ) {
     const verifier = "a".repeat(64);
     const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -1007,7 +1010,7 @@ describe("mcp server", () => {
       state: "the-state",
       code_challenge: challenge,
       code_challenge_method: "S256",
-      resource,
+      ...(resource !== null ? { resource } : {}),
     })) {
       url.searchParams.set(key, value);
     }
@@ -1015,7 +1018,7 @@ describe("mcp server", () => {
       new Request(url, { headers: { cookie } }),
     );
     const location = new URL(res.headers.get("location") ?? "", BASE_URL);
-    return { location, verifier };
+    return { status: res.status, location, verifier };
   }
 
   // Signs up a user, and has them approve a new client.
@@ -1218,8 +1221,9 @@ describe("mcp server", () => {
     for (const authorization of ["", "Bearer not-a-token"]) {
       const res = await callApi("/lists", authorization);
       expect(res.status).toBe(401);
+      const error = authorization ? 'error="invalid_token", ' : "";
       expect(res.headers.get("www-authenticate")).toBe(
-        `Bearer resource_metadata="${metadataUrl}"`,
+        `Bearer ${error}resource_metadata="${metadataUrl}"`,
       );
       expect(res.headers.get("access-control-expose-headers")).toBe(
         "WWW-Authenticate",
@@ -1281,6 +1285,36 @@ describe("mcp server", () => {
       cookie,
     });
     expect(location.pathname).toBe("/oauth/consent");
+    // Leaving out the resource would skip the consent page, and allow getting
+    // a token for any resource with the code.
+    const withoutResource = await authorize(ctx, clientId, {
+      resource: null,
+      cookie,
+    });
+    expect(withoutResource.status).toBe(400);
+    // The parameters of a POST are read from its body, not from the URL.
+    const post = await ctx.auth.handler(
+      new Request(
+        `${BASE_URL}/api/auth/oauth2/authorize?${new URLSearchParams({ resource: MCP_URL })}`,
+        {
+          method: "POST",
+          headers: {
+            cookie,
+            origin: BASE_URL,
+            "content-type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            response_type: "code",
+            client_id: clientId,
+            redirect_uri: REDIRECT_URI,
+            code_challenge: "a".repeat(43),
+            code_challenge_method: "S256",
+          }),
+        },
+      ),
+    );
+    expect(post.status).toBe(400);
+    expect(await post.json()).toMatchObject({ error: "invalid_target" });
   });
 
   test("rejects requests from other origins", async () => {
