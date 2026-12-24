@@ -8,4 +8,4 @@ For text tagging, we use the `gpt-6-luna` model. This model is [extremely cheap]
 
 ## Image Tagging
 
-For image uploads, we use the `gpt-4o-mini` model for extracting tags from the image. You can learn more about the costs of using this model [here](https://platform.openai.com/docs/guides/images?api-mode=chat#calculating-costs). To lower the costs, we're using the low resolution mode (fixed number of tokens regardless of image size). You'll be able to run inference for 1000+ images for less than a $1.
+For image uploads, we use the `gpt-6-luna` model for extracting tags from the image. You can learn more about the costs of using this model [here](https://platform.openai.com/docs/guides/images?api-mode=chat#calculating-costs). To lower the costs, we're using the low resolution mode (images are scaled down to fit within 512x512 pixels). You'll be able to run inference for 5000+ images for less than a $1.

@@ -12,8 +12,8 @@ If you want to use OpenAI itself, you just need to pass in the OPENAI_API_KEY en
 OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 # You can change the default models by uncommenting the following lines, and choosing your model.
-# INFERENCE_TEXT_MODEL=gpt-4.1-mini
-# INFERENCE_IMAGE_MODEL=gpt-4o-mini
+# INFERENCE_TEXT_MODEL=gpt-6-luna
+# INFERENCE_IMAGE_MODEL=gpt-6-luna
 # EMBEDDING_TEXT_MODEL=text-embedding-3-small
 # EMBEDDING_DIMENSIONS=1536
 # EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE=1536
