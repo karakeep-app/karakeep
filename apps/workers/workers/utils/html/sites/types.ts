@@ -20,6 +20,13 @@ export interface SiteAdapter {
   matches?(hostname: string): boolean;
 
   /**
+   * Environment variables the hooks below read, e.g. credentials for the
+   * site's API. The parse subprocess handles untrusted pages, so it doesn't
+   * inherit the worker's environment: it gets these for the site's pages only.
+   */
+  envVars?: string[];
+
+  /**
    * Metadata rules for the site, tried ahead of the generic ones. A field with
    * no rules, or whose rules all come up empty, uses the generic rules.
    */

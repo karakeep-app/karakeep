@@ -7,6 +7,8 @@ export const reddit: SiteAdapter = {
   id: "reddit",
   matches: (hostname) => REDDIT_HOST_PATTERN.test(hostname),
 
+  envVars: ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"],
+
   metadata: async () => (await import("./metadata")).redditMetadataRules,
 
   provideContent: async (url) => {

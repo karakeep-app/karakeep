@@ -38,6 +38,14 @@ export function getSiteAdapters(url: string): SiteAdapter[] {
   return SITE_ADAPTERS.filter((adapter) => adapter.matches?.(hostname));
 }
 
+/** The environment variables that the adapters matching `url` read. */
+export function getSiteEnv(url: string): Record<string, string | undefined> {
+  const names = getSiteAdapters(url).flatMap(
+    (adapter) => adapter.envVars ?? [],
+  );
+  return Object.fromEntries(names.map((name) => [name, process.env[name]]));
+}
+
 /**
  * Whether `url` is a login or verification wall of a known site (see
  * `SiteAdapter.isWallUrl`).

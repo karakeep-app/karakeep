@@ -24,6 +24,7 @@ import {
   parseSubprocessErrorSchema,
   parseSubprocessIpcOutputSchema,
 } from "./parseHtmlSubprocessIpc";
+import { getSiteEnv } from "./sites";
 
 const tracer = getTracer("@karakeep/workers");
 
@@ -92,6 +93,7 @@ export async function runParseSubprocess(
             CRAWLER_HTTP_PROXY: runProxy.httpProxy,
             CRAWLER_HTTPS_PROXY: runProxy.httpsProxy,
             CRAWLER_NO_PROXY: runProxy.noProxy?.join(","),
+            ...getSiteEnv(url),
           }),
         })(cmd, args);
 
