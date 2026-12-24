@@ -1091,6 +1091,38 @@ describe("mcp server", () => {
     });
   });
 
+  test("can be discovered through the AI catalog", async () => {
+    await setupMcp();
+    const { GET: getCatalog } =
+      await import("@/app/.well-known/ai-catalog.json/route");
+    const { GET: getCard } = await import("@/app/mcp/server-card/route");
+
+    const catalog = await getCatalog().json();
+    expect(catalog.entries).toEqual([
+      {
+        identifier: "urn:air:localhost:karakeep:mcp",
+        type: "application/mcp-server-card+json",
+        url: `${MCP_URL}/server-card`,
+      },
+    ]);
+
+    const res = getCard();
+    expect(res.headers.get("content-type")).toBe(catalog.entries[0].type);
+    expect((await res.json()).remotes).toEqual([
+      { type: "streamable-http", url: MCP_URL },
+    ]);
+  });
+
+  test("isn't advertised when it's disabled", async () => {
+    await setup();
+    const { GET: getCatalog } =
+      await import("@/app/.well-known/ai-catalog.json/route");
+    const { GET: getCard } = await import("@/app/mcp/server-card/route");
+
+    expect(getCatalog().status).toBe(404);
+    expect(getCard().status).toBe(404);
+  });
+
   test("runs tools as the user who approved the client", async () => {
     const ctx = await setupMcp();
     const connections = [

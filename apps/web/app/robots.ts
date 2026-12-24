@@ -22,7 +22,14 @@ export default function robots(): MetadataRoute.Robots {
         "/public/",
         // "/" redirects to the sign-in page for signed out visitors.
         ...(serverConfig.allowSigninPageIndexing
-          ? ["/$", "/signin$", "/signup$", "/.well-known/", "/auth.md$"]
+          ? [
+              "/$",
+              "/signin$",
+              "/signup$",
+              "/.well-known/",
+              "/auth.md$",
+              "/mcp/server-card$",
+            ]
           : []),
         // Allow social preview bots to read OpenGraph tags and image for
         // referral links (the page itself sets noindex, nofollow).
