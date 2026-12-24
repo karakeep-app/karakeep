@@ -504,6 +504,12 @@ const fetchRedditOauthJson = async (
 
 const REDDIT_BLOCKED_MARKER = /blocked by network security/i;
 
+// A post's path, up to its id: /r/<sub>/comments/<id>, the same under a user's
+// profile, /comments/<id> or /gallery/<id>. Anchored, as a subreddit can also be
+// called "comments" or "gallery".
+const REDDIT_POST_PATH =
+  /^\/(?:(?:r|u|user)\/[^/]+\/)?(?:comments|gallery)\/([a-z0-9]+)(?:\/|$)/i;
+
 // Returns the (lower-case) post id of a Reddit post URL (slug, slugless,
 // comment permalink, gallery, with query or fragment), or undefined for any
 // other URL (subreddit, profile, home feed, share link, non-Reddit hosts, ...).
@@ -513,9 +519,7 @@ export const extractRedditPostId = (url: string): string | undefined => {
     if (!isRedditHost(urlObj.hostname)) {
       return undefined;
     }
-    const match = /\/(?:comments|gallery)\/([a-z0-9]+)(?:\/|$)/i.exec(
-      urlObj.pathname,
-    );
+    const match = REDDIT_POST_PATH.exec(urlObj.pathname);
     return match ? match[1].toLowerCase() : undefined;
   } catch {
     return undefined;

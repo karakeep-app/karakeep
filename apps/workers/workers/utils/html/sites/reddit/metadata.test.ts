@@ -212,6 +212,10 @@ describe("normalizeRedditPostUrl", () => {
       "comment permalink",
       "https://www.reddit.com/r/cpp/comments/abc123/some_slug/def456/",
     ],
+    ["profile post", "https://www.reddit.com/user/bob/comments/abc123/slug/"],
+    // Subreddits that are named like the part of the path before the id.
+    ["r/gallery", "https://www.reddit.com/r/gallery/comments/abc123/slug/"],
+    ["r/comments", "https://www.reddit.com/r/comments/comments/abc123/slug/"],
   ])("%s", (_name, url) => {
     expect(normalizeRedditPostUrl(url)).toBe(canonical);
   });
@@ -219,6 +223,12 @@ describe("normalizeRedditPostUrl", () => {
   test("returns undefined for non-post and non-reddit URLs", () => {
     expect(
       normalizeRedditPostUrl("https://www.reddit.com/r/cpp/"),
+    ).toBeUndefined();
+    expect(
+      normalizeRedditPostUrl("https://www.reddit.com/r/gallery/comments/"),
+    ).toBeUndefined();
+    expect(
+      normalizeRedditPostUrl("https://www.reddit.com/r/gallery/s/AbCdEf1"),
     ).toBeUndefined();
     expect(
       normalizeRedditPostUrl("https://evil.example/r/cpp/comments/abc123/"),
