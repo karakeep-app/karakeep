@@ -160,7 +160,7 @@ export default function UpdateAiProviderDialog({
               <DialogFooter className="sm:justify-end">
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">
-                    Close
+                    {t("actions.close")}
                   </Button>
                 </DialogClose>
                 <ActionButton

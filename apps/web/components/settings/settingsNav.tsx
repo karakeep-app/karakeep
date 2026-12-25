@@ -25,7 +25,10 @@ import type { SectionNavGroup } from "./SectionNav";
 /** Where `/settings` lands when there's room for the sidebar. */
 export const SETTINGS_HOME = "/settings/info";
 
-export function settingsNavGroups(t: TFunction): SectionNavGroup[] {
+export function settingsNavGroups(
+  t: TFunction,
+  isInferenceConfigured: boolean,
+): SectionNavGroup[] {
   const groups: SectionNavGroup[] = [
     {
       label: t("settings.groups.account"),
@@ -65,7 +68,7 @@ export function settingsNavGroups(t: TFunction): SectionNavGroup[] {
           icon: <BookOpen className="size-4" />,
           path: "/settings/reading",
         },
-        ...(serverConfig.inference.isConfigured
+        ...(isInferenceConfigured
           ? [
               {
                 name: t("settings.ai.ai_settings"),

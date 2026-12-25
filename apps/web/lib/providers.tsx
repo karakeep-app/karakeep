@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink, loggerLink } from "@trpc/client";
 import superjson from "superjson";
 
-import type { ClientConfig } from "@karakeep/shared/config";
+import type { ZClientConfig } from "@karakeep/shared/types/config";
 import type { AppRouter } from "@karakeep/trpc/routers/_app";
 import { ClientConfigProvider } from "@karakeep/shared-react/providers/client-config-provider";
 import {
@@ -58,7 +58,7 @@ export default function Providers({
 }: {
   children: React.ReactNode;
   session: Session | null;
-  clientConfig: ClientConfig;
+  clientConfig: ZClientConfig;
   userLocalSettings: UserLocalSettings;
 }) {
   const queryClient = getQueryClient();

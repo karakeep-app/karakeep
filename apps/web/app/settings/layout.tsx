@@ -6,7 +6,7 @@ import SidebarLayout from "@/components/shared/sidebar/SidebarLayout";
 import { getServerTranslation } from "@/lib/i18n/server";
 import { ReaderSettingsProvider } from "@/lib/readerSettings";
 import { UserSettingsContextProvider } from "@/lib/userSettings";
-import { api } from "@/server/api/client";
+import { api, getCachedClientConfig } from "@/server/api/client";
 import { getServerAuthSession } from "@/server/auth";
 import { TRPCError } from "@trpc/server";
 
@@ -24,6 +24,7 @@ export default async function SettingsLayout({
 
   const { t } = await getServerTranslation();
   const userSettings = await tryCatch(api.users.settings());
+  const clientConfig = await getCachedClientConfig();
 
   if (userSettings.error) {
     if (userSettings.error instanceof TRPCError) {
@@ -41,7 +42,11 @@ export default async function SettingsLayout({
     <UserSettingsContextProvider userSettings={userSettings.data}>
       <ReaderSettingsProvider>
         <SidebarLayout
-          sidebar={<SectionSidebar groups={settingsNavGroups(t)} />}
+          sidebar={
+            <SectionSidebar
+              groups={settingsNavGroups(t, clientConfig.inference.isConfigured)}
+            />
+          }
           mobileSidebar={null}
         >
           <SectionMobileBar

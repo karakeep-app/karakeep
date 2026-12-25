@@ -106,6 +106,11 @@ function TaskAssignmentRow({
 }) {
   const api = useTRPC();
   const queryClient = useQueryClient();
+  // Seeded once on mount, not re-synced if `assignment` changes afterwards
+  // (e.g. another admin assigns this task concurrently): accepted for now,
+  // since a self-hosted instance typically has a single admin, and re-syncing
+  // on every refetch (window refocus, etc.) would instead risk discarding
+  // this admin's own in-progress edit.
   const [providerId, setProviderId] = useState(assignment?.providerId ?? "");
   const [model, setModel] = useState(assignment?.model ?? "");
 

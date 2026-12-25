@@ -10,10 +10,9 @@ import { Toaster } from "@/components/ui/sonner";
 import Providers from "@/lib/providers";
 import { THEME_COLORS } from "@/lib/themeColors";
 import { getUserLocalSettings } from "@/lib/userLocalSettings/userLocalSettings";
+import { getCachedClientConfig } from "@/server/api/client";
 import { getServerAuthSession } from "@/server/auth";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-
-import { clientConfig } from "@karakeep/shared/config";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -64,6 +63,7 @@ export default async function RootLayout({
 }>) {
   const session = await getServerAuthSession();
   const userSettings = await getUserLocalSettings();
+  const clientConfig = await getCachedClientConfig();
   const isRTL = userSettings.lang === "ar";
   return (
     <html

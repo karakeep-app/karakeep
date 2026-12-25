@@ -270,20 +270,30 @@ function buildInferenceClientFromProvider(
       outputSchema: serverConfig.inference.outputSchema,
     });
   }
+  // serviceTier/useMaxCompletionTokens/outputSchema/reasoningEffort are tuned in
+  // packages/shared/config.ts for Karakeep's own env-configured default model
+  // (some only kick in when the model name matches that default exactly). None
+  // of that applies to an admin-assigned DB provider/model, which could be
+  // anything, so use safe, broadly-compatible defaults here instead of
+  // blindly forwarding the env-derived values: omit serviceTier and the
+  // reasoning-effort fields (a non-reasoning model rejects them if present),
+  // use the legacy `max_tokens` field (accepted by far more OpenAI-compatible
+  // endpoints than `max_completion_tokens`), and assume structured output
+  // support (Karakeep's own general baseline absent an env override).
   return new OpenAIInferenceClient({
     apiKey: provider.apiKey ?? "",
     baseURL: provider.baseUrl ?? undefined,
     proxyUrl: serverConfig.inference.openAIProxyUrl,
     timeoutSec: serverConfig.inference.openAITimeoutSec,
-    serviceTier: serverConfig.inference.openAIServiceTier,
+    serviceTier: undefined,
     textModel: model,
     imageModel: model,
     contextLength: serverConfig.inference.contextLength,
     maxOutputTokens: serverConfig.inference.maxOutputTokens,
-    useMaxCompletionTokens: serverConfig.inference.useMaxCompletionTokens,
-    outputSchema: serverConfig.inference.outputSchema,
-    reasoningEffort: serverConfig.inference.openAIReasoningEffort,
-    imageReasoningEffort: serverConfig.inference.openAIImageReasoningEffort,
+    useMaxCompletionTokens: false,
+    outputSchema: "structured",
+    reasoningEffort: undefined,
+    imageReasoningEffort: undefined,
   });
 }
 

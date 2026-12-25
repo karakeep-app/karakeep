@@ -74,3 +74,4 @@ export const getCachedList = cache((listId: string) =>
   api.lists.get({ listId }),
 );
 export const getCachedTag = cache((tagId: string) => api.tags.get({ tagId }));
+export const getCachedClientConfig = cache(() => api.config.clientConfig());

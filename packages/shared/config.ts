@@ -791,60 +791,73 @@ const serverConfig: Readonly<z.infer<typeof serverConfigSchema>> =
   serverConfigSchema.parse(process.env);
 
 // Always explicitly pick up stuff from server config to avoid accidentally leaking stuff
-export const clientConfig = {
-  publicUrl: serverConfig.publicUrl,
-  publicApiUrl: serverConfig.publicApiUrl,
-  demoMode: serverConfig.demoMode,
-  auth: {
-    disableSignups: serverConfig.auth.disableSignups,
-    disablePasswordAuth: serverConfig.auth.disablePasswordAuth,
-    oauthAutoRedirect: serverConfig.auth.oauth.autoRedirect,
-  },
-  turnstile:
-    serverConfig.auth.turnstile.enabled && serverConfig.auth.turnstile.siteKey
-      ? {
-          siteKey: serverConfig.auth.turnstile.siteKey,
-        }
-      : null,
-  inference: {
-    isConfigured: serverConfig.inference.isConfigured,
-    inferredTagLang: serverConfig.inference.inferredTagLang,
-    enableAutoTagging: serverConfig.inference.enableAutoTagging,
-    enableAutoSummarization: serverConfig.inference.enableAutoSummarization,
-  },
-  chat: {
-    enabled: serverConfig.chat.enabled,
-  },
-  search: {
-    semanticSearchEnabled:
-      serverConfig.experimentalFeatures.semanticSearch &&
-      serverConfig.embedding.enableAutoIndexing &&
-      serverConfig.embedding.isConfigured,
-    warmOnFocus: serverConfig.search.warmOnFocus,
-  },
-  stripe: {
-    isConfigured: serverConfig.stripe.isConfigured,
-  },
-  crawler: {
-    videoDownloadOnDemand: serverConfig.crawler.downloadVideoOnDemand,
-  },
-  revenueCat: {
-    isConfigured: serverConfig.revenueCat.isConfigured,
-    purchasePlatforms: serverConfig.revenueCat.purchasePlatforms,
-  },
-  legal: {
-    termsOfServiceUrl: serverConfig.legal.termsOfServiceUrl,
-    privacyPolicyUrl: serverConfig.legal.privacyPolicyUrl,
-  },
-  problemReports: {
-    enabled: serverConfig.problemReports.enabled,
-  },
-  referrals: {
-    enabled: serverConfig.referrals.enabled,
-  },
-  serverVersion: serverConfig.serverVersion,
-  disableNewReleaseCheck: serverConfig.disableNewReleaseCheck,
-};
+//
+// `inferenceConfigured`/`embeddingConfigured` default to the env-derived checks, but
+// can be overridden by a caller that also knows whether a DB-backed AI task assignment
+// exists (this package has no DB access, so it can't check that itself).
+export function buildClientConfig({
+  inferenceConfigured = serverConfig.inference.isConfigured,
+  embeddingConfigured = serverConfig.embedding.isConfigured,
+}: {
+  inferenceConfigured?: boolean;
+  embeddingConfigured?: boolean;
+} = {}) {
+  return {
+    publicUrl: serverConfig.publicUrl,
+    publicApiUrl: serverConfig.publicApiUrl,
+    demoMode: serverConfig.demoMode,
+    auth: {
+      disableSignups: serverConfig.auth.disableSignups,
+      disablePasswordAuth: serverConfig.auth.disablePasswordAuth,
+      oauthAutoRedirect: serverConfig.auth.oauth.autoRedirect,
+    },
+    turnstile:
+      serverConfig.auth.turnstile.enabled && serverConfig.auth.turnstile.siteKey
+        ? {
+            siteKey: serverConfig.auth.turnstile.siteKey,
+          }
+        : null,
+    inference: {
+      isConfigured: inferenceConfigured,
+      inferredTagLang: serverConfig.inference.inferredTagLang,
+      enableAutoTagging: serverConfig.inference.enableAutoTagging,
+      enableAutoSummarization: serverConfig.inference.enableAutoSummarization,
+    },
+    chat: {
+      enabled: serverConfig.chat.enabled,
+    },
+    search: {
+      semanticSearchEnabled:
+        serverConfig.experimentalFeatures.semanticSearch &&
+        serverConfig.embedding.enableAutoIndexing &&
+        embeddingConfigured,
+      warmOnFocus: serverConfig.search.warmOnFocus,
+    },
+    stripe: {
+      isConfigured: serverConfig.stripe.isConfigured,
+    },
+    crawler: {
+      videoDownloadOnDemand: serverConfig.crawler.downloadVideoOnDemand,
+    },
+    revenueCat: {
+      isConfigured: serverConfig.revenueCat.isConfigured,
+      purchasePlatforms: serverConfig.revenueCat.purchasePlatforms,
+    },
+    legal: {
+      termsOfServiceUrl: serverConfig.legal.termsOfServiceUrl,
+      privacyPolicyUrl: serverConfig.legal.privacyPolicyUrl,
+    },
+    problemReports: {
+      enabled: serverConfig.problemReports.enabled,
+    },
+    referrals: {
+      enabled: serverConfig.referrals.enabled,
+    },
+    serverVersion: serverConfig.serverVersion,
+    disableNewReleaseCheck: serverConfig.disableNewReleaseCheck,
+  };
+}
+export const clientConfig = buildClientConfig();
 export type ClientConfig = typeof clientConfig;
 
 export default serverConfig;

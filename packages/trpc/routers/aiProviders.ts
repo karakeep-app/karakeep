@@ -60,6 +60,20 @@ export const aiProvidersAppRouter = router({
     .output(zAiProviderSchema)
     .mutation(async ({ ctx, input }) => {
       const { providerId, ...rest } = input;
+      const existing = await ctx.db.query.aiProvidersTable.findFirst({
+        where: eq(aiProvidersTable.id, providerId),
+      });
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+      const resultingBaseUrl =
+        rest.baseUrl !== undefined ? rest.baseUrl : existing.baseUrl;
+      if (existing.kind === "ollama" && !resultingBaseUrl) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "An Ollama provider requires a base URL",
+        });
+      }
       const [provider] = await ctx.db
         .update(aiProvidersTable)
         .set({
