@@ -9,6 +9,7 @@ import {
 } from "@karakeep/shared-react/hooks/bookmarks";
 
 import { cn } from "../utils/css";
+import { t } from "../utils/i18n";
 import { useTRPC } from "../utils/trpc";
 import { Button } from "./ui/button";
 import {
@@ -67,7 +68,7 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
           className="h-7 gap-1 rounded-full border-dashed px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <Plus className="size-3.5" />
-          Add tag
+          {t("add_tag")}
         </Button>
       </PopoverTrigger>
       <DynamicPopoverContent
@@ -79,10 +80,10 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
           <CommandInput
             value={input}
             onValueChange={setInput}
-            placeholder="Search or create a tag…"
+            placeholder={t("search_or_create_tag")}
           />
           <CommandList>
-            <CommandEmpty>Type a name to create a tag.</CommandEmpty>
+            <CommandEmpty>{t("type_name_to_create_tag")}</CommandEmpty>
             {input.trim() && (
               <>
                 <CommandGroup>
@@ -96,7 +97,7 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
                     }
                   >
                     <Plus className="mr-2 size-4" />
-                    Create &quot;{input.trim()}&quot;
+                    {t("create_named_tag", input.trim())}
                   </CommandItem>
                 </CommandGroup>
                 <CommandSeparator />

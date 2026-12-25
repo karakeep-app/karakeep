@@ -17,13 +17,14 @@ import usePluginSettings, {
   DEFAULT_BADGE_CACHE_EXPIRE_MS,
 } from "./utils/settings";
 import { cn } from "./utils/css";
+import { t } from "./utils/i18n";
 import { useTheme } from "./utils/ThemeProvider";
 import { useTRPC } from "./utils/trpc";
 
 const THEME_OPTIONS = [
-  { value: "light", icon: Sun, label: "Light mode" },
-  { value: "dark", icon: Moon, label: "Dark mode" },
-  { value: "system", icon: Laptop, label: "System mode" },
+  { value: "light", icon: Sun, label: t("light_mode") },
+  { value: "dark", icon: Moon, label: t("dark_mode") },
+  { value: "system", icon: Laptop, label: t("system_mode") },
 ] as const;
 
 export default function OptionsPage() {
@@ -89,11 +90,11 @@ export default function OptionsPage() {
   let accountLabel: React.ReactNode;
   if (whoAmIError) {
     if (whoAmIError.data?.code == "UNAUTHORIZED") {
-      accountLabel = "Not signed in";
+      accountLabel = t("not_signed_in");
     } else {
       accountLabel = (
         <span className="text-destructive">
-          Something went wrong: {whoAmIError.message}
+          {t("something_went_wrong", whoAmIError.message)}
         </span>
       );
     }
@@ -126,11 +127,11 @@ export default function OptionsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PopupHeader
-        title="Settings"
+        title={t("settings")}
         onBack={location.key !== "default" ? onBack : undefined}
       />
 
-      <SettingsSection title="Account">
+      <SettingsSection title={t("account_section")}>
         <div className="flex items-center gap-3 px-3 py-2.5">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium uppercase">
             {whoami?.email?.[0] ?? "?"}
@@ -148,15 +149,15 @@ export default function OptionsPage() {
             onClick={onLogout}
           >
             <LogOut className="size-3.5" />
-            Sign out
+            {t("sign_out")}
           </Button>
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Saving">
+      <SettingsSection title={t("saving_section")}>
         <SettingsRow
-          label="Auto-save on open"
-          description="Save the page as soon as you open the extension. When off, you'll confirm first."
+          label={t("auto_save_label")}
+          description={t("auto_save_desc")}
         >
           <Switch
             checked={settings.autoSave}
@@ -166,8 +167,8 @@ export default function OptionsPage() {
           />
         </SettingsRow>
         <SettingsRow
-          label="Client-side crawling"
-          description="Capture the page in your browser, exactly as you see it. Slower, and needs permission to read pages you save."
+          label={t("client_side_crawling_label")}
+          description={t("client_side_desc")}
         >
           <Switch
             checked={clientSideCrawlingEnabled}
@@ -176,8 +177,8 @@ export default function OptionsPage() {
         </SettingsRow>
         {clientSideCrawlingEnabled && (
           <SettingsRow
-            label="Include images"
-            description="Makes the upload slower."
+            label={t("include_images_label")}
+            description={t("include_images_desc")}
             inset
           >
             <Switch
@@ -190,10 +191,10 @@ export default function OptionsPage() {
         )}
       </SettingsSection>
 
-      <SettingsSection title="Toolbar badge">
+      <SettingsSection title={t("badge_section")}>
         <SettingsRow
-          label="Show badge on saved pages"
-          description="Mark the toolbar icon when the current page is already saved."
+          label={t("show_badge_label")}
+          description={t("show_badge_desc")}
         >
           <Switch
             checked={settings.showCountBadge}
@@ -204,8 +205,8 @@ export default function OptionsPage() {
         </SettingsRow>
         {settings.showCountBadge && (
           <SettingsRow
-            label="Cache badge status"
-            description="Fewer requests to your server, but the badge can be stale."
+            label={t("cache_badge_label")}
+            description={t("cache_badge_desc")}
           >
             <Switch
               checked={settings.useBadgeCache}
@@ -216,7 +217,7 @@ export default function OptionsPage() {
           </SettingsRow>
         )}
         {settings.showCountBadge && settings.useBadgeCache && (
-          <SettingsRow label="Cache duration" inset>
+          <SettingsRow label={t("cache_duration")} inset>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
@@ -233,24 +234,26 @@ export default function OptionsPage() {
                 }
                 className="h-8 w-20 text-right"
               />
-              <span className="text-xs text-muted-foreground">sec</span>
+              <span className="text-xs text-muted-foreground">
+                {t("seconds_unit")}
+              </span>
             </div>
           </SettingsRow>
         )}
       </SettingsSection>
 
-      <SettingsSection title="Appearance">
+      <SettingsSection title={t("appearance_section")}>
         <SettingsRow
           label={
             <span className="flex items-center gap-2">
               <SunMoon className="size-4 text-muted-foreground" />
-              Theme
+              {t("theme_group")}
             </span>
           }
         >
           <div
             role="group"
-            aria-label="Theme"
+            aria-label={t("theme_group")}
             className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
           >
             {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (

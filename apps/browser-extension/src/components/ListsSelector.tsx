@@ -10,6 +10,7 @@ import {
 } from "@karakeep/shared-react/hooks/lists";
 
 import { cn } from "../utils/css";
+import { t } from "../utils/i18n";
 import { useTRPC } from "../utils/trpc";
 import { byListPathName, ListPathLabel } from "./BookmarkLists";
 import { Button } from "./ui/button";
@@ -70,7 +71,7 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
           className="h-11 w-full justify-start gap-2 rounded-none px-3 font-normal text-muted-foreground hover:text-foreground"
         >
           <Plus className="size-4" />
-          Add to list
+          {t("add_to_list")}
         </Button>
       </PopoverTrigger>
       <DynamicPopoverContent
@@ -79,9 +80,9 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
         className="w-[--radix-popover-trigger-width] p-0"
       >
         <Command>
-          <CommandInput placeholder="Search lists…" />
+          <CommandInput placeholder={t("search_lists")} />
           <CommandList>
-            <CommandEmpty>No lists found.</CommandEmpty>
+            <CommandEmpty>{t("no_lists_found")}</CommandEmpty>
             <CommandGroup>
               {allLists?.allPaths
                 .filter((path) => path[path.length - 1].userRole !== "viewer")

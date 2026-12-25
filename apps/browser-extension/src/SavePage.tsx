@@ -16,6 +16,7 @@ import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Textarea } from "./components/ui/textarea";
 import { hasHostPermission } from "./utils/permissions";
+import { t } from "./utils/i18n";
 import usePluginSettings from "./utils/settings";
 import {
   capturePageWithSingleFile,
@@ -92,13 +93,13 @@ export default function SavePage() {
         await getNewBookmarkRequestFromBackgroundScriptIfAny();
       if (!newBookmarkRequest) {
         if (!currentTab?.url) {
-          setError("This tab doesn't have a link to save.");
+          setError(t("tab_no_link"));
           setHasCheckedRequest(true);
           return;
         }
 
         if (!isHttpUrl(currentTab.url)) {
-          setError("Only web pages (http:// and https:// links) can be saved.");
+          setError(t("only_web_pages"));
           setHasCheckedRequest(true);
           return;
         }
@@ -188,7 +189,7 @@ export default function SavePage() {
   };
 
   if (error) {
-    return <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>;
+    return <ErrorCallout title={t("cant_save_page")}>{error}</ErrorCallout>;
   }
 
   const pendingLabel =
@@ -199,21 +200,19 @@ export default function SavePage() {
         : pendingBookmark?.fileName;
 
   if (isCapturing) {
-    return <StatusMessage label="Capturing page…" detail={pendingLabel} />;
+    return <StatusMessage label={t("capturing_page")} detail={pendingLabel} />;
   }
 
   switch (status) {
     case "error": {
-      return (
-        <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>
-      );
+      return <ErrorCallout title={t("cant_save_page")}>{error}</ErrorCallout>;
     }
     case "success": {
       return <Navigate to={`/bookmark/${data.id}`} />;
     }
     case "pending": {
       return (
-        <StatusMessage label="Saving to Karakeep…" detail={pendingLabel} />
+        <StatusMessage label={t("saving_to_karakeep")} detail={pendingLabel} />
       );
     }
     case "idle": {
@@ -227,11 +226,11 @@ export default function SavePage() {
               handleManualSave();
             }}
           >
-            <h2 className="text-base font-semibold">Save to Karakeep</h2>
+            <h2 className="text-base font-semibold">{t("save_to_karakeep")}</h2>
             {pendingBookmark.type === BookmarkTypes.LINK && (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="bookmark-title" className="text-sm font-medium">
-                  Title
+                  {t("title_label")}
                 </label>
                 <Input
                   id="bookmark-title"
@@ -241,7 +240,7 @@ export default function SavePage() {
                       prev ? { ...prev, title: e.target.value } : prev,
                     )
                   }
-                  placeholder="Untitled"
+                  placeholder={t("untitled")}
                 />
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Link2 className="size-3.5 shrink-0" />
@@ -251,7 +250,7 @@ export default function SavePage() {
             )}
             {pendingBookmark.type === BookmarkTypes.TEXT && (
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">Text</span>
+                <span className="text-sm font-medium">{t("text_label")}</span>
                 <p className="line-clamp-4 whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                   {pendingBookmark.text}
                 </p>
@@ -260,7 +259,7 @@ export default function SavePage() {
             {pendingBookmark.type === BookmarkTypes.ASSET && (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="bookmark-title" className="text-sm font-medium">
-                  Title
+                  {t("title_label")}
                 </label>
                 <Input
                   id="bookmark-title"
@@ -270,15 +269,15 @@ export default function SavePage() {
                       prev ? { ...prev, title: e.target.value } : prev,
                     )
                   }
-                  placeholder={pendingBookmark.fileName ?? "Asset"}
+                  placeholder={pendingBookmark.fileName ?? t("asset_label")}
                 />
               </div>
             )}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="bookmark-note" className="text-sm font-medium">
-                Note{" "}
+                {t("note_label")}{" "}
                 <span className="font-normal text-muted-foreground">
-                  (optional)
+                  {t("optional_mark")}
                 </span>
               </label>
               <Textarea
@@ -289,19 +288,19 @@ export default function SavePage() {
                     prev ? { ...prev, note: e.target.value } : prev,
                   )
                 }
-                placeholder="Why are you saving this?"
+                placeholder={t("why_saving")}
                 className="h-20 resize-none"
               />
             </div>
             <Button type="submit" className="w-full gap-2">
               <BookmarkPlus className="size-4" />
-              Save bookmark
+              {t("save_bookmark")}
             </Button>
           </form>
         );
       }
       return (
-        <StatusMessage label="Saving to Karakeep…" detail={pendingLabel} />
+        <StatusMessage label={t("saving_to_karakeep")} detail={pendingLabel} />
       );
     }
   }

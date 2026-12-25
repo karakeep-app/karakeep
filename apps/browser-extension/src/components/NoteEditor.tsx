@@ -7,6 +7,7 @@ import {
 } from "@karakeep/shared-react/hooks/bookmarks";
 
 import Spinner from "../Spinner";
+import { t } from "../utils/i18n";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
@@ -30,7 +31,7 @@ export function NoteEditor({ bookmarkId }: { bookmarkId: string }) {
       setHasUnsavedChanges(false);
     },
     onError: (e) => {
-      setError(e.message || "Failed to save note");
+      setError(e.message || t("failed_to_save_note"));
     },
   });
   const isSaving = updateBookmarkMutator.isPending;
@@ -59,7 +60,7 @@ export function NoteEditor({ bookmarkId }: { bookmarkId: string }) {
         autoFocus
         className="h-24 w-full resize-none overflow-auto bg-background text-sm"
         value={noteValue}
-        placeholder="Add a note…"
+        placeholder={t("add_a_note")}
         onChange={(e) => {
           setNoteValue(e.currentTarget.value);
           setHasUnsavedChanges(
@@ -76,7 +77,7 @@ export function NoteEditor({ bookmarkId }: { bookmarkId: string }) {
       {!showStatusRow && noteValue && (
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           <Check className="size-3.5 text-green-600 dark:text-green-500" />
-          Saved
+          {t("saved")}
         </p>
       )}
       {showStatusRow && (
@@ -87,7 +88,7 @@ export function NoteEditor({ bookmarkId }: { bookmarkId: string }) {
             ) : (
               hasUnsavedChanges &&
               !isSaving && (
-                <p className="text-muted-foreground">Unsaved changes</p>
+                <p className="text-muted-foreground">{t("unsaved_changes")}</p>
               )
             )}
           </div>
@@ -102,7 +103,7 @@ export function NoteEditor({ bookmarkId }: { bookmarkId: string }) {
             ) : (
               <Check className="size-3.5" />
             )}
-            {isSaving ? "Saving…" : "Save note"}
+            {isSaving ? t("saving") : t("save_note")}
           </Button>
         </div>
       )}
