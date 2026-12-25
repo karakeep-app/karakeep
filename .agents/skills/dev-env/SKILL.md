@@ -9,11 +9,11 @@ Many worktrees run dev servers on this machine at once. Use `pnpm dev:worktree` 
 
 ## Start and stop
 
-Run it in the background with a log named after the worktree (`$TMPDIR` is shared by every session, and zsh `noclobber` refuses to overwrite):
+Run it in the background with a log named after the worktree (the temp dir is shared by every session, `$TMPDIR` is often unset, and zsh `noclobber` refuses to overwrite). Set `LOG` in both commands, since shell variables don't persist between them:
 
 ```sh
-pnpm dev:worktree >| $TMPDIR/karakeep-$(basename $PWD)-dev.out 2>&1   # run_in_background
-for i in $(seq 1 150); do grep -qE "is ready|exited|didn't become" $TMPDIR/karakeep-$(basename $PWD)-dev.out && break; sleep 2; done; tail -20 $TMPDIR/karakeep-$(basename $PWD)-dev.out
+LOG=${TMPDIR:-/tmp}/karakeep-$(basename $PWD)-dev.out; pnpm dev:worktree >| $LOG 2>&1; echo "dev:worktree exited" >> $LOG   # run_in_background
+LOG=${TMPDIR:-/tmp}/karakeep-$(basename $PWD)-dev.out; for i in $(seq 1 150); do grep -qE "is ready|exited|didn't become" $LOG && break; sleep 2; done; tail -20 $LOG
 ```
 
 If it exits, it prints the log tail and hints for known causes. Web changes hot-reload; restart for worker changes. Stop it by stopping the background task. Don't touch other worktrees' processes (`lsof -a -p <pid> -d cwd` shows a process's worktree). Never copy `.env` or `data/` from the main checkout. To reset the data, stop the script, move `data/` aside and run `pnpm dev:worktree setup`.

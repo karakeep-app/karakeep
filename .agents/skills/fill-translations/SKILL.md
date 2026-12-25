@@ -37,7 +37,7 @@ Each OUTDATED entry prints the current `en` value, the `en` value at the time th
 
 ## 2. Translate
 
-For each locale with work to do, write a flat JSON file of `"dotted.key": "translation"` to `$TMPDIR`, for example `$TMPDIR/i18n-de.json`. Include every MISSING and OUTDATED key. There are about 30 locales. When many need work, split them across parallel subagents, giving each a few locales and these rules:
+For each locale with work to do, write a flat JSON file of `"dotted.key": "translation"` to `${TMPDIR:-/tmp}`, for example `${TMPDIR:-/tmp}/i18n-de.json`. Include every MISSING and OUTDATED key. There are about 30 locales. When many need work, split them across parallel subagents, giving each a few locales and these rules:
 
 - Translate from the **current** `en` value. Read the surrounding keys in the locale file and reuse the terms it already uses (e.g. its word for "bookmark", "list", "tag", "highlight"), its formality level (du/Sie, tu/vous) and its capitalization style.
 - Keep `{{placeholders}}` exactly as they are, untranslated. Keep numbered tags like `<1>…</1>` and keep their contents translated. Keep product names (Karakeep), keyboard shortcuts and technical tokens (URL, API, RSS, OAuth) unchanged.
@@ -51,7 +51,7 @@ For each locale with work to do, write a flat JSON file of `"dotted.key": "trans
 ## 3. Apply
 
 ```sh
-node .agents/skills/fill-translations/i18n.mjs apply de $TMPDIR/i18n-de.json --prune
+node .agents/skills/fill-translations/i18n.mjs apply de ${TMPDIR:-/tmp}/i18n-de.json --prune
 ```
 
 `apply` merges the values into the locale file and puts each new key next to its `en` sibling, so the diff stays small. It writes the file in the repo's format (2-space JSON with a trailing newline). `--prune` removes OBSOLETE keys. Before pruning, check that a key really is unused. A key built dynamically in code (e.g. ``t(`admin.background_jobs.${name}`)``) shows up as obsolete only if it was also removed from `en`, so `en` is the reference. If in doubt, grep `apps/web` for the key's last segment.
