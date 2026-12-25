@@ -799,6 +799,9 @@ function BookmarkOptionsMenu({
                   const visibleSubItems = item.items.filter(
                     (subItem) => subItem.visible,
                   );
+                  if (visibleSubItems.length === 0) {
+                    return null;
+                  }
                   return (
                     <DropdownMenuSub key={item.id}>
                       <DropdownMenuSubTrigger>

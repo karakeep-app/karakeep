@@ -19,6 +19,7 @@ export default function OAuthAutoRedirect({
   const shouldRedirect =
     clientConfig.auth.oauthAutoRedirect &&
     clientConfig.auth.disablePasswordAuth &&
+    !!oauthProviderId &&
     !hasError;
 
   const [isRedirecting, setIsRedirecting] = useState(shouldRedirect);

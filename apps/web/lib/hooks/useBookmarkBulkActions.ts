@@ -63,6 +63,10 @@ export function useBookmarkBulkMutations({
       update: UpdateBookmarkProps,
       bookmarks = selectedActionableBookmarks(),
     ) => {
+      if (bookmarks.length === 0) {
+        return [];
+      }
+
       return Promise.all(
         limitConcurrency(
           bookmarks.map(
@@ -82,6 +86,9 @@ export function useBookmarkBulkMutations({
   const setSelectedBookmarksToNextState = useCallback(
     async (field: "favourited" | "archived") => {
       const selected = selectedActionableBookmarks();
+      if (selected.length === 0) {
+        return [];
+      }
 
       const shouldEnable = !selected.every((bookmark) => bookmark[field]);
 

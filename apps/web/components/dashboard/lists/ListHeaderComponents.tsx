@@ -107,6 +107,7 @@ export function ListItemCount({
   const { data: statsData } = useQuery(
     api.lists.stats.queryOptions(undefined, {
       placeholderData: keepPreviousData,
+      enabled: !!list?.id,
     }),
   );
   const itemCount = statsData?.stats.get(list.id);

@@ -314,26 +314,28 @@ export function TagDuplicationDetection() {
         <p className="mt-2 text-sm text-muted-foreground">
           {t("cleanups.duplicate_tags.instructions")}
         </p>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("common.tags")}</TableHead>
-              <TableHead className="text-center">
-                <ApplyAllButton suggestions={suggestions} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {suggestions.map((suggestion) => (
-              <SuggestionRow
-                key={suggestion.mergeIntoId}
-                suggestion={suggestion}
-                updateMergeInto={updateMergeInto}
-                deleteSuggestion={deleteSuggestion}
-              />
-            ))}
-          </TableBody>
-        </Table>
+        {suggestions.length > 0 && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("common.tags")}</TableHead>
+                <TableHead className="text-center">
+                  <ApplyAllButton suggestions={suggestions} />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {suggestions.map((suggestion) => (
+                <SuggestionRow
+                  key={suggestion.mergeIntoId}
+                  suggestion={suggestion}
+                  updateMergeInto={updateMergeInto}
+                  deleteSuggestion={deleteSuggestion}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CollapsibleContent>
     </Collapsible>
   );

@@ -14,6 +14,7 @@ import {
   accounts,
   referralCodes,
   referrals,
+  sessions,
   subscriptions,
   users,
 } from "@karakeep/db/schema";
@@ -487,6 +488,7 @@ describe("server config restrictions", () => {
         .from(accounts)
         .where(eq(accounts.userId, user?.id ?? "")),
     ).toHaveLength(0);
+    expect(await db.select().from(sessions)).toHaveLength(0);
   });
 });
 
