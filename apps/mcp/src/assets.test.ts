@@ -1,5 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockClient, mockTool } = vi.hoisted(() => ({
   mockClient: {
@@ -14,21 +13,10 @@ vi.mock("./shared", () => ({
 }));
 
 import { getAssetHandler } from "./assets";
-
-const textOf = (result: CallToolResult): string => {
-  const first = result.content[0];
-  if (!first || first.type !== "text") {
-    throw new Error(`expected text content, got ${JSON.stringify(first)}`);
-  }
-  return first.text;
-};
+import { textOf } from "./testUtils";
 
 beforeEach(() => {
   mockClient.GET.mockReset();
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe("get-asset", () => {

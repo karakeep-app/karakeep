@@ -42,12 +42,10 @@ export default function usePluginSettings() {
   const [isInit, setIsInit] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isInit) {
-      getPluginSettings().then((settings) => {
-        setSettingsInternal(settings);
-        setIsInit(true);
-      });
-    }
+    getPluginSettings().then((settings) => {
+      setSettingsInternal(settings);
+      setIsInit(true);
+    });
     const onChange = (
       changes: Record<string, chrome.storage.StorageChange>,
     ) => {

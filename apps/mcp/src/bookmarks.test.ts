@@ -1,4 +1,3 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockClient, mockTool, mockTurndown } = vi.hoisted(() => ({
@@ -25,14 +24,7 @@ import {
   getBookmarkListsHandler,
   searchBookmarksHandler,
 } from "./bookmarks";
-
-const textOf = (result: CallToolResult): string => {
-  const first = result.content[0];
-  if (!first || first.type !== "text") {
-    throw new Error(`expected text content, got ${JSON.stringify(first)}`);
-  }
-  return first.text;
-};
+import { textOf } from "./testUtils";
 
 const sampleBookmark = {
   id: "bookmark_1",
@@ -234,7 +226,6 @@ describe("delete-bookmark", () => {
 
 describe("get-bookmark-content", () => {
   it("coerces null htmlContent to empty string before turndown (regression for #2914)", async () => {
-    mockTurndown.turndown.mockClear();
     mockClient.GET.mockResolvedValueOnce({
       data: {
         ...sampleBookmark,
@@ -256,7 +247,6 @@ describe("get-bookmark-content", () => {
   });
 
   it("passes htmlContent through to turndown when it is a string", async () => {
-    mockTurndown.turndown.mockClear();
     mockTurndown.turndown.mockReturnValueOnce("# rendered");
     mockClient.GET.mockResolvedValueOnce({
       data: {
@@ -278,7 +268,6 @@ describe("get-bookmark-content", () => {
   });
 
   it("returns text content directly for text bookmarks (no turndown call)", async () => {
-    mockTurndown.turndown.mockClear();
     mockClient.GET.mockResolvedValueOnce({
       data: {
         ...sampleBookmark,

@@ -40,9 +40,6 @@ export function TagsSelector({ bookmarkId }: { bookmarkId: string }) {
       req.detach.forEach((t) => currentlyUpdating.add(t.tagId ?? ""));
     },
     onSettled: (_resp, _err, req) => {
-      if (!req) {
-        return;
-      }
       req.attach.forEach((t) => currentlyUpdating.delete(t.tagId ?? ""));
       req.detach.forEach((t) => currentlyUpdating.delete(t.tagId ?? ""));
     },

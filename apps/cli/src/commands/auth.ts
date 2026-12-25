@@ -6,7 +6,6 @@ import {
   DEFAULT_SERVER_ADDR,
   getConfigPath,
   loadConfigFile,
-  normalizeConfig,
 } from "@/lib/config";
 import { printStatusMessage } from "@/lib/output";
 import { Command } from "@commander-js/extra-typings";
@@ -72,7 +71,6 @@ authCmd
 
     try {
       const existingConfig = await loadExistingConfig(opts);
-      const existingAuth = normalizeConfig(existingConfig);
 
       if ((await pathExists(configPath)) && !opts.force) {
         if (!input.isTTY) {
@@ -103,11 +101,11 @@ authCmd
         (await promptForValue(
           rl,
           "Karakeep server address",
-          existingAuth.serverAddr ?? DEFAULT_SERVER_ADDR,
+          existingConfig.serverAddr ?? DEFAULT_SERVER_ADDR,
         ));
       const apiKey =
         opts.apiKey ??
-        (await promptForValue(rl, "Karakeep API key", existingAuth.apiKey));
+        (await promptForValue(rl, "Karakeep API key", existingConfig.apiKey));
       rl.close();
 
       if (!serverAddr || !apiKey) {

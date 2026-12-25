@@ -1,14 +1,7 @@
-/**
- * Utilities for SingleFile integration
- */
-
 import { getPluginSettings } from "./settings";
 
 const CAPTURE_TIMEOUT_MS = 60_000;
 
-/**
- * Capture the current page using SingleFile
- */
 export async function capturePageWithSingleFile(
   tabId: number,
   opts: { includeImages: boolean },

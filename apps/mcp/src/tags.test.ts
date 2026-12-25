@@ -1,5 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockClient, mockTool } = vi.hoisted(() => ({
   mockClient: {
@@ -24,14 +23,7 @@ import {
   getTagsHandler,
   updateTagHandler,
 } from "./tags";
-
-const textOf = (result: CallToolResult): string => {
-  const first = result.content[0];
-  if (!first || first.type !== "text") {
-    throw new Error(`expected text content, got ${JSON.stringify(first)}`);
-  }
-  return first.text;
-};
+import { textOf } from "./testUtils";
 
 const sampleTag = {
   id: "tag_42",
@@ -81,10 +73,6 @@ beforeEach(() => {
   mockClient.PUT.mockReset();
   mockClient.PATCH.mockReset();
   mockClient.DELETE.mockReset();
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe("get-tags", () => {

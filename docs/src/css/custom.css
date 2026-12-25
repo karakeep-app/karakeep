@@ -1,9 +1,3 @@
-/**
- * Modern Docusaurus theme
- * Clean, minimal aesthetics with excellent dark mode support
- */
-
-/* Import Inter font for modern typography */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 
 /* ============================================
@@ -176,10 +170,6 @@ h3 {
   margin-right: 1.5rem;
 }
 
-.navbar__title {
-  font-weight: 600;
-}
-
 .navbar__items {
   gap: 0.25rem;
 }
@@ -223,28 +213,6 @@ h3 {
   font-weight: 500;
 }
 
-/* Search button styling */
-.navbar__search-input {
-  background-color: var(--ifm-background-surface-color);
-  border: 1px solid var(--docs-color-border);
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  padding: 0.5rem 1rem 0.5rem 2.25rem;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.navbar__search-input:focus {
-  border-color: var(--ifm-color-primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-  outline: none;
-}
-
-[data-theme="dark"] .navbar__search-input:focus {
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
-}
-
 /* ============================================
    Sidebar
    ============================================ */
@@ -270,10 +238,6 @@ h3 {
   border-radius: 0.375rem;
   font-weight: 450;
   transition: all var(--transition-fast);
-}
-
-.menu__link:hover:not(.menu__link--active) {
-  background-color: var(--ifm-menu-color-background-hover);
 }
 
 .menu__link--active {
@@ -304,12 +268,7 @@ h3 {
 /* ============================================
    Main Content Area
    ============================================ */
-.main-wrapper {
-  background-color: var(--ifm-background-color);
-}
-
 [data-theme="dark"] .main-wrapper,
-[data-theme="dark"] .navbar,
 [data-theme="dark"] .theme-doc-sidebar-container {
   background-color: #0a0a0a;
 }
@@ -355,9 +314,6 @@ article {
 code {
   border: 1px solid var(--docs-color-border);
   border-radius: 0.375rem;
-  font-size: var(--ifm-code-font-size);
-  padding: var(--ifm-code-padding-vertical) var(--ifm-code-padding-horizontal);
-  background-color: var(--ifm-code-background);
 }
 
 pre {
@@ -366,24 +322,9 @@ pre {
   background-color: var(--ifm-code-background) !important;
 }
 
-pre code {
-  border: none;
-  padding: 0;
-  background: transparent;
-}
-
 .prism-code {
   font-size: 0.875rem;
   line-height: 1.6;
-}
-
-/* Code block title */
-.theme-code-block-title {
-  background-color: var(--ifm-code-background);
-  border-bottom: 1px solid var(--docs-color-border);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 0.625rem 1rem;
 }
 
 /* Copy button */
@@ -447,12 +388,6 @@ pre code {
 [data-theme="dark"] .alert--success {
   --ifm-alert-background-color: rgba(74, 222, 128, 0.1);
   --ifm-alert-border-color: rgba(74, 222, 128, 0.25);
-}
-
-.admonition-heading h5 {
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
 }
 
 /* ============================================
@@ -656,10 +591,6 @@ li::marker {
   h2 {
     font-size: 1.375rem;
   }
-
-  .footer {
-    padding: 2rem 0;
-  }
 }
 
 @media (max-width: 576px) {
@@ -669,14 +600,6 @@ li::marker {
 
   h1 {
     font-size: 1.625rem;
-  }
-
-  .pagination-nav {
-    flex-direction: column;
-  }
-
-  .pagination-nav__link {
-    width: 100%;
   }
 }
 

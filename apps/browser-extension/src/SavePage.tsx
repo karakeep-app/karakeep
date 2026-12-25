@@ -171,7 +171,6 @@ export default function SavePage() {
     ) {
       saveBookmark(pendingBookmark);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hasCheckedRequest,
     pendingBookmark,
@@ -255,23 +254,6 @@ export default function SavePage() {
                 <p className="line-clamp-4 whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                   {pendingBookmark.text}
                 </p>
-              </div>
-            )}
-            {pendingBookmark.type === BookmarkTypes.ASSET && (
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="bookmark-title" className="text-sm font-medium">
-                  Title
-                </label>
-                <Input
-                  id="bookmark-title"
-                  value={pendingBookmark.title ?? ""}
-                  onChange={(e) =>
-                    setPendingBookmark((prev) =>
-                      prev ? { ...prev, title: e.target.value } : prev,
-                    )
-                  }
-                  placeholder={pendingBookmark.fileName ?? "Asset"}
-                />
               </div>
             )}
             <div className="flex flex-col gap-1.5">
