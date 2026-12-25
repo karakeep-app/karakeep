@@ -41,10 +41,13 @@ export default function Tags() {
     router.push("/dashboard/tags/new");
   };
 
+  // Debounce search query to avoid too many API calls
   const debouncedSearch = useDebounce(searchQuery, 300);
 
+  // Fetch tags sorted by usage (most used first)
   const {
     data,
+    isPending,
     error,
     refetch,
     fetchNextPage,
@@ -168,19 +171,21 @@ export default function Tags() {
           ) : undefined
         }
         ListEmptyComponent={
-          <EmptyState
-            icon={Tag}
-            title={
-              debouncedSearch
-                ? t("tags_tab.no_matching_title")
-                : t("tags_tab.no_tags_yet_title")
-            }
-            subtitle={
-              debouncedSearch
-                ? t("tags_tab.no_matching_subtitle")
-                : t("tags_tab.no_tags_yet_subtitle")
-            }
-          />
+          !isPending ? (
+            <EmptyState
+              icon={Tag}
+              title={
+                debouncedSearch
+                  ? t("tags_tab.no_matching_title")
+                  : t("tags_tab.no_tags_yet_title")
+              }
+              subtitle={
+                debouncedSearch
+                  ? t("tags_tab.no_matching_subtitle")
+                  : t("tags_tab.no_tags_yet_subtitle")
+              }
+            />
+          ) : undefined
         }
       />
       {Platform.OS === "android" && (

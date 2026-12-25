@@ -58,6 +58,7 @@ const NewListPage = () => {
           ? t("lists.saved_in", { name: parentName })
           : t("lists.created"),
         variant: "success",
+        showProgress: false,
       });
       allowLeave();
       dismiss();

@@ -295,6 +295,7 @@ function ListActionsMenu({
             message: keptOffline
               ? t("lists.download_stopped")
               : t("lists.download_started"),
+            showProgress: false,
           });
         } else if (nativeEvent.event === "delete_list") {
           handleDelete();

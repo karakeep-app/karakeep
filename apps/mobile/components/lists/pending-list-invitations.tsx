@@ -24,6 +24,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     toast({
       message: error.message,
       variant: "destructive",
+      showProgress: false,
     });
   const accept = useMutation(
     api.lists.acceptInvitation.mutationOptions({
@@ -38,6 +39,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
         ]);
         toast({
           message: tShared("lists.invitations.accepted"),
+          showProgress: false,
         });
       },
     }),
@@ -51,6 +53,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
         );
         toast({
           message: tShared("lists.invitations.declined"),
+          showProgress: false,
         });
       },
     }),

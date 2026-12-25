@@ -145,6 +145,7 @@ export default function AddBookmarksToListPage() {
     toast({
       message: t("add_to_list.update_failed"),
       variant: "destructive",
+      showProgress: false,
     });
   };
   const { mutate: addToList } = useAddBookmarkToList({ onError });

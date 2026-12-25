@@ -210,6 +210,7 @@ export function BookmarkLinkReaderPreview({
       toast({
         message: somethingWentWrong,
         variant: "destructive",
+        showProgress: false,
       }),
   });
   const { mutate: updateHighlight } = useUpdateHighlight();
@@ -273,6 +274,7 @@ export function BookmarkLinkReaderPreview({
         toast({
           message: t("bookmarks.highlight_tip"),
           duration: 4000,
+          showProgress: false,
         });
       }
     });

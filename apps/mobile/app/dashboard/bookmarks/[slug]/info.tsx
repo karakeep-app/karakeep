@@ -639,6 +639,9 @@ const ViewBookmarkPage = () => {
     <KeyboardGestureArea interpolator="ios">
       <Stack.Screen
         options={{
+          headerShown: true,
+          headerTransparent: false,
+          headerTitle: t("headers.edit_details"),
           headerRight: () => (
             <Pressable
               onPress={onDone}

@@ -64,6 +64,7 @@ export default function AttachmentBox({ bookmark }: { bookmark: ZBookmark }) {
             ? error.message
             : t("attachments.download_failed"),
         variant: "destructive",
+        showProgress: false,
       });
     } finally {
       downloadInProgress.current = false;

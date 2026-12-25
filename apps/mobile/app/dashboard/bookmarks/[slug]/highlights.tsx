@@ -17,7 +17,7 @@ export default function BookmarkHighlightsPage() {
     throw new Error("Unexpected param type");
   }
 
-  const { data, error, refetch } = useQuery(
+  const { data, isPending, isPlaceholderData, error, refetch } = useQuery(
     api.highlights.getForBookmark.queryOptions({
       bookmarkId: slug,
     }),
@@ -48,7 +48,11 @@ export default function BookmarkHighlightsPage() {
           ),
         }}
       />
-      <HighlightList highlights={data.highlights} onRefresh={onRefresh} />
+      <HighlightList
+        highlights={data.highlights}
+        onRefresh={onRefresh}
+        isRefreshing={isPending || isPlaceholderData}
+      />
     </>
   );
 }
