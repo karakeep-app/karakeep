@@ -693,12 +693,7 @@ export abstract class List {
 
     const adjecencyList = new Map<string, string[]>();
 
-    // Initialize all lists with empty arrays first
-    lists.forEach((l) => {
-      adjecencyList.set(l.id, []);
-    });
-
-    // Then populate the parent-child relationships
+    // Populate the parent-child relationships
     lists.forEach((l) => {
       const parentId = l.asZBookmarkList().parentId;
       if (parentId) {
@@ -968,7 +963,6 @@ export abstract class List {
         : [],
     ]);
 
-    // Get the owner information
     const owner = await this.ctx.db.query.users.findFirst({
       where: eq(users.id, this.list.userId),
       columns: {
@@ -1045,7 +1039,6 @@ export abstract class List {
   }
 
   abstract get type(): "manual" | "smart";
-  abstract getBookmarkIds(): Promise<string[]>;
   // A condition on the `bookmarks` table matching the list's bookmarks. It
   // doesn't scope by user, so callers must also filter on `bookmarks.userId`.
   abstract getBookmarksCondition(
@@ -1129,10 +1122,6 @@ export class SmartList extends List {
     };
   }
 
-  constructor(ctx: AuthedContext, list: ZBookmarkList & { userId: string }) {
-    super(ctx, list);
-  }
-
   get type(): "smart" {
     invariant(this.list.type === "smart");
     return this.list.type;
@@ -1153,19 +1142,6 @@ export class SmartList extends List {
       visitedListIds,
       options,
     );
-  }
-
-  async getBookmarkIds(): Promise<string[]> {
-    const results = await this.ctx.db
-      .select({ id: bookmarks.id })
-      .from(bookmarks)
-      .where(
-        and(
-          eq(bookmarks.userId, this.ctx.user.id),
-          await this.getBookmarksCondition(),
-        ),
-      );
-    return results.map((r) => r.id);
   }
 
   static async getSizeForQuery(
@@ -1267,14 +1243,6 @@ export class ManualList extends List {
     return this.list.type;
   }
 
-  async getBookmarkIds(): Promise<string[]> {
-    const results = await this.ctx.db
-      .select({ id: bookmarksInLists.bookmarkId })
-      .from(bookmarksInLists)
-      .where(eq(bookmarksInLists.listId, this.list.id));
-    return results.map((r) => r.id);
-  }
-
   async getBookmarksCondition(
     visitedListIds?: Set<string>,
     options?: BookmarkConditionOptions,
@@ -1335,7 +1303,6 @@ export class ManualList extends List {
   }
 
   async removeBookmark(bookmarkId: string): Promise<void> {
-    // Check that the user can edit this list
     this.ensureCanEdit();
 
     const deleted = await this.ctx.db

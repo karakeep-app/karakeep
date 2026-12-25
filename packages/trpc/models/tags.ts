@@ -268,12 +268,6 @@ export class Tag {
     deletedTags: string[];
   }> {
     const requestedTags = new Set([input.intoTagId, ...input.fromTagIds]);
-    if (requestedTags.size === 0) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "No tags provided",
-      });
-    }
     if (input.fromTagIds.includes(input.intoTagId)) {
       throw new TRPCError({
         code: "BAD_REQUEST",

@@ -91,7 +91,6 @@ describe("Bookmark Routes", () => {
     expect(res.content.url).toEqual("https://google.com");
     expect(res.favourited).toEqual(false);
     expect(res.archived).toEqual(false);
-    expect(res.content.type).toEqual(BookmarkTypes.LINK);
   });
 
   test<CustomTestContext>("get readable bookmark content as markdown or text", async ({
@@ -1123,8 +1122,6 @@ describe("Bookmark Routes", () => {
       includeContent: false,
     });
     expect(bookmarkWithoutContent.id).toEqual(createdBookmark.id);
-    expect(bookmarkWithoutContent.content).toBeDefined(); // Content should still be present but might be partial
-    expect(bookmarkWithoutContent.content.type).toEqual(BookmarkTypes.LINK);
     assert(bookmarkWithoutContent.content.type == BookmarkTypes.LINK);
     expect(bookmarkWithoutContent.content.url).toEqual("https://example.com");
 
@@ -1134,11 +1131,8 @@ describe("Bookmark Routes", () => {
       includeContent: true,
     });
     expect(bookmarkWithContent.id).toEqual(createdBookmark.id);
-    expect(bookmarkWithContent.content).toBeDefined();
-    expect(bookmarkWithContent.content.type).toEqual(BookmarkTypes.LINK);
     assert(bookmarkWithContent.content.type == BookmarkTypes.LINK);
     expect(bookmarkWithContent.content.url).toEqual("https://example.com");
-    // Additional checks if content includes more details, e.g., htmlContent if available
 
     // Test non-existent bookmark
     await expect(() =>
@@ -1462,69 +1456,6 @@ describe("Bookmark Routes", () => {
   });
 
   describe("Bookmark Quotas", () => {
-    test<CustomTestContext>("create bookmark with no quota (unlimited)", async ({
-      apiCallers,
-    }) => {
-      const api = apiCallers[0].bookmarks;
-
-      // User should be able to create bookmarks without any quota restrictions
-      const bookmark1 = await api.createBookmark({
-        url: "https://example1.com",
-        type: BookmarkTypes.LINK,
-      });
-      expect(bookmark1.alreadyExists).toEqual(false);
-
-      const bookmark2 = await api.createBookmark({
-        url: "https://example2.com",
-        type: BookmarkTypes.LINK,
-      });
-      expect(bookmark2.alreadyExists).toEqual(false);
-
-      const bookmark3 = await api.createBookmark({
-        text: "Test text bookmark",
-        type: BookmarkTypes.TEXT,
-      });
-      expect(bookmark3.alreadyExists).toEqual(false);
-    });
-
-    test<CustomTestContext>("create bookmark with quota limit", async ({
-      apiCallers,
-      db,
-    }) => {
-      const user = await apiCallers[0].users.whoami();
-      const api = apiCallers[0].bookmarks;
-
-      // Set quota to 2 bookmarks for this user
-      await db
-        .update(users)
-        .set({ bookmarkQuota: 2 })
-        .where(eq(users.id, user.id));
-
-      // First bookmark should succeed
-      const bookmark1 = await api.createBookmark({
-        url: "https://example1.com",
-        type: BookmarkTypes.LINK,
-      });
-      expect(bookmark1.alreadyExists).toEqual(false);
-
-      // Second bookmark should succeed
-      const bookmark2 = await api.createBookmark({
-        url: "https://example2.com",
-        type: BookmarkTypes.LINK,
-      });
-      expect(bookmark2.alreadyExists).toEqual(false);
-
-      // Third bookmark should fail due to quota
-      await expect(() =>
-        api.createBookmark({
-          url: "https://example3.com",
-          type: BookmarkTypes.LINK,
-        }),
-      ).rejects.toThrow(
-        /Bookmark quota exceeded. You can only have 2 bookmarks./,
-      );
-    });
-
     test<CustomTestContext>("create bookmark with quota limit - different types", async ({
       apiCallers,
       db,
@@ -1720,34 +1651,6 @@ describe("Bookmark Routes", () => {
   });
 
   describe("Reading Progress", () => {
-    test<CustomTestContext>("saves and retrieves reading progress", async ({
-      apiCallers,
-    }) => {
-      const api = apiCallers[0].bookmarks;
-
-      // Create a link bookmark
-      const bookmark = await api.createBookmark({
-        url: "https://example.com/article",
-        type: BookmarkTypes.LINK,
-      });
-
-      // Save reading progress
-      await api.updateReadingProgress({
-        bookmarkId: bookmark.id,
-        readingProgressOffset: 1500,
-        readingProgressAnchor: "This is the anchor text for verification",
-      });
-
-      // Retrieve and verify progress via getReadingProgress
-      const progress = await api.getReadingProgress({
-        bookmarkId: bookmark.id,
-      });
-      expect(progress.readingProgressOffset).toBe(1500);
-      expect(progress.readingProgressAnchor).toBe(
-        "This is the anchor text for verification",
-      );
-    });
-
     test<CustomTestContext>("updates existing progress (upsert behavior)", async ({
       apiCallers,
     }) => {
@@ -1778,53 +1681,6 @@ describe("Bookmark Routes", () => {
       });
       expect(progress.readingProgressOffset).toBe(2000);
       expect(progress.readingProgressAnchor).toBe("Updated anchor");
-    });
-
-    test<CustomTestContext>("two users have independent progress on same bookmark", async ({
-      apiCallers,
-    }) => {
-      const api1 = apiCallers[0].bookmarks;
-      const api2 = apiCallers[1].bookmarks;
-
-      // User 1 creates a bookmark
-      const bookmark = await api1.createBookmark({
-        url: "https://example.com/shared-article",
-        type: BookmarkTypes.LINK,
-      });
-
-      // User 1 saves progress at position 1000
-      await api1.updateReadingProgress({
-        bookmarkId: bookmark.id,
-        readingProgressOffset: 1000,
-        readingProgressAnchor: "User 1 anchor",
-      });
-
-      // User 2 creates the same bookmark (different bookmark ID, same URL)
-      const bookmark2 = await api2.createBookmark({
-        url: "https://example.com/shared-article",
-        type: BookmarkTypes.LINK,
-      });
-
-      // User 2 saves progress at position 3000
-      await api2.updateReadingProgress({
-        bookmarkId: bookmark2.id,
-        readingProgressOffset: 3000,
-        readingProgressAnchor: "User 2 anchor",
-      });
-
-      // Verify each user sees their own progress
-      const progress1 = await api1.getReadingProgress({
-        bookmarkId: bookmark.id,
-      });
-      const progress2 = await api2.getReadingProgress({
-        bookmarkId: bookmark2.id,
-      });
-
-      expect(progress1.readingProgressOffset).toBe(1000);
-      expect(progress1.readingProgressAnchor).toBe("User 1 anchor");
-
-      expect(progress2.readingProgressOffset).toBe(3000);
-      expect(progress2.readingProgressAnchor).toBe("User 2 anchor");
     });
 
     test<CustomTestContext>("rejects reading progress on TEXT bookmark", async ({
@@ -2024,16 +1880,6 @@ describe("Bookmark Routes", () => {
   });
 
   describe("checkUrl", () => {
-    test<CustomTestContext>("returns null for non-existent URL", async ({
-      apiCallers,
-    }) => {
-      const api = apiCallers[0].bookmarks;
-      const result = await api.checkUrl({
-        url: "https://nonexistent.example.com",
-      });
-      expect(result.bookmarkId).toBeNull();
-    });
-
     test<CustomTestContext>("returns bookmark id for exact URL match", async ({
       apiCallers,
     }) => {

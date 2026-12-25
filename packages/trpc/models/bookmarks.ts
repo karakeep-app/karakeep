@@ -60,7 +60,7 @@ import { htmlToPlainText } from "@karakeep/shared-server/htmlToPlainText";
 
 import { AuthedContext } from "..";
 import { getPublicSignedAssetUrl } from "../lib/assetUrls";
-import { mapDBAssetTypeToUserType } from "../lib/attachments";
+import { mapDBAssetTypeToUserType } from "@karakeep/shared/utils/assetUtils";
 import { getPreferredLinkPreview } from "../lib/linkPreview";
 import { List } from "./lists";
 
@@ -375,18 +375,13 @@ export class Bookmark extends BareBookmark {
         message: "Bookmark not found",
       });
     }
-    return Bookmark.fromData(
+    return new Bookmark(
       ctx,
       await Bookmark.toZodSchema(bookmark, includeContent),
     );
   }
 
-  static fromData(ctx: AuthedContext, data: ZBookmark) {
-    return new Bookmark(ctx, data);
-  }
-
   static async buildDebugInfo(ctx: AuthedContext, bookmarkId: string) {
-    // Verify the user is an admin
     if (ctx.user.role !== "admin") {
       throw new TRPCError({
         code: "FORBIDDEN",
@@ -421,7 +416,6 @@ export class Bookmark extends BareBookmark {
       });
     }
 
-    // Build link info
     let linkInfo = null;
     if (bookmark.link) {
       const htmlContentPreview = await (async () => {
@@ -447,7 +441,6 @@ export class Bookmark extends BareBookmark {
       };
     }
 
-    // Build text info
     let textInfo = null;
     if (bookmark.text) {
       textInfo = {
@@ -456,7 +449,6 @@ export class Bookmark extends BareBookmark {
       };
     }
 
-    // Build asset info
     let assetInfo = null;
     if (bookmark.asset) {
       assetInfo = {
@@ -466,7 +458,6 @@ export class Bookmark extends BareBookmark {
       };
     }
 
-    // Build tags
     const tags = bookmark.tagsOnBookmarks.map((t) => ({
       id: t.tag.id,
       name: t.tag.name,
@@ -475,7 +466,6 @@ export class Bookmark extends BareBookmark {
 
     // Build assets list with signed URLs (exclude userUploaded)
     const assetsWithUrls = bookmark.assets.map((a) => {
-      // Generate signed token with 10 mins expiry
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 mins
       // Exclude userUploaded assets for privacy reasons
       const url = !PRIVACY_REDACTED_ASSET_TYPES.has(a.assetType)
@@ -861,7 +851,7 @@ export class Bookmark extends BareBookmark {
     );
 
     return {
-      bookmarks: bookmarksArr.map((b) => Bookmark.fromData(ctx, b)),
+      bookmarks: bookmarksArr.map((b) => new Bookmark(ctx, b)),
       nextCursor,
     };
   }

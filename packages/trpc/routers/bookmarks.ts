@@ -75,7 +75,7 @@ import {
   emitRateLimitedEvent,
   router,
 } from "../index";
-import { RuleEngine } from "../lib/ruleEngine";
+import { triggerRuleEngineOnEvent } from "../lib/ruleEvents";
 import { getBookmarkIdsFromMatcher } from "../lib/searchFilters";
 import { reciprocalRankFusion } from "../lib/searchRanking";
 import { Asset } from "../models/assets";
@@ -157,17 +157,6 @@ export function createSemanticSearchRateLimitMiddleware<T>() {
   };
 }
 
-function safeUrlHost(url: string | undefined): string | undefined {
-  if (!url) {
-    return undefined;
-  }
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return undefined;
-  }
-}
-
 const highBookmarkCreationRateLimitConfig = {
   name: "bookmarks.createBookmark.highVolume",
   windowMs: 5 * 60 * 1000,
@@ -232,7 +221,7 @@ export const bookmarksAppRouter = router({
         ...(input.type === BookmarkTypes.LINK
           ? {
               "bookmark.url": input.url,
-              "bookmark.domain": safeUrlHost(input.url),
+              "bookmark.domain": new URL(input.url).hostname,
               "bookmark.has_precrawled": !!input.precrawledArchiveId,
             }
           : {}),
@@ -452,7 +441,6 @@ export const bookmarksAppRouter = router({
       bookmarkCreationCounter.labels(input.source ?? "unknown").inc();
       addLogFields<"bookmark.create">({
         "bookmark.id": bookmark.id,
-        "bookmark.type": bookmark.content.type,
       });
 
       const forceLowPriority = await shouldUseLowPriorityQueues(ctx);
@@ -523,7 +511,7 @@ export const bookmarksAppRouter = router({
       }
 
       await Promise.all([
-        RuleEngine.triggerOnEvent(
+        triggerRuleEngineOnEvent(
           bookmark.userId,
           bookmark.id,
           [
@@ -709,7 +697,7 @@ export const bookmarksAppRouter = router({
       }
 
       if (input.favourited === true || input.archived === true) {
-        await RuleEngine.triggerOnEvent(
+        await triggerRuleEngineOnEvent(
           updatedBookmark.userId,
           input.bookmarkId,
           [
@@ -1431,7 +1419,6 @@ export const bookmarksAppRouter = router({
         }
 
         return {
-          bookmarkId: input.bookmarkId,
           attached: allIdsToAttach,
           detached: idsToRemove,
           numChanges,
@@ -1440,7 +1427,7 @@ export const bookmarksAppRouter = router({
 
       if (res.numChanges > 0) {
         await Promise.allSettled([
-          RuleEngine.triggerOnEvent(
+          triggerRuleEngineOnEvent(
             ctx.bookmark.userId,
             input.bookmarkId,
             [
@@ -1685,7 +1672,6 @@ export const bookmarksAppRouter = router({
       ]);
 
       return {
-        bookmarkId: input.bookmarkId,
         summary: summary.response,
       };
     }),

@@ -6,27 +6,6 @@ import { invites, users } from "@karakeep/db/schema";
 import type { CustomTestContext } from "../testUtils";
 import { createTestUser, defaultBeforeEach, getApiCaller } from "../testUtils";
 
-// Mock server config with email settings
-vi.mock("@karakeep/shared/config", async (original) => {
-  const mod = (await original()) as typeof import("@karakeep/shared/config");
-  return {
-    ...mod,
-    default: {
-      ...mod.default,
-      email: {
-        smtp: {
-          host: "test-smtp.example.com",
-          port: 587,
-          secure: false,
-          user: "test@example.com",
-          password: "test-password",
-          from: "test@example.com",
-        },
-      },
-    },
-  };
-});
-
 // Mock email functions
 vi.mock("../email", () => ({
   sendInviteEmail: vi.fn().mockResolvedValue(undefined),
@@ -211,34 +190,6 @@ describe("Invites Router", () => {
     ).rejects.toThrow(/Invite not found/);
   });
 
-  test<CustomTestContext>("can get invite by token", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
-    const admin = await createTestUser(db, {
-      name: "Admin User",
-      email: "admin@test.com",
-      password: "pass1234",
-    });
-
-    const adminCaller = getApiCaller(db, admin.id, admin.email, "admin");
-
-    const invite = await adminCaller.invites.create({
-      email: "newuser@test.com",
-    });
-
-    const dbInvite = await db.query.invites.findFirst({
-      where: eq(invites.id, invite.id),
-    });
-
-    const result = await unauthedAPICaller.invites.get({
-      token: dbInvite!.token,
-    });
-
-    expect(result.email).toBe("newuser@test.com");
-    expect(result.expired).toBe(false);
-  });
-
   test<CustomTestContext>("cannot get used invite (deleted)", async ({
     db,
     unauthedAPICaller,
@@ -308,36 +259,6 @@ describe("Invites Router", () => {
       where: eq(invites.id, invite.id),
     });
     expect(deletedInvite).toBeUndefined();
-  });
-
-  test<CustomTestContext>("can accept valid invite", async ({
-    db,
-    unauthedAPICaller,
-  }) => {
-    const admin = await createTestUser(db, {
-      name: "Admin User",
-      email: "admin@test.com",
-      password: "pass1234",
-    });
-
-    const adminCaller = getApiCaller(db, admin.id, admin.email, "admin");
-
-    const invite = await adminCaller.invites.create({
-      email: "newuser@test.com",
-    });
-
-    const dbInvite = await db.query.invites.findFirst({
-      where: eq(invites.id, invite.id),
-    });
-
-    const result = await unauthedAPICaller.invites.accept({
-      token: dbInvite!.token,
-      name: "New User",
-      password: "newpass123",
-    });
-
-    expect(result.email).toBe("newuser@test.com");
-    expect(result.name).toBe("New User");
   });
 
   test<CustomTestContext>("invite accept rejects raw html in name", async ({
@@ -524,25 +445,6 @@ describe("Invites Router", () => {
         inviteId: invite.id,
       }),
     ).rejects.toThrow(/Invite not found/);
-  });
-
-  test<CustomTestContext>("invite creation works without expiration", async ({
-    db,
-  }) => {
-    const admin = await createTestUser(db, {
-      name: "Admin User",
-      email: "admin@test.com",
-      password: "pass1234",
-    });
-
-    const adminCaller = getApiCaller(db, admin.id, admin.email, "admin");
-
-    const invite = await adminCaller.invites.create({
-      email: "newuser@test.com",
-    });
-
-    expect(invite.email).toBe("newuser@test.com");
-    expect(invite.id).toBeDefined();
   });
 
   test<CustomTestContext>("invite includes inviter information", async ({

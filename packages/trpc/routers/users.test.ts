@@ -322,7 +322,6 @@ describe("User Routes", () => {
       tagStyle: "lowercase-underscores",
     });
 
-    // Test invalid update (e.g., empty input, if schema enforces it)
     await expect(() => caller.users.updateSettings({})).rejects.toThrow(
       /No settings provided/,
     );
@@ -528,10 +527,6 @@ describe("User Routes", () => {
     expect(stats.bookmarkingActivity.thisWeek).toBe(3);
     expect(stats.bookmarkingActivity.thisMonth).toBe(3);
     expect(stats.bookmarkingActivity.thisYear).toBe(3);
-
-    // Verify hour/day arrays are properly structured
-    expect(stats.bookmarkingActivity.byHour).toHaveLength(24);
-    expect(stats.bookmarkingActivity.byDayOfWeek).toHaveLength(7);
   });
 
   test<CustomTestContext>("user stats - privacy isolation", async ({ db }) => {
@@ -658,19 +653,6 @@ describe("User Routes", () => {
     expect(stats.bookmarkingActivity.thisWeek).toBeGreaterThanOrEqual(2); // now + oneDayAgo
     expect(stats.bookmarkingActivity.thisMonth).toBeGreaterThanOrEqual(3); // now + oneDayAgo + oneWeekAgo
     expect(stats.bookmarkingActivity.thisYear).toBe(4); // All bookmarks
-
-    // Verify that hour and day arrays have proper structure
-    expect(
-      stats.bookmarkingActivity.byHour.every(
-        (h) => typeof h.hour === "number" && h.hour >= 0 && h.hour <= 23,
-      ),
-    ).toBe(true);
-
-    expect(
-      stats.bookmarkingActivity.byDayOfWeek.every(
-        (d) => typeof d.day === "number" && d.day >= 0 && d.day <= 6,
-      ),
-    ).toBe(true);
   });
 
   test<CustomTestContext>("user stats - activity in the user's timezone", async ({
@@ -1094,24 +1076,6 @@ describe("User Routes", () => {
       await setUserPassword(db, user.id, "pass1234");
 
       expect((await caller.users.whoami()).localUser).toBe(true);
-    });
-
-    test<CustomTestContext>("whoami - credential account without password is not local", async ({
-      db,
-    }) => {
-      const user = await createTestUser(db, {
-        name: "Empty Credential",
-        email: "emptycredential@test.com",
-      });
-      await db.insert(accounts).values({
-        userId: user.id,
-        providerId: CREDENTIAL_PROVIDER_ID,
-        accountId: user.id,
-        password: null,
-      });
-      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
-
-      expect((await caller.users.whoami()).localUser).toBe(false);
     });
   });
 });

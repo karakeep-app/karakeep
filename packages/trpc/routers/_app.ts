@@ -44,5 +44,4 @@ export const appRouter = router({
   config: configAppRouter,
   problemReports: problemReportsAppRouter,
 });
-// export type definition of API
 export type AppRouter = typeof appRouter;

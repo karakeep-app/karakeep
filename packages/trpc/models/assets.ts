@@ -20,16 +20,14 @@ import {
 } from "@karakeep/db/schema";
 import { deleteAsset } from "@karakeep/shared-server";
 import { zAssetTypesSchema } from "@karakeep/shared/types/bookmarks";
-import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 
 import { AuthedContext } from "..";
-import { getPublicSignedAssetUrl } from "../lib/assetUrls";
 import {
   isAllowedToAttachAsset,
   isAllowedToDetachAsset,
   mapDBAssetTypeToUserType,
   mapSchemaAssetTypeToDB,
-} from "../lib/attachments";
+} from "@karakeep/shared/utils/assetUtils";
 import { BareBookmark } from "./bookmarks";
 
 const listColumns = {
@@ -390,26 +388,5 @@ export class Asset {
     }
 
     return false;
-  }
-
-  async ensureCanView() {
-    if (!(await this.canUserView())) {
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "Asset not found",
-      });
-    }
-  }
-
-  getUrl() {
-    return getAssetUrl(this.asset.id);
-  }
-
-  static getPublicSignedAssetUrl(
-    assetId: string,
-    assetOwnerId: string,
-    expireAt: number,
-  ) {
-    return getPublicSignedAssetUrl(assetId, assetOwnerId, expireAt);
   }
 }

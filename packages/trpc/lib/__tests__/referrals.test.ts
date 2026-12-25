@@ -3,7 +3,6 @@ import type Stripe from "stripe";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { referrals, subscriptions, users } from "@karakeep/db/schema";
-import serverConfig from "@karakeep/shared/config";
 
 import type { CustomTestContext } from "../../testUtils";
 import { createTestUser, defaultBeforeEach } from "../../testUtils";
@@ -122,10 +121,7 @@ function makeMockStripe(
 
   return {
     stripe,
-    retrieveSub,
     updateSub,
-    retrieveInvoice,
-    listInvoicePayments,
     getPeriodEnd: () => periodEnd,
   };
 }
@@ -157,11 +153,6 @@ describe("Referral helpers", () => {
 });
 
 describe("Referral lifecycle", () => {
-  beforeEach(() => {
-    (serverConfig as unknown as { referrals: { enabled: boolean } }).referrals =
-      { enabled: true };
-  });
-
   test<CustomTestContext>("blocks unpaid/lapsed referrers, unpaid trials, self-referrals, and repeat signups after deletion", async ({
     db,
   }) => {

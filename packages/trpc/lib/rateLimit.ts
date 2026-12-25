@@ -7,11 +7,6 @@ import {
   getRateLimitIdentity,
 } from "@karakeep/shared/ratelimiting";
 
-/**
- * Create a tRPC middleware for rate limiting
- * @param config Rate limit configuration
- * @returns tRPC middleware function
- */
 export function createRateLimitMiddleware<T>(config: RateLimitConfig) {
   return async function rateLimitMiddleware(opts: {
     path: string;

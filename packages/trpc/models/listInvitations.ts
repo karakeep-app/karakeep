@@ -26,10 +26,6 @@ export class ListInvitation {
     protected invitation: InvitationData,
   ) {}
 
-  get id() {
-    return this.invitation.id;
-  }
-
   /**
    * Load an invitation by ID
    * Can be accessed by:
@@ -305,7 +301,6 @@ export class ListInvitation {
             name: true,
             icon: true,
             description: true,
-            rssToken: false,
           },
           with: {
             user: {

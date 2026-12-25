@@ -32,13 +32,6 @@ export class Backup {
     return new Backup(ctx, backup);
   }
 
-  private static fromData(
-    ctx: AuthedContext,
-    backup: z.infer<typeof zBackupSchema>,
-  ): Backup {
-    return new Backup(ctx, backup);
-  }
-
   static async getAll(ctx: AuthedContext): Promise<Backup[]> {
     const backups = await ctx.db.query.backupsTable.findMany({
       where: eq(backupsTable.userId, ctx.user.id),
@@ -77,9 +70,6 @@ export class Backup {
     );
   }
 
-  /**
-   * Generic update method for backup records
-   */
   async update(
     data: Partial<{
       size: number;
@@ -99,7 +89,6 @@ export class Backup {
         ),
       );
 
-    // Update local state
     this.backup = { ...this.backup, ...data };
   }
 
@@ -135,9 +124,6 @@ export class Backup {
       .where(and(eq(assets.id, assetId), eq(assets.userId, user.id)));
   }
 
-  /**
-   * Finds backups older than the retention period
-   */
   static async findOldBackups(
     ctx: AuthedContext,
     retentionDays: number,
@@ -152,7 +138,7 @@ export class Backup {
       ),
     });
 
-    return oldBackups.map((backup) => Backup.fromData(ctx, backup));
+    return oldBackups.map((backup) => new Backup(ctx, backup));
   }
 
   asPublic(): z.infer<typeof zBackupSchema> {
@@ -161,9 +147,5 @@ export class Backup {
 
   get id() {
     return this.backup.id;
-  }
-
-  get assetId() {
-    return this.backup.assetId;
   }
 }

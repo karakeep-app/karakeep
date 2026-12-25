@@ -164,15 +164,6 @@ export const authedProcedure = procedure
     });
   });
 
-function hasRequiredApiKeyScopes(
-  grantedScopes: ZApiKeyScope[],
-  requiredScopes: ZApiKeyScope[],
-) {
-  return requiredScopes.every((scope) =>
-    apiKeyScopesGrantScope(grantedScopes, scope),
-  );
-}
-
 function rejectApiKeyAuth(
   message = "API keys are not allowed for this endpoint",
 ) {
@@ -196,7 +187,7 @@ export function createScopedAuthedProcedure(resource: ZApiKeyScopeResource) {
     const access = opts.type === "query" ? "read" : "readwrite";
     const scope = getApiKeyScope(resource, access);
 
-    if (hasRequiredApiKeyScopes(opts.ctx.auth.scopes, [scope])) {
+    if (apiKeyScopesGrantScope(opts.ctx.auth.scopes, scope)) {
       return opts.next();
     }
 
@@ -221,7 +212,7 @@ export function createAdminScopedProcedure(
       const access = opts.type === "query" ? "read" : "readwrite";
       const scope = getAdminApiKeyScope(resource, access);
 
-      if (hasRequiredApiKeyScopes(opts.ctx.auth.scopes, [scope])) {
+      if (apiKeyScopesGrantScope(opts.ctx.auth.scopes, scope)) {
         return opts.next();
       }
 

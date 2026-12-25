@@ -1,13 +1,11 @@
 import { and, eq } from "drizzle-orm";
 
-import { db as globalDb, DB } from "@karakeep/db";
 import { bookmarks, tagsOnBookmarks } from "@karakeep/db/schema";
 import {
   buildCrawlIdempotencyKey,
   LowPriorityCrawlerQueue,
   QueuePriority,
 } from "@karakeep/shared-server";
-import { EnqueueOptions } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   RuleEngineAction,
@@ -19,7 +17,7 @@ import {
 import { AuthedContext } from "..";
 import { List } from "../models/lists";
 import { RuleEngineRuleModel } from "../models/rules";
-import { doesEventMatchRule, triggerRuleEngineOnEvent } from "./ruleEvents";
+import { doesEventMatchRule } from "./ruleEvents";
 
 async function fetchBookmark(db: AuthedContext["db"], bookmarkId: string) {
   return await db.query.bookmarks.findFirst({
@@ -31,8 +29,6 @@ async function fetchBookmark(db: AuthedContext["db"], bookmarkId: string) {
           title: true,
         },
       },
-      text: true,
-      asset: true,
       tagsOnBookmarks: true,
       rssFeeds: {
         columns: {
@@ -66,27 +62,6 @@ export class RuleEngine {
         : "") ??
       ""
     );
-  }
-
-  static doesEventMatchRule(
-    ruleEvent: RuleEngineRule["event"],
-    event: RuleEngineEvent,
-  ) {
-    return doesEventMatchRule(ruleEvent, event);
-  }
-
-  /**
-   * Checks whether any enabled rule for the given user matches any of the events,
-   * and only then enqueues the job to the rule engine queue.
-   */
-  static async triggerOnEvent(
-    userId: string,
-    bookmarkId: string,
-    events: RuleEngineEvent[],
-    opts?: EnqueueOptions,
-    db: DB = globalDb,
-  ): Promise<void> {
-    return triggerRuleEngineOnEvent(userId, bookmarkId, events, opts, db);
   }
 
   static async forBookmark(
@@ -173,7 +148,7 @@ export class RuleEngine {
     if (!rule.enabled) {
       return [];
     }
-    if (!RuleEngine.doesEventMatchRule(rule.event, event)) {
+    if (!doesEventMatchRule(rule.event, event)) {
       return [];
     }
     if (!this.doesBookmarkMatchConditions(rule.condition)) {

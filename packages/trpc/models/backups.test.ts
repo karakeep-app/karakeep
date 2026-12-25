@@ -37,7 +37,7 @@ test("deleting a backup also removes an asset attached after the backup was load
   vi.mocked(deleteAsset).mockRejectedValueOnce(new Error("Storage offline"));
   await expect(pending.delete()).rejects.toThrow("Storage offline");
   const retry = await Backup.fromId(ctx, pending.id);
-  expect(retry.assetId).toBe(assetId);
+  expect(retry.asPublic().assetId).toBe(assetId);
   await retry.delete();
   expect(await db.select().from(backupsTable)).toHaveLength(0);
   expect(await db.select().from(assets)).toHaveLength(0);

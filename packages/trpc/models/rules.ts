@@ -77,7 +77,6 @@ export class RuleEngineRuleModel {
     ctx: AuthedContext,
     input: z.infer<typeof zNewRuleEngineRuleSchema>,
   ): Promise<RuleEngineRuleModel> {
-    // Similar to lists create, but for rules
     const insertedRule = await ctx.db.transaction((tx) => {
       const [newRule] = tx
         .insert(ruleEngineRulesTable)
@@ -118,7 +117,6 @@ export class RuleEngineRuleModel {
       return newRule;
     });
 
-    // Fetch the full rule after insertion
     return await RuleEngineRuleModel.fromId(ctx, insertedRule.id);
   }
 

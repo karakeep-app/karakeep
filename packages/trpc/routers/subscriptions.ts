@@ -274,7 +274,6 @@ export const subscriptionsRouter = router({
     });
 
     if (!subscription?.stripeCustomerId) {
-      // No Stripe customer found for user
       return { success: true };
     }
 
@@ -324,13 +323,11 @@ export const subscriptionsRouter = router({
       });
     }
 
-    // Get current bookmark count
     const [{ bookmarkCount }] = await ctx.db
       .select({ bookmarkCount: count() })
       .from(bookmarks)
       .where(eq(bookmarks.userId, ctx.user.id));
 
-    // Get current storage usage
     const [{ storageUsed }] = await ctx.db
       .select({ storageUsed: sum(assets.size) })
       .from(assets)

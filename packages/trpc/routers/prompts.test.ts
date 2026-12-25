@@ -33,13 +33,11 @@ describe("Prompts Routes", () => {
   test<CustomTestContext>("update prompt", async ({ apiCallers }) => {
     const api = apiCallers[0].prompts;
 
-    // First, create a prompt
     const createdPrompt = await api.create({
       text: "Original text",
       appliesTo: "summary",
     });
 
-    // Update it
     const updatedPrompt = await api.update({
       promptId: createdPrompt.id,
       text: "Updated text",
@@ -51,7 +49,6 @@ describe("Prompts Routes", () => {
     expect(updatedPrompt.appliesTo).toEqual("summary");
     expect(updatedPrompt.enabled).toEqual(false);
 
-    // Instead of api.getPrompt, use api.list() to verify
     const prompts = await api.list();
     const promptFromList = prompts.find((p) => p.id === createdPrompt.id);
     expect(promptFromList).toBeDefined();
@@ -96,17 +93,14 @@ describe("Prompts Routes", () => {
   test<CustomTestContext>("delete prompt", async ({ apiCallers }) => {
     const api = apiCallers[0].prompts;
 
-    // Create a prompt
     const createdPromptInput: z.infer<typeof zNewPromptSchema> = {
       text: "To be deleted",
       appliesTo: "summary",
     };
     const createdPrompt = await api.create(createdPromptInput);
 
-    // Delete it
     await api.delete({ promptId: createdPrompt.id });
 
-    // Instead of api.getPrompt, use api.list() to verify
     const prompts = await api.list();
     expect(prompts.some((p) => p.id === createdPrompt.id)).toBeFalsy();
   });

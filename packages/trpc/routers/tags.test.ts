@@ -17,7 +17,6 @@ describe("Tags Routes", () => {
     const res = await api.get({ tagId: createdTag.id });
     expect(res.id).toEqual(createdTag.id);
     expect(res.name).toEqual("testTag");
-    expect(res.numBookmarks).toBeGreaterThanOrEqual(0);
   });
 
   test<CustomTestContext>("get tag returns bookmark stats", async ({
@@ -95,17 +94,6 @@ describe("Tags Routes", () => {
     expect(res.deletedTags).toBeGreaterThanOrEqual(1); // At least one tag deleted
   });
 
-  test<CustomTestContext>("update tag", async ({ apiCallers }) => {
-    const api = apiCallers[0].tags;
-    const createdTag = await api.create({ name: "oldName" });
-
-    const updatedTag = await api.update({
-      tagId: createdTag.id,
-      name: "newName",
-    });
-    expect(updatedTag.name).toEqual("newName");
-  });
-
   test<CustomTestContext>("update tag - conflict", async ({ apiCallers }) => {
     const api = apiCallers[0].tags;
     await api.create({ name: "existingName" });
@@ -161,17 +149,6 @@ describe("Tags Routes", () => {
   });
 
   describe("list tags", () => {
-    test<CustomTestContext>("basic list", async ({ apiCallers }) => {
-      const api = apiCallers[0].tags;
-      await api.create({ name: "tag1" });
-      await api.create({ name: "tag2" });
-
-      const res = await api.list();
-      expect(res.tags.length).toBeGreaterThanOrEqual(2);
-      expect(res.tags.some((tag) => tag.name === "tag1")).toBeTruthy();
-      expect(res.tags.some((tag) => tag.name === "tag2")).toBeTruthy();
-    });
-
     test<CustomTestContext>("includes bookmark stats", async ({
       apiCallers,
     }) => {

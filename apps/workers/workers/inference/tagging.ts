@@ -32,7 +32,7 @@ import {
 } from "@karakeep/shared/prompts";
 import { buildTextPrompt } from "@karakeep/shared-server/prompts";
 import { DequeuedJob, EnqueueOptions } from "@karakeep/shared/queueing";
-import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
+import { triggerRuleEngineOnEvent } from "@karakeep/trpc/lib/ruleEvents";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
 import { WebhooksService } from "@karakeep/trpc/models/webhooks.service";
 
@@ -482,7 +482,7 @@ async function connectTags(
     { behavior: "immediate" },
   );
 
-  await RuleEngine.triggerOnEvent(userId, bookmarkId, [
+  await triggerRuleEngineOnEvent(userId, bookmarkId, [
     ...res.detachedTags.map((t) => ({
       type: "tagRemoved" as const,
       tagId: t.tagId,

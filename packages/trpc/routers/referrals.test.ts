@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { inAppSubscriptions, subscriptions } from "@karakeep/db/schema";
-import serverConfig from "@karakeep/shared/config";
 
 import {
   attributeReferralSignup,
@@ -35,12 +34,6 @@ vi.mock("@karakeep/shared/config", async (original) => {
 beforeEach<CustomTestContext>(defaultBeforeEach(false));
 
 describe("Referrals Router", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    (serverConfig as unknown as { referrals: { enabled: boolean } }).referrals =
-      { enabled: true };
-  });
-
   test<CustomTestContext>("getOverview returns share link and aggregate counts without exposing invitee PII", async ({
     db,
   }) => {

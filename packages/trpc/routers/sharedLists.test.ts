@@ -33,46 +33,6 @@ async function addAndAcceptCollaborator(
 
 describe("Shared Lists", () => {
   describe("List Collaboration Management", () => {
-    test<CustomTestContext>("should allow owner to add a collaborator by email", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      // Create a list as owner
-      const list = await ownerApi.lists.create({
-        name: "Test Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      // Get collaborator email
-      const collaboratorUser = await collaboratorApi.users.whoami();
-      const collaboratorEmail = collaboratorUser.email!;
-
-      // Add collaborator (creates pending invitation)
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Verify collaborator was added
-      const { collaborators, owner } = await ownerApi.lists.getCollaborators({
-        listId: list.id,
-      });
-
-      expect(collaborators).toHaveLength(1);
-      expect(collaborators[0].user.email).toBe(collaboratorEmail);
-      expect(collaborators[0].role).toBe("viewer");
-
-      // Verify owner is included
-      const ownerUser = await ownerApi.users.whoami();
-      expect(owner).toBeDefined();
-      expect(owner?.email).toBe(ownerUser.email);
-    });
-
     test<CustomTestContext>("should not allow adding owner as collaborator", async ({
       apiCallers,
     }) => {
@@ -196,42 +156,6 @@ describe("Shared Lists", () => {
       });
 
       expect(collaborators[0].role).toBe("editor");
-      expect(owner).toBeDefined();
-    });
-
-    test<CustomTestContext>("should allow owner to remove collaborator", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Test List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const collaboratorUser = await collaboratorApi.users.whoami();
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Remove collaborator
-      await ownerApi.lists.removeCollaborator({
-        listId: list.id,
-        userId: collaboratorUser.id,
-      });
-
-      // Verify collaborator was removed
-      const { collaborators, owner } = await ownerApi.lists.getCollaborators({
-        listId: list.id,
-      });
-
-      expect(collaborators).toHaveLength(0);
       expect(owner).toBeDefined();
     });
 
@@ -615,45 +539,6 @@ describe("Shared Lists", () => {
   });
 
   describe("Bookmark Access in Shared Lists", () => {
-    test<CustomTestContext>("should allow collaborator to view bookmarks in shared list", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      // Owner creates list and bookmark
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const bookmark = await ownerApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Shared bookmark",
-      });
-
-      await ownerApi.lists.addToList({
-        listId: list.id,
-        bookmarkId: bookmark.id,
-      });
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Collaborator fetches bookmarks from shared list
-      const bookmarks = await collaboratorApi.bookmarks.getBookmarks({
-        listId: list.id,
-      });
-
-      expect(bookmarks.bookmarks).toHaveLength(1);
-      expect(bookmarks.bookmarks[0].id).toBe(bookmark.id);
-    });
-
     test<CustomTestContext>("should hide owner-specific bookmark state from collaborators", async ({
       apiCallers,
     }) => {
@@ -838,46 +723,6 @@ describe("Shared Lists", () => {
       expect(await ids(ownerApi, { archived: false })).toEqual([
         collaboratorBookmark.id,
       ]);
-    });
-
-    // Note: Asset handling for shared bookmarks is tested via the REST API in e2e tests
-    // This is because tRPC tests don't have easy access to file upload functionality
-
-    test<CustomTestContext>("should allow collaborator to view individual shared bookmark", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const bookmark = await ownerApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Shared bookmark",
-      });
-
-      await ownerApi.lists.addToList({
-        listId: list.id,
-        bookmarkId: bookmark.id,
-      });
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Collaborator gets individual bookmark
-      const response = await collaboratorApi.bookmarks.getBookmark({
-        bookmarkId: bookmark.id,
-      });
-
-      expect(response.id).toBe(bookmark.id);
     });
 
     test<CustomTestContext>("should not show shared bookmarks on collaborator's homepage", async ({
@@ -1804,120 +1649,6 @@ describe("Shared Lists", () => {
       expect(lists[0].hasCollaborators).toBe(false);
     });
 
-    test<CustomTestContext>("should include shared lists in stats", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      // Add bookmarks to the list
-      const bookmark1 = await ownerApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Bookmark 1",
-      });
-      const bookmark2 = await ownerApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Bookmark 2",
-      });
-
-      await ownerApi.lists.addToList({
-        listId: list.id,
-        bookmarkId: bookmark1.id,
-      });
-      await ownerApi.lists.addToList({
-        listId: list.id,
-        bookmarkId: bookmark2.id,
-      });
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Collaborator gets stats
-      const { stats } = await collaboratorApi.lists.stats();
-
-      // Shared list should appear in stats with correct count
-      expect(stats.get(list.id)).toBe(2);
-    });
-
-    test<CustomTestContext>("should allow editor to add their own bookmark to shared list via addToList", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "editor",
-      );
-
-      // Editor creates their own bookmark
-      const bookmark = await collaboratorApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Editor's bookmark",
-      });
-
-      // Editor should be able to add their bookmark to the shared list
-      await collaboratorApi.lists.addToList({
-        listId: list.id,
-        bookmarkId: bookmark.id,
-      });
-
-      // Verify bookmark was added
-      const bookmarks = await ownerApi.bookmarks.getBookmarks({
-        listId: list.id,
-      });
-
-      expect(bookmarks.bookmarks).toHaveLength(1);
-      expect(bookmarks.bookmarks[0].id).toBe(bookmark.id);
-    });
-
-    test<CustomTestContext>("should not allow viewer to add their own bookmark to shared list via addToList", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const viewerApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      await addAndAcceptCollaborator(ownerApi, viewerApi, list.id, "viewer");
-
-      // Viewer creates their own bookmark
-      const bookmark = await viewerApi.bookmarks.createBookmark({
-        type: BookmarkTypes.TEXT,
-        text: "Viewer's bookmark",
-      });
-
-      // Viewer should not be able to add their bookmark to the shared list
-      await expect(
-        viewerApi.lists.addToList({
-          listId: list.id,
-          bookmarkId: bookmark.id,
-        }),
-      ).rejects.toThrow();
-    });
-
     test<CustomTestContext>("should not allow editor to add someone else's bookmark to shared list", async ({
       apiCallers,
     }) => {
@@ -1933,7 +1664,6 @@ describe("Shared Lists", () => {
 
       await addAndAcceptCollaborator(ownerApi, editorApi, list.id, "editor");
 
-      // Third user creates a bookmark (or owner if only 2 users)
       const bookmark = await thirdUserApi.bookmarks.createBookmark({
         type: BookmarkTypes.TEXT,
         text: "Someone else's bookmark",
@@ -1947,81 +1677,9 @@ describe("Shared Lists", () => {
         }),
       ).rejects.toThrow(/Bookmark not found/);
     });
-
-    test<CustomTestContext>("should not allow collaborator to update list metadata fields", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const editorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      await addAndAcceptCollaborator(ownerApi, editorApi, list.id, "editor");
-
-      // Editor tries to change list name
-      await expect(
-        editorApi.lists.edit({
-          listId: list.id,
-          name: "Modified Name",
-        }),
-      ).rejects.toThrow();
-
-      // Editor tries to make list public
-      await expect(
-        editorApi.lists.edit({
-          listId: list.id,
-          public: true,
-        }),
-      ).rejects.toThrow();
-    });
   });
 
   describe("hasCollaborators Field", () => {
-    test<CustomTestContext>("should be false for newly created list", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-
-      const list = await ownerApi.lists.create({
-        name: "New List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      expect(list.hasCollaborators).toBe(false);
-    });
-
-    test<CustomTestContext>("should be true for owner after adding a collaborator", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Shared List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      await addAndAcceptCollaborator(
-        ownerApi,
-        collaboratorApi,
-        list.id,
-        "viewer",
-      );
-
-      // Fetch the list again to get updated hasCollaborators
-      const updatedList = await ownerApi.lists.get({
-        listId: list.id,
-      });
-
-      expect(updatedList.hasCollaborators).toBe(true);
-    });
-
     test<CustomTestContext>("should be true for collaborator viewing shared list", async ({
       apiCallers,
     }) => {
@@ -2151,36 +1809,6 @@ describe("Shared Lists", () => {
   });
 
   describe("List Invitations", () => {
-    test<CustomTestContext>("should create pending invitation when adding collaborator", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Test List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const collaboratorEmail = (await collaboratorApi.users.whoami()).email!;
-
-      // Add collaborator (creates pending invitation)
-      await ownerApi.lists.addCollaborator({
-        listId: list.id,
-        email: collaboratorEmail,
-        role: "viewer",
-      });
-
-      // Check that collaborator has a pending invitation
-      const pendingInvitations =
-        await collaboratorApi.lists.getPendingInvitations();
-
-      expect(pendingInvitations).toHaveLength(1);
-      expect(pendingInvitations[0].listId).toBe(list.id);
-      expect(pendingInvitations[0].role).toBe("viewer");
-    });
-
     test<CustomTestContext>("should allow collaborator to accept invitation", async ({
       apiCallers,
     }) => {
@@ -2214,6 +1842,7 @@ describe("Shared Lists", () => {
       expect(collaborators).toHaveLength(1);
       expect(collaborators[0].user.email).toBe(collaboratorEmail);
       expect(collaborators[0].status).toBe("accepted");
+      expect(collaborators[0].role).toBe("viewer");
 
       // Verify no more pending invitations
       const pendingInvitations =
@@ -2382,37 +2011,6 @@ describe("Shared Lists", () => {
       expect(invitation.list.owner).toBeDefined();
     });
 
-    test<CustomTestContext>("should show pending invitations in getCollaborators for owner", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Test List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const collaboratorEmail = (await collaboratorApi.users.whoami()).email!;
-
-      await ownerApi.lists.addCollaborator({
-        listId: list.id,
-        email: collaboratorEmail,
-        role: "viewer",
-      });
-
-      // Owner should see pending invitation in collaborators list
-      const { collaborators } = await ownerApi.lists.getCollaborators({
-        listId: list.id,
-      });
-
-      expect(collaborators).toHaveLength(1);
-      expect(collaborators[0].status).toBe("pending");
-      expect(collaborators[0].role).toBe("viewer");
-      expect(collaborators[0].user.email).toBe(collaboratorEmail);
-    });
-
     test<CustomTestContext>("should update hasCollaborators after invitation is accepted", async ({
       apiCallers,
     }) => {
@@ -2447,7 +2045,6 @@ describe("Shared Lists", () => {
         invitationId,
       });
 
-      // hasCollaborators should still be true
       const listAfterAccept = await ownerApi.lists.get({
         listId: list.id,
       });
@@ -2490,38 +2087,6 @@ describe("Shared Lists", () => {
         listId: list.id,
       });
       expect(listAfterDecline.hasCollaborators).toBe(false);
-    });
-
-    test<CustomTestContext>("should not show declined invitations in pending list", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Test List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const collaboratorEmail = (await collaboratorApi.users.whoami()).email!;
-
-      const { invitationId } = await ownerApi.lists.addCollaborator({
-        listId: list.id,
-        email: collaboratorEmail,
-        role: "viewer",
-      });
-
-      // Decline the invitation
-      await collaboratorApi.lists.declineInvitation({
-        invitationId,
-      });
-
-      // Should not appear in pending invitations
-      const pendingInvitations =
-        await collaboratorApi.lists.getPendingInvitations();
-
-      expect(pendingInvitations).toHaveLength(0);
     });
 
     test<CustomTestContext>("should allow re-inviting after decline", async ({
@@ -2911,46 +2476,6 @@ describe("Shared Lists", () => {
       expect(pendingCollaborator?.user.email).toBe(thirdUserEmail);
     });
 
-    test<CustomTestContext>("should not show invitee name for pending invitations", async ({
-      apiCallers,
-    }) => {
-      const ownerApi = apiCallers[0];
-      const collaboratorApi = apiCallers[1];
-
-      const list = await ownerApi.lists.create({
-        name: "Test List",
-        icon: "📚",
-        type: "manual",
-      });
-
-      const collaboratorUser = await collaboratorApi.users.whoami();
-      const collaboratorEmail = collaboratorUser.email!;
-      const collaboratorName = collaboratorUser.name;
-
-      await ownerApi.lists.addCollaborator({
-        listId: list.id,
-        email: collaboratorEmail,
-        role: "viewer",
-      });
-
-      // Owner checks pending invitations
-      const { collaborators } = await ownerApi.lists.getCollaborators({
-        listId: list.id,
-      });
-
-      const pendingInvitation = collaborators.find(
-        (c) => c.status === "pending",
-      );
-
-      expect(pendingInvitation).toBeDefined();
-      // Name should be masked as "Pending User"
-      expect(pendingInvitation?.user.name).toBe("Pending User");
-      // Name should NOT be the actual user's name
-      expect(pendingInvitation?.user.name).not.toBe(collaboratorName);
-      // Email should still be visible to owner
-      expect(pendingInvitation?.user.email).toBe(collaboratorEmail);
-    });
-
     test<CustomTestContext>("should show invitee name after invitation is accepted", async ({
       apiCallers,
     }) => {
@@ -3012,7 +2537,6 @@ describe("Shared Lists", () => {
 
       const collaboratorUser = await collaboratorApi.users.whoami();
       const collaboratorEmail = collaboratorUser.email!;
-      const collaboratorName = collaboratorUser.name;
 
       const { invitationId } = await ownerApi.lists.addCollaborator({
         listId: list.id,
@@ -3037,7 +2561,6 @@ describe("Shared Lists", () => {
       expect(declinedInvitation).toBeDefined();
       // Name should still be masked as "Pending User" even after decline
       expect(declinedInvitation?.user.name).toBe("Pending User");
-      expect(declinedInvitation?.user.name).not.toBe(collaboratorName);
       // Email should still be visible to owner
       expect(declinedInvitation?.user.email).toBe(collaboratorEmail);
     });

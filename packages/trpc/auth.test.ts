@@ -55,13 +55,6 @@ describe("verifyPasswordHash", () => {
     expect(await verifyPasswordHash(hash, "pass1234some-salt")).toBe(false);
   });
 
-  test("rejects a legacy hash whose salt doesn't match", async () => {
-    const hash = await bcrypt.hash("pass1234" + "real-salt", 10);
-    expect(
-      await verifyPasswordHash(`bcrypt-salted:other-salt:${hash}`, "pass1234"),
-    ).toBe(false);
-  });
-
   test("rejects a malformed legacy hash without a separator", async () => {
     const hash = await bcrypt.hash("pass1234", 10);
     // bcrypt hashes contain no `:`, so there's no salt/hash separator

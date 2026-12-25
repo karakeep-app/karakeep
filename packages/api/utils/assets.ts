@@ -17,7 +17,7 @@ import { getAlignedExpiry } from "@karakeep/shared-server/signedTokens";
 import {
   humanFriendlyNameForAssertType,
   mapDBAssetTypeToUserType,
-} from "@karakeep/trpc/lib/attachments";
+} from "@karakeep/shared/utils/assetUtils";
 
 import { toWebReadableStream } from "./upload";
 

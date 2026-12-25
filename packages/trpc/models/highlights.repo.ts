@@ -13,7 +13,7 @@ import {
 } from "@karakeep/db/schema";
 import type {
   ZHighlightColor,
-  ZHighlightWithBookmark,
+  ZGetAllHighlightsResponse,
 } from "@karakeep/shared/types/highlights";
 import {
   zHighlightSchema,
@@ -23,10 +23,6 @@ import {
 import { zCursorV2 } from "@karakeep/shared/types/pagination";
 
 type Highlight = z.infer<typeof zHighlightSchema>;
-interface HighlightsPage {
-  highlights: ZHighlightWithBookmark[];
-  nextCursor: z.infer<typeof zCursorV2> | null;
-}
 
 export class HighlightsRepo {
   constructor(private db: DB) {}
@@ -72,7 +68,7 @@ export class HighlightsRepo {
     cursor?: z.infer<typeof zCursorV2> | null,
     limit = 50,
     color?: ZHighlightColor,
-  ): Promise<HighlightsPage> {
+  ): Promise<ZGetAllHighlightsResponse> {
     return await this.findPage(
       and(
         eq(highlights.userId, userId),
@@ -89,7 +85,7 @@ export class HighlightsRepo {
     cursor?: z.infer<typeof zCursorV2> | null,
     limit = 50,
     color?: ZHighlightColor,
-  ): Promise<HighlightsPage> {
+  ): Promise<ZGetAllHighlightsResponse> {
     const searchPattern = `%${searchText}%`;
     return await this.findPage(
       and(
@@ -109,7 +105,7 @@ export class HighlightsRepo {
     where: SQL | undefined,
     cursor: z.infer<typeof zCursorV2> | null | undefined,
     limit: number,
-  ): Promise<HighlightsPage> {
+  ): Promise<ZGetAllHighlightsResponse> {
     const results = await this.db
       .select({
         highlight: highlights,

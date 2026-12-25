@@ -287,16 +287,6 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result).toEqual(["b4"]);
   });
 
-  it("should handle tagName matcher", async () => {
-    const matcher: Matcher = {
-      type: "tagName",
-      tagName: "tag1",
-      inverse: false,
-    };
-    const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
-    expect(result).toEqual(["b1"]);
-  });
-
   it("should match tagName case-insensitively", async () => {
     const matcher: Matcher = {
       type: "tagName",

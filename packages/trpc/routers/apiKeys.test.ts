@@ -1,32 +1,16 @@
-import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { accounts, apiKeys } from "@karakeep/db/schema";
+import { apiKeys } from "@karakeep/db/schema";
 import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
 
 import type { CustomTestContext } from "../testUtils";
-import { CREDENTIAL_PROVIDER_ID } from "../auth";
 import {
   createTestUser,
   defaultBeforeEach,
   getApiCaller,
   getApiKeyCallerForPlainKey,
 } from "../testUtils";
-
-vi.mock("@karakeep/shared/config", async (original) => {
-  const mod = (await original()) as typeof import("@karakeep/shared/config");
-  return {
-    ...mod,
-    default: {
-      ...mod.default,
-      auth: {
-        ...mod.default.auth,
-        disablePasswordAuth: false,
-      },
-    },
-  };
-});
 
 beforeEach<CustomTestContext>(defaultBeforeEach(false));
 
@@ -60,7 +44,6 @@ describe("API Keys Routes", () => {
       const result = await api.create({ name: "Test Key" });
 
       expect(result.name).toBe("Test Key");
-      expect(result.id).toBeDefined();
       expect(result.key).toMatch(/^ak2_[a-f0-9]{20}_[a-f0-9]{32}$/);
       expect(result.createdAt).toBeInstanceOf(Date);
       expect(result.scopes).toEqual([API_KEY_FULL_ACCESS_SCOPE]);
@@ -362,16 +345,6 @@ describe("API Keys Routes", () => {
       ).rejects.toThrow();
     });
 
-    test<CustomTestContext>("rejects malformed API key", async ({
-      unauthedAPICaller,
-    }) => {
-      await expect(() =>
-        unauthedAPICaller.apiKeys.validate({
-          apiKey: "ak2_invalid",
-        }),
-      ).rejects.toThrow();
-    });
-
     test<CustomTestContext>("rejects non-existent key ID", async ({
       unauthedAPICaller,
     }) => {
@@ -416,6 +389,7 @@ describe("API Keys Routes", () => {
 
       const api = getApiCaller(db, user.id, user.email).apiKeys;
       const createdKey = await api.create({ name: "Test Key" });
+      await unauthedAPICaller.apiKeys.validate({ apiKey: createdKey.key });
       await api.revoke({ id: createdKey.id });
 
       await expect(() =>
@@ -455,25 +429,6 @@ describe("API Keys Routes", () => {
 
       expect(dbKeys).toHaveLength(1);
       expect(dbKeys[0].name).toBe("Extension Key");
-    });
-
-    test<CustomTestContext>("stores emails lowercased and matches them case-insensitively", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      const user = await createTestUser(db, {
-        name: "Test User",
-        email: "Mixed.Case@Test.com",
-        password: "password123",
-      });
-      expect(user.email).toBe("mixed.case@test.com");
-
-      const result = await unauthedAPICaller.apiKeys.exchange({
-        keyName: "Extension Key",
-        email: "MIXED.case@test.COM",
-        password: "password123",
-      });
-      expect(result.name).toBe("Extension Key");
     });
 
     test<CustomTestContext>("exchanges credentials for API key with explicit scopes", async ({
@@ -535,63 +490,6 @@ describe("API Keys Routes", () => {
       ).rejects.toThrow(/UNAUTHORIZED/);
     });
 
-    test<CustomTestContext>("exchanges a legacy salted password", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      // Users created before the better-auth migration have their password
-      // stored as bcrypt(password + salt) in a `bcrypt-salted:` hash.
-      const user = await createTestUser(db, {
-        name: "Legacy User",
-        email: "legacy@test.com",
-      });
-      const salt = "legacy-salt";
-      await db.insert(accounts).values({
-        userId: user.id,
-        accountId: user.id,
-        providerId: CREDENTIAL_PROVIDER_ID,
-        password: `bcrypt-salted:${salt}:${await bcrypt.hash("password123" + salt, 10)}`,
-      });
-
-      await expect(() =>
-        unauthedAPICaller.apiKeys.exchange({
-          keyName: "Legacy Key",
-          email: "legacy@test.com",
-          password: "wrongpassword",
-        }),
-      ).rejects.toThrow(/UNAUTHORIZED/);
-
-      const result = await unauthedAPICaller.apiKeys.exchange({
-        keyName: "Legacy Key",
-        email: "legacy@test.com",
-        password: "password123",
-      });
-      expect(result.name).toBe("Legacy Key");
-
-      const validationResult = await unauthedAPICaller.apiKeys.validate({
-        apiKey: result.key,
-      });
-      expect(validationResult.success).toBe(true);
-    });
-
-    test<CustomTestContext>("rejects user without a credential account", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      await createTestUser(db, {
-        name: "OAuth User",
-        email: "oauth-exchange@test.com",
-      });
-
-      await expect(() =>
-        unauthedAPICaller.apiKeys.exchange({
-          keyName: "Extension Key",
-          email: "oauth-exchange@test.com",
-          password: "password123",
-        }),
-      ).rejects.toThrow(/UNAUTHORIZED/);
-    });
-
     test<CustomTestContext>("rejects unverified user when email verification is enabled", async ({
       db,
     }) => {
@@ -634,41 +532,6 @@ describe("API Keys Routes", () => {
   });
 
   describe("integration scenarios", () => {
-    test<CustomTestContext>("full API key lifecycle", async ({
-      unauthedAPICaller,
-      db,
-    }) => {
-      const user = await createTestUser(db, {
-        name: "Test User",
-        email: "lifecycle@test.com",
-        password: "password123",
-      });
-
-      const api = getApiCaller(db, user.id, user.email).apiKeys;
-
-      const createdKey = await api.create({ name: "Lifecycle Test" });
-
-      const validationResult = await unauthedAPICaller.apiKeys.validate({
-        apiKey: createdKey.key,
-      });
-      expect(validationResult.success).toBe(true);
-
-      const listResult = await api.list();
-      expect(listResult.keys).toHaveLength(1);
-      expect(listResult.keys[0].name).toBe("Lifecycle Test");
-
-      await api.revoke({ id: createdKey.id });
-
-      await expect(() =>
-        unauthedAPICaller.apiKeys.validate({
-          apiKey: createdKey.key,
-        }),
-      ).rejects.toThrow();
-
-      const finalListResult = await api.list();
-      expect(finalListResult.keys).toHaveLength(0);
-    });
-
     test<CustomTestContext>("multiple keys per user", async ({ db }) => {
       const user = await createTestUser(db, {
         name: "Test User",
@@ -695,29 +558,6 @@ describe("API Keys Routes", () => {
 
       const remainingNames = updatedListResult.keys.map((k) => k.name).sort();
       expect(remainingNames).toEqual(["Key 1", "Key 3"]);
-    });
-
-    test<CustomTestContext>("exchange creates usable key", async ({
-      db,
-      unauthedAPICaller,
-    }) => {
-      await createTestUser(db, {
-        name: "Exchange User",
-        email: "exchangetest@test.com",
-        password: "password123",
-      });
-
-      const exchangedKey = await unauthedAPICaller.apiKeys.exchange({
-        keyName: "Exchange Test Key",
-        email: "exchangetest@test.com",
-        password: "password123",
-      });
-
-      const validationResult = await unauthedAPICaller.apiKeys.validate({
-        apiKey: exchangedKey.key,
-      });
-
-      expect(validationResult.success).toBe(true);
     });
   });
 

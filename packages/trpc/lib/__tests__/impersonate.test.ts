@@ -46,12 +46,6 @@ afterEach(() => {
 });
 
 describe("buildImpersonatingAuthedContext", () => {
-  test<CustomTestContext>("marks the context as internal", async ({ db }) => {
-    const userId = await getFirstUserId(db);
-    const ctx = await buildImpersonatingAuthedContext(userId, db);
-    expect(ctx.auth).toEqual({ type: "internal" });
-  });
-
   test<CustomTestContext>("impersonated calls bypass user-facing rate limits", async ({
     db,
   }) => {

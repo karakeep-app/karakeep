@@ -131,7 +131,6 @@ export async function getBookmarksConditionFromMatcher(
       );
     }
     case "listName": {
-      // First, look up the list by name
       const lists = await db.query.bookmarkLists.findMany({
         where: and(
           eq(bookmarkLists.userId, userId),
@@ -140,7 +139,6 @@ export async function getBookmarksConditionFromMatcher(
       });
 
       if (lists.length === 0) {
-        // No matching lists
         return sqlFalse();
       }
 

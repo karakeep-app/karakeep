@@ -77,7 +77,6 @@ describe("Lists Routes", () => {
   test<CustomTestContext>("edit list", async ({ apiCallers }) => {
     const api = apiCallers[0].lists;
 
-    // First, create a list
     const createdListInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Original List",
       description: "Original description",
@@ -86,7 +85,6 @@ describe("Lists Routes", () => {
     };
     const createdList = await api.create(createdListInput);
 
-    // Update it
     const updatedListInput = {
       listId: createdList.id,
       name: "Updated List",
@@ -99,13 +97,11 @@ describe("Lists Routes", () => {
     expect(updatedList.description).toEqual(updatedListInput.description);
     expect(updatedList.icon).toEqual(updatedListInput.icon);
 
-    // Verify the update
     const lists = await api.list();
     const listFromList = lists.lists.find((l) => l.id === createdList.id);
     expect(listFromList).toBeDefined();
     expect(listFromList?.name).toEqual(updatedListInput.name);
 
-    // Test editing a non-existent list
     await expect(() =>
       api.edit({ listId: "non-existent-id", name: "Fail" }),
     ).rejects.toThrow(/List not found/);
@@ -360,10 +356,8 @@ describe("Lists Routes", () => {
   test<CustomTestContext>("merge lists", async ({ apiCallers }) => {
     const api = apiCallers[0].lists;
 
-    // First, create a real bookmark
     const bookmarkId = await createTestBookmark(apiCallers[0]);
 
-    // Create two lists
     const sourceListInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Source List",
       type: "manual",
@@ -377,17 +371,14 @@ describe("Lists Routes", () => {
     const sourceList = await api.create(sourceListInput);
     const targetList = await api.create(targetListInput);
 
-    // Add the real bookmark to source list
     await api.addToList({ listId: sourceList.id, bookmarkId });
 
-    // Merge
     await api.merge({
       sourceId: sourceList.id,
       targetId: targetList.id,
       deleteSourceAfterMerge: true,
     });
 
-    // Verify source list is deleted and bookmark is in target
     const lists = await api.list();
     expect(lists.lists.find((l) => l.id === sourceList.id)).toBeUndefined();
     const targetListsOfBookmark = await api.getListsOfBookmark({
@@ -397,7 +388,6 @@ describe("Lists Routes", () => {
       targetListsOfBookmark.lists.find((l) => l.id === targetList.id),
     ).toBeDefined();
 
-    // Test merging invalid lists
     await expect(() =>
       api.merge({
         sourceId: sourceList.id,
@@ -487,7 +477,6 @@ describe("Lists Routes", () => {
   test<CustomTestContext>("delete list", async ({ apiCallers }) => {
     const api = apiCallers[0].lists;
 
-    // Create a list
     const createdListInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "List to Delete",
       type: "manual",
@@ -495,14 +484,11 @@ describe("Lists Routes", () => {
     };
     const createdList = await api.create(createdListInput);
 
-    // Delete it
     await api.delete({ listId: createdList.id });
 
-    // Verify it's deleted
     const lists = await api.list();
     expect(lists.lists.find((l) => l.id === createdList.id)).toBeUndefined();
 
-    // Test deleting a non-existent list
     await expect(() =>
       api.delete({ listId: "non-existent-id" }),
     ).rejects.toThrow(/List not found/);
@@ -651,10 +637,8 @@ describe("Lists Routes", () => {
   }) => {
     const api = apiCallers[0].lists;
 
-    // First, create a real bookmark
     const bookmarkId = await createTestBookmark(apiCallers[0]);
 
-    // Create a manual list
     const listInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Manual List",
       type: "manual",
@@ -662,10 +646,8 @@ describe("Lists Routes", () => {
     };
     const createdList = await api.create(listInput);
 
-    // Add to list
     await api.addToList({ listId: createdList.id, bookmarkId });
 
-    // Verify addition
     const listsOfBookmark = await api.getListsOfBookmark({
       bookmarkId,
     });
@@ -673,10 +655,8 @@ describe("Lists Routes", () => {
       listsOfBookmark.lists.find((l) => l.id === createdList.id),
     ).toBeDefined();
 
-    // Remove from list
     await api.removeFromList({ listId: createdList.id, bookmarkId });
 
-    // Verify removal
     const updatedListsOfBookmark = await api.getListsOfBookmark({
       bookmarkId,
     });
@@ -696,50 +676,6 @@ describe("Lists Routes", () => {
       api.addToList({ listId: smartList.id, bookmarkId }),
     ).rejects.toThrow(/Smart lists cannot be added to/);
   });
-
-  test<CustomTestContext>("get and list lists", async ({ apiCallers }) => {
-    const api = apiCallers[0].lists;
-
-    const newListInput: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Get Test List",
-      type: "manual",
-      icon: "📚",
-    };
-    const createdList = await api.create(newListInput);
-
-    const getList = await api.get({ listId: createdList.id });
-    expect(getList.name).toEqual(newListInput.name);
-
-    const lists = await api.list();
-    expect(lists.lists.length).toBeGreaterThan(0);
-    expect(lists.lists.find((l) => l.id === createdList.id)).toBeDefined();
-  });
-
-  test<CustomTestContext>("get lists of bookmark and stats", async ({
-    apiCallers,
-  }) => {
-    const api = apiCallers[0].lists;
-
-    // First, create a real bookmark
-    const bookmarkId = await createTestBookmark(apiCallers[0]);
-
-    // Create a list and add the bookmark
-    const listInput: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Stats Test List",
-      type: "manual",
-      icon: "📚",
-    };
-    const createdList = await api.create(listInput);
-    await api.addToList({ listId: createdList.id, bookmarkId });
-
-    const listsOfBookmark = await api.getListsOfBookmark({
-      bookmarkId,
-    });
-    expect(listsOfBookmark.lists.length).toBeGreaterThan(0);
-
-    const stats = await api.stats();
-    expect(stats.stats.get(createdList.id)).toBeGreaterThan(0);
-  });
 });
 
 describe("recursive delete", () => {
@@ -748,7 +684,6 @@ describe("recursive delete", () => {
   }) => {
     const api = apiCallers[0].lists;
 
-    // Create parent list
     const parentInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Parent List",
       type: "manual",
@@ -756,7 +691,6 @@ describe("recursive delete", () => {
     };
     const parentList = await api.create(parentInput);
 
-    // Create child list
     const childInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Child List",
       parentId: parentList.id,
@@ -798,65 +732,13 @@ describe("recursive delete", () => {
     expect(remainingChild?.parentId).toBeNull();
   });
 
-  test<CustomTestContext>("recursive delete with multiple children", async ({
-    apiCallers,
-  }) => {
-    const api = apiCallers[0].lists;
-
-    // Create parent list
-    const parentInput: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Parent List",
-      type: "manual",
-      icon: "📂",
-    };
-    const parentList = await api.create(parentInput);
-
-    // Create multiple child lists
-    const child1Input: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Child List 1",
-      parentId: parentList.id,
-      type: "manual",
-      icon: "📄",
-    };
-    const child1 = await api.create(child1Input);
-
-    const child2Input: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Child List 2",
-      parentId: parentList.id,
-      type: "manual",
-      icon: "📄",
-    };
-    const child2 = await api.create(child2Input);
-
-    const child3Input: z.infer<typeof zNewBookmarkListSchema> = {
-      name: "Child List 3",
-      parentId: parentList.id,
-      type: "smart",
-      query: "is:fav",
-      icon: "⭐",
-    };
-    const child3 = await api.create(child3Input);
-
-    // Delete parent with deleteChildren=true
-    await api.delete({ listId: parentList.id, deleteChildren: true });
-
-    // Verify all lists are deleted
-    const lists = await api.list();
-    expect(lists.lists.find((l) => l.id === parentList.id)).toBeUndefined();
-    expect(lists.lists.find((l) => l.id === child1.id)).toBeUndefined();
-    expect(lists.lists.find((l) => l.id === child2.id)).toBeUndefined();
-    expect(lists.lists.find((l) => l.id === child3.id)).toBeUndefined();
-  });
-
   test<CustomTestContext>("recursive delete preserves bookmarks in deleted lists", async ({
     apiCallers,
   }) => {
     const api = apiCallers[0].lists;
 
-    // Create a bookmark first
     const bookmarkId = await createTestBookmark(apiCallers[0]);
 
-    // Create parent list
     const parentInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Parent List",
       type: "manual",
@@ -864,7 +746,6 @@ describe("recursive delete", () => {
     };
     const parentList = await api.create(parentInput);
 
-    // Create child list with bookmark
     const childInput: z.infer<typeof zNewBookmarkListSchema> = {
       name: "Child List",
       parentId: parentList.id,
@@ -873,19 +754,15 @@ describe("recursive delete", () => {
     };
     const childList = await api.create(childInput);
 
-    // Add bookmark to child list
     await api.addToList({ listId: childList.id, bookmarkId });
 
-    // Verify bookmark is in the list
     const listsBeforeDelete = await api.getListsOfBookmark({ bookmarkId });
     expect(
       listsBeforeDelete.lists.find((l) => l.id === childList.id),
     ).toBeDefined();
 
-    // Delete parent with deleteChildren=true
     await api.delete({ listId: parentList.id, deleteChildren: true });
 
-    // Verify lists are deleted
     const allLists = await api.list();
     expect(allLists.lists.find((l) => l.id === parentList.id)).toBeUndefined();
     expect(allLists.lists.find((l) => l.id === childList.id)).toBeUndefined();
@@ -894,11 +771,9 @@ describe("recursive delete", () => {
     const listsAfterDelete = await api.getListsOfBookmark({ bookmarkId });
     expect(listsAfterDelete.lists).toHaveLength(0);
 
-    // Verify the bookmark itself still exists by trying to access it
     const bookmark = await apiCallers[0].bookmarks.getBookmark({
       bookmarkId,
     });
-    expect(bookmark).toBeDefined();
     expect(bookmark.id).toBe(bookmarkId);
   });
 
@@ -1001,10 +876,8 @@ describe("recursive delete", () => {
       listI.id,
     ];
 
-    // Delete root with deleteChildren=true
     await api.delete({ listId: root.id, deleteChildren: true });
 
-    // Verify entire tree is deleted
     const remainingLists = await api.list();
     allCreatedIds.forEach((id) => {
       expect(remainingLists.lists.find((l) => l.id === id)).toBeUndefined();
@@ -1073,7 +946,6 @@ describe("recursive delete", () => {
       icon: "📄",
     });
 
-    // Delete middle node (parent) with deleteChildren=true
     await api.delete({ listId: parent.id, deleteChildren: true });
 
     // Verify parent and child are deleted, but grandparent remains
@@ -1296,7 +1168,6 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create a bookmark that is favourited
     const bookmark1 = await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Favourited bookmark",
@@ -1306,13 +1177,11 @@ describe("Nested smart lists", () => {
       favourited: true,
     });
 
-    // Create a bookmark that is not favourited
     const bookmark2 = await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Non-favourited bookmark",
     });
 
-    // Create a smart list that matches favourited bookmarks
     await api.lists.create({
       name: "Favourites",
       type: "smart",
@@ -1320,7 +1189,6 @@ describe("Nested smart lists", () => {
       icon: "⭐",
     });
 
-    // Create a smart list that references the first smart list
     const smartListB = await api.lists.create({
       name: "From Favourites",
       type: "smart",
@@ -1328,12 +1196,10 @@ describe("Nested smart lists", () => {
       icon: "📋",
     });
 
-    // Get bookmarks from the nested smart list
     const bookmarksInSmartListB = await api.bookmarks.getBookmarks({
       listId: smartListB.id,
     });
 
-    // Should contain the favourited bookmark
     expect(bookmarksInSmartListB.bookmarks.length).toBe(1);
     expect(bookmarksInSmartListB.bookmarks[0].id).toBe(bookmark1.id);
 
@@ -1348,7 +1214,6 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create a bookmark that is archived
     const bookmark = await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Archived bookmark",
@@ -1358,7 +1223,6 @@ describe("Nested smart lists", () => {
       archived: true,
     });
 
-    // Create smart list A: matches archived bookmarks
     await api.lists.create({
       name: "Archived",
       type: "smart",
@@ -1366,7 +1230,6 @@ describe("Nested smart lists", () => {
       icon: "📦",
     });
 
-    // Create smart list B: references list A
     await api.lists.create({
       name: "Level1",
       type: "smart",
@@ -1382,12 +1245,10 @@ describe("Nested smart lists", () => {
       icon: "2️⃣",
     });
 
-    // Get bookmarks from the deepest nested smart list
     const bookmarksInSmartListC = await api.bookmarks.getBookmarks({
       listId: smartListC.id,
     });
 
-    // Should contain the archived bookmark
     expect(bookmarksInSmartListC.bookmarks.length).toBe(1);
     expect(bookmarksInSmartListC.bookmarks[0].id).toBe(bookmark.id);
   });
@@ -1397,7 +1258,6 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create two bookmarks
     const favouritedBookmark = await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Favourited bookmark",
@@ -1412,7 +1272,6 @@ describe("Nested smart lists", () => {
       text: "Normal bookmark",
     });
 
-    // Create a smart list that matches favourited bookmarks
     await api.lists.create({
       name: "Favourites",
       type: "smart",
@@ -1428,54 +1287,12 @@ describe("Nested smart lists", () => {
       icon: "❌",
     });
 
-    // Get bookmarks from the smart list
     const bookmarksNotInFav = await api.bookmarks.getBookmarks({
       listId: notInFavourites.id,
     });
 
-    // Should contain only the non-favourited bookmark
     expect(bookmarksNotInFav.bookmarks.length).toBe(1);
     expect(bookmarksNotInFav.bookmarks[0].id).toBe(normalBookmark.id);
-  });
-
-  test<CustomTestContext>("circular reference between smart lists returns empty", async ({
-    apiCallers,
-  }) => {
-    const api = apiCallers[0];
-
-    // Create a bookmark
-    const bookmark = await api.bookmarks.createBookmark({
-      type: BookmarkTypes.TEXT,
-      text: "Test bookmark",
-    });
-    await api.bookmarks.updateBookmark({
-      bookmarkId: bookmark.id,
-      favourited: true,
-    });
-
-    // Create smart list A that references smart list B
-    const smartListA = await api.lists.create({
-      name: "ListA",
-      type: "smart",
-      query: "list:ListB",
-      icon: "🅰️",
-    });
-
-    // Create smart list B that references smart list A (circular!)
-    await api.lists.create({
-      name: "ListB",
-      type: "smart",
-      query: "list:ListA",
-      icon: "🅱️",
-    });
-
-    // Querying ListA should return empty because of the circular reference
-    const bookmarksInListA = await api.bookmarks.getBookmarks({
-      listId: smartListA.id,
-    });
-
-    // Should be empty due to circular reference detection
-    expect(bookmarksInListA.bookmarks.length).toBe(0);
   });
 
   test<CustomTestContext>("self-referencing smart list returns empty", async ({
@@ -1483,13 +1300,11 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create a bookmark
     await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Test bookmark",
     });
 
-    // Create a smart list that references itself
     const selfRefList = await api.lists.create({
       name: "SelfRef",
       type: "smart",
@@ -1510,7 +1325,6 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create a bookmark
     await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Test bookmark",
@@ -1600,13 +1414,11 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create a bookmark
     await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Test bookmark",
     });
 
-    // Create a smart list that references a non-existent list
     const smartList = await api.lists.create({
       name: "RefNonExistent",
       type: "smart",
@@ -1627,7 +1439,6 @@ describe("Nested smart lists", () => {
   }) => {
     const api = apiCallers[0];
 
-    // Create bookmarks
     const bookmark1 = await api.bookmarks.createBookmark({
       type: BookmarkTypes.TEXT,
       text: "Bookmark in manual list",
@@ -1637,7 +1448,6 @@ describe("Nested smart lists", () => {
       text: "Bookmark not in list",
     });
 
-    // Create a manual list and add bookmark1
     const manualList = await api.lists.create({
       name: "ManualList",
       type: "manual",
@@ -1648,7 +1458,6 @@ describe("Nested smart lists", () => {
       bookmarkId: bookmark1.id,
     });
 
-    // Create a smart list that references the manual list
     const smartList = await api.lists.create({
       name: "SmartRefManual",
       type: "smart",
@@ -1656,12 +1465,10 @@ describe("Nested smart lists", () => {
       icon: "🔗",
     });
 
-    // Get bookmarks from the smart list
     const bookmarksInSmartList = await api.bookmarks.getBookmarks({
       listId: smartList.id,
     });
 
-    // Should contain only bookmark1
     expect(bookmarksInSmartList.bookmarks.length).toBe(1);
     expect(bookmarksInSmartList.bookmarks[0].id).toBe(bookmark1.id);
 

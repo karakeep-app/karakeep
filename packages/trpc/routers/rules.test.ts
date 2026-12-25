@@ -139,7 +139,6 @@ describe("Rules Routes", () => {
   }) => {
     const api = apiCallers[0].rules;
 
-    // First, create a rule
     const createdRule = await api.create({
       name: "Original Rule",
       description: "Original desc",
@@ -176,7 +175,6 @@ describe("Rules Routes", () => {
   }) => {
     const api = apiCallers[0].rules;
 
-    // First, create a rule
     const createdRule = await api.create({
       name: "Original Rule",
       description: "Original desc",
@@ -255,7 +253,6 @@ describe("Rules Routes", () => {
       const apiUserA = apiCallers[0].rules; // First user
       const apiUserB = apiCallers[1].rules; // Second user
 
-      // User A creates a rule
       const createdRule = await apiUserA.create({
         name: "User A's Rule",
         description: "A rule for User A",
@@ -265,7 +262,6 @@ describe("Rules Routes", () => {
         actions: [{ type: "addTag", tagId: tagId1 }],
       });
 
-      // User B tries to update User A's rule
       const updateInput: RuleEngineRule = {
         id: createdRule.id,
         name: "Trying to Update",

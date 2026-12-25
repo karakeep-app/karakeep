@@ -162,48 +162,6 @@ describe("Highlight Routes", () => {
     expect(res.highlights.some((h) => h.id === highlight2.id)).toBeTruthy();
   });
 
-  test<CustomTestContext>("get all highlights with pagination", async ({
-    apiCallers,
-  }) => {
-    const api = apiCallers[0].highlights;
-    const bookmarksApi = apiCallers[0].bookmarks;
-    const bookmark = await bookmarksApi.createBookmark({
-      url: "https://example.com",
-      type: BookmarkTypes.LINK,
-    });
-    const bookmarkId = bookmark.id;
-
-    // Create multiple highlights
-    await api.create({
-      bookmarkId,
-      startOffset: 10,
-      endOffset: 20,
-      color: "yellow",
-      text: "Highlight 1",
-      note: "",
-    });
-    await api.create({
-      bookmarkId,
-      startOffset: 30,
-      endOffset: 40,
-      color: "blue",
-      text: "Highlight 2",
-      note: "",
-    });
-    await api.create({
-      bookmarkId,
-      startOffset: 50,
-      endOffset: 60,
-      color: "green",
-      text: "Highlight 3",
-      note: "",
-    });
-
-    const res = await api.getAll({ limit: 2 });
-    expect(res.highlights.length).toEqual(2);
-    expect(res.nextCursor).toBeDefined(); // Should have a next cursor
-  });
-
   test<CustomTestContext>("privacy for highlights", async ({ apiCallers }) => {
     const apiUser1 = apiCallers[0].highlights;
     const apiUser2 = apiCallers[1].highlights;

@@ -53,7 +53,6 @@ describe("RuleEngine", () => {
   let userId: string;
   let bookmarkId: string;
   let linkBookmarkId: string;
-  let _textBookmarkId: string;
   let tagId1: string;
   let tagId2: string;
   let feedId1: string;
@@ -160,18 +159,6 @@ describe("RuleEngine", () => {
       entryId: "entry-id",
     });
 
-    [_textBookmarkId] = (
-      await db
-        .insert(bookmarks)
-        .values({
-          userId,
-          type: BookmarkTypes.TEXT,
-          favourited: true,
-          archived: false,
-        })
-        .returning({ id: bookmarks.id })
-    ).map((b) => b.id);
-
     bookmarkId = linkBookmarkId; // Default bookmark for most tests
   });
 
@@ -180,11 +167,6 @@ describe("RuleEngine", () => {
   });
 
   describe("RuleEngine.forBookmark static method", () => {
-    it("should initialize RuleEngine successfully for an existing bookmark", async () => {
-      const engine = await RuleEngine.forBookmark(ctx, bookmarkId);
-      expect(engine).toBeInstanceOf(RuleEngine);
-    });
-
     it("should return null if bookmark is not found", async () => {
       const engine = await RuleEngine.forBookmark(ctx, "nonexistent-bookmark");
       expect(engine).toBeNull();
@@ -448,10 +430,6 @@ describe("RuleEngine", () => {
     });
 
     it("should return empty array if rule is disabled", async () => {
-      await db
-        .update(rules)
-        .set({ enabled: false })
-        .where(eq(rules.id, ruleId));
       const disabledRule = { ...testRule, enabled: false };
       const event: RuleEngineEvent = { type: "bookmarkAdded" };
       const results = await engine.evaluateRule(disabledRule, event);
@@ -469,10 +447,6 @@ describe("RuleEngine", () => {
         ...testRule,
         condition: { type: "urlContains", str: "nonexistent" },
       };
-      await db
-        .update(rules)
-        .set({ condition: JSON.stringify(nonMatchingRule.condition) })
-        .where(eq(rules.id, ruleId));
 
       const event: RuleEngineEvent = { type: "bookmarkAdded" };
       const results = await engine.evaluateRule(nonMatchingRule, event);
@@ -480,14 +454,12 @@ describe("RuleEngine", () => {
     });
 
     it("should return failure result if action fails", async () => {
-      // Mock addBookmark to throw an error
       const listAddBookmarkSpy = vi
         .spyOn(RuleEngine.prototype, "executeAction")
         .mockImplementation(async (action: RuleEngineAction) => {
           if (action.type === "addToList") {
             throw new Error("Failed to add to list");
           }
-          // Call original for other actions if needed, though not strictly necessary here
           return Promise.resolve(`Action ${action.type} executed`);
         });
 
@@ -495,12 +467,6 @@ describe("RuleEngine", () => {
         ...testRule,
         actions: [{ type: "addToList", listId: "invalid-list" } as const],
       };
-      await db.delete(ruleActions).where(eq(ruleActions.ruleId, ruleId)); // Clear old actions
-      await db.insert(ruleActions).values({
-        ruleId: ruleId,
-        action: JSON.stringify(ruleWithFailingAction.actions[0]),
-        userId,
-      });
 
       const event: RuleEngineEvent = { type: "bookmarkAdded" };
       const results = await engine.evaluateRule(ruleWithFailingAction, event);

@@ -34,7 +34,7 @@ function getOrCreateMetric<T extends Metric>(
 }
 
 // Queue metrics
-const queuePendingJobsGauge = getOrCreateMetric(
+getOrCreateMetric(
   "karakeep_queue_jobs",
   () =>
     new Gauge({
@@ -91,7 +91,7 @@ const queuePendingJobsGauge = getOrCreateMetric(
 );
 
 // User metrics
-const totalUsersGauge = getOrCreateMetric(
+getOrCreateMetric(
   "karakeep_total_users",
   () =>
     new Gauge({
@@ -194,7 +194,7 @@ if (serverConfig.revenueCat.isConfigured) {
 }
 
 // Asset metrics
-const totalAssetSizeGauge = getOrCreateMetric(
+getOrCreateMetric(
   "karakeep_total_asset_size_bytes",
   () =>
     new Gauge({
@@ -215,7 +215,7 @@ const totalAssetSizeGauge = getOrCreateMetric(
 );
 
 // Bookmark metrics
-const totalBookmarksGauge = getOrCreateMetric(
+getOrCreateMetric(
   "karakeep_total_bookmarks",
   () =>
     new Gauge({
@@ -280,10 +280,6 @@ const apiRequestDurationSummary = getOrCreateMetric(
 );
 
 export {
-  queuePendingJobsGauge,
-  totalUsersGauge,
-  totalAssetSizeGauge,
-  totalBookmarksGauge,
   bookmarkCreationCounter,
   apiRequestsTotalCounter,
   apiErrorsTotalCounter,
