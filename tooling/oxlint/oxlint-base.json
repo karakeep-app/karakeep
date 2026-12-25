@@ -83,8 +83,11 @@
     "@typescript-eslint/no-unsafe-function-type": "error",
     "no-unused-expressions": "error",
     "@typescript-eslint/no-wrapper-object-types": "error",
+    "no-throw-literal": "off",
     "@typescript-eslint/prefer-as-const": "error",
     "@typescript-eslint/prefer-namespace-keyword": "error",
+    "prefer-promise-reject-errors": "off",
+    "require-await": "off",
     "@typescript-eslint/triple-slash-reference": "error",
     "@typescript-eslint/adjacent-overload-signatures": "error",
     "@typescript-eslint/array-type": "error",
@@ -97,6 +100,7 @@
     "@typescript-eslint/no-inferrable-types": "error",
     "@typescript-eslint/prefer-for-of": "error",
     "@typescript-eslint/prefer-function-type": "error",
+    "@typescript-eslint/consistent-type-imports": "off",
     "import/consistent-type-specifier-style": [
       "error",
       "prefer-top-level"

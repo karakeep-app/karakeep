@@ -1,8 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
-  - "tooling/tailwind"
-  - "tooling/typescript"
+  - "tooling/*"
   - "tools/*"
   - "docs"
 
