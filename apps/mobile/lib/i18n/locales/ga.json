@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Atriail",
     "done": "Déanta",
     "copied": "Cóipeáilte",
     "keep_editing": "Lean ar Aghaidh ag Eagarthóireacht",
@@ -194,8 +193,6 @@
     "title_section": "Teideal",
     "notes_section": "Nótaí",
     "notes_placeholder": "Cuir nótaí leis…",
-    "manage_tags": "Bainistigh Clibeanna",
-    "manage_lists": "Bainistigh Liostaí",
     "ai_summary": "Achoimre AI",
     "show_more": "Taispeáin tuilleadh",
     "generating": "Á ghiniúint…",
@@ -288,10 +285,8 @@
     "text_copied": "Cóipeáladh an téacs chuig an ngearrthaisce",
     "share_unavailable": "Níl comhroinnt ar fáil don chineál comhaid seo",
     "share_failed": "Theip ar chomhroinnt",
-    "bookmark_deleted": "Scriosadh an leabharmharc",
     "moved_out_of_archive": "Bogtha amach as an gCartlann",
     "delete_named_title": "Scrios “{{title}}”?",
-    "delete_named_message": "Bainfear a aibhsithe agus a nótaí freisin. Ní féidir é seo a chealú.",
     "edit_details": "Cuir Sonraí in Eagar",
     "move_out_of_archive": "Bog amach as an gCartlann",
     "downloaded": "Íoslódáilte",
@@ -431,8 +426,6 @@
   "settings": {
     "preferences": "Roghanna",
     "theme": "Téama",
-    "theme_dark": "Mód Dorcha",
-    "theme_light": "Mód Geal",
     "theme_system": "Córas",
     "open_in_hint": "Roghnaigh cad a osclaítear nuair a thapálann tú leabharmharc.",
     "open_in_updated": "Nuashonraíodh an rogha oscailte leabharmharcanna",
@@ -725,7 +718,6 @@
     "choose_emoji": "Roghnaigh {{name}}",
     "no_emoji": "Níor aimsíodh aon emoji",
     "try_different": "Bain triail as cuardach eile",
-    "results": "{{count}} toradh",
     "category_people": "Straoiseoga & daoine",
     "category_nature": "Ainmhithe & nádúr",
     "category_foods": "Bia & deoch",

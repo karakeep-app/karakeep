@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Prøv igen",
     "done": "Færdig",
     "copied": "Kopieret",
     "keep_editing": "Fortsæt redigering",
@@ -188,8 +187,6 @@
     "title_section": "Titel",
     "notes_section": "Noter",
     "notes_placeholder": "Tilføj noter…",
-    "manage_tags": "Administrer tags",
-    "manage_lists": "Administrer lister",
     "ai_summary": "AI-opsummering",
     "show_more": "Vis mere",
     "generating": "Genererer…",
@@ -282,10 +279,8 @@
     "text_copied": "Tekst kopieret til udklipsholderen",
     "share_unavailable": "Deling er ikke tilgængelig for denne filtype",
     "share_failed": "Kunne ikke dele",
-    "bookmark_deleted": "Bogmærke slettet",
     "moved_out_of_archive": "Flyttet ud af arkivet",
     "delete_named_title": "Slet “{{title}}”?",
-    "delete_named_message": "Dette fjerner også dets fremhævninger og noter. Det kan ikke fortrydes.",
     "edit_details": "Rediger detaljer",
     "move_out_of_archive": "Flyt ud af arkivet",
     "downloaded": "Downloadet",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Præferencer",
     "theme": "Tema",
-    "theme_dark": "Mørk tilstand",
-    "theme_light": "Lys tilstand",
     "theme_system": "System",
     "open_in_hint": "Vælg, hvad der åbnes, når du trykker på et bogmærke.",
     "open_in_updated": "Indstilling for åbning af bogmærker opdateret",
@@ -698,7 +691,6 @@
     "choose_emoji": "Vælg {{name}}",
     "no_emoji": "Ingen emoji fundet",
     "try_different": "Prøv en anden søgning",
-    "results": "{{count}} resultater",
     "category_people": "Smileys og personer",
     "category_nature": "Dyr og natur",
     "category_foods": "Mad og drikke",

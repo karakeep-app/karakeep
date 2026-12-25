@@ -301,7 +301,6 @@ export default function Lists() {
     listStats,
     userStats,
     collapsedLists,
-    colors.grey,
     colors.icon,
     offlineLibrary.length,
     t,

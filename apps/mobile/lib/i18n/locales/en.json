@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Retry",
     "done": "Done",
     "copied": "Copied",
     "keep_editing": "Keep Editing",
@@ -192,8 +191,6 @@
     "title_section": "Title",
     "notes_section": "Notes",
     "notes_placeholder": "Add notes...",
-    "manage_tags": "Manage Tags",
-    "manage_lists": "Manage Lists",
     "ai_summary": "AI Summary",
     "show_more": "Show more",
     "generating": "Generating...",
@@ -289,10 +286,8 @@
     "text_copied": "Text copied to clipboard",
     "share_unavailable": "Sharing is not available for this file type",
     "share_failed": "Failed to share",
-    "bookmark_deleted": "Bookmark deleted",
     "moved_out_of_archive": "Moved out of Archive",
     "delete_named_title": "Delete “{{title}}”?",
-    "delete_named_message": "This also removes its highlights and notes. This can't be undone.",
     "edit_details": "Edit Details",
     "move_out_of_archive": "Move Out of Archive",
     "downloaded": "Downloaded",
@@ -432,8 +427,6 @@
   "settings": {
     "preferences": "Preferences",
     "theme": "Theme",
-    "theme_dark": "Dark Mode",
-    "theme_light": "Light Mode",
     "theme_system": "System",
     "open_in_hint": "Choose what opens when you tap a bookmark.",
     "open_in_updated": "Bookmark opening preference updated",
@@ -705,7 +698,6 @@
     "choose_emoji": "Choose {{name}}",
     "no_emoji": "No emoji found",
     "try_different": "Try a different search",
-    "results": "{{count}} results",
     "category_people": "Smileys & people",
     "category_nature": "Animals & nature",
     "category_foods": "Food & drink",

@@ -25,7 +25,6 @@ export default function ServerAddress() {
     address !== (settings.address ?? "https://cloud.karakeep.com"),
   );
 
-  // Custom headers state
   const [headers, setHeaders] = useState<{ key: string; value: string }[]>(
     Object.entries(settings.customHeaders || {}).map(([key, value]) => ({
       key,
@@ -39,19 +38,12 @@ export default function ServerAddress() {
     newHeaderKey.trim().length > 0 && newHeaderValue.trim().length > 0;
 
   const handleAddHeader = () => {
-    if (!canAddHeader) {
-      return;
-    }
-
-    // Check if header already exists
     const existingIndex = headers.findIndex((h) => h.key === newHeaderKey);
     if (existingIndex >= 0) {
-      // Update existing header
       const updatedHeaders = [...headers];
       updatedHeaders[existingIndex].value = newHeaderValue;
       setHeaders(updatedHeaders);
     } else {
-      // Add new header
       setHeaders([...headers, { key: newHeaderKey, value: newHeaderValue }]);
     }
 

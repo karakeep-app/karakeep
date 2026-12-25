@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Erneut versuchen",
     "done": "Fertig",
     "copied": "Kopiert",
     "keep_editing": "Weiter bearbeiten",
@@ -188,8 +187,6 @@
     "title_section": "Titel",
     "notes_section": "Notizen",
     "notes_placeholder": "Notizen hinzufügen…",
-    "manage_tags": "Tags verwalten",
-    "manage_lists": "Listen verwalten",
     "ai_summary": "KI-Zusammenfassung",
     "show_more": "Mehr anzeigen",
     "generating": "Wird erstellt…",
@@ -282,10 +279,8 @@
     "text_copied": "Text in die Zwischenablage kopiert",
     "share_unavailable": "Teilen ist für diesen Dateityp nicht verfügbar",
     "share_failed": "Teilen fehlgeschlagen",
-    "bookmark_deleted": "Lesezeichen gelöscht",
     "moved_out_of_archive": "Aus dem Archiv geholt",
     "delete_named_title": "„{{title}}“ löschen?",
-    "delete_named_message": "Dadurch werden auch seine Markierungen und Notizen entfernt. Das lässt sich nicht rückgängig machen.",
     "edit_details": "Details bearbeiten",
     "move_out_of_archive": "Aus dem Archiv holen",
     "downloaded": "Heruntergeladen",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Präferenzen",
     "theme": "Design",
-    "theme_dark": "Dunkler Modus",
-    "theme_light": "Heller Modus",
     "theme_system": "System",
     "open_in_hint": "Wähle, was sich öffnet, wenn du auf ein Lesezeichen tippst.",
     "open_in_updated": "Einstellung zum Öffnen von Lesezeichen aktualisiert",
@@ -698,7 +691,6 @@
     "choose_emoji": "{{name}} auswählen",
     "no_emoji": "Keine Emojis gefunden",
     "try_different": "Versuche eine andere Suche",
-    "results": "{{count}} Ergebnisse",
     "category_people": "Smileys & Personen",
     "category_nature": "Tiere & Natur",
     "category_foods": "Essen & Trinken",

@@ -196,13 +196,6 @@ function ListActionsMenu({
     );
   };
 
-  const handleEdit = () => {
-    router.push({
-      pathname: "/dashboard/lists/[slug]/edit",
-      params: { slug: listId },
-    });
-  };
-
   return (
     <MenuView
       actions={[
@@ -302,7 +295,6 @@ function ListActionsMenu({
             message: keptOffline
               ? t("lists.download_stopped")
               : t("lists.download_started"),
-            showProgress: false,
           });
         } else if (nativeEvent.event === "delete_list") {
           handleDelete();
@@ -311,7 +303,7 @@ function ListActionsMenu({
         } else if (nativeEvent.event === "sharing") {
           router.push(`/dashboard/lists/${listId}/sharing`);
         } else if (nativeEvent.event === "edit") {
-          handleEdit();
+          router.push(`/dashboard/lists/${listId}/edit`);
         }
       }}
       shouldOpenOnLongPress={false}

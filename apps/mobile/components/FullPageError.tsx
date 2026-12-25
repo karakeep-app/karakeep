@@ -16,7 +16,6 @@ export default function FullPageError({
   onSecondary,
   title,
   icon: Icon = CircleAlert,
-  detail,
   footer,
 }: {
   error: string;
@@ -25,7 +24,6 @@ export default function FullPageError({
   onSecondary?: () => void;
   title?: string;
   icon?: LucideIcon;
-  detail?: string;
   footer?: ReactNode;
 }) {
   const { colors } = useColorScheme();
@@ -44,14 +42,6 @@ export default function FullPageError({
         <Text variant="subhead" color="tertiary" className="mt-1 text-center">
           {error}
         </Text>
-        {detail ? (
-          <Text
-            className="mt-2 text-center text-xs text-muted-foreground"
-            numberOfLines={3}
-          >
-            {detail}
-          </Text>
-        ) : null}
         {onRetry && (
           <Button
             className="mt-6"

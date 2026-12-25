@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Réessayer",
     "done": "Terminé",
     "copied": "Copié",
     "keep_editing": "Continuer la modification",
@@ -190,8 +189,6 @@
     "title_section": "Titre",
     "notes_section": "Notes",
     "notes_placeholder": "Ajouter des notes…",
-    "manage_tags": "Gérer les tags",
-    "manage_lists": "Gérer les listes",
     "ai_summary": "Résumé IA",
     "show_more": "Afficher plus",
     "generating": "Génération…",
@@ -284,10 +281,8 @@
     "text_copied": "Texte copié dans le presse-papiers",
     "share_unavailable": "Le partage n’est pas disponible pour ce type de fichier",
     "share_failed": "Échec du partage",
-    "bookmark_deleted": "Marque-page supprimé",
     "moved_out_of_archive": "Retiré de l’archive",
     "delete_named_title": "Supprimer « {{title}} » ?",
-    "delete_named_message": "Cela supprime aussi ses surlignages et ses notes. Cette action est irréversible.",
     "edit_details": "Modifier les détails",
     "move_out_of_archive": "Retirer de l’archive",
     "downloaded": "Téléchargé",
@@ -427,8 +422,6 @@
   "settings": {
     "preferences": "Préférences",
     "theme": "Thème",
-    "theme_dark": "Mode sombre",
-    "theme_light": "Mode clair",
     "theme_system": "Système",
     "open_in_hint": "Choisissez ce qui s’ouvre lorsque vous touchez un marque-page.",
     "open_in_updated": "Préférence d’ouverture des marque-pages mise à jour",
@@ -707,7 +700,6 @@
     "choose_emoji": "Choisir {{name}}",
     "no_emoji": "Aucun emoji trouvé",
     "try_different": "Essayez une autre recherche",
-    "results": "{{count}} résultats",
     "category_people": "Smileys et personnes",
     "category_nature": "Animaux et nature",
     "category_foods": "Nourriture et boissons",

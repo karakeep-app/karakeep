@@ -172,7 +172,7 @@ function flushPendingClient() {
   }
 }
 
-function discardPersistedCache() {
+export function clearPersistedCache() {
   pendingClient = undefined;
   if (flushTimer) {
     clearTimeout(flushTimer);
@@ -207,7 +207,7 @@ export const queryPersister: Persister = {
       index = undefined;
     }
     if (!index) {
-      discardPersistedCache();
+      clearPersistedCache();
       return undefined;
     }
 
@@ -251,12 +251,8 @@ export const queryPersister: Persister = {
     };
   },
 
-  removeClient: discardPersistedCache,
+  removeClient: clearPersistedCache,
 };
-
-export function clearPersistedCache() {
-  discardPersistedCache();
-}
 
 function subscribeToPersistedCache(onStoreChange: () => void) {
   const listener = queryCacheStorage.addOnValueChangedListener(() => {

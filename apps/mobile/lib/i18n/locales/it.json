@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Riprova",
     "done": "Fine",
     "copied": "Copiato",
     "keep_editing": "Continua a modificare",
@@ -190,8 +189,6 @@
     "title_section": "Titolo",
     "notes_section": "Note",
     "notes_placeholder": "Aggiungi note…",
-    "manage_tags": "Gestisci tag",
-    "manage_lists": "Gestisci liste",
     "ai_summary": "Riepilogo AI",
     "show_more": "Mostra altro",
     "generating": "Generazione…",
@@ -284,10 +281,8 @@
     "text_copied": "Testo copiato negli appunti",
     "share_unavailable": "La condivisione non è disponibile per questo tipo di file",
     "share_failed": "Impossibile condividere",
-    "bookmark_deleted": "Segnalibro eliminato",
     "moved_out_of_archive": "Rimosso dall'archivio",
     "delete_named_title": "Eliminare “{{title}}”?",
-    "delete_named_message": "Verranno rimosse anche le sue evidenziazioni e note. Questa azione non può essere annullata.",
     "edit_details": "Modifica dettagli",
     "move_out_of_archive": "Rimuovi dall'archivio",
     "downloaded": "Scaricato",
@@ -427,8 +422,6 @@
   "settings": {
     "preferences": "Preferenze",
     "theme": "Tema",
-    "theme_dark": "Scuro",
-    "theme_light": "Chiaro",
     "theme_system": "Sistema",
     "open_in_hint": "Scegli cosa si apre quando tocchi un segnalibro.",
     "open_in_updated": "Preferenza di apertura dei segnalibri aggiornata",
@@ -707,7 +700,6 @@
     "choose_emoji": "Scegli {{name}}",
     "no_emoji": "Nessuna emoji trovata",
     "try_different": "Prova una ricerca diversa",
-    "results": "{{count}} risultati",
     "category_people": "Faccine e persone",
     "category_nature": "Animali e natura",
     "category_foods": "Cibo e bevande",

@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Thử lại",
     "done": "Xong",
     "copied": "Đã sao chép",
     "keep_editing": "Tiếp tục chỉnh sửa",
@@ -186,8 +185,6 @@
     "title_section": "Tiêu đề",
     "notes_section": "Ghi chú",
     "notes_placeholder": "Thêm ghi chú…",
-    "manage_tags": "Quản lý thẻ",
-    "manage_lists": "Quản lý danh sách",
     "ai_summary": "Tóm tắt AI",
     "show_more": "Xem thêm",
     "generating": "Đang tạo…",
@@ -280,10 +277,8 @@
     "text_copied": "Đã sao chép văn bản vào bộ nhớ tạm",
     "share_unavailable": "Không thể chia sẻ loại tệp này",
     "share_failed": "Chia sẻ thất bại",
-    "bookmark_deleted": "Đã xóa dấu trang",
     "moved_out_of_archive": "Đã chuyển ra khỏi Lưu trữ",
     "delete_named_title": "Xóa “{{title}}”?",
-    "delete_named_message": "Thao tác này cũng xóa các đánh dấu và ghi chú của nó. Không thể hoàn tác.",
     "edit_details": "Sửa chi tiết",
     "move_out_of_archive": "Chuyển ra khỏi Lưu trữ",
     "downloaded": "Đã tải xuống",
@@ -423,8 +418,6 @@
   "settings": {
     "preferences": "Tùy chọn",
     "theme": "Giao diện",
-    "theme_dark": "Chế độ tối",
-    "theme_light": "Chế độ sáng",
     "theme_system": "Hệ thống",
     "open_in_hint": "Chọn cách mở khi bạn chạm vào một dấu trang.",
     "open_in_updated": "Đã cập nhật cách mở dấu trang",
@@ -689,7 +682,6 @@
     "choose_emoji": "Chọn {{name}}",
     "no_emoji": "Không tìm thấy emoji",
     "try_different": "Hãy thử từ khóa khác",
-    "results": "{{count}} kết quả",
     "category_people": "Mặt cười & con người",
     "category_nature": "Động vật & thiên nhiên",
     "category_foods": "Đồ ăn & thức uống",

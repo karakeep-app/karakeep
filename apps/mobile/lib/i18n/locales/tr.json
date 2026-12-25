@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Tekrar Dene",
     "done": "Bitti",
     "copied": "Kopyalandı",
     "keep_editing": "Düzenlemeye Devam Et",
@@ -188,8 +187,6 @@
     "title_section": "Başlık",
     "notes_section": "Notlar",
     "notes_placeholder": "Not ekle…",
-    "manage_tags": "Etiketleri Yönet",
-    "manage_lists": "Listeleri Yönet",
     "ai_summary": "Yapay Zeka Özeti",
     "show_more": "Daha fazla göster",
     "generating": "Oluşturuluyor…",
@@ -282,10 +279,8 @@
     "text_copied": "Metin panoya kopyalandı",
     "share_unavailable": "Bu dosya türü için paylaşım kullanılamıyor",
     "share_failed": "Paylaşılamadı",
-    "bookmark_deleted": "Yer imi silindi",
     "moved_out_of_archive": "Arşivden çıkarıldı",
     "delete_named_title": "“{{title}}” silinsin mi?",
-    "delete_named_message": "Bu, öne çıkanlarını ve notlarını da kaldırır. Geri alınamaz.",
     "edit_details": "Ayrıntıları Düzenle",
     "move_out_of_archive": "Arşivden Çıkar",
     "downloaded": "İndirildi",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Tercihler",
     "theme": "Tema",
-    "theme_dark": "Koyu Mod",
-    "theme_light": "Açık Mod",
     "theme_system": "Sistem",
     "open_in_hint": "Bir yer imine dokunduğunda neyin açılacağını seç.",
     "open_in_updated": "Yer imi açma tercihi güncellendi",
@@ -698,7 +691,6 @@
     "choose_emoji": "Seç: {{name}}",
     "no_emoji": "Emoji bulunamadı",
     "try_different": "Farklı bir arama dene",
-    "results": "{{count}} sonuç",
     "category_people": "İfadeler ve insanlar",
     "category_nature": "Hayvanlar ve doğa",
     "category_foods": "Yiyecek ve içecek",

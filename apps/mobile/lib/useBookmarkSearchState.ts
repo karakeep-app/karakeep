@@ -105,10 +105,8 @@ export function useBookmarkSearchState(rawSearch: string) {
   };
 
   return {
-    query,
     searchMode,
     setSearchMode,
-    semanticSearchEnabled,
     history,
     filteredHistory,
     addTerm,

@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Poskusi znova",
     "done": "Končano",
     "copied": "Kopirano",
     "keep_editing": "Nadaljuj z urejanjem",
@@ -192,8 +191,6 @@
     "title_section": "Naslov",
     "notes_section": "Opombe",
     "notes_placeholder": "Dodaj opombe …",
-    "manage_tags": "Upravljaj oznake",
-    "manage_lists": "Upravljaj sezname",
     "ai_summary": "Povzetek AI",
     "show_more": "Prikaži več",
     "generating": "Ustvarjanje …",
@@ -286,10 +283,8 @@
     "text_copied": "Besedilo kopirano v odložišče",
     "share_unavailable": "Deljenje za to vrsto datoteke ni na voljo",
     "share_failed": "Deljenje ni uspelo",
-    "bookmark_deleted": "Zaznamek izbrisan",
     "moved_out_of_archive": "Premaknjeno iz arhiva",
     "delete_named_title": "Želiš izbrisati »{{title}}«?",
-    "delete_named_message": "S tem izbrišeš tudi njegove poudarke in opombe. Tega ni mogoče razveljaviti.",
     "edit_details": "Uredi podrobnosti",
     "move_out_of_archive": "Premakni iz arhiva",
     "downloaded": "Preneseno",
@@ -429,8 +424,6 @@
   "settings": {
     "preferences": "Nastavitve",
     "theme": "Tema",
-    "theme_dark": "Temni način",
-    "theme_light": "Svetli način",
     "theme_system": "Sistemsko",
     "open_in_hint": "Izberi, kaj se odpre, ko tapneš zaznamek.",
     "open_in_updated": "Nastavitev odpiranja zaznamkov posodobljena",
@@ -716,7 +709,6 @@
     "choose_emoji": "Izberi {{name}}",
     "no_emoji": "Ni najdenih emojijev",
     "try_different": "Poskusi z drugim iskanjem",
-    "results": "{{count}} rezultatov",
     "category_people": "Smeški in ljudje",
     "category_nature": "Živali in narava",
     "category_foods": "Hrana in pijača",

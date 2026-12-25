@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Újra",
     "done": "Kész",
     "copied": "Másolva",
     "keep_editing": "Szerkesztés folytatása",
@@ -188,8 +187,6 @@
     "title_section": "Cím",
     "notes_section": "Jegyzetek",
     "notes_placeholder": "Jegyzet hozzáadása…",
-    "manage_tags": "Címkék kezelése",
-    "manage_lists": "Listák kezelése",
     "ai_summary": "MI-összegzés",
     "show_more": "Továbbiak",
     "generating": "Generálás…",
@@ -282,10 +279,8 @@
     "text_copied": "Szöveg a vágólapra másolva",
     "share_unavailable": "Ennél a fájltípusnál a megosztás nem érhető el",
     "share_failed": "Nem sikerült megosztani",
-    "bookmark_deleted": "Könyvjelző törölve",
     "moved_out_of_archive": "Kivéve az archívumból",
     "delete_named_title": "Törlöd ezt: „{{title}}”?",
-    "delete_named_message": "A kiemelései és jegyzetei is törlődnek. Ez nem vonható vissza.",
     "edit_details": "Részletek szerkesztése",
     "move_out_of_archive": "Kivétel az archívumból",
     "downloaded": "Letöltve",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Beállítások",
     "theme": "Téma",
-    "theme_dark": "Sötét mód",
-    "theme_light": "Világos mód",
     "theme_system": "Rendszer",
     "open_in_hint": "Válaszd ki, mi nyíljon meg, amikor egy könyvjelzőre koppintasz.",
     "open_in_updated": "Könyvjelző-megnyitási beállítás frissítve",
@@ -698,7 +691,6 @@
     "choose_emoji": "{{name}} kiválasztása",
     "no_emoji": "Nincs találat",
     "try_different": "Próbálj más keresést",
-    "results": "{{count}} találat",
     "category_people": "Hangulatjelek és emberek",
     "category_nature": "Állatok és természet",
     "category_foods": "Étel és ital",

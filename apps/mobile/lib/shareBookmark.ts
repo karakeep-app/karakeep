@@ -33,7 +33,6 @@ export async function shareBookmark(
         await Clipboard.setStringAsync(bookmark.content.text);
         toast({
           message: i18n.t("bookmark_actions.text_copied"),
-          showProgress: false,
         });
         break;
 
@@ -48,7 +47,6 @@ export async function shareBookmark(
           toast({
             message: i18n.t("bookmark_actions.share_unavailable"),
             variant: "destructive",
-            showProgress: false,
           });
           break;
         }
@@ -88,7 +86,6 @@ export async function shareBookmark(
     toast({
       message: i18n.t("bookmark_actions.share_failed"),
       variant: "destructive",
-      showProgress: false,
     });
   }
 }

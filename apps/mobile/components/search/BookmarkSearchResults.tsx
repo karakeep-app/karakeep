@@ -12,7 +12,6 @@ import type { BookmarkSearchState } from "@/lib/useBookmarkSearchState";
 
 interface BookmarkSearchResultsProps {
   rawSearch: string;
-  isInputFocused: boolean;
   state: BookmarkSearchState;
   onSelectHistory: (term: string) => void;
   header?: React.ReactElement;

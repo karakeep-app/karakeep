@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Повторити",
     "done": "Готово",
     "copied": "Скопійовано",
     "keep_editing": "Продовжити редагування",
@@ -192,8 +191,6 @@
     "title_section": "Заголовок",
     "notes_section": "Нотатки",
     "notes_placeholder": "Додайте нотатку…",
-    "manage_tags": "Керування тегами",
-    "manage_lists": "Керування списками",
     "ai_summary": "Короткий зміст від ШІ",
     "show_more": "Показати більше",
     "generating": "Створення…",
@@ -286,10 +283,8 @@
     "text_copied": "Текст скопійовано в буфер обміну",
     "share_unavailable": "Для цього типу файлів поширення недоступне",
     "share_failed": "Не вдалося поділитися",
-    "bookmark_deleted": "Закладку видалено",
     "moved_out_of_archive": "Повернуто з архіву",
     "delete_named_title": "Видалити «{{title}}»?",
-    "delete_named_message": "Також буде видалено її виділення та нотатки. Цю дію не можна скасувати.",
     "edit_details": "Редагувати відомості",
     "move_out_of_archive": "Повернути з архіву",
     "downloaded": "Завантажено",
@@ -429,8 +424,6 @@
   "settings": {
     "preferences": "Параметри",
     "theme": "Тема",
-    "theme_dark": "Темна",
-    "theme_light": "Світла",
     "theme_system": "Системна",
     "open_in_hint": "Виберіть, що відкривається, коли ви торкаєтеся закладки.",
     "open_in_updated": "Спосіб відкриття закладок оновлено",
@@ -716,7 +709,6 @@
     "choose_emoji": "Вибрати {{name}}",
     "no_emoji": "Емодзі не знайдено",
     "try_different": "Спробуйте інший запит",
-    "results": "Результатів: {{count}}",
     "category_people": "Смайлики й люди",
     "category_nature": "Тварини й природа",
     "category_foods": "Їжа й напої",

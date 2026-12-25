@@ -50,7 +50,6 @@ const CATEGORY_DETAILS: Record<
 const COLUMN_COUNT = 8;
 
 interface EmojiChoice extends Emoji {
-  categoryId: string;
   searchText: string;
 }
 
@@ -67,7 +66,6 @@ const emojisByCategory = Object.fromEntries(
         if (!emoji) return undefined;
         return {
           ...emoji,
-          categoryId: category.id,
           searchText: [emoji.id, emoji.name, ...emoji.keywords]
             .join(" ")
             .toLocaleLowerCase(),

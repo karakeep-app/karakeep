@@ -18,11 +18,9 @@ export default function HighlightList({
   onRefresh,
   fetchNextPage,
   isFetchingNextPage,
-  isRefreshing,
 }: {
   highlights: ZHighlight[];
   onRefresh: () => void;
-  isRefreshing: boolean;
   fetchNextPage?: () => void;
   header?: React.ReactElement;
   isFetchingNextPage?: boolean;
@@ -69,7 +67,7 @@ export default function HighlightList({
           />
         }
         data={highlights}
-        refreshing={isRefreshing}
+        refreshing={false}
         onRefresh={onRefresh}
         onScrollBeginDrag={Keyboard.dismiss}
         keyExtractor={(h) => h.id}

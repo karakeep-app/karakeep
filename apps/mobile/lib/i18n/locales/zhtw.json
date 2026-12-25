@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "重試",
     "done": "完成",
     "copied": "已複製",
     "keep_editing": "繼續編輯",
@@ -186,8 +185,6 @@
     "title_section": "標題",
     "notes_section": "筆記",
     "notes_placeholder": "新增筆記…",
-    "manage_tags": "管理標籤",
-    "manage_lists": "管理清單",
     "ai_summary": "AI 摘要",
     "show_more": "顯示更多",
     "generating": "正在產生…",
@@ -280,10 +277,8 @@
     "text_copied": "文字已複製到剪貼簿",
     "share_unavailable": "此檔案類型無法分享",
     "share_failed": "分享失敗",
-    "bookmark_deleted": "書籤已刪除",
     "moved_out_of_archive": "已移出封存",
     "delete_named_title": "要刪除「{{title}}」嗎？",
-    "delete_named_message": "這也會移除它的重點標記和筆記。此操作無法復原。",
     "edit_details": "編輯詳細資訊",
     "move_out_of_archive": "移出封存",
     "downloaded": "已下載",
@@ -423,8 +418,6 @@
   "settings": {
     "preferences": "偏好設定",
     "theme": "主題",
-    "theme_dark": "深色模式",
-    "theme_light": "淺色模式",
     "theme_system": "系統",
     "open_in_hint": "選擇點一下書籤時要開啟的內容。",
     "open_in_updated": "書籤開啟偏好已更新",
@@ -689,7 +682,6 @@
     "choose_emoji": "選擇 {{name}}",
     "no_emoji": "找不到表情符號",
     "try_different": "試試其他搜尋",
-    "results": "{{count}} 個結果",
     "category_people": "笑臉與人物",
     "category_nature": "動物與自然",
     "category_foods": "食物與飲料",

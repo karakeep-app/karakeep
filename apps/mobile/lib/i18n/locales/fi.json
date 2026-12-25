@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Yritä uudelleen",
     "done": "Valmis",
     "copied": "Kopioitu",
     "keep_editing": "Jatka muokkausta",
@@ -188,8 +187,6 @@
     "title_section": "Otsikko",
     "notes_section": "Muistiinpanot",
     "notes_placeholder": "Lisää muistiinpanoja…",
-    "manage_tags": "Hallitse tunnisteita",
-    "manage_lists": "Hallitse listoja",
     "ai_summary": "Tekoälyn yhteenveto",
     "show_more": "Näytä lisää",
     "generating": "Luodaan…",
@@ -282,10 +279,8 @@
     "text_copied": "Teksti kopioitu leikepöydälle",
     "share_unavailable": "Tämän tiedostotyypin jakaminen ei ole mahdollista",
     "share_failed": "Jakaminen epäonnistui",
-    "bookmark_deleted": "Kirjanmerkki poistettu",
     "moved_out_of_archive": "Siirretty pois arkistosta",
     "delete_named_title": "Poistetaanko “{{title}}”?",
-    "delete_named_message": "Tämä poistaa myös sen kohokohdat ja muistiinpanot. Toimintoa ei voi kumota.",
     "edit_details": "Muokkaa tietoja",
     "move_out_of_archive": "Siirrä pois arkistosta",
     "downloaded": "Ladattu",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Asetukset",
     "theme": "Teema",
-    "theme_dark": "Tumma tila",
-    "theme_light": "Vaalea tila",
     "theme_system": "Järjestelmä",
     "open_in_hint": "Valitse, mikä avautuu, kun napautat kirjanmerkkiä.",
     "open_in_updated": "Kirjanmerkkien avausasetus päivitetty",
@@ -698,7 +691,6 @@
     "choose_emoji": "Valitse {{name}}",
     "no_emoji": "Emojeita ei löytynyt",
     "try_different": "Kokeile toista hakua",
-    "results": "{{count}} tulosta",
     "category_people": "Hymiöt ja ihmiset",
     "category_nature": "Eläimet ja luonto",
     "category_foods": "Ruoka ja juoma",

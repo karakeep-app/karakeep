@@ -22,7 +22,6 @@ export default function BookmarkAssetView({
 
   const assetSource = useAssetUrl(bookmark.content.assetId);
 
-  // Check if this is a PDF asset
   if (bookmark.content.assetType === "pdf") {
     return (
       <View className="flex flex-1">
@@ -34,7 +33,6 @@ export default function BookmarkAssetView({
     );
   }
 
-  // Handle image assets as before
   return (
     <View className="flex flex-1 gap-2">
       <ImageView

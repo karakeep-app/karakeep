@@ -156,7 +156,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
     toast({
       message: error.message,
       variant: "destructive",
-      showProgress: false,
     });
   const invalidate = () =>
     Promise.all([
@@ -185,7 +184,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
         setEmail("");
         toast({
           message: t("list_sharing.invitation_sent"),
-          showProgress: false,
         });
         await invalidate();
       },
@@ -221,7 +219,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
       toast({
         message: t("list_sharing.invalid_email"),
         variant: "destructive",
-        showProgress: false,
       });
       return;
     }
@@ -234,7 +231,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
         await Clipboard.setStringAsync(publicUrl);
         toast({
           message: t("list_sharing.public_link_copied"),
-          showProgress: false,
         });
       } else {
         await Share.share(
@@ -245,7 +241,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
       toast({
         message: t("list_sharing.share_link_failed"),
         variant: "destructive",
-        showProgress: false,
       });
     }
   };

@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Повторить",
     "done": "Готово",
     "copied": "Скопировано",
     "keep_editing": "Продолжить редактирование",
@@ -192,8 +191,6 @@
     "title_section": "Название",
     "notes_section": "Заметки",
     "notes_placeholder": "Добавьте заметку…",
-    "manage_tags": "Управление тегами",
-    "manage_lists": "Управление списками",
     "ai_summary": "Краткое содержание от ИИ",
     "show_more": "Показать больше",
     "generating": "Создание…",
@@ -286,10 +283,8 @@
     "text_copied": "Текст скопирован в буфер обмена",
     "share_unavailable": "Для этого типа файлов отправка недоступна",
     "share_failed": "Не удалось поделиться",
-    "bookmark_deleted": "Закладка удалена",
     "moved_out_of_archive": "Возвращено из архива",
     "delete_named_title": "Удалить «{{title}}»?",
-    "delete_named_message": "Также будут удалены её выделения и заметки. Это действие нельзя отменить.",
     "edit_details": "Изменить сведения",
     "move_out_of_archive": "Вернуть из архива",
     "downloaded": "Загружено",
@@ -429,8 +424,6 @@
   "settings": {
     "preferences": "Параметры",
     "theme": "Тема",
-    "theme_dark": "Тёмная",
-    "theme_light": "Светлая",
     "theme_system": "Системная",
     "open_in_hint": "Выберите, что открывается при нажатии на закладку.",
     "open_in_updated": "Способ открытия закладок обновлён",
@@ -716,7 +709,6 @@
     "choose_emoji": "Выбрать {{name}}",
     "no_emoji": "Эмодзи не найдены",
     "try_different": "Попробуйте другой запрос",
-    "results": "Результатов: {{count}}",
     "category_people": "Смайлы и люди",
     "category_nature": "Животные и природа",
     "category_foods": "Еда и напитки",

@@ -24,19 +24,17 @@ export function linkBookmark(
     createdAt = 0,
     htmlContent = `<p>${id}</p>`,
     crawlStatus = "success",
-    url = `https://example.com/${id}`,
   }: {
     createdAt?: number;
     htmlContent?: string | null;
     crawlStatus?: "success" | "failure" | "pending";
-    url?: string;
   } = {},
 ): ZBookmark {
   return {
     ...bareBookmark(id, createdAt),
     content: {
       type: BookmarkTypes.LINK,
-      url,
+      url: `https://example.com/${id}`,
       htmlContent,
       crawlStatus,
       crawledAt: new Date(createdAt),

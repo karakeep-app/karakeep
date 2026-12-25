@@ -67,7 +67,6 @@ export function useBookmarkActions(
     toast({
       message: strings.somethingWentWrong,
       variant: "destructive",
-      showProgress: false,
     });
   };
 
@@ -75,9 +74,8 @@ export function useBookmarkActions(
     useDeleteBookmark({
       onSuccess: () => {
         toast({
-          message: t("bookmark_actions.bookmark_deleted"),
+          message: t("bookmarks.bookmark_deleted_toast"),
           variant: "success",
-          showProgress: false,
         });
       },
       onError,
@@ -112,7 +110,6 @@ export function useBookmarkActions(
       onSuccess: () => {
         toast({
           message: t("bookmark_actions.recrawl_queued"),
-          showProgress: false,
         });
       },
       onError,
@@ -125,7 +122,6 @@ export function useBookmarkActions(
           req.kind === "pdf"
             ? t("bookmark_actions.saving_pdf")
             : t("bookmark_actions.saving_copy"),
-        showProgress: false,
       });
     },
     onError,
@@ -135,7 +131,6 @@ export function useBookmarkActions(
     onSuccess: () => {
       toast({
         message: t("bookmark_actions.video_queued"),
-        showProgress: false,
       });
     },
     onError,
@@ -151,7 +146,6 @@ export function useBookmarkActions(
       if (!isOwner) {
         toast({
           message: t("bookmark_actions.removed_from_list"),
-          showProgress: false,
         });
         return;
       }
@@ -180,7 +174,7 @@ export function useBookmarkActions(
       t("bookmark_actions.delete_named_title", {
         title: getBookmarkDisplayTitle(bookmark),
       }),
-      t("bookmark_actions.delete_named_message"),
+      t("bookmark_actions.delete_permanent_message"),
       [
         { text: actions.cancel, style: "cancel" },
         {

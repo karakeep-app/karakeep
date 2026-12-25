@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "重试",
     "done": "完成",
     "copied": "已复制",
     "keep_editing": "继续编辑",
@@ -186,8 +185,6 @@
     "title_section": "标题",
     "notes_section": "笔记",
     "notes_placeholder": "添加笔记…",
-    "manage_tags": "管理标签",
-    "manage_lists": "管理列表",
     "ai_summary": "AI 摘要",
     "show_more": "显示更多",
     "generating": "正在生成…",
@@ -280,10 +277,8 @@
     "text_copied": "文字已复制到剪贴板",
     "share_unavailable": "此文件类型无法分享",
     "share_failed": "分享失败",
-    "bookmark_deleted": "书签已删除",
     "moved_out_of_archive": "已移出归档",
     "delete_named_title": "删除“{{title}}”？",
-    "delete_named_message": "这也会删除它的高亮和笔记。此操作无法撤销。",
     "edit_details": "编辑详情",
     "move_out_of_archive": "移出归档",
     "downloaded": "已下载",
@@ -423,8 +418,6 @@
   "settings": {
     "preferences": "偏好设置",
     "theme": "主题",
-    "theme_dark": "深色模式",
-    "theme_light": "浅色模式",
     "theme_system": "跟随系统",
     "open_in_hint": "选择点按书签时打开的方式。",
     "open_in_updated": "书签打开方式已更新",
@@ -689,7 +682,6 @@
     "choose_emoji": "选择 {{name}}",
     "no_emoji": "未找到表情符号",
     "try_different": "请尝试其他搜索词",
-    "results": "{{count}} 个结果",
     "category_people": "笑脸与人物",
     "category_nature": "动物与自然",
     "category_foods": "食物与饮料",

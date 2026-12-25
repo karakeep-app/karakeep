@@ -26,10 +26,6 @@ export function NotePreview({
   const iconColor = colorScheme === "dark" ? "#9ca3af" : "#6b7280";
   const modalIconColor = colorScheme === "dark" ? "#d1d5db" : "#374151";
 
-  if (!note?.trim()) {
-    return null;
-  }
-
   return (
     <>
       <Pressable onPress={() => setIsModalVisible(true)}>
@@ -56,7 +52,6 @@ export function NotePreview({
       >
         <View className="flex-1 justify-end bg-black/50">
           <View className="max-h-[80%] rounded-t-3xl bg-card p-6">
-            {/* Header */}
             <View className="mb-4 flex flex-row items-center justify-between">
               <Text className="text-lg font-semibold">
                 {t("bookmarks.note_title")}
@@ -69,12 +64,10 @@ export function NotePreview({
               </Pressable>
             </View>
 
-            {/* Note Content */}
             <ScrollView className="mb-4 max-h-96">
               <Text variant="subhead">{note}</Text>
             </ScrollView>
 
-            {/* Action Button */}
             {!readOnly && (
               <View className="flex flex-row justify-end border-t border-border pt-4">
                 <Button

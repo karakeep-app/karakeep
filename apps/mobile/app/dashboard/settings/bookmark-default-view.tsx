@@ -27,14 +27,12 @@ export default function BookmarkDefaultViewSettings() {
       });
       toast({
         message: t("settings.open_in_updated"),
-        showProgress: false,
       });
       router.back();
     } catch {
       toast({
         message: strings.somethingWentWrong,
         variant: "destructive",
-        showProgress: false,
       });
     }
   };

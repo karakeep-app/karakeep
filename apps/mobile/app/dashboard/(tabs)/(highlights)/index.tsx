@@ -9,8 +9,6 @@ export default function Highlights() {
   const queryClient = useQueryClient();
   const {
     data,
-    isPending,
-    isPlaceholderData,
     error,
     fetchNextPage,
     hasNextPage,
@@ -48,7 +46,6 @@ export default function Highlights() {
       onRefresh={onRefresh}
       fetchNextPage={onEndReached}
       isFetchingNextPage={isFetchingNextPage}
-      isRefreshing={isPending || isPlaceholderData}
     />
   );
 }

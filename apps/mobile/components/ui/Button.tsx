@@ -23,15 +23,11 @@ const buttonVariants = cva("flex-row items-center justify-center gap-2", {
       tonal:
         "ios:bg-primary/10 dark:ios:bg-primary/10 ios:active:bg-primary/15 bg-primary/15 dark:bg-primary/30",
       plain: "ios:active:opacity-70",
-      destructive:
-        "ios:bg-destructive border border-destructive/5 bg-destructive/80",
     },
     size: {
-      none: "",
       sm: "rounded-full px-2.5 py-1",
       md: "ios:rounded-lg ios:py-1.5 ios:px-3.5 rounded-full px-5 py-2",
       lg: "ios:py-2 gap-2 rounded-xl px-5 py-2.5",
-      icon: "ios:rounded-lg h-10 w-10 rounded-full",
     },
   },
   defaultVariants: {
@@ -43,8 +39,6 @@ const buttonVariants = cva("flex-row items-center justify-center gap-2", {
 const androidRootVariants = cva("overflow-hidden", {
   variants: {
     size: {
-      none: "",
-      icon: "rounded-full",
       sm: "rounded-full",
       md: "rounded-full",
       lg: "rounded-xl",
@@ -62,11 +56,8 @@ const buttonTextVariants = cva("font-medium", {
       secondary: "ios:text-primary text-foreground",
       tonal: "ios:text-primary text-foreground",
       plain: "text-foreground",
-      destructive: "text-white",
     },
     size: {
-      none: "",
-      icon: "",
       sm: "text-[15px] leading-5",
       md: "text-[17px] leading-7",
       lg: "text-[17px] leading-7",
@@ -104,10 +95,6 @@ const ANDROID_RIPPLE = {
     },
     plain: { color: convertToRGBA(COLORS.dark.grey5, 0.8), borderless: false },
     tonal: { color: convertToRGBA(COLORS.dark.grey5, 0.8), borderless: false },
-    destructive: {
-      color: convertToRGBA(COLORS.dark.destructive, 0.8),
-      borderless: false,
-    },
   },
   light: {
     primary: {
@@ -120,10 +107,6 @@ const ANDROID_RIPPLE = {
     },
     plain: { color: convertToRGBA(COLORS.light.grey5, 0.4), borderless: false },
     tonal: { color: convertToRGBA(COLORS.light.grey6, 0.4), borderless: false },
-    destructive: {
-      color: convertToRGBA(COLORS.light.destructive, 0.4),
-      borderless: false,
-    },
   },
 };
 

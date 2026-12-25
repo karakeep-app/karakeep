@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Pokušaj ponovno",
     "done": "Gotovo",
     "copied": "Kopirano",
     "keep_editing": "Nastavi uređivati",
@@ -190,8 +189,6 @@
     "title_section": "Naslov",
     "notes_section": "Bilješke",
     "notes_placeholder": "Dodaj bilješke…",
-    "manage_tags": "Upravljanje oznakama",
-    "manage_lists": "Upravljanje popisima",
     "ai_summary": "AI sažetak",
     "show_more": "Prikaži više",
     "generating": "Generiranje…",
@@ -284,10 +281,8 @@
     "text_copied": "Tekst kopiran u međuspremnik",
     "share_unavailable": "Dijeljenje nije dostupno za ovu vrstu datoteke",
     "share_failed": "Dijeljenje nije uspjelo",
-    "bookmark_deleted": "Knjižna oznaka izbrisana",
     "moved_out_of_archive": "Premješteno iz arhive",
     "delete_named_title": "Izbrisati „{{title}}“?",
-    "delete_named_message": "Time se brišu i njezina istaknuta mjesta i bilješke. Ovo se ne može poništiti.",
     "edit_details": "Uredi detalje",
     "move_out_of_archive": "Premjesti iz arhive",
     "downloaded": "Preuzeto",
@@ -427,8 +422,6 @@
   "settings": {
     "preferences": "Preferencije",
     "theme": "Tema",
-    "theme_dark": "Tamni način",
-    "theme_light": "Svijetli način",
     "theme_system": "Sustav",
     "open_in_hint": "Odaberi što se otvara kad dodirneš knjižnu oznaku.",
     "open_in_updated": "Postavka otvaranja knjižnih oznaka ažurirana",
@@ -707,7 +700,6 @@
     "choose_emoji": "Odaberi {{name}}",
     "no_emoji": "Nema pronađenih emojija",
     "try_different": "Pokušaj s drugom pretragom",
-    "results": "{{count}} rezultata",
     "category_people": "Smajlići i ljudi",
     "category_nature": "Životinje i priroda",
     "category_foods": "Hrana i piće",

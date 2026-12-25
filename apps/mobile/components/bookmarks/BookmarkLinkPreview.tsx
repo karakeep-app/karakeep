@@ -210,7 +210,6 @@ export function BookmarkLinkReaderPreview({
       toast({
         message: somethingWentWrong,
         variant: "destructive",
-        showProgress: false,
       }),
   });
   const { mutate: updateHighlight } = useUpdateHighlight();
@@ -274,7 +273,6 @@ export function BookmarkLinkReaderPreview({
         toast({
           message: t("bookmarks.highlight_tip"),
           duration: 4000,
-          showProgress: false,
         });
       }
     });
@@ -284,14 +282,6 @@ export function BookmarkLinkReaderPreview({
   const setReaderChromeHidden = useContext(ReaderChromeContext);
   const lastOffsetForDirection = useRef(0);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
-
-  const handleLinkPress = useCallback((url: string) => {
-    openUrlExternally(url);
-  }, []);
-
-  const handleImagePress = useCallback((src: string) => {
-    setViewingImage(src);
-  }, []);
 
   if (!displayedBookmarkWithContent) {
     return <QueryPageState error={error} onRetry={refetch} />;
@@ -383,8 +373,8 @@ export function BookmarkLinkReaderPreview({
           }
           onScrollPositionChange(position);
         }}
-        onLinkPress={handleLinkPress}
-        onImagePress={handleImagePress}
+        onLinkPress={openUrlExternally}
+        onImagePress={setViewingImage}
         onHighlight={(h) =>
           createHighlight({
             startOffset: h.startOffset,

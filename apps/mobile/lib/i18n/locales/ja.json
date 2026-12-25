@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "再試行",
     "done": "完了",
     "copied": "コピーしました",
     "keep_editing": "編集を続ける",
@@ -186,8 +185,6 @@
     "title_section": "タイトル",
     "notes_section": "メモ",
     "notes_placeholder": "メモを追加…",
-    "manage_tags": "タグの管理",
-    "manage_lists": "リストの管理",
     "ai_summary": "AI要約",
     "show_more": "もっと見る",
     "generating": "生成中…",
@@ -280,10 +277,8 @@
     "text_copied": "テキストをクリップボードにコピーしました",
     "share_unavailable": "このファイル形式は共有できません",
     "share_failed": "共有できませんでした",
-    "bookmark_deleted": "ブックマークを削除しました",
     "moved_out_of_archive": "アーカイブから戻しました",
     "delete_named_title": "「{{title}}」を削除しますか？",
-    "delete_named_message": "ハイライトとメモも削除されます。この操作は取り消せません。",
     "edit_details": "詳細を編集",
     "move_out_of_archive": "アーカイブから戻す",
     "downloaded": "ダウンロード済み",
@@ -423,8 +418,6 @@
   "settings": {
     "preferences": "環境設定",
     "theme": "テーマ",
-    "theme_dark": "ダークモード",
-    "theme_light": "ライトモード",
     "theme_system": "システム設定",
     "open_in_hint": "ブックマークをタップしたときに開くものを選択します。",
     "open_in_updated": "ブックマークを開く方法を更新しました",
@@ -689,7 +682,6 @@
     "choose_emoji": "{{name}} を選択",
     "no_emoji": "絵文字が見つかりません",
     "try_different": "別の語句で検索してください",
-    "results": "{{count}} 件の結果",
     "category_people": "スマイリーと人",
     "category_nature": "動物と自然",
     "category_foods": "食べ物と飲み物",

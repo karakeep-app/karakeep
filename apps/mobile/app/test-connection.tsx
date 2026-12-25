@@ -35,61 +35,52 @@ export default function TestConnection() {
     }
     setStatus("running");
     appendText(t("connection_test.running"));
-    function runTest() {
-      const request = new XMLHttpRequest();
-      request.onreadystatechange = () => {
-        if (request.readyState !== 4) {
-          return;
-        }
+    const request = new XMLHttpRequest();
+    request.onreadystatechange = () => {
+      if (request.readyState !== 4) {
+        return;
+      }
 
-        if (request.status === 0) {
-          appendText(
-            t("connection_test.network_failed") + request.responseText,
-          );
+      if (request.status === 0) {
+        appendText(t("connection_test.network_failed") + request.responseText);
+        setStatus("error");
+        return;
+      }
+
+      if (request.status !== 200) {
+        appendText(t("connection_test.non_success_code") + request.status);
+        appendText(t("connection_test.got_response"));
+        appendText(request.responseText);
+        setStatus("error");
+        return;
+      }
+      try {
+        const schema = z.object({
+          status: z.string(),
+        });
+        const data = schema.parse(JSON.parse(request.responseText));
+        if (data.status !== "ok") {
+          appendText(`${t("connection_test.server_unhealthy")}${data.status}`);
           setStatus("error");
           return;
         }
+        appendText(t("connection_test.all_good_message"));
+        setStatus("success");
+      } catch (e) {
+        appendText(`${t("connection_test.parse_failed")}${e}`);
+        appendText(t("connection_test.got_response"));
+        appendText(request.responseText);
+        setStatus("error");
+      }
+    };
 
-        if (request.status !== 200) {
-          appendText(t("connection_test.non_success_code") + request.status);
-          appendText(t("connection_test.got_response"));
-          appendText(request.responseText);
-          setStatus("error");
-          return;
-        }
-        try {
-          const schema = z.object({
-            status: z.string(),
-          });
-          const data = schema.parse(JSON.parse(request.responseText));
-          if (data.status !== "ok") {
-            appendText(
-              `${t("connection_test.server_unhealthy")}${data.status}`,
-            );
-            setStatus("error");
-            return;
-          }
-          appendText(t("connection_test.all_good_message"));
-          setStatus("success");
-        } catch (e) {
-          appendText(`${t("connection_test.parse_failed")}${e}`);
-          appendText(t("connection_test.got_response"));
-          appendText(request.responseText);
-          setStatus("error");
-          return;
-        }
-      };
-
-      appendText(t("connection_test.using_address") + settings.address);
-      request.open("GET", `${settings.address}/api/health`);
-      const headers = buildApiHeaders(settings.apiKey, settings.customHeaders);
-      Object.entries(headers).forEach(([key, value]) => {
-        request.setRequestHeader(key, value);
-      });
-      request.send();
-    }
-    runTest();
-    // oxlint-disable-next-line exhaustive-deps
+    appendText(t("connection_test.using_address") + settings.address);
+    request.open("GET", `${settings.address}/api/health`);
+    const headers = buildApiHeaders(settings.apiKey, settings.customHeaders);
+    Object.entries(headers).forEach(([key, value]) => {
+      request.setRequestHeader(key, value);
+    });
+    request.send();
   }, [settings.address, randomId]);
 
   const server =

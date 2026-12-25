@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Opnieuw proberen",
     "done": "Klaar",
     "copied": "Gekopieerd",
     "keep_editing": "Verder bewerken",
@@ -188,8 +187,6 @@
     "title_section": "Titel",
     "notes_section": "Notities",
     "notes_placeholder": "Notities toevoegen…",
-    "manage_tags": "Labels beheren",
-    "manage_lists": "Lijsten beheren",
     "ai_summary": "AI-samenvatting",
     "show_more": "Meer tonen",
     "generating": "Genereren…",
@@ -282,10 +279,8 @@
     "text_copied": "Tekst naar klembord gekopieerd",
     "share_unavailable": "Delen is niet beschikbaar voor dit bestandstype",
     "share_failed": "Delen mislukt",
-    "bookmark_deleted": "Bladwijzer verwijderd",
     "moved_out_of_archive": "Uit het archief gehaald",
     "delete_named_title": "“{{title}}” verwijderen?",
-    "delete_named_message": "Hiermee worden ook de hoogtepunten en notities verwijderd. Dit kan niet ongedaan worden gemaakt.",
     "edit_details": "Details bewerken",
     "move_out_of_archive": "Uit archief halen",
     "downloaded": "Gedownload",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Voorkeuren",
     "theme": "Thema",
-    "theme_dark": "Donkere modus",
-    "theme_light": "Lichte modus",
     "theme_system": "Systeem",
     "open_in_hint": "Kies wat er opent als je op een bladwijzer tikt.",
     "open_in_updated": "Voorkeur voor openen van bladwijzers bijgewerkt",
@@ -698,7 +691,6 @@
     "choose_emoji": "{{name}} kiezen",
     "no_emoji": "Geen emoji gevonden",
     "try_different": "Probeer een andere zoekopdracht",
-    "results": "{{count}} resultaten",
     "category_people": "Smileys en mensen",
     "category_nature": "Dieren en natuur",
     "category_foods": "Eten en drinken",

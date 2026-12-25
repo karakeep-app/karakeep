@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "إعادة المحاولة",
     "done": "تم",
     "copied": "تم النسخ",
     "keep_editing": "متابعة التحرير",
@@ -196,8 +195,6 @@
     "title_section": "العنوان",
     "notes_section": "الملاحظات",
     "notes_placeholder": "أضف ملاحظات…",
-    "manage_tags": "إدارة الوسوم",
-    "manage_lists": "إدارة القوائم",
     "ai_summary": "ملخص الذكاء الاصطناعي",
     "show_more": "عرض المزيد",
     "generating": "جارٍ الإنشاء…",
@@ -290,10 +287,8 @@
     "text_copied": "تم نسخ النص إلى الحافظة",
     "share_unavailable": "المشاركة غير متاحة لهذا النوع من الملفات",
     "share_failed": "تعذّرت المشاركة",
-    "bookmark_deleted": "تم حذف الإشارة المرجعية",
     "moved_out_of_archive": "تم النقل من الأرشيف",
     "delete_named_title": "حذف “{{title}}”؟",
-    "delete_named_message": "سيؤدي هذا أيضًا إلى إزالة تمييزاته وملاحظاته. لا يمكن التراجع عن ذلك.",
     "edit_details": "تحرير التفاصيل",
     "move_out_of_archive": "نقل من الأرشيف",
     "downloaded": "تم التنزيل",
@@ -433,8 +428,6 @@
   "settings": {
     "preferences": "التفضيلات",
     "theme": "المظهر",
-    "theme_dark": "الوضع الداكن",
-    "theme_light": "الوضع الفاتح",
     "theme_system": "النظام",
     "open_in_hint": "اختر ما يُفتح عند الضغط على إشارة مرجعية.",
     "open_in_updated": "تم تحديث تفضيل فتح الإشارات المرجعية",
@@ -734,7 +727,6 @@
     "choose_emoji": "اختيار {{name}}",
     "no_emoji": "لم يتم العثور على رموز تعبيرية",
     "try_different": "جرّب بحثاً مختلفاً",
-    "results": "{{count}} نتيجة",
     "category_people": "الوجوه والأشخاص",
     "category_nature": "الحيوانات والطبيعة",
     "category_foods": "الطعام والشراب",

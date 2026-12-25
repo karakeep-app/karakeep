@@ -588,7 +588,6 @@ export default function BookmarkCard({
       toast({
         message: t("bookmarks.couldnt_open_link"),
         variant: "destructive",
-        showProgress: false,
       });
       router.push(`/dashboard/bookmarks/${bookmark.id}`);
     });

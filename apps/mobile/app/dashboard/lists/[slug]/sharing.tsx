@@ -24,7 +24,6 @@ export default function ListSharingPage() {
     <>
       <Stack.Screen
         options={{
-          headerTitle: t("list_sharing.title"),
           headerRight: () => (
             <Pressable
               accessibilityRole="button"

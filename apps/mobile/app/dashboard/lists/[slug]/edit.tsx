@@ -35,7 +35,7 @@ const EditListPage = () => {
   const { mutate, isPending: editIsPending } = useEditBookmarkList({
     onSuccess: () => {
       allowLeave();
-      dismiss();
+      router.back();
     },
     onError: (error) => {
       // Extract error message from the error object
@@ -68,10 +68,6 @@ const EditListPage = () => {
       listId,
     }),
   );
-
-  const dismiss = () => {
-    router.back();
-  };
 
   useEffect(() => {
     if (!list) return;

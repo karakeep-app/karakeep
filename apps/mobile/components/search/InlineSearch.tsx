@@ -23,7 +23,6 @@ export default function InlineSearch({
   rightElement,
 }: InlineSearchProps) {
   const [search, setSearch] = useState("");
-  const [isInputFocused, setIsInputFocused] = useState(true);
   const inputRef = useRef<TextInputInstance>(null);
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -53,11 +52,9 @@ export default function InlineSearch({
             value={search}
             onChangeText={setSearch}
             onFocus={() => {
-              setIsInputFocused(true);
               state.warmSearch();
             }}
             onBlur={() => {
-              setIsInputFocused(false);
               state.commitTerm(search);
             }}
             onSubmitEditing={handleSearchSubmit}
@@ -87,7 +84,6 @@ export default function InlineSearch({
       />
       <BookmarkSearchResults
         rawSearch={search}
-        isInputFocused={isInputFocused}
         state={state}
         onSelectHistory={handleSelectHistory}
       />

@@ -25,11 +25,8 @@ import * as Sentry from "@sentry/react-native";
 Sentry.init({
   dsn: "https://a61d93ed65066ed54c8566ba6b6a01d2@o4511008866172928.ingest.de.sentry.io/4511008868270160",
 
-  // Adds more context data to events (IP address, cookies, user, etc.)
-  // For more information, visit: https://docs.sentry.io/platforms/react-native/data-management/data-collected/
   sendDefaultPii: false,
 
-  // Enable Logs
   enableLogs: false,
 
   // Expo's DOM component wrapper re-sends props to the reader's webview on

@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Skúsiť znova",
     "done": "Hotovo",
     "copied": "Skopírované",
     "keep_editing": "Pokračovať v úpravách",
@@ -192,8 +191,6 @@
     "title_section": "Názov",
     "notes_section": "Poznámky",
     "notes_placeholder": "Pridať poznámky…",
-    "manage_tags": "Spravovať značky",
-    "manage_lists": "Spravovať zoznamy",
     "ai_summary": "Zhrnutie od AI",
     "show_more": "Zobraziť viac",
     "generating": "Generuje sa…",
@@ -286,10 +283,8 @@
     "text_copied": "Text skopírovaný do schránky",
     "share_unavailable": "Pre tento typ súboru nie je zdieľanie dostupné",
     "share_failed": "Zdieľanie zlyhalo",
-    "bookmark_deleted": "Záložka odstránená",
     "moved_out_of_archive": "Presunuté z archívu",
     "delete_named_title": "Odstrániť „{{title}}“?",
-    "delete_named_message": "Odstránia sa aj jej zvýraznenia a poznámky. Túto akciu nie je možné vrátiť späť.",
     "edit_details": "Upraviť podrobnosti",
     "move_out_of_archive": "Presunúť z archívu",
     "downloaded": "Stiahnuté",
@@ -429,8 +424,6 @@
   "settings": {
     "preferences": "Predvoľby",
     "theme": "Motív",
-    "theme_dark": "Tmavý režim",
-    "theme_light": "Svetlý režim",
     "theme_system": "Systém",
     "open_in_hint": "Vyber, čo sa otvorí po ťuknutí na záložku.",
     "open_in_updated": "Nastavenie otvárania záložiek aktualizované",
@@ -716,7 +709,6 @@
     "choose_emoji": "Vybrať {{name}}",
     "no_emoji": "Nenašli sa žiadne emoji",
     "try_different": "Skús hľadať niečo iné",
-    "results": "{{count}} výsledkov",
     "category_people": "Smajlíky a ľudia",
     "category_nature": "Zvieratá a príroda",
     "category_foods": "Jedlo a nápoje",

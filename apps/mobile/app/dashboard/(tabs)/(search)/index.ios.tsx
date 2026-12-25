@@ -12,7 +12,6 @@ import { useBookmarkSearchState } from "@/lib/useBookmarkSearchState";
 export default function SearchTab() {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchBarRef = useRef<SearchBarCommands>(
     null,
   ) as React.RefObject<SearchBarCommands>;
@@ -44,11 +43,9 @@ export default function SearchTab() {
             placeholder: t(SEARCH_MODE_PLACEHOLDER_KEYS[state.searchMode]),
             onChangeText: (event) => setSearch(event.nativeEvent.text),
             onFocus: () => {
-              setIsSearchFocused(true);
               state.warmSearch();
             },
             onBlur: () => {
-              setIsSearchFocused(false);
               state.commitTerm(search);
             },
             onSearchButtonPress: () => handleSearchSubmit(search),
@@ -60,7 +57,6 @@ export default function SearchTab() {
 
       <BookmarkSearchResults
         rawSearch={search}
-        isInputFocused={isSearchFocused}
         state={state}
         onSelectHistory={handleSearchSubmit}
         header={

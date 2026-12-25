@@ -143,9 +143,6 @@ const ListPickerPage = () => {
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerTransparent: false,
-          headerTitle: t("headers.manage_lists"),
           headerSearchBarOptions: {
             placeholder: t("lists.search_lists_placeholder"),
             onChangeText: (event) => setSearch(event.nativeEvent.text),

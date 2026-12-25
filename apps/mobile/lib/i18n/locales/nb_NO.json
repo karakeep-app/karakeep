@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Prøv igjen",
     "done": "Ferdig",
     "copied": "Kopiert",
     "keep_editing": "Fortsett redigering",
@@ -188,8 +187,6 @@
     "title_section": "Tittel",
     "notes_section": "Notater",
     "notes_placeholder": "Legg til notater…",
-    "manage_tags": "Administrer merker",
-    "manage_lists": "Administrer lister",
     "ai_summary": "KI-sammendrag",
     "show_more": "Vis mer",
     "generating": "Genererer…",
@@ -282,10 +279,8 @@
     "text_copied": "Teksten er kopiert til utklippstavlen",
     "share_unavailable": "Deling er ikke tilgjengelig for denne filtypen",
     "share_failed": "Kunne ikke dele",
-    "bookmark_deleted": "Bokmerket er slettet",
     "moved_out_of_archive": "Flyttet ut av arkivet",
     "delete_named_title": "Slette «{{title}}»?",
-    "delete_named_message": "Dette fjerner også høydepunktene og notatene. Dette kan ikke angres.",
     "edit_details": "Rediger detaljer",
     "move_out_of_archive": "Flytt ut av arkivet",
     "downloaded": "Lastet ned",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Innstillinger",
     "theme": "Tema",
-    "theme_dark": "Mørk modus",
-    "theme_light": "Lys modus",
     "theme_system": "System",
     "open_in_hint": "Velg hva som åpnes når du trykker på et bokmerke.",
     "open_in_updated": "Innstillingen for åpning av bokmerker er oppdatert",
@@ -698,7 +691,6 @@
     "choose_emoji": "Velg {{name}}",
     "no_emoji": "Fant ingen emojier",
     "try_different": "Prøv et annet søk",
-    "results": "{{count}} resultater",
     "category_people": "Smilefjes og personer",
     "category_nature": "Dyr og natur",
     "category_foods": "Mat og drikke",

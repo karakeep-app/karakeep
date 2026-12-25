@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Försök igen",
     "done": "Klar",
     "copied": "Kopierat",
     "keep_editing": "Fortsätt redigera",
@@ -188,8 +187,6 @@
     "title_section": "Titel",
     "notes_section": "Anteckningar",
     "notes_placeholder": "Lägg till anteckningar…",
-    "manage_tags": "Hantera taggar",
-    "manage_lists": "Hantera listor",
     "ai_summary": "AI-sammanfattning",
     "show_more": "Visa mer",
     "generating": "Genererar…",
@@ -282,10 +279,8 @@
     "text_copied": "Texten har kopierats till urklipp",
     "share_unavailable": "Delning är inte tillgänglig för den här filtypen",
     "share_failed": "Kunde inte dela",
-    "bookmark_deleted": "Bokmärket har raderats",
     "moved_out_of_archive": "Flyttades ut från arkivet",
     "delete_named_title": "Radera ”{{title}}”?",
-    "delete_named_message": "Det tar även bort dess höjdpunkter och anteckningar. Det går inte att ångra.",
     "edit_details": "Redigera detaljer",
     "move_out_of_archive": "Flytta ut från arkivet",
     "downloaded": "Nedladdat",
@@ -425,8 +420,6 @@
   "settings": {
     "preferences": "Inställningar",
     "theme": "Tema",
-    "theme_dark": "Mörkt läge",
-    "theme_light": "Ljust läge",
     "theme_system": "System",
     "open_in_hint": "Välj vad som öppnas när du trycker på ett bokmärke.",
     "open_in_updated": "Inställningen för att öppna bokmärken har uppdaterats",
@@ -698,7 +691,6 @@
     "choose_emoji": "Välj {{name}}",
     "no_emoji": "Inga emojier hittades",
     "try_different": "Prova en annan sökning",
-    "results": "{{count}} resultat",
     "category_people": "Smileys och personer",
     "category_nature": "Djur och natur",
     "category_foods": "Mat och dryck",

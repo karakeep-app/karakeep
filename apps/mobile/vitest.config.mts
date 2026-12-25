@@ -1,5 +1,3 @@
-/// <reference types="vitest" />
-
 import { defineConfig } from "vitest/config";
 
 // Only the platform-independent logic is unit tested; native modules are

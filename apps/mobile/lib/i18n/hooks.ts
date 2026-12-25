@@ -47,7 +47,6 @@ export function useAppTranslation() {
  */
 export function useCommonActions() {
   const { t } = useSharedTranslation();
-  const { t: tMobile } = useTranslation();
   return useMemo(
     () => ({
       t,
@@ -66,7 +65,6 @@ export function useCommonActions() {
       favorite: t("actions.favorite"),
       unfavorite: t("actions.unfavorite"),
       refresh: t("actions.refresh"),
-      retry: tMobile("actions.retry"),
       more: t("actions.more"),
       manageLists: t("actions.manage_lists"),
       removeFromList: t("actions.remove_from_list"),
@@ -80,7 +78,7 @@ export function useCommonActions() {
       selectAll: t("actions.select_all"),
       unselectAll: t("actions.unselect_all"),
     }),
-    [t, tMobile],
+    [t],
   );
 }
 
@@ -92,26 +90,8 @@ export function useCommonStrings() {
   const { t } = useSharedTranslation();
   return useMemo(
     () => ({
-      t,
-      tags: t("common.tags"),
-      home: t("common.home"),
-      search: t("common.search"),
-      highlights: t("common.highlights"),
       name: t("common.name"),
-      email: t("common.email"),
-      password: t("common.password"),
-      title: t("common.title"),
-      description: t("common.description"),
-      summary: t("common.summary"),
-      note: t("common.note"),
-      bookmarks: t("common.bookmarks"),
-      bookmark: t("common.bookmarks"),
       somethingWentWrong: t("common.something_went_wrong"),
-      archive: t("common.archive"),
-      source: t("common.source"),
-      screenshot: t("common.screenshot"),
-      type: t("common.type"),
-      unknown: t("common.unknown", { defaultValue: "Unknown" }),
     }),
     [t],
   );

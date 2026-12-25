@@ -37,10 +37,6 @@ function parseHttpUrl(text: string) {
 }
 
 const NoteEditorPage = () => {
-  const dismiss = () => {
-    router.back();
-  };
-
   const [text, setText] = useState("");
   const [error, setError] = useState<string | undefined>();
   const { colors } = useColorScheme();
@@ -52,7 +48,7 @@ const NoteEditorPage = () => {
     queuePendingBookmark(settings, input);
     sonnerToast(t("pending_bookmarks.queued_toast"));
     allowLeave();
-    dismiss();
+    router.back();
   };
 
   const { mutate: createBookmark, isPending } = useCreateBookmark({
@@ -64,7 +60,7 @@ const NoteEditorPage = () => {
         resp.id,
       );
       allowLeave();
-      dismiss();
+      router.back();
     },
     onError: (e, variables) => {
       if (isUnreachableError(e)) {
@@ -133,7 +129,6 @@ const NoteEditorPage = () => {
         style={{ paddingBottom: insets.bottom + 16 }}
       >
         <SheetHeader
-          onCancel={dismiss}
           onSave={onSubmit}
           saveDisabled={!trimmed}
           isSaving={isPending}

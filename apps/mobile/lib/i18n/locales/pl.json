@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Spróbuj ponownie",
     "done": "Gotowe",
     "copied": "Skopiowano",
     "keep_editing": "Kontynuuj edycję",
@@ -192,8 +191,6 @@
     "title_section": "Tytuł",
     "notes_section": "Notatki",
     "notes_placeholder": "Dodaj notatki...",
-    "manage_tags": "Zarządzaj tagami",
-    "manage_lists": "Zarządzaj listami",
     "ai_summary": "Podsumowanie AI",
     "show_more": "Pokaż więcej",
     "generating": "Generowanie...",
@@ -286,10 +283,8 @@
     "text_copied": "Skopiowano tekst do schowka",
     "share_unavailable": "Udostępnianie nie jest dostępne dla tego typu pliku",
     "share_failed": "Nie udało się udostępnić",
-    "bookmark_deleted": "Usunięto zakładkę",
     "moved_out_of_archive": "Przeniesiono z archiwum",
     "delete_named_title": "Usunąć „{{title}}”?",
-    "delete_named_message": "Usunie to również jej wyróżnienia i notatki. Tej operacji nie można cofnąć.",
     "edit_details": "Edytuj szczegóły",
     "move_out_of_archive": "Przenieś z archiwum",
     "downloaded": "Pobrano",
@@ -429,8 +424,6 @@
   "settings": {
     "preferences": "Preferencje",
     "theme": "Motyw",
-    "theme_dark": "Tryb ciemny",
-    "theme_light": "Tryb jasny",
     "theme_system": "Systemowy",
     "open_in_hint": "Wybierz, co otwiera się po dotknięciu zakładki.",
     "open_in_updated": "Zaktualizowano preferencje otwierania zakładek",
@@ -716,7 +709,6 @@
     "choose_emoji": "Wybierz {{name}}",
     "no_emoji": "Nie znaleziono emoji",
     "try_different": "Spróbuj innego wyszukiwania",
-    "results": "{{count}} wyniki",
     "category_people": "Emotikony i ludzie",
     "category_nature": "Zwierzęta i natura",
     "category_foods": "Jedzenie i picie",

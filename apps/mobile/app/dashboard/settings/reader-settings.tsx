@@ -108,19 +108,6 @@ export default function ReaderSettingsPage() {
     updateLocal({ lineHeight: Math.round(value * 10) / 10 });
   };
 
-  const handleSaveAsDefault = () => {
-    saveAsDefault();
-    // Note: clearAllLocal is called automatically in the shared hook's onSuccess
-  };
-
-  const handleClearLocalOverrides = () => {
-    clearAllLocal();
-  };
-
-  const handleClearServerDefaults = () => {
-    clearAllDefaults();
-  };
-
   const fontFamilyOptions: ZReaderFontFamily[] = ["serif", "sans", "mono"];
 
   return (
@@ -246,7 +233,7 @@ export default function ReaderSettingsPage() {
           centered
           disabled={!hasLocalOverrides}
           label={t("settings.reader_save_default_all_devices")}
-          onPress={handleSaveAsDefault}
+          onPress={() => saveAsDefault()}
           tone="primary"
         />
         {hasLocalOverrides ? (
@@ -255,7 +242,7 @@ export default function ReaderSettingsPage() {
             <SettingsActionRow
               centered
               label={t("settings.reader_reset_this_device")}
-              onPress={handleClearLocalOverrides}
+              onPress={clearAllLocal}
               tone="primary"
             />
           </>
@@ -266,7 +253,7 @@ export default function ReaderSettingsPage() {
             <SettingsActionRow
               centered
               label={t("settings.reader_reset_all_devices")}
-              onPress={handleClearServerDefaults}
+              onPress={clearAllDefaults}
               tone="primary"
             />
           </>

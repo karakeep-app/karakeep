@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Reintentar",
     "done": "Listo",
     "copied": "Copiado",
     "keep_editing": "Seguir editando",
@@ -190,8 +189,6 @@
     "title_section": "Título",
     "notes_section": "Notas",
     "notes_placeholder": "Añadir notas…",
-    "manage_tags": "Administrar etiquetas",
-    "manage_lists": "Administrar listas",
     "ai_summary": "Resumen con IA",
     "show_more": "Mostrar más",
     "generating": "Generando…",
@@ -284,10 +281,8 @@
     "text_copied": "Texto copiado al portapapeles",
     "share_unavailable": "No se puede compartir este tipo de archivo",
     "share_failed": "No se pudo compartir",
-    "bookmark_deleted": "Marcador eliminado",
     "moved_out_of_archive": "Sacado del archivo",
     "delete_named_title": "¿Eliminar “{{title}}”?",
-    "delete_named_message": "Esto también elimina sus destacados y notas. No se puede deshacer.",
     "edit_details": "Editar detalles",
     "move_out_of_archive": "Sacar del archivo",
     "downloaded": "Descargado",
@@ -427,8 +422,6 @@
   "settings": {
     "preferences": "Preferencias",
     "theme": "Tema",
-    "theme_dark": "Modo oscuro",
-    "theme_light": "Modo claro",
     "theme_system": "Sistema",
     "open_in_hint": "Elige qué se abre al tocar un marcador.",
     "open_in_updated": "Preferencia de apertura de marcadores actualizada",
@@ -707,7 +700,6 @@
     "choose_emoji": "Elegir {{name}}",
     "no_emoji": "No se encontraron emojis",
     "try_different": "Prueba con otra búsqueda",
-    "results": "{{count}} resultados",
     "category_people": "Emoticonos y personas",
     "category_nature": "Animales y naturaleza",
     "category_foods": "Comida y bebida",

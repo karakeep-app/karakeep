@@ -181,7 +181,7 @@ function TagList({
       {!readOnly && (
         <>
           <NavigationRow
-            label={t("bookmarks.manage_tags")}
+            label={t("bookmark_actions.manage_tags")}
             onPress={() =>
               router.push(`/dashboard/bookmarks/${bookmark.id}/manage_tags`)
             }
@@ -207,7 +207,7 @@ function ManageListsRow({ bookmark }: { bookmark: ZBookmark }) {
 
   return (
     <NavigationRow
-      label={t("bookmarks.manage_lists")}
+      label={t("bookmark_actions.manage_lists")}
       value={names}
       onPress={() =>
         router.push(`/dashboard/bookmarks/${bookmark.id}/manage_lists`)
@@ -479,36 +479,34 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
         )}
         {(bookmark.content.type === BookmarkTypes.LINK ||
           bookmark.content.type === BookmarkTypes.TEXT) && (
-          <>
-            <View className="flex-row items-center justify-between px-4 py-2.5">
-              <View className="flex-1 flex-row items-center gap-3">
-                <AppIcon
-                  icon={ArrowDownToLine}
-                  size={19}
-                  color={actionIconColor}
-                />
-                <Text className="flex-1" numberOfLines={1}>
-                  {t("bookmarks.downloaded")}
-                </Text>
-              </View>
-              {offline.isSaving ? (
-                <ActivityIndicator size="small" />
-              ) : (
-                <Switch
-                  className="shrink-0"
-                  value={offline.isAvailableOffline}
-                  onValueChange={(value) => {
-                    void Haptics.selectionAsync();
-                    if (value) {
-                      void offline.save();
-                    } else {
-                      offline.confirmRemove();
-                    }
-                  }}
-                />
-              )}
+          <View className="flex-row items-center justify-between px-4 py-2.5">
+            <View className="flex-1 flex-row items-center gap-3">
+              <AppIcon
+                icon={ArrowDownToLine}
+                size={19}
+                color={actionIconColor}
+              />
+              <Text className="flex-1" numberOfLines={1}>
+                {t("bookmarks.downloaded")}
+              </Text>
             </View>
-          </>
+            {offline.isSaving ? (
+              <ActivityIndicator size="small" />
+            ) : (
+              <Switch
+                className="shrink-0"
+                value={offline.isAvailableOffline}
+                onValueChange={(value) => {
+                  void Haptics.selectionAsync();
+                  if (value) {
+                    void offline.save();
+                  } else {
+                    offline.confirmRemove();
+                  }
+                }}
+              />
+            )}
+          </View>
         )}
       </GroupedSection>
       <GroupedSection>
@@ -641,9 +639,6 @@ const ViewBookmarkPage = () => {
     <KeyboardGestureArea interpolator="ios">
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerTransparent: false,
-          headerTitle: t("headers.edit_details"),
           headerRight: () => (
             <Pressable
               onPress={onDone}

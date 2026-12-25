@@ -1,6 +1,5 @@
 {
   "actions": {
-    "retry": "Reîncearcă",
     "done": "Gata",
     "copied": "Copiat",
     "keep_editing": "Continuă editarea",
@@ -190,8 +189,6 @@
     "title_section": "Titlu",
     "notes_section": "Note",
     "notes_placeholder": "Adaugă note…",
-    "manage_tags": "Gestionează etichetele",
-    "manage_lists": "Gestionează listele",
     "ai_summary": "Rezumat AI",
     "show_more": "Afișează mai mult",
     "generating": "Se generează…",
@@ -284,10 +281,8 @@
     "text_copied": "Text copiat în clipboard",
     "share_unavailable": "Partajarea nu este disponibilă pentru acest tip de fișier",
     "share_failed": "Partajarea a eșuat",
-    "bookmark_deleted": "Semn de carte șters",
     "moved_out_of_archive": "Scos din arhivă",
     "delete_named_title": "Ștergi „{{title}}”?",
-    "delete_named_message": "Se șterg și evidențierile și notele sale. Acțiunea nu poate fi anulată.",
     "edit_details": "Editează detaliile",
     "move_out_of_archive": "Scoate din arhivă",
     "downloaded": "Descărcat",
@@ -427,8 +422,6 @@
   "settings": {
     "preferences": "Preferințe",
     "theme": "Temă",
-    "theme_dark": "Mod întunecat",
-    "theme_light": "Mod luminos",
     "theme_system": "Sistem",
     "open_in_hint": "Alege ce se deschide când atingi un semn de carte.",
     "open_in_updated": "Preferința de deschidere a semnelor de carte a fost actualizată",
@@ -707,7 +700,6 @@
     "choose_emoji": "Alege {{name}}",
     "no_emoji": "Nu s-au găsit emoji",
     "try_different": "Încearcă o altă căutare",
-    "results": "{{count}} rezultate",
     "category_people": "Fețe și oameni",
     "category_nature": "Animale și natură",
     "category_foods": "Mâncare și băutură",
