@@ -280,6 +280,7 @@ function setServerFormErrors<T extends FieldValues>(
 }
 
 export {
+  useFormField,
   Form,
   FormItem,
   FormLabel,

@@ -85,10 +85,12 @@ const scopeChoiceClass =
 function ScopeChoiceRow({
   option,
   value,
+  disabled,
   onChange,
 }: {
   option: ScopeOption;
   value: ScopeAccessChoice;
+  disabled: boolean;
   onChange: (value: ScopeAccessChoice) => void;
 }) {
   const { t } = useTranslation();
@@ -107,6 +109,7 @@ function ScopeChoiceRow({
       <RadioGroup
         value={value}
         onValueChange={(next) => onChange(next as ScopeAccessChoice)}
+        disabled={disabled}
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:shrink-0 sm:flex-nowrap sm:justify-end"
       >
         <Label htmlFor={noneId} className={scopeChoiceClass}>
@@ -284,6 +287,7 @@ function AddApiKeyForm({
                         key={option.id}
                         option={option}
                         value={scopeChoices[option.id] ?? "none"}
+                        disabled={useFullAccess}
                         onChange={(value) => {
                           setScopesError(null);
                           setScopeChoices((current) => ({

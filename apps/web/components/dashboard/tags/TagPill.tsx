@@ -108,6 +108,7 @@ export const TagPill = React.memo(function TagPill({
     <Draggable
       axis="both"
       onStop={dragAndDropFunction.handleDragEnd}
+      disabled={!isDraggable}
       defaultClassNameDragging={"position-relative z-10 pointer-events-none"}
       position={{ x: 0, y: 0 }}
       nodeRef={draggableRef}
