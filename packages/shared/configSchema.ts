@@ -240,14 +240,6 @@ export const allEnv = z.object({
     stringBool("false"),
     "Send an empty search when the search box receives focus to warm up the search backend before the user starts typing.",
   ),
-  DEGRADED_MODE: general(
-    stringBool("false"),
-    "Open the database in read-only mode, skip migrations and reject writes.",
-  ),
-  REDIS_URL: general(
-    z.string().url().optional(),
-    "Redis connection URL for sharing rate limits across instances when `RATE_LIMITING_ENABLED` is enabled. If unset, each instance tracks limits in memory.",
-  ),
 
   // Storage
   ASSET_STORE_S3_ENDPOINT: storage(
@@ -327,23 +319,6 @@ export const allEnv = z.object({
   OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING: auth(
     stringBool("false"),
     "Whether existing accounts in karakeep stored in the database should automatically be linked with your OAuth account. Only enable it if you trust the OAuth provider!",
-  ),
-  TURNSTILE_SITE_KEY: auth(
-    z.string().optional(),
-    "Cloudflare Turnstile site key. Set this to enable Turnstile on the signup form.",
-  ),
-  TURNSTILE_SECRET_KEY: auth(
-    z.string().optional(),
-    "Secret key used to verify Turnstile responses during signup. Required when `TURNSTILE_SITE_KEY` is set.",
-    { required: "With Turnstile" },
-  ),
-  TERMS_OF_SERVICE_URL: auth(
-    z.string().url().optional(),
-    "Link to the terms of service shown on the signup form.",
-  ),
-  PRIVACY_POLICY_URL: auth(
-    z.string().url().optional(),
-    "Link to the privacy policy shown on the signup form.",
   ),
 
   // MCP
@@ -625,26 +600,6 @@ export const allEnv = z.object({
     z.coerce.number().default(5 * 1024),
     "The thresholds in bytes after which larger assets will be stored in the assetdb (folder/s3) instead of inline in the database.",
   ),
-  SANDBOX_REMOTE_SERVER_ENABLED: crawler(
-    stringBool("false"),
-    "Run this worker as a stateless sandbox for crawling, video downloads and asset processing. It listens on `WORKERS_HOST` and `WORKERS_PORT` and does not run queues.",
-  ),
-  SANDBOX_REMOTE_URL: crawler(
-    z.string().url().optional(),
-    "Base URL of the remote sandbox to use for crawling, video downloads and asset processing. If unset, workers process content locally.",
-  ),
-  SANDBOX_REMOTE_TOKEN: crawler(
-    z
-      .string()
-      // It's sent as a bearer token, so it must use the bearer token alphabet.
-      .regex(
-        /^[A-Za-z0-9._~+/-]+=*$/,
-        "SANDBOX_REMOTE_TOKEN can only contain letters, digits and . _ ~ + / - (optionally followed by =)",
-      )
-      .optional(),
-    "Shared bearer token for the sandbox and its clients. Set the same value on both sides.",
-    { required: "With a remote sandbox" },
-  ),
 
   // OCR
   OCR_CACHE_DIR: ocr(
@@ -682,7 +637,7 @@ export const allEnv = z.object({
   SMTP_HOST: smtp(
     z.string().optional(),
     "The SMTP server hostname or IP address. Required if you want to enable email functionality.",
-    { required: "For email verification or problem reports" },
+    { required: "For email verification" },
   ),
   SMTP_PORT: smtp(
     z.coerce.number().optional().default(587),
@@ -703,10 +658,6 @@ export const allEnv = z.object({
   SMTP_FROM: smtp(
     z.string().optional(),
     'The "from" email address that will appear in sent emails. This should be a valid email address.',
-  ),
-  PROBLEM_REPORTS_EMAIL: smtp(
-    z.string().email().optional(),
-    "Address to receive problem reports from users. Setting this enables the report form and requires SMTP.",
   ),
 
   // Proxy
@@ -807,6 +758,25 @@ export const allEnv = z.object({
   DEMO_MODE: hidden(stringBool("false")),
   DEMO_MODE_EMAIL: hidden(z.string().optional()),
   DEMO_MODE_PASSWORD: hidden(z.string().optional()),
+  DEGRADED_MODE: hidden(stringBool("false")),
+  REDIS_URL: hidden(z.string().url().optional()),
+  TURNSTILE_SITE_KEY: hidden(z.string().optional()),
+  TURNSTILE_SECRET_KEY: hidden(z.string().optional()),
+  TERMS_OF_SERVICE_URL: hidden(z.string().url().optional()),
+  PRIVACY_POLICY_URL: hidden(z.string().url().optional()),
+  PROBLEM_REPORTS_EMAIL: hidden(z.string().email().optional()),
+  SANDBOX_REMOTE_SERVER_ENABLED: hidden(stringBool("false")),
+  SANDBOX_REMOTE_URL: hidden(z.string().url().optional()),
+  SANDBOX_REMOTE_TOKEN: hidden(
+    z
+      .string()
+      // It's sent as a bearer token, so it must use the bearer token alphabet.
+      .regex(
+        /^[A-Za-z0-9._~+/-]+=*$/,
+        "SANDBOX_REMOTE_TOKEN can only contain letters, digits and . _ ~ + / - (optionally followed by =)",
+      )
+      .optional(),
+  ),
   SERVER_VERSION: hidden(z.string().optional()),
   CHANGELOG_VERSION: hidden(z.string().optional()),
   USING_LEGACY_SEPARATE_CONTAINERS: hidden(stringBool("false")),

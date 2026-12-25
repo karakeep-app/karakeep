@@ -43,8 +43,6 @@ Configure Karakeep with environment variables. The tables below list the [server
 | MAX_WEBHOOKS_PER_USER | No | 100 | The maximum number of webhooks a user can create. |
 | NO_COLOR | No | Not set | Set to any nonempty value to disable colors in log output. |
 | SEARCH_WARM_ON_FOCUS | No | false | Send an empty search when the search box receives focus to warm up the search backend before the user starts typing. |
-| DEGRADED_MODE | No | false | Open the database in read-only mode, skip migrations and reject writes. |
-| REDIS_URL | No | Not set | Redis connection URL for sharing rate limits across instances when `RATE_LIMITING_ENABLED` is enabled. If unset, each instance tracks limits in memory. |
 
 </div>
 
@@ -112,10 +110,6 @@ When setting up OAuth, the allowed redirect URLs configured at the provider shou
 | OAUTH_TOKEN_ENDPOINT_AUTH_METHOD | No | client_secret_basic | How Karakeep authenticates to the provider's token endpoint. Set it to `client_secret_post` if your provider doesn't support `client_secret_basic`. Ignored when `OAUTH_CLIENT_SECRET` isn't set. Allowed values are `client_secret_basic`, `client_secret_post`. |
 | OAUTH_PROVIDER_NAME | No | Custom Provider | The name of your provider. Will be shown on the signup page as "Sign in with `<name>`" |
 | OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING | No | false | Whether existing accounts in karakeep stored in the database should automatically be linked with your OAuth account. Only enable it if you trust the OAuth provider! |
-| TURNSTILE_SITE_KEY | No | Not set | Cloudflare Turnstile site key. Set this to enable Turnstile on the signup form. |
-| TURNSTILE_SECRET_KEY | With Turnstile | Not set | Secret key used to verify Turnstile responses during signup. Required when `TURNSTILE_SITE_KEY` is set. |
-| TERMS_OF_SERVICE_URL | No | Not set | Link to the terms of service shown on the signup form. |
-| PRIVACY_POLICY_URL | No | Not set | Link to the privacy policy shown on the signup form. |
 
 </div>
 
@@ -221,9 +215,6 @@ Either `OPENAI_API_KEY` or `OLLAMA_BASE_URL` need to be set for automatic taggin
 | CRAWLER_MONOLITH_ARGS | No | `""` | Include additional monolith arguments to be passed when archiving a full page, separated by `%%`. For example, `--no-fonts%%--no-audio%%--no-video` to exclude web fonts, audio, and video from archives. Do not re-specify `-t`, `-b`, or `-o` as these are managed internally. See [monolith options](https://github.com/Y2Z/monolith#command-line-options). |
 | BROWSER_COOKIE_PATH | No | Not set | Path to a JSON file containing cookies to be loaded into the browser context. The file should be an array of cookie objects, each with name and value (required), and optional fields like domain, path, expires, httpOnly, secure, and sameSite (e.g., `[{"name": "session", "value": "xxx", "domain": ".example.com"}`]). |
 | HTML_CONTENT_SIZE_INLINE_THRESHOLD_BYTES | No | 5120 | The thresholds in bytes after which larger assets will be stored in the assetdb (folder/s3) instead of inline in the database. |
-| SANDBOX_REMOTE_SERVER_ENABLED | No | false | Run this worker as a stateless sandbox for crawling, video downloads and asset processing. It listens on `WORKERS_HOST` and `WORKERS_PORT` and does not run queues. |
-| SANDBOX_REMOTE_URL | No | Not set | Base URL of the remote sandbox to use for crawling, video downloads and asset processing. If unset, workers process content locally. |
-| SANDBOX_REMOTE_TOKEN | With a remote sandbox | Not set | Shared bearer token for the sandbox and its clients. Set the same value on both sides. |
 
 </div>
 
@@ -315,13 +306,12 @@ Karakeep can send emails for various purposes such as email verification during 
 
 | Name | Required | Default | Description |
 | --- | --- | --- | --- |
-| SMTP_HOST | For email verification or problem reports | Not set | The SMTP server hostname or IP address. Required if you want to enable email functionality. |
+| SMTP_HOST | For email verification | Not set | The SMTP server hostname or IP address. Required if you want to enable email functionality. |
 | SMTP_PORT | No | 587 | The SMTP server port. Common values are 587 (STARTTLS), 465 (SSL/TLS), or 25 (unencrypted). |
 | SMTP_SECURE | No | false | Whether to use SSL/TLS encryption. Set to true for port 465, false for port 587 with STARTTLS. |
 | SMTP_USER | No | Not set | The username for SMTP authentication. Usually your email address. |
 | SMTP_PASSWORD | No | Not set | The password for SMTP authentication. For services like Gmail, use an app-specific password. |
 | SMTP_FROM | No | Not set | The "from" email address that will appear in sent emails. This should be a valid email address. |
-| PROBLEM_REPORTS_EMAIL | No | Not set | Address to receive problem reports from users. Setting this enables the report form and requires SMTP. |
 
 </div>
 
