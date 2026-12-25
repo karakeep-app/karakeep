@@ -38,6 +38,11 @@ export default function ServerAddress() {
     newHeaderKey.trim().length > 0 && newHeaderValue.trim().length > 0;
 
   const handleAddHeader = () => {
+    if (!canAddHeader) {
+      return;
+    }
+
+    // Check if header already exists
     const existingIndex = headers.findIndex((h) => h.key === newHeaderKey);
     if (existingIndex >= 0) {
       const updatedHeaders = [...headers];

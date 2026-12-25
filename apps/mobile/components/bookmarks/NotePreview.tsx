@@ -26,6 +26,10 @@ export function NotePreview({
   const iconColor = colorScheme === "dark" ? "#9ca3af" : "#6b7280";
   const modalIconColor = colorScheme === "dark" ? "#d1d5db" : "#374151";
 
+  if (!note?.trim()) {
+    return null;
+  }
+
   return (
     <>
       <Pressable onPress={() => setIsModalVisible(true)}>
