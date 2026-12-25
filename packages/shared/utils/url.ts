@@ -82,13 +82,24 @@ const TRACKING_PARAMS = new Set([
   "pk_cid",
 ]);
 
-function isTrackingParam(rawName: string): boolean {
-  let name: string;
+// Signed URLs (CloudFront, S3, GCS, ...) can cover the whole query string, so
+// removing any param may invalidate them.
+const SIGNATURE_PARAMS = new Set([
+  "signature",
+  "x-amz-signature",
+  "x-goog-signature",
+]);
+
+function paramName(pair: string): string {
+  const rawName = pair.split("=")[0];
   try {
-    name = decodeURIComponent(rawName.replace(/\+/g, " ")).toLowerCase();
+    return decodeURIComponent(rawName.replace(/\+/g, " ")).toLowerCase();
   } catch {
-    return false;
+    return rawName;
   }
+}
+
+function isTrackingParam(name: string): boolean {
   return (
     TRACKING_PARAMS.has(name) ||
     TRACKING_PARAM_PREFIXES.some((prefix) => name.startsWith(prefix))
@@ -99,6 +110,7 @@ function isTrackingParam(rawName: string): boolean {
  * Removes click-tracking query params (utm_*, fbclid, ...) from a URL. Only the
  * query string is rewritten: the rest of the URL and the remaining params are
  * kept byte for byte, and a URL with nothing to strip is returned unchanged.
+ * Signed URLs are also returned unchanged.
  */
 export function stripTrackingParams(url: string): string {
   const queryStart = url.indexOf("?");
@@ -108,7 +120,11 @@ export function stripTrackingParams(url: string): string {
   }
   const queryEnd = hashStart === -1 ? url.length : hashStart;
   const pairs = url.slice(queryStart + 1, queryEnd).split("&");
-  const kept = pairs.filter((pair) => !isTrackingParam(pair.split("=")[0]));
+  const names = pairs.map(paramName);
+  if (names.some((name) => SIGNATURE_PARAMS.has(name))) {
+    return url;
+  }
+  const kept = pairs.filter((_, i) => !isTrackingParam(names[i]));
   if (kept.length === pairs.length) {
     return url;
   }

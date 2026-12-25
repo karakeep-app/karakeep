@@ -136,6 +136,16 @@ describe("stripTrackingParams", () => {
     expect(stripTrackingParams(url)).toBe(url);
   });
 
+  it("leaves signed URLs unchanged", () => {
+    for (const url of [
+      "https://d111.cloudfront.net/a.pdf?utm_source=rss&Expires=1&Signature=abc&Key-Pair-Id=K1",
+      "https://bucket.s3.amazonaws.com/a.pdf?utm_source=rss&X-Amz-Signature=abc",
+      "https://storage.googleapis.com/b/a.pdf?utm_source=rss&X-Goog-Signature=abc",
+    ]) {
+      expect(stripTrackingParams(url)).toBe(url);
+    }
+  });
+
   it("returns URLs without tracking params unchanged", () => {
     for (const url of [
       "https://example.com",
