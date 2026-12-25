@@ -1073,6 +1073,32 @@ export const config = sqliteTable("config", {
   value: text("value").notNull(),
 });
 
+export const aiProvidersTable = sqliteTable("aiProviders", {
+  id: text("id")
+    .notNull()
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  name: text("name").notNull(),
+  kind: text("kind", { enum: ["openai", "ollama"] }).notNull(),
+  baseUrl: text("baseUrl"),
+  // Plaintext, matching the `webhooksTable.token` precedent: whoever can read
+  // this column can already read the equivalent env var from the `.env` file.
+  apiKey: text("apiKey"),
+  createdAt: createdAtField(),
+});
+
+export const aiTaskAssignmentsTable = sqliteTable("aiTaskAssignments", {
+  task: text("task", {
+    enum: ["textTagging", "imageTagging", "summarization", "embedding"],
+  })
+    .notNull()
+    .primaryKey(),
+  providerId: text("providerId")
+    .notNull()
+    .references(() => aiProvidersTable.id, { onDelete: "restrict" }),
+  model: text("model").notNull(),
+});
+
 export const ruleEngineRulesTable = sqliteTable(
   "ruleEngineRules",
   {
@@ -1721,6 +1747,20 @@ export const userReadingProgressRelations = relations(
     user: one(users, {
       fields: [userReadingProgress.userId],
       references: [users.id],
+    }),
+  }),
+);
+
+export const aiProvidersRelations = relations(aiProvidersTable, ({ many }) => ({
+  taskAssignments: many(aiTaskAssignmentsTable),
+}));
+
+export const aiTaskAssignmentsRelations = relations(
+  aiTaskAssignmentsTable,
+  ({ one }) => ({
+    provider: one(aiProvidersTable, {
+      fields: [aiTaskAssignmentsTable.providerId],
+      references: [aiProvidersTable.id],
     }),
   }),
 );

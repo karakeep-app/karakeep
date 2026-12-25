@@ -1,5 +1,6 @@
 import { router } from "../index";
 import { adminAppRouter } from "./admin";
+import { aiProvidersAppRouter } from "./aiProviders";
 import { apiKeysAppRouter } from "./apiKeys";
 import { assetsAppRouter } from "./assets";
 import { backupsAppRouter } from "./backups";
@@ -30,6 +31,7 @@ export const appRouter = router({
   tags: tagsAppRouter,
   prompts: promptsAppRouter,
   admin: adminAppRouter,
+  aiProviders: aiProvidersAppRouter,
   feeds: feedsAppRouter,
   backups: backupsAppRouter,
   highlights: highlightsAppRouter,

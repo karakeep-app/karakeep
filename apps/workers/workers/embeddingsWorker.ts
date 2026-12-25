@@ -456,7 +456,7 @@ async function runEmbed(
     "user.id": bookmark.userId,
   });
 
-  const embeddingClient = EmbeddingClientFactory.build();
+  const embeddingClient = await EmbeddingClientFactory.build();
   if (!embeddingClient) {
     logger.debug(
       `[embeddings][${jobId}] No embedding client configured, skipping embedding generation`,

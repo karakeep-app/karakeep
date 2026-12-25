@@ -147,7 +147,7 @@ async function readImageTextWithLLM(
   buffer: Buffer,
   contentType: string,
 ): Promise<string | null> {
-  const inferenceClient = InferenceClientFactory.build();
+  const inferenceClient = await InferenceClientFactory.build("imageTagging");
   if (!inferenceClient) {
     logger.warn(
       "[assetPreprocessing] LLM OCR is enabled but no inference client is configured. Falling back to Tesseract.",

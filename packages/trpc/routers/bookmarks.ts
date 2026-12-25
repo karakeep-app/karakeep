@@ -1066,7 +1066,7 @@ export const bookmarksAppRouter = router({
         const hasQueryText = parsedQuery.text.trim().length > 0;
         let semanticInfraError: unknown;
         const semanticClients = await (async () => ({
-          embeddingClient: EmbeddingClientFactory.build(),
+          embeddingClient: await EmbeddingClientFactory.build(),
           vectorStoreClient: await getVectorStoreClient(),
         }))().catch((error: unknown) => {
           if (input.searchMode === "semantic") {
@@ -1550,7 +1550,8 @@ export const bookmarksAppRouter = router({
         "bookmark.id": input.bookmarkId,
       });
 
-      const inferenceClient = InferenceClientFactory.build();
+      const inferenceClient =
+        await InferenceClientFactory.build("summarization");
       if (!inferenceClient) {
         throw new TRPCError({
           code: "BAD_REQUEST",

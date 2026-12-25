@@ -13,6 +13,7 @@ export {
   ciLike,
   ciNotContains,
   getDbDialect,
+  isForeignKeyConstraintError,
   isUniqueConstraintError,
   sqlByteLength,
   sqlFalse,

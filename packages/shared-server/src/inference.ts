@@ -1,12 +1,21 @@
+import { eq } from "drizzle-orm";
 import { Ollama } from "ollama";
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
+import { db } from "@karakeep/db";
+import { aiTaskAssignmentsTable } from "@karakeep/db/schema";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
 import { createCustomFetch } from "./customFetch";
+
+export type InferenceTask =
+  | "textTagging"
+  | "imageTagging"
+  | "summarization"
+  | "embedding";
 
 export interface InferenceResponse {
   response: string;
@@ -217,21 +226,113 @@ const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
     ),
   });
 
+/**
+ * Looks up the admin-configured provider for a task, straight from the DB on
+ * every call. Measured at ~5us per lookup (see the AI providers plan's PR-0
+ * spike), negligible next to a network inference call, so there's no cache or
+ * refresh interval to keep in sync.
+ */
+async function resolveTaskAssignment(task: InferenceTask) {
+  return db.query.aiTaskAssignmentsTable.findFirst({
+    where: eq(aiTaskAssignmentsTable.task, task),
+    with: { provider: true },
+  });
+}
+
+function buildInferenceClientFromProvider(
+  provider: {
+    kind: "openai" | "ollama";
+    baseUrl: string | null;
+    apiKey: string | null;
+  },
+  model: string,
+): InferenceClient {
+  if (provider.kind === "ollama") {
+    return new OllamaInferenceClient({
+      baseUrl: provider.baseUrl ?? "",
+      textModel: model,
+      imageModel: model,
+      contextLength: serverConfig.inference.contextLength,
+      maxOutputTokens: serverConfig.inference.maxOutputTokens,
+      keepAlive: serverConfig.inference.ollamaKeepAlive,
+      outputSchema: serverConfig.inference.outputSchema,
+    });
+  }
+  return new OpenAIInferenceClient({
+    apiKey: provider.apiKey ?? "",
+    baseURL: provider.baseUrl ?? undefined,
+    proxyUrl: serverConfig.inference.openAIProxyUrl,
+    timeoutSec: serverConfig.inference.openAITimeoutSec,
+    serviceTier: serverConfig.inference.openAIServiceTier,
+    textModel: model,
+    imageModel: model,
+    contextLength: serverConfig.inference.contextLength,
+    maxOutputTokens: serverConfig.inference.maxOutputTokens,
+    useMaxCompletionTokens: serverConfig.inference.useMaxCompletionTokens,
+    outputSchema: serverConfig.inference.outputSchema,
+    reasoningEffort: serverConfig.inference.openAIReasoningEffort,
+    imageReasoningEffort: serverConfig.inference.openAIImageReasoningEffort,
+  });
+}
+
+/**
+ * Exactly today's env-var-only derivation, kept as its own function so both
+ * factories can fall back to it without going through each other's
+ * DB-backed task resolution.
+ */
+function buildFallbackInferenceClient(): InferenceClient | null {
+  if (serverConfig.inference.openAIApiKey) {
+    return OpenAIInferenceClient.fromConfig();
+  }
+
+  if (serverConfig.inference.ollamaBaseUrl) {
+    return OllamaInferenceClient.fromConfig();
+  }
+  return null;
+}
+
 export class InferenceClientFactory {
-  static build(): InferenceClient | null {
-    if (serverConfig.inference.openAIApiKey) {
-      return OpenAIInferenceClient.fromConfig();
+  static async build(task: InferenceTask): Promise<InferenceClient | null> {
+    const assignment = await resolveTaskAssignment(task);
+    if (assignment) {
+      return buildInferenceClientFromProvider(
+        assignment.provider,
+        assignment.model,
+      );
     }
 
-    if (serverConfig.inference.ollamaBaseUrl) {
-      return OllamaInferenceClient.fromConfig();
-    }
-    return null;
+    // No admin-configured assignment for this task: fall back to exactly
+    // today's env-var-only behavior.
+    return buildFallbackInferenceClient();
   }
 }
 
 export class EmbeddingClientFactory {
-  static build(): EmbeddingClient | null {
+  static async build(): Promise<EmbeddingClient | null> {
+    const assignment = await resolveTaskAssignment("embedding");
+    if (assignment) {
+      if (assignment.provider.kind === "ollama") {
+        return buildInferenceClientFromProvider(
+          assignment.provider,
+          assignment.model,
+        );
+      }
+      if (!assignment.provider.apiKey) {
+        logger.error(
+          `AI provider "${assignment.provider.name}" assigned to the embedding task has no API key configured`,
+        );
+        return null;
+      }
+      return new OpenAIEmbeddingClient({
+        apiKey: assignment.provider.apiKey,
+        baseURL: assignment.provider.baseUrl ?? undefined,
+        proxyUrl: serverConfig.inference.openAIProxyUrl,
+        timeoutSec: serverConfig.inference.openAITimeoutSec,
+      });
+    }
+
+    // No admin-configured assignment for the embedding task: fall back to
+    // exactly today's env-var-only behavior.
     if (
       serverConfig.embedding.openAIApiKey ||
       serverConfig.embedding.openAIBaseUrl
@@ -255,7 +356,7 @@ export class EmbeddingClientFactory {
       });
     }
 
-    return InferenceClientFactory.build();
+    return buildFallbackInferenceClient();
   }
 }
 

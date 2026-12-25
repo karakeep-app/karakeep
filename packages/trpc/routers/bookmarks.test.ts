@@ -1205,7 +1205,7 @@ describe("Bookmark Routes", () => {
 
     beforeEach(() => {
       inferFromText.mockReset();
-      vi.spyOn(InferenceClientFactory, "build").mockReturnValue({
+      vi.spyOn(InferenceClientFactory, "build").mockResolvedValue({
         inferFromText,
         inferFromImage: vi.fn(),
         generateEmbeddingFromText: vi.fn(),

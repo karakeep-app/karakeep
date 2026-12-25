@@ -7,6 +7,7 @@ import type {
   InferenceClient,
   InferenceResponse,
 } from "@karakeep/shared-server/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
 import type { ZTagStyle } from "@karakeep/shared/types/users";
 import { db } from "@karakeep/db";
 import {
@@ -279,7 +280,6 @@ async function inferTagsFromText(
 async function inferTags(
   jobId: string,
   bookmark: NonNullable<Awaited<ReturnType<typeof fetchBookmark>>>,
-  inferenceClient: InferenceClient,
   abortSignal: AbortSignal,
   tagStyle: ZTagStyle,
   inferredTagLang: string,
@@ -302,6 +302,19 @@ async function inferTags(
     "inference.tagging.num_potential_relevant_tags":
       potentialRelevantTags?.length ?? 0,
   });
+
+  // Whether the client comes from the admin's textTagging or imageTagging
+  // assignment depends on this bookmark's content, so it can only be
+  // resolved here, not by the caller.
+  const task =
+    bookmark.asset?.assetType === "image" ? "imageTagging" : "textTagging";
+  const inferenceClient = await InferenceClientFactory.build(task);
+  if (!inferenceClient) {
+    logger.debug(
+      `[inference][${jobId}] No inference client configured for ${task}, skipping tagging for bookmark "${bookmark.id}".`,
+    );
+    return null;
+  }
 
   let response: InferenceResponse | null;
   if (bookmark.link || bookmark.text) {
@@ -594,7 +607,6 @@ async function getPotentiallyRelevantTags(
 export async function runTagging(
   bookmarkId: string,
   job: DequeuedJob<ZOpenAIRequest>,
-  inferenceClient: InferenceClient,
 ) {
   if (!serverConfig.inference.enableAutoTagging) {
     logger.debug(
@@ -664,7 +676,6 @@ export async function runTagging(
   const tags = await inferTags(
     jobId,
     bookmark,
-    inferenceClient,
     job.abortSignal,
     userSettings?.tagStyle ?? "as-generated",
     userSettings?.inferredTagLang ?? serverConfig.inference.inferredTagLang,

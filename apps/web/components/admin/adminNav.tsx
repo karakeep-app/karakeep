@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { Activity, ListChecks, Users, Wrench } from "lucide-react";
+import { Activity, Bot, ListChecks, Users, Wrench } from "lucide-react";
 
 import type { SectionNavGroup } from "@/components/settings/SectionNav";
 
@@ -28,6 +28,11 @@ export function adminNavGroups(t: TFunction): SectionNavGroup[] {
           name: t("admin.admin_tools.admin_tools"),
           icon: <Wrench className="size-4" />,
           path: "/admin/admin_tools",
+        },
+        {
+          name: t("admin.ai_providers.ai_providers"),
+          icon: <Bot className="size-4" />,
+          path: "/admin/ai-providers",
         },
       ],
     },

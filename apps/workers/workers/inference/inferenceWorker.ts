@@ -134,19 +134,6 @@ async function runOpenAI(
 ): Promise<SummarizationOutcome | undefined> {
   const jobId = job.id;
 
-  const inferenceClient = InferenceClientFactory.build();
-  if (!inferenceClient) {
-    logger.debug(
-      `[inference][${jobId}] No inference client configured, nothing to do now`,
-    );
-    // A summarize job that never reached a model produced no summary, so it
-    // must not be recorded as one. Tagging is left as it was.
-    const parsed = zOpenAIRequestSchema.safeParse(job.data);
-    return parsed.success && parsed.data.type === "summarize"
-      ? "skipped"
-      : undefined;
-  }
-
   const request = zOpenAIRequestSchema.safeParse(job.data);
   if (!request.success) {
     throw new Error(
@@ -168,10 +155,23 @@ async function runOpenAI(
     ...(bookmark ? { "user.id": bookmark.userId } : {}),
   });
   switch (request.data.type) {
-    case "summarize":
+    case "summarize": {
+      const inferenceClient =
+        await InferenceClientFactory.build("summarization");
+      if (!inferenceClient) {
+        logger.debug(
+          `[inference][${jobId}] No inference client configured, nothing to do now`,
+        );
+        // A summarize job that never reached a model produced no summary, so
+        // it must not be recorded as one.
+        return "skipped";
+      }
       return await runSummarization(bookmarkId, job, inferenceClient);
+    }
     case "tag":
-      await runTagging(bookmarkId, job, inferenceClient);
+      // Whether this needs the textTagging or imageTagging client depends on
+      // the bookmark's type, so runTagging resolves it once it knows that.
+      await runTagging(bookmarkId, job);
       return undefined;
     default:
       throw new Error(`Unknown inference type: ${request.data.type}`);

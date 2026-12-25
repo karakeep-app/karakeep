@@ -38,6 +38,16 @@ export function isUniqueConstraintError(error: unknown): boolean {
 }
 
 /**
+ * Returns true if the database error represents a foreign key constraint
+ * violation on either SQLite or PostgreSQL, e.g. deleting a row that another
+ * row still references with `onDelete: "restrict"`.
+ */
+export function isForeignKeyConstraintError(error: unknown): boolean {
+  const code = getErrorCode(error);
+  return code === "SQLITE_CONSTRAINT_FOREIGNKEY" || code === "23503";
+}
+
+/**
  * Case-insensitive LIKE across SQLite (LIKE is ASCII case-insensitive) and
  * PostgreSQL (ILIKE).
  */
