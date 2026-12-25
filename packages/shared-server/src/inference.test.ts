@@ -153,7 +153,7 @@ describe("OpenAIInferenceClient reasoning_effort", () => {
 });
 
 function completionWith(
-  message: { content: string | null; refusal?: string | null },
+  message: { content: unknown; refusal?: string | null },
   finishReason: string,
 ) {
   return {
@@ -218,6 +218,52 @@ describe("OpenAIInferenceClient response handling", () => {
     await expect(
       client.inferFromImage("ocr", "image/png", "BASE64", { schema: null }),
     ).rejects.toThrow(/refused the request: I can't help with that/);
+  });
+
+  const thinkingBlock = {
+    type: "thinking",
+    thinking: [{ type: "text", text: "internal reasoning" }],
+  };
+
+  it("extracts text chunks from array content and skips thinking blocks", async () => {
+    nextResponse = completionWith(
+      {
+        content: [
+          thinkingBlock,
+          { type: "text", text: "Part one. " },
+          { type: "text", text: "Part two." },
+        ],
+      },
+      "stop",
+    );
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    const res = await client.inferFromText("summarize", { schema: null });
+
+    expect(res.response).toBe("Part one. Part two.");
+  });
+
+  it("reports the output token limit when array content only has thinking blocks", async () => {
+    nextResponse = completionWith({ content: [thinkingBlock] }, "length");
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    await expect(
+      client.inferFromText("summarize", { schema: null }),
+    ).rejects.toThrow(/INFERENCE_MAX_OUTPUT_TOKENS/);
+  });
+
+  it("handles thinking-only array content with finish_reason stop", async () => {
+    nextResponse = completionWith({ content: [thinkingBlock] }, "stop");
+    const client = new OpenAIInferenceClient(makeConfig("plain"));
+
+    const img = await client.inferFromImage("ocr", "image/png", "BASE64", {
+      schema: null,
+    });
+    expect(img.response).toBe("");
+
+    await expect(
+      client.inferFromText("summarize", { schema: null }),
+    ).rejects.toThrow(/no message content/);
   });
 });
 

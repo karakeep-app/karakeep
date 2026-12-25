@@ -286,6 +286,27 @@ export class OpenAIEmbeddingClient implements EmbeddingClient {
   }
 }
 
+const messageContentPartSchema = z
+  .union([
+    z.string(),
+    z.object({
+      type: z.literal("text"),
+      text: z.string(),
+    }),
+  ])
+  .transform((part) => (typeof part === "string" ? part : part.text));
+
+const messageContentSchema = z
+  .union([z.string(), z.array(messageContentPartSchema.catch(""))])
+  .transform((content) =>
+    typeof content === "string" ? content : content.join(""),
+  )
+  .catch("");
+
+function normalizeMessageContent(content: unknown): string {
+  return messageContentSchema.parse(content);
+}
+
 function extractOpenAIMessageContent(
   chatCompletion: OpenAI.Chat.Completions.ChatCompletion,
   opts: { allowEmpty: boolean },
@@ -294,7 +315,7 @@ function extractOpenAIMessageContent(
   if (!choice) {
     throw new Error(`Got no choices in the response from OpenAI`);
   }
-  const content = choice.message.content;
+  const content = normalizeMessageContent(choice.message.content);
   if (content) {
     return content;
   }
