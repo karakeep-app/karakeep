@@ -32,6 +32,13 @@ export class Backup {
     return new Backup(ctx, backup);
   }
 
+  private static fromData(
+    ctx: AuthedContext,
+    backup: z.infer<typeof zBackupSchema>,
+  ): Backup {
+    return new Backup(ctx, backup);
+  }
+
   static async getAll(ctx: AuthedContext): Promise<Backup[]> {
     const backups = await ctx.db.query.backupsTable.findMany({
       where: eq(backupsTable.userId, ctx.user.id),
@@ -138,7 +145,7 @@ export class Backup {
       ),
     });
 
-    return oldBackups.map((backup) => new Backup(ctx, backup));
+    return oldBackups.map((backup) => Backup.fromData(ctx, backup));
   }
 
   asPublic(): z.infer<typeof zBackupSchema> {

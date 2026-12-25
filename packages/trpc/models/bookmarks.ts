@@ -375,10 +375,14 @@ export class Bookmark extends BareBookmark {
         message: "Bookmark not found",
       });
     }
-    return new Bookmark(
+    return Bookmark.fromData(
       ctx,
       await Bookmark.toZodSchema(bookmark, includeContent),
     );
+  }
+
+  static fromData(ctx: AuthedContext, data: ZBookmark) {
+    return new Bookmark(ctx, data);
   }
 
   static async buildDebugInfo(ctx: AuthedContext, bookmarkId: string) {
@@ -851,7 +855,7 @@ export class Bookmark extends BareBookmark {
     );
 
     return {
-      bookmarks: bookmarksArr.map((b) => new Bookmark(ctx, b)),
+      bookmarks: bookmarksArr.map((b) => Bookmark.fromData(ctx, b)),
       nextCursor,
     };
   }
