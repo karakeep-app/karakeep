@@ -9,10 +9,6 @@ import type { ZBookmarkedLink } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkLinkImageUrl } from "@karakeep/shared/utils/bookmarkUtils";
 import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
-export function hostname(url: string) {
-  return getDisplayDomain(url);
-}
-
 /**
  * For images that keep their shape inside a positioned box. Sizing the element to
  * the image, rather than filling the box and letterboxing inside it, means the
@@ -87,10 +83,10 @@ export default function SavedPageOverview({
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {link.favicon && <Favicon src={link.favicon} />}
-                <span className="truncate">{hostname(link.url)}</span>
+                <span className="truncate">{getDisplayDomain(link.url)}</span>
               </div>
               <h2 className="text-balance text-2xl font-semibold leading-tight text-foreground sm:text-3xl">
-                {title || link.title || hostname(link.url)}
+                {title || link.title || getDisplayDomain(link.url)}
               </h2>
               {link.description ? (
                 <p className="max-w-2xl text-pretty text-sm leading-6 text-muted-foreground sm:text-base">

@@ -643,20 +643,6 @@ export function PromptRow({ prompt }: { prompt: ZPrompt }) {
       >
         <FormField
           control={form.control}
-          name="promptId"
-          render={({ field }) => {
-            return (
-              <FormItem className="hidden">
-                <FormControl>
-                  <Input type="hidden" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
-        />
-        <FormField
-          control={form.control}
           name="text"
           render={({ field }) => {
             return (

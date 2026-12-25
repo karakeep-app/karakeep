@@ -102,14 +102,6 @@ export default function AllTagsView() {
 
   const { setVisibleTagIds, isBulkEditEnabled } = useBulkTagActionsStore();
 
-  const handleOpenDialog = React.useCallback((tag: ZTagBasic) => {
-    setSelectedTag(tag);
-  }, []);
-
-  function toggleDraggingEnabled(): void {
-    setDraggingEnabled(!draggingEnabled);
-  }
-
   const {
     data: allHumanTagsRaw,
     isFetching: isHumanTagsFetching,
@@ -226,21 +218,14 @@ export default function AllTagsView() {
                   name={t.name}
                   count={t.numBookmarks}
                   isDraggable={draggingEnabled}
-                  onOpenDialog={handleOpenDialog}
+                  onOpenDialog={setSelectedTag}
                 />
               ),
             )}
-            {isLoading &&
-              Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton
-                  key={`tag-skeleton-loading-${index}`}
-                  className="h-9 w-24"
-                />
-              ))}
           </div>
         );
       },
-    [draggingEnabled, handleOpenDialog, hasActiveSearch],
+    [draggingEnabled, hasActiveSearch],
   );
   return (
     <div className="flex flex-col gap-4">
@@ -266,7 +251,7 @@ export default function AllTagsView() {
               className="bg-background"
               aria-label={t("tags.drag_and_drop_merging")}
               pressed={draggingEnabled}
-              onPressedChange={toggleDraggingEnabled}
+              onPressedChange={setDraggingEnabled}
               disabled={isBulkEditEnabled}
             >
               <Combine className="mr-2 size-4" />

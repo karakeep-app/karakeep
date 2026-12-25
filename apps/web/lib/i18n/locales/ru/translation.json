@@ -5,7 +5,6 @@
       "admin": "Администратор"
     },
     "role": "Роль",
-    "experimental": "Экспериментально",
     "search": "Поиск",
     "url": "URL",
     "name": "Имя",
@@ -24,33 +23,27 @@
     "screenshot": "Снимок экрана",
     "archive": "Архив",
     "password": "Пароль",
-    "action": "Действие",
     "tags": "Метки",
     "home": "Главная",
     "highlights": "Основные моменты",
     "source": "Источник",
     "bookmark_types": {
-      "title": "Тип закладки",
       "link": "Ссылка",
       "text": "Текст",
       "media": "Медиа"
     },
     "type": "Тип",
-    "size": "Размер",
     "updated_at": "Обновлено",
     "title": "Заголовок",
     "description": "Описание",
     "summary": "Краткое содержание",
-    "quota": "Квота",
     "bookmarks": "Закладки",
-    "storage": "Хранилище",
     "actions_for": "Действия для {{name}}",
     "delete_named": "Удалить {{name}}?",
     "optional_field": "{{label}} (необязательно)",
     "show_password": "Показать пароль",
     "hide_password": "Скрыть пароль",
     "pdf": "Сохранённый PDF",
-    "default": "По умолчанию",
     "id": "ID",
     "last_used": "Последнее использование"
   },
@@ -121,7 +114,6 @@
       "current": "Текущие соавторы",
       "enter_email": "Введите адрес электронной почты",
       "please_enter_email": "Пожалуйста, введите адрес электронной почты",
-      "added_successfully": "Сотрудник успешно добавлен",
       "failed_to_add": "Не удалось добавить сотрудника",
       "removed": "Сотрудник удален",
       "failed_to_remove": "Не удалось удалить сотрудника",
@@ -179,7 +171,6 @@
     "items_count_few": "{{count}} закладки",
     "items_count_many": "{{count}} закладок",
     "items_count_other": "{{count}} закладки",
-    "list_name": "Название списка",
     "builder": {
       "age": "Возраст",
       "any": "Любой",
@@ -259,7 +250,6 @@
         "deleted": "Аккаунт удалён",
         "failed": "Не удалось удалить аккаунт. Попробуйте ещё раз."
       },
-      "options": "Опции",
       "basic_details": "Основные сведения",
       "change_password": "Сменить пароль",
       "confirm_new_password": "Подтвердите новый пароль",
@@ -267,7 +257,6 @@
       "current_password": "Текущий пароль",
       "new_password": "Новый пароль",
       "user_settings": {
-        "user_settings_updated": "Настройки обновлены",
         "bookmark_click_action": {
           "title": "Действие при нажатии на закладку",
           "open_external_url": "Открыть оригинальный URL",
@@ -281,7 +270,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Активны настройки для этого устройства",
-        "using_default": "Используются настройки клиента по умолчанию",
         "clear_override_hint": "Удалите переопределение устройства, чтобы использовать глобальную настройку ({{value}}).",
         "font_size": "Размер шрифта",
         "font_family": "Шрифт",
@@ -303,7 +291,6 @@
         "increase_line_height": "Увеличить высоту строки",
         "serif": "С засечками",
         "preview": "Предварительный просмотр",
-        "not_set": "Не задано",
         "clear_local_overrides": "Сбросить настройки для устройства",
         "preview_text": "Шустрая бурая лиса перепрыгивает ленивого пса. Вот так будет выглядеть текст в режиме чтения.",
         "local_overrides_cleared": "Настройки устройства сброшены",
@@ -314,11 +301,9 @@
         "save_hint": "Сохранить настройки только для этого устройства или синхронизировать на всех устройствах.",
         "saved_everywhere_hint": "Сохранено на всех ваших устройствах",
         "saved_with_device_hint": "Некоторые настройки применяются только к этому устройству.",
-        "save_as_default": "Сохранить как значения по умолчанию",
         "save_to_device": "Это устройство",
         "sans": "Без засечек",
-        "tooltip_preview_and_local": "Несохраненные изменения предпросмотра; настройки устройства отличаются от глобальных",
-        "adjust_hint": "Отрегулируйте настройки выше, чтобы просмотреть изменения"
+        "tooltip_preview_and_local": "Несохраненные изменения предпросмотра; настройки устройства отличаются от глобальных"
       },
       "security": "Безопасность",
       "password_hint_one": "Используйте не менее {{count}} символа.",
@@ -334,20 +319,14 @@
         "remove_confirm_title": "Удалить аватар?",
         "updated": "Аватар обновлён",
         "removed": "Аватар удалён",
-        "description": "Загрузите квадратное изображение, которое будет вашим аватаром.",
         "remove_confirm_description": "Текущее фото профиля будет удалено.",
         "title": "Фото профиля",
         "remove": "Удалить аватар"
       }
     },
     "import": {
-      "import_bookmarks_from_karakeep_export": "Импортировать закладки из экспорта Karakeep",
       "import_export": "Импорт / экспорт",
       "page_description": "Перенесите закладки из других сервисов или сохраните копию своих.",
-      "import_export_bookmarks": "Импорт / экспорт закладок",
-      "import_bookmarks_from_pocket_export": "Импортировать закладки из экспорта Pocket",
-      "import_bookmarks_from_matter_export": "Импортировать закладки из экспорта Matter",
-      "import_bookmarks_from_omnivore_export": "Импортировать закладки из экспорта Omnivore",
       "imported_bookmarks": "Импортировано закладок",
       "export_title": "Экспорт",
       "export_format": "Формат",
@@ -365,25 +344,15 @@
       "invalid_file_help": "См. руководство по импорту",
       "quota_exceeded": "Превышена квота импорта",
       "progress": "Обработано закладок: {{done}} из {{total}}",
-      "import_bookmarks_from_html_file": "Импортировать закладки из HTML-файла",
-      "export_links_and_notes": "JSON включает ссылки, текстовые заметки, заголовки, теги и списки. HTML включает только ссылки, заголовки и теги.",
-      "import_bookmarks_from_linkwarden_export": "Импортировать закладки из экспорта Linkwarden",
-      "import_bookmarks_from_tab_session_manager_export": "Импортировать закладки из Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Импортировать закладки из экспорта mymind",
-      "import_bookmarks_from_instapaper_export": "Импортировать закладки из экспорта Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Импортировать закладки из экспорта Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Импортировать закладки из экспорта OneTab"
+      "export_links_and_notes": "JSON включает ссылки, текстовые заметки, заголовки, теги и списки. HTML включает только ссылки, заголовки и теги."
     },
     "api_keys": {
       "delete_title": "Удалить API ключ?",
       "delete_description": "Удалить «{{name}}»? Все сервисы, использующие этот ключ, потеряют доступ. Это действие нельзя отменить.",
-      "key_success": "Ключ был успешно создан",
-      "key_success_please_copy": "Пожалуйста, скопируйте ключ и сохраните в безопасном месте. После закрытия окна, вы больше не сможете его посмотреть.",
       "new_api_key": "Новый API ключ",
       "new_api_key_desc": "Дайте вашему API ключу уникальное имя.",
       "api_keys": "API ключи",
       "regenerate_api_key": "Перевыпустить API ключ",
-      "key_regenerated": "Ключ успешно обновлен",
       "key_regenerated_please_copy": "Сохраните его в надёжном месте. Старый ключ отозван и больше не работает.",
       "regenerate_warning": "Перевыпустить «{{name}}»? Это действие нельзя отменить.",
       "regenerate_confirmation": "Это отзовёт текущий ключ и создаст новый. Любые приложения, использующие текущий ключ, перестанут работать.",
@@ -530,8 +499,6 @@
       "no_preference": "Без предпочтений",
       "curated_tags": "Подобранные теги",
       "curated_tags_description": "При необходимости ограничьте добавление тегов ИИ только тегами из этого списка. Если теги не выбраны, ИИ генерирует теги свободно.",
-      "curated_tags_updated": "Подобранные теги обновлены",
-      "curated_tags_update_failed": "Не удалось обновить подобранные теги",
       "preferences_title": "Настройки ИИ",
       "curated_tags_placeholder": "Выберите подобранные теги",
       "applies_to": "Применяется к",
@@ -570,7 +537,6 @@
     },
     "broken_links": {
       "last_crawled_at": "Последняя проверка",
-      "crawling_failed": "Сканирование не удалось",
       "description": "Просмотрите ссылки, которые не удалось загрузить, повторите попытку или удалите старые закладки.",
       "category_all": "Требуют внимания",
       "category_blocked": "Доступ заблокирован",
@@ -621,17 +587,13 @@
       "delete_title_few": "Удалить {{count}} закладки?",
       "delete_title_many": "Удалить {{count}} закладок?",
       "delete_description": "Выбранные закладки и их вложения, выделения и заметки будут удалены навсегда. Это действие нельзя отменить.",
-      "crawling_status": "Статус сканирования",
       "broken_links": "Сломанные ссылки"
     },
     "back_to_app": "Вернуться в приложение",
     "webhooks": {
       "webhooks": "Веб-хуки",
       "events": {
-        "created": "Создано",
         "title": "События",
-        "crawled": "Просканировано",
-        "edited": "Отредактировано",
         "select": "Выберите события",
         "search": "Поиск событий",
         "none_found": "События не найдены",
@@ -647,7 +609,6 @@
       "create_webhook": "Новый веб-хук",
       "delete_webhook_confirmation": "Удалить этот веб-хук? Это действие нельзя отменить.",
       "edit_webhook": "Редактировать веб-хук",
-      "webhook_url": "URL веб-хука",
       "no_webhooks": "Пока нет веб-хуков",
       "no_webhooks_description": "Добавьте URL и выберите события, которые будут его вызывать: создание, изменение или сканирование.",
       "webhook_created": "Веб-хук создан",
@@ -661,28 +622,12 @@
       "payload_example": "Пример тела запроса"
     },
     "manage_assets": {
-      "bookmark_link": "Ссылка на закладку",
-      "asset_link": "Ссылка на вложение",
       "delete_asset": "Удалить вложение",
       "delete_asset_title": "Удалить вложение?",
       "delete_asset_confirmation": "Удалить это вложение? Это действие нельзя отменить.",
       "no_assets_description": "Здесь появятся снимки экрана, сохранённые страницы и файлы из ваших закладок.",
       "view_asset": "Просмотреть вложение",
       "view_bookmark": "Просмотреть закладку",
-      "types": {
-        "screenshot": "Снимок экрана",
-        "pdf": "PDF",
-        "assetScreenshot": "Снимок экрана вложения",
-        "fullPageArchive": "Сохранённая страница",
-        "precrawledArchive": "Сохранённая страница (загружена)",
-        "bannerImage": "Изображение баннера",
-        "video": "Видео",
-        "bookmarkAsset": "Файл закладки",
-        "linkHtmlContent": "HTML-содержимое",
-        "userUploaded": "Загруженный файл",
-        "avatar": "Аватар",
-        "unknown": "Неизвестно"
-      },
       "no_bookmark": "Нет закладки",
       "asset_deleted": "Вложение удалено",
       "sort_label": "Сортировка вложений",
@@ -694,8 +639,7 @@
       "total_many": "{{count}} вложений · {{size}}",
       "manage_assets": "Хранилище",
       "no_assets": "Пока нет вложений",
-      "page_description": "Узнайте, что занимает место, и удалите ненужное.",
-      "asset_type": "Тип вложения"
+      "page_description": "Узнайте, что занимает место, и удалите ненужное."
     },
     "rules": {
       "rules": "Правила",
@@ -855,9 +799,7 @@
       "excl_vat": "без НДС",
       "yearly_savings": "Скидка {{percent}}%",
       "pro_feature_bookmarks": "50 000 закладок",
-      "pro_feature_storage": "50 ГБ хранилища",
-      "pro_feature_ai_tagging": "Тегирование на базе ИИ",
-      "pro_feature_full_text_search": "Полнотекстовый поиск"
+      "pro_feature_storage": "50 ГБ хранилища"
     },
     "import_sessions": {
       "title": "Сеансы импорта",
@@ -1032,7 +974,6 @@
     "favorite": "В избранное",
     "unfavorite": "Удалить из избранного",
     "recrawl": "Пересканировать",
-    "change_layout": "Изменить макет",
     "save": "Сохранить",
     "create": "Создать",
     "summarize_with_ai": "Создать краткое содержание с ИИ",
@@ -1065,7 +1006,6 @@
       "oldest_first": "Сначала старые",
       "relevant_first": "Сначала самые релевантные"
     },
-    "open_editor": "Открыть редактор",
     "toggle_show_archived": "Показать архивированные",
     "confirm": "Подтвердить",
     "regenerate": "Обновить",
@@ -1124,21 +1064,14 @@
           "label": "Маркированный список"
         }
       },
-      "undo": "Отменить",
-      "redo": "Повторить",
       "bold": "Жирный",
       "italic": "Курсив",
-      "underline": "Подчёркивание",
       "strikethrough": "Зачеркнуть",
       "code": "Код",
       "highlight": "Выделить",
-      "align_left": "Выровнять по левому краю",
-      "align_center": "Выровнять по центру",
-      "align_right": "Выровнять по правому краю",
       "raw_markdown": "Исходный Markdown"
     },
     "drop_files": "Перетащите сюда изображение, PDF или Markdown-файл",
-    "placeholder": "Вставьте ссылку или изображение, напишите заметку или перетащите изображение сюда…",
     "new_item": "Новая закладка",
     "import_as_text": "Импортировать как текстовую закладку",
     "disabled_submissions": "Редактирование отключено",
@@ -1170,9 +1103,7 @@
       "reset_password": "Сбросить пароль",
       "asset_sizes": "Хранилище",
       "confirm_password": "Подтвердите пароль",
-      "local_user": "Локальный пользователь",
       "num_bookmarks": "Закладки",
-      "change_role": "Изменить роль",
       "delete_user": "Удалить пользователя",
       "create_user": "Новый пользователь",
       "delete_user_confirm_description": "Удалить «{{name}}»? Это действие нельзя отменить.",
@@ -1278,10 +1209,8 @@
     "admin_tools": {
       "admin_tools": "Инструменты администратора",
       "bookmark_debugger": "Отладчик закладок",
-      "bookmark_id": "ID закладки",
       "bookmark_id_placeholder": "ID закладки",
       "lookup": "Найти",
-      "debug_info": "Отладочная информация",
       "basic_info": "Основная информация",
       "status": "Статус",
       "content": "Контент",
@@ -1290,7 +1219,6 @@
       "url": "URL",
       "source_url": "Исходный URL",
       "asset_type": "Тип вложения",
-      "file_name": "Имя файла",
       "owner_user_id": "ID пользователя-владельца",
       "tagging_status": "Статус расстановки тегов",
       "summarization_status": "Статус краткого содержания",
@@ -1301,7 +1229,6 @@
       "reindex": "Переиндексировать",
       "retag": "Переметить тегами",
       "resummarize": "Пересоздать краткое содержание",
-      "bookmark_not_found": "Закладка не найдена",
       "action_success": "Действие выполнено успешно",
       "action_failed": "Действие не выполнено",
       "recrawl_queued": "Повторное сканирование поставлено в очередь",
@@ -1382,7 +1309,6 @@
   "preview": {
     "view_original": "Посмотреть оригинал",
     "open_on_host": "Открыть на {{host}}",
-    "cached_content": "Кешированное содержимое",
     "reader_view": "Режим чтения",
     "page_overview": "Обзор страницы",
     "try_reader_view": "Попробовать режим чтения",
@@ -1421,11 +1347,9 @@
       "no_video": "Видео ещё нет — сохраните его"
     },
     "reader_options": "Параметры читалки",
-    "lists_add": "Добавить в список",
     "lists_search": "Поиск списков…",
     "lists_none_found": "Списки не найдены",
     "renderer_error": "Ошибка отображения",
-    "upload_file": "Загрузить файл",
     "saved": "Сохранено",
     "saving": "Сохранение…",
     "note_save_failed": "Не удалось сохранить заметку",
@@ -1439,10 +1363,7 @@
     "published_on": "Опубликовано {{date}}",
     "by_author": "Автор: {{author}}",
     "note_placeholder": "Добавьте заметку…",
-    "edit_note": "Редактировать заметку",
     "note_title_label": "Заголовок (необязательно)",
-    "collapse_section": "Свернуть",
-    "expand_section": "Развернуть",
     "attachments": {
       "add_banner": "Добавить изображение баннера",
       "upload_file": "Загрузить файл",
@@ -1519,14 +1440,12 @@
     "lists": {
       "created": "Список создан",
       "updated": "Список обновлён",
-      "merged": "Список объединён",
-      "deleted": "Список удалён"
+      "merged": "Список объединён"
     },
     "tags": {
       "created": "Тег создан",
       "failed_to_create": "Не удалось создать тег",
-      "updated": "Тег обновлён",
-      "failed_to_update": "Не удалось обновить тег"
+      "updated": "Тег обновлён"
     }
   },
   "cleanups": {
@@ -1608,7 +1527,6 @@
     "title_does_not_contain": "Заголовок не содержит",
     "is_broken_link": "Сломанная ссылка",
     "tags": "Теги",
-    "no_suggestions": "Нет предложений",
     "filters": "Фильтры",
     "is_not_broken_link": "Рабочая ссылка",
     "lists": "Списки",
@@ -1625,11 +1543,7 @@
     "mode_semantic_description": "Поиск концептуально похожих закладок, даже без общих слов. Медленнее, чем поиск по ключевым словам.",
     "short_placeholder": "Поиск…",
     "query_language_help": "Справка по языку поисковых запросов",
-    "not_configured_title": "Поиск не настроен на этом сервере",
-    "not_configured_description": "Для полнотекстового поиска нужен Meilisearch. Укажите MEILI_ADDR в конфигурации сервера, чтобы включить его.",
-    "not_configured_docs": "Читать документацию по настройке",
     "unavailable_title": "Поиск недоступен на этом сервере. Обратитесь к администратору.",
-    "unavailable_browse": "Вы по-прежнему можете просматривать свои теги и списки.",
     "keyword_placeholder": "Поиск по заголовкам, тексту, URL-адресам и тегам…",
     "hybrid_placeholder": "Поиск по словам или смыслу…",
     "semantic_placeholder": "Опишите то, что вы помните…"
@@ -1655,7 +1569,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "У вас пока нет выделенных фрагментов.",
     "empty_title": "Пока нет выделений",
     "empty_description": "Выделите текст в режиме чтения закладки и выберите цвет, чтобы сохранить его здесь.",
     "clear_filter": "Сбросить фильтр",
@@ -1721,7 +1634,6 @@
     "loading": "Собираем ваш год…",
     "failed_to_load": "Не удалось загрузить ваш {{year}} Wrapped. Попробуйте ещё раз чуть позже.",
     "retry": "Повторить",
-    "footer": "Сделано с помощью Karakeep",
     "cover": {
       "title": "Ваш год в закладках.",
       "hint": "Нажмите, чтобы листать."
@@ -1862,9 +1774,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Страница не найдена",
-    "go_back": "Назад",
-    "go_home": "На главную",
     "try_again": "Попробовать снова"
   }
 }

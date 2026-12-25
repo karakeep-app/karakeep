@@ -135,11 +135,7 @@ export default function BulkManageListsModal({
                   {t("actions.cancel")}
                 </Button>
               </DialogClose>
-              <ActionButton
-                type="submit"
-                loading={isAddingToListPending}
-                disabled={isAddingToListPending}
-              >
+              <ActionButton type="submit" loading={isAddingToListPending}>
                 {t("actions.add")}
               </ActionButton>
             </DialogFooter>

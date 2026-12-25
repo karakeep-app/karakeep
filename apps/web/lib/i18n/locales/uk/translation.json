@@ -4,18 +4,15 @@
     "name": "Ім'я",
     "email": "Email",
     "password": "Пароль",
-    "action": "Дія",
     "actions": "Дії",
     "created_at": "Створено",
     "key": "Ключ",
     "role": "Роль",
     "type": "Тип",
-    "size": "Розмір",
     "roles": {
       "user": "Користувач",
       "admin": "Адміністратор"
     },
-    "experimental": "Експериментальний",
     "search": "Пошук",
     "something_went_wrong": "Щось пішло не так",
     "page_not_found": "Сторінку не знайдено",
@@ -23,7 +20,6 @@
     "untitled": "Без назви",
     "lists": "Списки",
     "bookmark_types": {
-      "title": "Тип закладки",
       "link": "Посилання",
       "text": "Текст",
       "media": "Медіа"
@@ -41,16 +37,13 @@
     "title": "Заголовок",
     "description": "Опис",
     "summary": "Короткий зміст",
-    "quota": "Квота",
     "bookmarks": "Закладки",
-    "storage": "Сховище",
     "actions_for": "Дії для {{name}}",
     "delete_named": "Видалити {{name}}?",
     "optional_field": "{{label}} (необов'язково)",
     "show_password": "Показати пароль",
     "hide_password": "Приховати пароль",
     "pdf": "Збережений PDF",
-    "default": "За замовчуванням",
     "id": "ID",
     "last_used": "Востаннє використано"
   },
@@ -89,7 +82,6 @@
     "go_back": "Назад",
     "go_home": "На головну",
     "sign_out": "Вийти",
-    "change_layout": "Змінити макет",
     "archive": "Архів",
     "unarchive": "Відновити",
     "unarchive_hint": "Повернути на головну",
@@ -128,7 +120,6 @@
     },
     "delete": "Видалити",
     "save": "Зберегти",
-    "open_editor": "Відкрити редактор",
     "toggle_show_archived": "Показати заархівовані",
     "confirm": "Підтвердити",
     "regenerate": "Відновити",
@@ -154,9 +145,6 @@
     "webhooks": {
       "events": {
         "title": "Події",
-        "crawled": "Проскановано",
-        "created": "Створено",
-        "edited": "Відредаговано",
         "select": "Виберіть події",
         "search": "Пошук подій",
         "none_found": "Подій не знайдено",
@@ -171,7 +159,6 @@
       "create_webhook": "Новий вебхук",
       "delete_webhook_confirmation": "Видалити цей вебхук? Цю дію неможливо скасувати.",
       "edit_webhook": "Редагувати вебхук",
-      "webhook_url": "URL-адреса веб-перехоплювача",
       "no_webhooks": "Вебхуків ще немає",
       "no_webhooks_description": "Додайте URL-адресу та виберіть події, які мають її викликати: створення, редагування або сканування.",
       "webhook_created": "Вебхук створено",
@@ -209,10 +196,8 @@
       "current_password": "Поточний пароль",
       "new_password": "Новий пароль",
       "confirm_new_password": "Підтвердьте новий пароль",
-      "options": "Параметри",
       "interface_lang": "Мова інтерфейсу",
       "user_settings": {
-        "user_settings_updated": "Налаштування оновлено",
         "bookmark_click_action": {
           "title": "Дія при натисканні на закладку",
           "open_external_url": "Відкрити оригінальний URL",
@@ -226,7 +211,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Активні налаштування для конкретного пристрою",
-        "using_default": "Використовується типове значення клієнта",
         "clear_override_hint": "Скиньте налаштування пристрою, щоб використовувати глобальне значення ({{value}}).",
         "font_size": "Розмір шрифту",
         "font_family": "Сімейство шрифтів",
@@ -248,7 +232,6 @@
         "increase_line_height": "Збільшити міжрядковий інтервал",
         "serif": "Serif",
         "preview": "Перегляд",
-        "not_set": "Не встановлено",
         "clear_local_overrides": "Очистити налаштування пристрою",
         "preview_text": "Швидкий бурий лис стрибає через ледачого пса. Ось як виглядатиме ваш текст у режимі читання.",
         "local_overrides_cleared": "Налаштування пристрою скинуто",
@@ -259,11 +242,9 @@
         "save_hint": "Зберегти налаштування лише для цього пристрою або синхронізувати на всіх пристроях.",
         "saved_everywhere_hint": "Збережено на всіх ваших пристроях",
         "saved_with_device_hint": "Деякі налаштування застосовуються лише до цього пристрою.",
-        "save_as_default": "Зберегти як типові",
         "save_to_device": "Цей пристрій",
         "sans": "Без засічок",
-        "tooltip_preview_and_local": "Не збережені зміни попереднього перегляду; налаштування пристрою відрізняються від глобальних",
-        "adjust_hint": "Налаштуйте параметри вище, щоб попередньо переглянути зміни"
+        "tooltip_preview_and_local": "Не збережені зміни попереднього перегляду; налаштування пристрою відрізняються від глобальних"
       },
       "security": "Безпека",
       "password_hint_one": "Використайте щонайменше {{count}} символ.",
@@ -279,7 +260,6 @@
         "remove_confirm_title": "Видалити аватар?",
         "updated": "Аватар оновлено",
         "removed": "Аватар видалено",
-        "description": "Завантажте квадратне зображення, щоб використовувати його як ваш аватар.",
         "remove_confirm_description": "Це видалить поточне фото профілю.",
         "title": "Фото профілю",
         "remove": "Видалити аватар"
@@ -317,8 +297,6 @@
       "no_preference": "Без переваг",
       "curated_tags": "Підібрані теги",
       "curated_tags_description": "За бажанням, обмежте AI-тегування, щоб використовувати лише теги зі списку. Коли не вибрано жодного тегу, AI генерує теги вільно.",
-      "curated_tags_updated": "Підібрані теги оновлено",
-      "curated_tags_update_failed": "Не вдалося оновити підібрані теги",
       "preferences_title": "Налаштування ШІ",
       "curated_tags_placeholder": "Виберіть вибрані теги",
       "applies_to": "Застосовується до",
@@ -358,13 +336,6 @@
     "import": {
       "import_export": "Імпорт / експорт",
       "page_description": "Перенесіть закладки з інших сервісів або створіть копію своїх.",
-      "import_export_bookmarks": "Імпорт / експорт закладок",
-      "import_bookmarks_from_html_file": "Імпортувати закладки з HTML-файлу",
-      "import_bookmarks_from_pocket_export": "Імпортувати закладки з експорту Pocket",
-      "import_bookmarks_from_matter_export": "Імпортувати закладки з експорту Matter",
-      "import_bookmarks_from_omnivore_export": "Імпортувати закладки з експорту Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Імпортувати закладки з експорту Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Імпортувати закладки з експорту Karakeep",
       "export_links_and_notes": "JSON містить посилання, текстові нотатки, заголовки, теги та списки. HTML містить лише посилання, заголовки й теги.",
       "imported_bookmarks": "Імпортовані закладки",
       "export_title": "Експорт",
@@ -382,12 +353,7 @@
       "invalid_file_expected": "Очікуваний формат: {{format}}",
       "invalid_file_help": "Перегляньте посібник з імпорту",
       "quota_exceeded": "Квоту імпорту перевищено",
-      "progress": "Оброблено {{done}} з {{total}} закладок",
-      "import_bookmarks_from_tab_session_manager_export": "Імпортувати закладки з Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Імпортувати закладки з експорту mymind",
-      "import_bookmarks_from_instapaper_export": "Імпортувати закладки з експорту Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Імпортувати закладки з експорту Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Імпортувати закладки з експорту OneTab"
+      "progress": "Оброблено {{done}} з {{total}} закладок"
     },
     "api_keys": {
       "delete_title": "Видалити ключ API?",
@@ -395,10 +361,7 @@
       "api_keys": "Ключі API",
       "new_api_key": "Новий ключ API",
       "new_api_key_desc": "Дайте своєму ключу API унікальну назву.",
-      "key_success_please_copy": "Будь ласка, скопіюйте ключ і збережіть його в надійному місці. Після закриття діалогового вікна ви більше не зможете отримати до нього доступ.",
-      "key_success": "Ключ успішно створено",
       "regenerate_api_key": "Перегенерувати ключ API",
-      "key_regenerated": "Ключ успішно відновлено",
       "key_regenerated_please_copy": "Збережіть його в безпечному місці. Старий ключ відкликано, і він більше не працює.",
       "regenerate_warning": "Перегенерувати «{{name}}»? Цю дію неможливо скасувати.",
       "regenerate_confirmation": "Це призведе до скасування поточного ключа та створення нового. Будь-які програми, які використовують поточний ключ, перестануть працювати.",
@@ -516,7 +479,6 @@
     "broken_links": {
       "broken_links": "Неробочі посилання",
       "last_crawled_at": "Остання перевірка",
-      "crawling_failed": "Помилка сканування",
       "description": "Перегляньте посилання, які не вдалося отримати, повторіть спробу або видаліть старі закладки.",
       "category_all": "Потребують уваги",
       "category_blocked": "Доступ заблоковано",
@@ -566,36 +528,18 @@
       "delete_title_other": "Видалити {{count}} закладки?",
       "delete_title_few": "Видалити {{count}} закладки?",
       "delete_title_many": "Видалити {{count}} закладок?",
-      "delete_description": "Це остаточно видалить вибрані закладки та їхні вкладення, виділення й нотатки. Цю дію неможливо скасувати.",
-      "crawling_status": "Статус сканування"
+      "delete_description": "Це остаточно видалить вибрані закладки та їхні вкладення, виділення й нотатки. Цю дію неможливо скасувати."
     },
     "manage_assets": {
       "manage_assets": "Сховище",
       "no_assets": "Вкладень ще немає",
       "page_description": "Подивіться, що займає місце, і видаліть те, що вам не потрібно.",
-      "asset_type": "Тип вкладення",
-      "bookmark_link": "Посилання на закладку",
-      "asset_link": "Посилання на вкладення",
       "delete_asset": "Видалити вкладення",
       "delete_asset_title": "Видалити вкладення?",
       "delete_asset_confirmation": "Видалити це вкладення? Цю дію неможливо скасувати.",
       "no_assets_description": "Тут з'являтимуться скріншоти, збережені сторінки та файли з ваших закладок.",
       "view_asset": "Переглянути вкладення",
       "view_bookmark": "Переглянути закладку",
-      "types": {
-        "screenshot": "Скріншот",
-        "pdf": "PDF",
-        "assetScreenshot": "Скріншот вкладення",
-        "fullPageArchive": "Збережена сторінка",
-        "precrawledArchive": "Збережена сторінка (завантажена)",
-        "bannerImage": "Зображення банера",
-        "video": "Відео",
-        "bookmarkAsset": "Файл закладки",
-        "linkHtmlContent": "HTML-вміст",
-        "userUploaded": "Завантажений файл",
-        "avatar": "Аватар",
-        "unknown": "Невідомо"
-      },
       "no_bookmark": "Без закладки",
       "asset_deleted": "Вкладення видалено",
       "sort_label": "Сортувати вкладення",
@@ -764,9 +708,7 @@
       "excl_vat": "без ПДВ",
       "yearly_savings": "Заощаджуйте {{percent}}%",
       "pro_feature_bookmarks": "50 000 закладок",
-      "pro_feature_storage": "50 ГБ пам'яті",
-      "pro_feature_ai_tagging": "Тегування за допомогою ШІ",
-      "pro_feature_full_text_search": "Повнотекстовий пошук"
+      "pro_feature_storage": "50 ГБ пам'яті"
     },
     "import_sessions": {
       "title": "Сеанси імпорту",
@@ -967,7 +909,6 @@
     "title_does_not_contain": "Заголовок не містить",
     "is_broken_link": "Має неробоче посилання",
     "tags": "Теги",
-    "no_suggestions": "Немає пропозицій",
     "filters": "Фільтри",
     "is_not_broken_link": "Має робоче посилання",
     "lists": "Списки",
@@ -984,17 +925,12 @@
     "mode_semantic_description": "Пошук концептуально подібних закладок, навіть без спільних слів. Повільніше, ніж пошук за ключовими словами.",
     "short_placeholder": "Пошук…",
     "query_language_help": "Довідка з мови пошукових запитів",
-    "not_configured_title": "Пошук не налаштовано на цьому сервері",
-    "not_configured_description": "Для повнотекстового пошуку потрібен Meilisearch. Щоб увімкнути його, вкажіть MEILI_ADDR у конфігурації сервера.",
-    "not_configured_docs": "Прочитати документацію з конфігурації",
     "unavailable_title": "Пошук недоступний на цьому сервері. Зверніться до адміністратора.",
-    "unavailable_browse": "Ви все одно можете переглядати свої теги та списки.",
     "keyword_placeholder": "Пошук у заголовках, тексті, URL та тегах…",
     "hybrid_placeholder": "Пошук за словами або змістом…",
     "semantic_placeholder": "Опишіть те, що ви пам'ятаєте…"
   },
   "preview": {
-    "cached_content": "Кешований вміст",
     "view_original": "Переглянути оригінал",
     "open_on_host": "Відкрити на {{host}}",
     "reader_view": "Режим читання",
@@ -1035,11 +971,9 @@
       "no_video": "Відео ще немає — Збережіть його"
     },
     "reader_options": "Параметри читання",
-    "lists_add": "Додати до списку",
     "lists_search": "Пошук списків…",
     "lists_none_found": "Списків не знайдено",
     "renderer_error": "Помилка рендерера",
-    "upload_file": "Завантажити файл",
     "saved": "Збережено",
     "saving": "Збереження…",
     "note_save_failed": "Не вдалося зберегти нотатку",
@@ -1053,10 +987,7 @@
     "published_on": "Опубліковано {{date}}",
     "by_author": "Автор: {{author}}",
     "note_placeholder": "Додайте нотатку…",
-    "edit_note": "Редагувати нотатку",
     "note_title_label": "Заголовок (необов'язково)",
-    "collapse_section": "Згорнути",
-    "expand_section": "Розгорнути",
     "attachments": {
       "add_banner": "Додати зображення банера",
       "upload_file": "Завантажити файл",
@@ -1096,7 +1027,6 @@
     "compact": "Компактний"
   },
   "highlights": {
-    "no_highlights": "У вас ще немає виділень.",
     "empty_title": "Виділень ще немає",
     "empty_description": "Виділіть текст у режимі читання закладки та виберіть колір, щоб зберегти його тут.",
     "clear_filter": "Очистити фільтр",
@@ -1209,12 +1139,10 @@
     "users_list": {
       "users_list": "Користувачі",
       "create_user": "Новий користувач",
-      "change_role": "Змінити роль",
       "reset_password": "Скинути пароль",
       "delete_user": "Видалити користувача",
       "num_bookmarks": "Закладки",
       "asset_sizes": "Сховище",
-      "local_user": "Локальний користувач",
       "confirm_password": "Підтвердьте пароль",
       "delete_user_confirm_description": "Видалити «{{name}}»? Цю дію неможливо скасувати.",
       "unlimited": "Необмежений",
@@ -1238,10 +1166,8 @@
     "admin_tools": {
       "admin_tools": "Інструменти адміністратора",
       "bookmark_debugger": "Налагоджувач закладок",
-      "bookmark_id": "ID закладки",
       "bookmark_id_placeholder": "ID закладки",
       "lookup": "Знайти",
-      "debug_info": "Інформація для налагодження",
       "basic_info": "Основна інформація",
       "status": "Статус",
       "content": "Вміст",
@@ -1250,7 +1176,6 @@
       "url": "URL",
       "source_url": "Вихідний URL",
       "asset_type": "Тип ресурсу",
-      "file_name": "Ім'я файлу",
       "owner_user_id": "ID користувача-власника",
       "tagging_status": "Статус тегування",
       "summarization_status": "Статус підсумовування",
@@ -1261,7 +1186,6 @@
       "reindex": "Повторна індексація",
       "retag": "Повторне позначення теґами",
       "resummarize": "Підсумувати повторно",
-      "bookmark_not_found": "Закладку не знайдено",
       "action_success": "Дію успішно завершено",
       "action_failed": "Помилка дії",
       "recrawl_queued": "Повторне сканування поставлено в чергу",
@@ -1334,7 +1258,6 @@
       "current": "Поточні співавтори",
       "enter_email": "Введіть адресу електронної пошти",
       "please_enter_email": "Будь ласка, введіть адресу електронної пошти",
-      "added_successfully": "Співавтора успішно додано",
       "failed_to_add": "Не вдалося додати співавтора",
       "removed": "Співавтора видалено",
       "failed_to_remove": "Не вдалося видалити співавтора",
@@ -1392,7 +1315,6 @@
     "items_count_few": "{{count}} закладки",
     "items_count_many": "{{count}} закладок",
     "items_count_other": "{{count}} закладки",
-    "list_name": "Назва списку",
     "builder": {
       "age": "Вік",
       "any": "Будь-який",
@@ -1529,23 +1451,16 @@
           "example": "*Курсив* або _Курсив_ або CTRL+i"
         }
       },
-      "align_center": "Вирівняти по центру",
-      "align_right": "Вирівняти за правим краєм",
       "raw_markdown": "Вихідний Markdown",
       "bold": "Жирний",
       "italic": "Курсив",
-      "underline": "Підкреслення",
       "strikethrough": "Перекреслений",
       "code": "Код",
-      "highlight": "Підсвічування",
-      "align_left": "Вирівняти за лівим краєм",
-      "undo": "Скасувати",
-      "redo": "Повторити"
+      "highlight": "Підсвічування"
     },
     "drop_files": "Перетягніть сюди зображення, PDF або Markdown-файл",
     "import_as_text": "Імпортувати як текстову закладку",
     "import_as_separate_bookmarks": "Імпортувати як окремі закладки",
-    "placeholder": "Вставте посилання або зображення, напишіть нотатку або перетягніть зображення сюди…",
     "new_item": "Нова закладка",
     "disabled_submissions": "Надсилання вимкнено",
     "unsaved_changes": {
@@ -1630,14 +1545,12 @@
     "lists": {
       "created": "Список створено",
       "updated": "Список оновлено",
-      "merged": "Список об'єднано",
-      "deleted": "Список видалено"
+      "merged": "Список об'єднано"
     },
     "tags": {
       "created": "Тег створено",
       "failed_to_create": "Не вдалося створити тег",
-      "updated": "Тег оновлено",
-      "failed_to_update": "Не вдалося оновити тег"
+      "updated": "Тег оновлено"
     }
   },
   "cleanups": {
@@ -1721,7 +1634,6 @@
     "loading": "Збираємо ваш рік…",
     "failed_to_load": "Не вдалося завантажити підсумок за {{year}} рік. Спробуйте ще раз трохи згодом.",
     "retry": "Спробувати ще раз",
-    "footer": "Зроблено з допомогою Karakeep",
     "cover": {
       "title": "Ваш рік у закладках.",
       "hint": "Торкніться, щоб гортати."
@@ -1862,9 +1774,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Сторінку не знайдено",
-    "go_back": "Назад",
-    "go_home": "На головну",
     "try_again": "Спробувати ще раз"
   }
 }

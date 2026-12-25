@@ -38,7 +38,6 @@
     "unarchive": "元に戻す",
     "unarchive_hint": "ホームに戻す",
     "copy_link": "リンクのコピー",
-    "change_layout": "レイアウトの変更",
     "edit": "編集",
     "edit_details": "詳細を編集",
     "edit_note": "ノートを編集",
@@ -53,7 +52,6 @@
       "oldest_first": "古い順",
       "relevant_first": "関連性の高い順"
     },
-    "open_editor": "エディタを開く",
     "toggle_show_archived": "アーカイブを表示",
     "confirm": "確認",
     "regenerate": "再生成",
@@ -170,10 +168,8 @@
     "admin_settings": "管理者設定",
     "users_list": {
       "asset_sizes": "ストレージ",
-      "local_user": "ローカルユーザー",
       "confirm_password": "パスワードの確認",
       "create_user": "新しいユーザー",
-      "change_role": "ロールの変更",
       "num_bookmarks": "ブックマーク",
       "users_list": "ユーザー",
       "reset_password": "パスワードをリセット",
@@ -200,10 +196,8 @@
     "admin_tools": {
       "admin_tools": "管理ツール",
       "bookmark_debugger": "ブックマークデバッガー",
-      "bookmark_id": "ブックマークID",
       "bookmark_id_placeholder": "ブックマークID",
       "lookup": "検索",
-      "debug_info": "デバッグ情報",
       "basic_info": "基本情報",
       "status": "ステータス",
       "content": "コンテンツ",
@@ -212,7 +206,6 @@
       "url": "URL",
       "source_url": "ソースURL",
       "asset_type": "アセットタイプ",
-      "file_name": "ファイル名",
       "owner_user_id": "オーナーユーザーID",
       "tagging_status": "タグ付けステータス",
       "summarization_status": "要約ステータス",
@@ -225,7 +218,6 @@
       "regenerate_embedding": "埋め込みを再生成",
       "retag": "再タグ付け",
       "resummarize": "再要約",
-      "bookmark_not_found": "ブックマークが見つかりません",
       "action_success": "アクションは正常に完了しました",
       "action_failed": "アクション失敗",
       "recrawl_queued": "再クロールをキューに追加しました",
@@ -271,10 +263,8 @@
       "change_password": "パスワードを変更",
       "current_password": "現在のパスワード",
       "confirm_new_password": "新しいパスワードの確認",
-      "options": "オプション",
       "interface_lang": "表示言語",
       "user_settings": {
-        "user_settings_updated": "設定を更新しました",
         "bookmark_click_action": {
           "title": "ブックマーククリック時の動作",
           "open_external_url": "元のURLを開く",
@@ -288,7 +278,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "デバイス固有の設定が有効",
-        "using_default": "クライアントの既定を使用中",
         "clear_override_hint": "デバイス固有の設定をクリアして、全体設定 ({{value}}) を使用します。",
         "font_size": "フォントサイズ",
         "font_family": "フォントファミリー",
@@ -310,7 +299,6 @@
         "increase_line_height": "行の高さを広くする",
         "serif": "セリフ",
         "preview": "プレビュー",
-        "not_set": "未設定",
         "clear_local_overrides": "デバイス設定をクリア",
         "preview_text": "すばやい茶色のキツネがのろまな犬を飛び越えます。リーダー表示のテキストはこんな感じになります。",
         "local_overrides_cleared": "デバイスの設定をクリアしました",
@@ -321,11 +309,9 @@
         "save_hint": "このデバイスのみに設定を保存するか、すべてのデバイス間で同期します。",
         "saved_everywhere_hint": "すべてのデバイスに保存されます",
         "saved_with_device_hint": "一部の設定はこのデバイスにのみ適用されます。",
-        "save_as_default": "既定として保存",
         "save_to_device": "このデバイス",
         "sans": "サンセリフ",
-        "tooltip_preview_and_local": "未保存のプレビュー変更; デバイス設定が全体設定と異なります",
-        "adjust_hint": "変更をプレビューするには、上記の設定を調整してください"
+        "tooltip_preview_and_local": "未保存のプレビュー変更; デバイス設定が全体設定と異なります"
       },
       "security": "セキュリティ",
       "password_hint_other": "{{count}} 文字以上にしてください。",
@@ -338,7 +324,6 @@
         "remove_confirm_title": "アバターを削除する？",
         "updated": "アバターが更新されました",
         "removed": "アバターが削除されました",
-        "description": "アバターとして使う正方形の画像をアップロードしてください。",
         "remove_confirm_description": "現在のプロフィール写真が消去されます。よろしいですか？",
         "title": "プロフィール画像",
         "remove": "アバターを削除する"
@@ -376,8 +361,6 @@
       "no_preference": "指定なし",
       "curated_tags": "厳選されたタグ",
       "curated_tags_description": "必要に応じて、AI タグ付けをこのリストのタグのみを使用するように制限します。タグが選択されていない場合、AI は自由にタグを生成します。",
-      "curated_tags_updated": "厳選されたタグを更新しました",
-      "curated_tags_update_failed": "厳選されたタグの更新に失敗しました",
       "preferences_title": "AI の設定",
       "curated_tags_placeholder": "厳選タグを選択",
       "applies_to": "適用対象",
@@ -388,9 +371,6 @@
       "prompt_deleted": "プロンプトを削除しました"
     },
     "import": {
-      "import_export_bookmarks": "ブックマークのインポート / エクスポート",
-      "import_bookmarks_from_html_file": "HTML ファイルからブックマークをインポート",
-      "import_bookmarks_from_karakeep_export": "Karakeepのエクスポートからブックマークをインポート",
       "imported_bookmarks": "インポートされたブックマーク",
       "export_title": "エクスポート",
       "export_format": "形式",
@@ -408,29 +388,17 @@
       "invalid_file_help": "インポートガイドを見る",
       "quota_exceeded": "インポートの上限を超えました",
       "progress": "{{total}} 件中 {{done}} 件のブックマークを処理しました",
-      "import_bookmarks_from_pocket_export": "Pocketのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_matter_export": "Matterのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_omnivore_export": "Omnivoreのエクスポートからブックマークをインポート",
       "export_links_and_notes": "JSON にはリンク、テキストメモ、タイトル、タグ、リストが含まれます。HTML にはリンク、タイトル、タグのみが含まれます。",
       "import_export": "インポート / エクスポート",
-      "page_description": "他のサービスからブックマークを取り込んだり、自分のブックマークのコピーを取得したりできます。",
-      "import_bookmarks_from_linkwarden_export": "Linkwardenのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_tab_session_manager_export": "Tab Session Managerからブックマークをインポート",
-      "import_bookmarks_from_mymind_export": "mymindのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_instapaper_export": "Instapaperのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_readwise_reader_export": "Readwise Readerのエクスポートからブックマークをインポート",
-      "import_bookmarks_from_onetab_export": "OneTabのエクスポートからブックマークをインポート"
+      "page_description": "他のサービスからブックマークを取り込んだり、自分のブックマークのコピーを取得したりできます。"
     },
     "api_keys": {
       "delete_title": "API キーを削除しますか？",
       "delete_description": "「{{name}}」を削除しますか？このキーを使用しているサービスはアクセスできなくなります。この操作は取り消せません。",
-      "key_success_please_copy": "キーをコピーして安全な場所に保管してください。ダイアログを閉じると、再度アクセスできなくなります。",
       "new_api_key_desc": "APIキーに一意の名前を付けてください。",
-      "key_success": "キーが正常に作成されました",
       "api_keys": "APIキー",
       "new_api_key": "新しいAPIキー",
       "regenerate_api_key": "APIキーを再生成",
-      "key_regenerated": "キーの再生成に成功しました",
       "key_regenerated_please_copy": "安全な場所に保管してください。古いキーは無効になり、使用できなくなります。",
       "regenerate_warning": "「{{name}}」を再生成しますか？この操作は取り消せません。",
       "regenerate_confirmation": "実行すると、現在のキーが無効になり、新しいキーが生成されます。現在のキーを使用しているアプリケーションは動作を停止します。",
@@ -548,8 +516,6 @@
     "broken_links": {
       "broken_links": "リンク切れ",
       "last_crawled_at": "最終確認",
-      "crawling_status": "クロールステータス",
-      "crawling_failed": "クロールに失敗しました",
       "description": "取得できなかったリンクを確認し、再試行するか古いブックマークを削除します。",
       "category_all": "要確認",
       "category_blocked": "アクセスがブロックされました",
@@ -622,29 +588,12 @@
       "manage_assets": "ストレージ",
       "no_assets": "添付ファイルはまだありません",
       "page_description": "容量を使っているものを確認し、不要なものを削除します。",
-      "asset_type": "添付ファイルの種類",
-      "bookmark_link": "ブックマークリンク",
-      "asset_link": "添付ファイルのリンク",
       "delete_asset": "添付ファイルを削除",
       "delete_asset_title": "添付ファイルを削除しますか？",
       "delete_asset_confirmation": "この添付ファイルを削除しますか？この操作は取り消せません。",
       "no_assets_description": "ブックマークのスクリーンショット、保存したページ、ファイルがここに表示されます。",
       "view_asset": "添付ファイルを表示",
       "view_bookmark": "ブックマークを表示",
-      "types": {
-        "screenshot": "スクリーンショット",
-        "pdf": "PDF",
-        "assetScreenshot": "添付ファイルのスクリーンショット",
-        "fullPageArchive": "保存したページ",
-        "precrawledArchive": "保存したページ（アップロード）",
-        "bannerImage": "バナー画像",
-        "video": "動画",
-        "bookmarkAsset": "ブックマークのファイル",
-        "linkHtmlContent": "HTML コンテンツ",
-        "userUploaded": "アップロードしたファイル",
-        "avatar": "アバター",
-        "unknown": "不明"
-      },
       "no_bookmark": "ブックマークなし",
       "asset_deleted": "添付ファイルを削除しました",
       "sort_label": "添付ファイルを並び替え",
@@ -658,9 +607,6 @@
       "url_error": "https://example.com/webhook のような完全な URL を入力してください",
       "events": {
         "title": "イベント",
-        "crawled": "クロール済み",
-        "created": "作成済み",
-        "edited": "編集済み",
         "select": "イベントを選択",
         "search": "イベントを検索",
         "none_found": "イベントが見つかりません",
@@ -674,7 +620,6 @@
       "delete_webhook_title": "Webhook を削除しますか？",
       "delete_webhook_confirmation": "このWebhookを削除しますか？この操作は取り消せません。",
       "edit_webhook": "Webhook を編集",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Webhook はまだありません",
       "no_webhooks_description": "URL を追加し、呼び出すイベント（作成、編集、クロール）を選択してください。",
       "webhook_created": "Webhook を作成しました",
@@ -842,9 +787,7 @@
       "excl_vat": "税抜",
       "yearly_savings": "{{percent}}%お得",
       "pro_feature_bookmarks": "50,000ブックマーク",
-      "pro_feature_storage": "50GBのストレージ",
-      "pro_feature_ai_tagging": "AIによるタグ付け",
-      "pro_feature_full_text_search": "全文検索"
+      "pro_feature_storage": "50GBのストレージ"
     },
     "import_sessions": {
       "title": "インポートセッション",
@@ -1013,9 +956,7 @@
     "page_not_found_description": "このページは移動したか、存在しない可能性があります。",
     "untitled": "無題",
     "lists": "リスト",
-    "experimental": "実験的",
     "search": "検索",
-    "action": "アクション",
     "tags": "タグ",
     "note": "ノート",
     "attachments": "添付ファイル",
@@ -1027,9 +968,7 @@
     "actions": "アクション",
     "created_at": "作成日",
     "type": "種類",
-    "size": "サイズ",
     "bookmark_types": {
-      "title": "ブックマークの種類",
       "link": "リンク",
       "text": "テキスト",
       "media": "メディア"
@@ -1040,16 +979,13 @@
     "title": "タイトル",
     "description": "説明",
     "summary": "概要",
-    "quota": "割り当て",
     "bookmarks": "ブックマーク",
-    "storage": "ストレージ",
     "actions_for": "{{name}} の操作",
     "delete_named": "{{name}} を削除しますか？",
     "optional_field": "{{label}}（任意）",
     "show_password": "パスワードを表示",
     "hide_password": "パスワードを隠す",
     "pdf": "保存した PDF",
-    "default": "既定",
     "id": "ID",
     "last_used": "最終使用"
   },
@@ -1117,7 +1053,6 @@
       "current": "現在のコラボレーター",
       "enter_email": "メールアドレスを入力",
       "please_enter_email": "メールアドレスを入力してください",
-      "added_successfully": "コラボレーターが追加されました",
       "failed_to_add": "コラボレーターの追加に失敗しました",
       "removed": "コラボレーターが削除されました",
       "failed_to_remove": "コラボレーターの削除に失敗しました",
@@ -1169,7 +1104,6 @@
     "summary_bookmark_other": "{{count}} ブックマーク",
     "items_count_one": "{{count}} 個のアイテム",
     "items_count_other": "{{count}} 件のブックマーク",
-    "list_name": "リスト名",
     "builder": {
       "age": "経過期間",
       "any": "すべて",
@@ -1321,7 +1255,6 @@
     "title_does_not_contain": "タイトルに含まない",
     "is_broken_link": "リンク切れ",
     "tags": "タグ",
-    "no_suggestions": "サジェストはありません",
     "filters": "フィルター",
     "is_not_broken_link": "有効なリンク",
     "lists": "リスト",
@@ -1338,17 +1271,12 @@
     "mode_semantic_description": "共通の単語がなくても、概念的に類似するブックマークを見つけます。キーワード検索よりも低速です。",
     "short_placeholder": "検索…",
     "query_language_help": "検索クエリ言語のヘルプ",
-    "not_configured_title": "このサーバーでは検索が設定されていません",
-    "not_configured_description": "全文検索には Meilisearch が必要です。有効にするには、サーバー設定で MEILI_ADDR を設定してください。",
-    "not_configured_docs": "設定ドキュメントを読む",
     "unavailable_title": "このサーバーでは検索を利用できません。管理者にお問い合わせください。",
-    "unavailable_browse": "タグやリストの閲覧は引き続き可能です。",
     "keyword_placeholder": "タイトル、テキスト、URL、タグを検索…",
     "hybrid_placeholder": "単語または意味で検索…",
     "semantic_placeholder": "記憶に残っている内容を入力…"
   },
   "preview": {
-    "cached_content": "キャッシュされたコンテンツ",
     "view_original": "オリジナルを見る",
     "open_on_host": "{{host}} で開く",
     "reader_view": "リーダー表示",
@@ -1389,11 +1317,9 @@
       "no_video": "動画はまだありません — 保存する"
     },
     "reader_options": "リーダーのオプション",
-    "lists_add": "リストに追加",
     "lists_search": "リストを検索…",
     "lists_none_found": "リストが見つかりません",
     "renderer_error": "レンダラーのエラー",
-    "upload_file": "ファイルをアップロード",
     "saved": "保存しました",
     "saving": "保存中…",
     "note_save_failed": "ノートを保存できませんでした",
@@ -1407,10 +1333,7 @@
     "published_on": "{{date}} に公開",
     "by_author": "著者: {{author}}",
     "note_placeholder": "ノートを追加…",
-    "edit_note": "ノートを編集",
     "note_title_label": "タイトル（任意）",
-    "collapse_section": "折りたたむ",
-    "expand_section": "展開",
     "attachments": {
       "add_banner": "バナー画像を追加",
       "upload_file": "ファイルをアップロード",
@@ -1447,13 +1370,9 @@
     "multiple_urls_dialog_title": "URLを個別のブックマークとしてインポートしますか？",
     "import_as_text": "テキストブックマークとしてインポート",
     "import_as_separate_bookmarks": "個別のブックマークとしてインポート",
-    "placeholder": "リンクまたは画像を貼り付けたり、メモを書いたり、ここに画像をドラッグアンドドロップしたりできます…",
     "text_toolbar": {
       "bold": "太字",
-      "underline": "下線",
       "strikethrough": "取り消し線",
-      "align_center": "中央揃え",
-      "align_right": "右揃え",
       "raw_markdown": "Markdown ソース",
       "markdown_shortcuts": {
         "block_code": {
@@ -1491,11 +1410,8 @@
         }
       },
       "code": "コード",
-      "redo": "やり直し",
-      "undo": "元に戻す",
       "italic": "イタリック",
-      "highlight": "ハイライト",
-      "align_left": "左揃え"
+      "highlight": "ハイライト"
     },
     "drop_files": "画像、PDF、Markdown ファイルをドロップしてください",
     "disabled_submissions": "投稿は無効です",
@@ -1561,14 +1477,12 @@
     "lists": {
       "created": "リストを作成しました",
       "updated": "リストを更新しました",
-      "merged": "リストをマージしました",
-      "deleted": "リストを削除しました"
+      "merged": "リストをマージしました"
     },
     "tags": {
       "created": "タグを作成しました",
       "failed_to_create": "タグの作成に失敗しました",
-      "updated": "タグを更新しました",
-      "failed_to_update": "タグの更新に失敗しました"
+      "updated": "タグを更新しました"
     }
   },
   "cleanups": {
@@ -1598,7 +1512,6 @@
     "not_found_description": "お探しのリストは存在しないか、削除された可能性があります。"
   },
   "highlights": {
-    "no_highlights": "まだハイライトがありません。",
     "empty_title": "ハイライトはまだありません",
     "empty_description": "ブックマークのリーダー表示でテキストを選択して色を選ぶと、ここに保存されます。",
     "clear_filter": "フィルターをクリア",
@@ -1664,7 +1577,6 @@
     "loading": "あなたの一年をまとめています…",
     "failed_to_load": "{{year}}年の振り返りを読み込めませんでした。しばらくしてからもう一度お試しください。",
     "retry": "もう一度試す",
-    "footer": "Karakeep製",
     "cover": {
       "title": "保存された、あなたの一年。",
       "hint": "タップしてめくってください。"
@@ -1784,9 +1696,6 @@
     }
   },
   "errors": {
-    "page_not_found": "ページが見つかりません",
-    "go_back": "戻る",
-    "go_home": "ホームへ",
     "try_again": "もう一度試す"
   }
 }

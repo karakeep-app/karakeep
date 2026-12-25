@@ -385,14 +385,12 @@ function useJobActions() {
         label: t("admin.background_jobs.actions.recrawl_pending_links_only"),
         onClick: () =>
           recrawlLinks({ crawlStatus: "pending", runInference: true }),
-        variant: "secondary" as const,
         loading: isRecrawlPending,
       },
       {
         label: t("admin.background_jobs.actions.recrawl_failed_links_only"),
         onClick: () =>
           recrawlLinks({ crawlStatus: "failure", runInference: true }),
-        variant: "secondary" as const,
         loading: isRecrawlPending,
       },
       {
@@ -414,7 +412,6 @@ function useJobActions() {
         ),
         onClick: () =>
           reRunInferenceOnAllBookmarks({ type: "tag", status: "pending" }),
-        variant: "secondary" as const,
         loading: isInferencePending,
       },
       {
@@ -423,7 +420,6 @@ function useJobActions() {
         ),
         onClick: () =>
           reRunInferenceOnAllBookmarks({ type: "tag", status: "failure" }),
-        variant: "secondary" as const,
         loading: isInferencePending,
       },
       {
@@ -443,7 +439,6 @@ function useJobActions() {
             type: "summarize",
             status: "pending",
           }),
-        variant: "secondary" as const,
         loading: isInferencePending,
       },
       {
@@ -455,7 +450,6 @@ function useJobActions() {
             type: "summarize",
             status: "failure",
           }),
-        variant: "secondary" as const,
         loading: isInferencePending,
       },
       {
@@ -480,7 +474,6 @@ function useJobActions() {
           "admin.background_jobs.actions.regenerate_embeddings_for_pending_bookmarks_only",
         ),
         onClick: () => regenerateBookmarkEmbeddings({ status: "pending" }),
-        variant: "secondary" as const,
         loading: isRegenerateEmbeddingsPending,
       },
       {
@@ -488,7 +481,6 @@ function useJobActions() {
           "admin.background_jobs.actions.regenerate_embeddings_for_failed_bookmarks_only",
         ),
         onClick: () => regenerateBookmarkEmbeddings({ status: "failure" }),
-        variant: "secondary" as const,
         loading: isRegenerateEmbeddingsPending,
       },
       {
@@ -526,7 +518,6 @@ function useJobActions() {
         onClick: () =>
           runAdminMaintenanceTask({ type: "migrate_large_link_html" }),
         loading: isAdminMaintenancePending,
-        variant: "secondary" as const,
       },
     ],
   };

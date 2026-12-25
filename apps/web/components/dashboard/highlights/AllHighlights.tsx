@@ -30,7 +30,7 @@ import {
 
 import { HIGHLIGHT_COLOR_MAP } from "../preview/highlights";
 import { ICON_CONTROL_CLASS, IconTooltip } from "../preview/IconControl";
-import { hostname } from "../preview/SavedPageOverview";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 import HighlightCard from "./HighlightCard";
 
 function HighlightWithTime({
@@ -79,7 +79,7 @@ function ArticleLink({
           className="truncate text-xs text-muted-foreground"
           title={bookmark.url}
         >
-          {hostname(bookmark.url)}
+          {getDisplayDomain(bookmark.url)}
         </span>
       )}
     </Link>

@@ -1,8 +1,8 @@
 import { ZBookmark } from "@karakeep/shared/types/bookmarks";
 
-import { ContentRenderer, ContentRendererRegistry } from "./types";
+import { ContentRenderer } from "./types";
 
-class ContentRendererRegistryImpl implements ContentRendererRegistry {
+class ContentRendererRegistryImpl {
   private renderers: Map<string, ContentRenderer> = new Map<
     string,
     ContentRenderer
@@ -13,9 +13,9 @@ class ContentRendererRegistryImpl implements ContentRendererRegistry {
   }
 
   getRenderers(bookmark: ZBookmark): ContentRenderer[] {
-    return [...this.renderers.values()]
-      .filter((renderer) => renderer.canRender(bookmark))
-      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    return [...this.renderers.values()].filter((renderer) =>
+      renderer.canRender(bookmark),
+    );
   }
 
   getAllRenderers(): ContentRenderer[] {

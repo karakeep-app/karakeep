@@ -1,8 +1,5 @@
 import { NextRequest } from "next/server";
-import {
-  createContextFromRequest,
-  createTrcpClientFromCtx,
-} from "@/server/api/client";
+import { createContextFromRequest, createCaller } from "@/server/api/client";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
@@ -30,10 +27,9 @@ export async function GET(request: NextRequest) {
 
   const req = {
     limit: MAX_NUM_BOOKMARKS_PER_PAGE,
-    useCursorV2: true,
   };
 
-  const caller = createTrcpClientFromCtx(() => ctx);
+  const caller = createCaller(() => ctx);
 
   let resp = await caller.bookmarks.getBookmarks(req);
   let bookmarks = resp.bookmarks;
@@ -47,7 +43,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (format === "json") {
-    // Fetch lists and bookmark-to-list memberships
     const listsResp = await caller.lists.list();
     const ownedLists = listsResp.lists.filter((l) => l.userRole === "owner");
 
@@ -96,7 +91,6 @@ export async function GET(request: NextRequest) {
       },
     });
   } else if (format === "netscape") {
-    // Netscape format
     const netscapeContent = toNetscapeFormat(bookmarks);
 
     return new Response(netscapeContent, {

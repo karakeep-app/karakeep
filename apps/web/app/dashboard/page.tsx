@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import React from "react";
 import Bookmarks from "@/components/dashboard/bookmarks/Bookmarks";
 import { getServerTranslation } from "@/lib/i18n/server";
 

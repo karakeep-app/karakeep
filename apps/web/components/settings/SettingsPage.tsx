@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
@@ -45,15 +44,12 @@ export function SettingsPage({
 export function SettingsSection({
   id,
   title,
-  count,
   description,
   action,
   children,
 }: {
   id?: string;
   title?: string;
-  /** How many items the section holds, shown as a pill next to the title. */
-  count?: number;
   description?: React.ReactNode;
   action?: React.ReactNode;
   children?: React.ReactNode;
@@ -67,9 +63,6 @@ export function SettingsSection({
               {title && (
                 <CardTitle className="flex items-center gap-2 text-base">
                   {title}
-                  {count !== undefined && (
-                    <Badge variant="secondary">{count}</Badge>
-                  )}
                 </CardTitle>
               )}
               {description && (

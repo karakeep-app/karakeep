@@ -27,7 +27,7 @@ import { signIn } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
-import { AlertCircle, Clock, Loader2, Mail, UserPlus } from "lucide-react";
+import { AlertCircle, Loader2, Mail, UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -130,40 +130,6 @@ export default function InviteAcceptForm({ token }: InviteAcceptFormProps) {
           )}
 
           <Button onClick={handleBackToSignIn} className="w-full">
-            Back to sign in
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (inviteData.expired) {
-    return (
-      <Card className="w-full">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl font-semibold">
-            Invitation expired
-          </CardTitle>
-          <CardDescription>
-            This invitation link has expired and is no longer valid.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-center">
-            <Clock className="h-12 w-12 text-orange-500" />
-          </div>
-
-          <div className="space-y-2 text-center">
-            <p className="text-sm text-muted-foreground">
-              Please contact an administrator to request a new invitation.
-            </p>
-          </div>
-
-          <Button
-            onClick={handleBackToSignIn}
-            variant="outline"
-            className="w-full"
-          >
             Back to sign in
           </Button>
         </CardContent>

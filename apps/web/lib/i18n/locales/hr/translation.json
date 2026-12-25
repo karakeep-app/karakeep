@@ -8,12 +8,10 @@
     "users_list": {
       "num_bookmarks": "Oznake",
       "reset_password": "Poništi lozinku",
-      "local_user": "Lokalni korisnik",
       "users_list": "Korisnici",
       "delete_user": "Izbriši korisnika",
       "confirm_password": "Potvrdi lozinku",
       "create_user": "Novi korisnik",
-      "change_role": "Promijeni ulogu",
       "asset_sizes": "Pohrana",
       "delete_user_confirm_description": "Izbrisati \"{{name}}\"? Ovo se ne može poništiti.",
       "unlimited": "Neograničeno",
@@ -124,10 +122,8 @@
     "admin_tools": {
       "admin_tools": "Administratorski alati",
       "bookmark_debugger": "Otklanjanje pogrešaka oznake",
-      "bookmark_id": "ID oznake",
       "bookmark_id_placeholder": "ID oznake",
       "lookup": "Potraži",
-      "debug_info": "Informacije za otklanjanje pogrešaka",
       "basic_info": "Osnovne informacije",
       "status": "Status",
       "content": "Sadržaj",
@@ -136,7 +132,6 @@
       "url": "URL",
       "source_url": "Izvorni URL",
       "asset_type": "Vrsta privitka",
-      "file_name": "Naziv datoteke",
       "owner_user_id": "ID korisnika vlasnika",
       "tagging_status": "Status označavanja",
       "summarization_status": "Status sažimanja",
@@ -147,7 +142,6 @@
       "reindex": "Ponovna indeksacija",
       "retag": "Ponovno označavanje",
       "resummarize": "Ponovno sažmi",
-      "bookmark_not_found": "Oznaka nije pronađena",
       "action_success": "Radnja je uspješno dovršena",
       "action_failed": "Radnja nije uspjela",
       "recrawl_queued": "Ponovno pregledavanje je u redu čekanja",
@@ -187,7 +181,6 @@
     "name": "Ime",
     "email": "Mail",
     "password": "Lozinka",
-    "action": "Akcija",
     "actions": "Akcije",
     "created_at": "Stvoreno",
     "key": "Kljuc",
@@ -197,7 +190,6 @@
     "page_not_found_description": "Ova je stranica možda premještena ili ne postoji.",
     "untitled": "Bez naslova",
     "lists": "Popisi",
-    "experimental": "Eksperimentalno",
     "search": "Potraži",
     "url": "URL",
     "note": "Napomena",
@@ -210,10 +202,8 @@
     "home": "Početna",
     "tags": "Oznake",
     "type": "Upiši",
-    "size": "Veličina",
     "bookmark_types": {
       "media": "Mediji",
-      "title": "Vrsta oznake",
       "link": "Poveznica",
       "text": "Tekst"
     },
@@ -221,16 +211,13 @@
     "title": "Naslov",
     "description": "Opis",
     "summary": "Sažetak",
-    "quota": "Kvota",
     "bookmarks": "Oznake",
-    "storage": "Pohrana",
     "actions_for": "Radnje za {{name}}",
     "delete_named": "Izbrisati {{name}}?",
     "optional_field": "{{label}} (neobavezno)",
     "show_password": "Prikaži lozinku",
     "hide_password": "Sakrij lozinku",
     "pdf": "Spremljeni PDF",
-    "default": "Zadano",
     "id": "ID",
     "last_used": "Zadnje korišteno"
   },
@@ -284,8 +271,6 @@
       "no_preference": "Bez preferencija",
       "curated_tags": "Odabrane oznake",
       "curated_tags_description": "Po želji ograniči AI označavanje samo na upotrebu oznaka s ovog popisa. Kada nema odabranih oznaka, AI slobodno generira oznake.",
-      "curated_tags_updated": "Odabrane oznake su ažurirane",
-      "curated_tags_update_failed": "Nije uspjelo ažuriranje odabranih oznaka",
       "preferences_title": "AI postavke",
       "curated_tags_placeholder": "Odaberi odabrane oznake",
       "applies_to": "Primjenjuje se na",
@@ -296,14 +281,8 @@
       "prompt_deleted": "Upit je izbrisan"
     },
     "import": {
-      "import_bookmarks_from_html_file": "Uvezi oznake iz HTML datoteke",
       "import_export": "Uvoz / izvoz",
       "page_description": "Uvezi oznake iz drugih servisa ili preuzmi kopiju svojih.",
-      "import_export_bookmarks": "Uvoz / izvoz oznaka",
-      "import_bookmarks_from_linkwarden_export": "Uvezi oznake iz Linkwarden izvoza",
-      "import_bookmarks_from_pocket_export": "Uvezi oznake iz Pocket izvoza",
-      "import_bookmarks_from_matter_export": "Uvezi oznake iz Matter izvoza",
-      "import_bookmarks_from_karakeep_export": "Uvezi oznake iz Karakeep izvoza",
       "export_links_and_notes": "JSON uključuje veze, tekstualne bilješke, naslove, oznake i popise. HTML uključuje samo veze, naslove i oznake.",
       "imported_bookmarks": "Uvezene oznake",
       "export_title": "Izvoz",
@@ -321,13 +300,7 @@
       "invalid_file_expected": "Očekivani format: {{format}}",
       "invalid_file_help": "Pogledaj vodič za uvoz",
       "quota_exceeded": "Kvota uvoza je premašena",
-      "progress": "Obrađeno {{done}} od {{total}} oznaka",
-      "import_bookmarks_from_omnivore_export": "Uvezi oznake iz Omnivore izvoza",
-      "import_bookmarks_from_tab_session_manager_export": "Uvezi oznake iz Tab Session Managera",
-      "import_bookmarks_from_mymind_export": "Uvezi oznake iz mymind izvoza",
-      "import_bookmarks_from_instapaper_export": "Uvezi oznake iz Instapaper izvoza",
-      "import_bookmarks_from_readwise_reader_export": "Uvezi oznake iz Readwise Reader izvoza",
-      "import_bookmarks_from_onetab_export": "Uvezi oznake iz OneTab izvoza"
+      "progress": "Obrađeno {{done}} od {{total}} oznaka"
     },
     "back_to_app": "Natrag u aplikaciju",
     "user_settings": "Postavke",
@@ -352,10 +325,8 @@
       "current_password": "Trenutna lozinka",
       "new_password": "Nova lozinka",
       "confirm_new_password": "Potvrdi novu lozinku",
-      "options": "Opcije",
       "interface_lang": "Jezik sučelja",
       "user_settings": {
-        "user_settings_updated": "Postavke su ažurirane",
         "bookmark_click_action": {
           "title": "Radnja klika na oznaku",
           "open_external_url": "Otvori izvorni URL",
@@ -369,7 +340,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Aktivne postavke specifične za uređaj",
-        "using_default": "Korištenje zadanih postavki klijenta",
         "clear_override_hint": "Obriši nadjačavanje uređaja za korištenje globalne postavke ({{value}}).",
         "font_size": "Veličina fonta",
         "font_family": "Vrsta fonta",
@@ -391,7 +361,6 @@
         "increase_line_height": "Povećaj visinu retka",
         "serif": "Serif",
         "preview": "Pregled",
-        "not_set": "Nije postavljeno",
         "clear_local_overrides": "Očisti postavke uređaja",
         "preview_text": "Smeđi lisac brzo skače preko lijenog psa. Ovako će izgledati tekst u prikazu čitača.",
         "local_overrides_cleared": "Postavke uređaja su očišćene",
@@ -402,11 +371,9 @@
         "save_hint": "Spremi postavke samo za ovaj uređaj ili ih sinkroniziraj na svim uređajima.",
         "saved_everywhere_hint": "Spremljeno na svim tvojim uređajima",
         "saved_with_device_hint": "Neke postavke vrijede samo za ovaj uređaj.",
-        "save_as_default": "Spremi kao zadane",
         "save_to_device": "Ovaj uređaj",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Nespremljene promjene pregleda; postavke uređaja razlikuju se od globalnih",
-        "adjust_hint": "Prilagodi postavke iznad za pregled promjena"
+        "tooltip_preview_and_local": "Nespremljene promjene pregleda; postavke uređaja razlikuju se od globalnih"
       },
       "security": "Sigurnost",
       "password_hint_one": "Koristi barem {{count}} znak.",
@@ -421,7 +388,6 @@
         "remove_confirm_title": "Ukloniti avatar?",
         "updated": "Avatar ažuriran",
         "removed": "Avatar uklonjen",
-        "description": "Učitaj kvadratnu sliku koju ćeš koristiti kao avatar.",
         "remove_confirm_description": "Ovim ćeš ukloniti trenutnu fotku profila.",
         "title": "Fotografija profila",
         "remove": "Ukloni avatar"
@@ -433,10 +399,7 @@
       "api_keys": "API ključevi",
       "new_api_key": "Novi API ključ",
       "new_api_key_desc": "Daj svom API ključu jedinstveno ime.",
-      "key_success": "Ključ je uspješno kreiran",
-      "key_success_please_copy": "Molimo kopiraj ključ i spremi ga na sigurno mjesto. Nakon što zatvoriš dijalog, više mu nećeš moći ponovno pristupiti.",
       "regenerate_api_key": "Ponovno stvori API ključ",
-      "key_regenerated": "Ključ je uspješno ponovo stvoren",
       "key_regenerated_please_copy": "Spremi ga na sigurno mjesto. Stari ključ je povučen i više ne radi.",
       "regenerate_warning": "Ponovno stvoriti \"{{name}}\"? Ovo se ne može poništiti.",
       "regenerate_confirmation": "Ovo će povući trenutni ključ i stvoriti novi. Sve aplikacije koje koriste trenutni ključ prestat će raditi.",
@@ -554,8 +517,6 @@
     "broken_links": {
       "broken_links": "Neispravne veze",
       "last_crawled_at": "Zadnja provjera",
-      "crawling_status": "Status pregledavanja",
-      "crawling_failed": "Pregledavanje nije uspjelo",
       "description": "Pregledaj veze koje nije bilo moguće dohvatiti, pokušaj ponovno ili ukloni stare oznake.",
       "category_all": "Zahtijeva pažnju",
       "category_blocked": "Pristup blokiran",
@@ -632,7 +593,6 @@
     },
     "webhooks": {
       "edit_webhook": "Uredi webhook",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Još nema webhookova",
       "no_webhooks_description": "Dodaj URL i odaberi događaje koji ga trebaju pozvati: stvoreno, uređeno ili indeksirano.",
       "webhook_created": "Webhook je stvoren",
@@ -649,9 +609,6 @@
       "url_error": "Unesi puni URL, npr. https://example.com/webhook",
       "events": {
         "title": "Događaji",
-        "crawled": "Puzano",
-        "created": "Kreirano",
-        "edited": "Uređeno",
         "select": "Odaberi događaje",
         "search": "Pretraži događaje",
         "none_found": "Nema pronađenih događaja",
@@ -669,29 +626,12 @@
       "manage_assets": "Pohrana",
       "no_assets": "Još nema privitaka",
       "page_description": "Pogledaj što zauzima prostor i ukloni ono što ti ne treba.",
-      "asset_type": "Vrsta privitka",
-      "bookmark_link": "Veza na oznaku",
-      "asset_link": "Veza na privitak",
       "delete_asset": "Izbriši privitak",
       "delete_asset_title": "Izbrisati privitak?",
       "delete_asset_confirmation": "Izbrisati ovaj privitak? Ovo se ne može poništiti.",
       "no_assets_description": "Ovdje se pojavljuju snimke zaslona, spremljene stranice i datoteke iz tvojih oznaka.",
       "view_asset": "Prikaži privitak",
       "view_bookmark": "Prikaži oznaku",
-      "types": {
-        "screenshot": "Snimka zaslona",
-        "pdf": "PDF",
-        "assetScreenshot": "Snimka zaslona privitka",
-        "fullPageArchive": "Spremljena stranica",
-        "precrawledArchive": "Spremljena stranica (učitana)",
-        "bannerImage": "Slika bannera",
-        "video": "Video",
-        "bookmarkAsset": "Datoteka oznake",
-        "linkHtmlContent": "HTML sadržaj",
-        "userUploaded": "Učitana datoteka",
-        "avatar": "Avatar",
-        "unknown": "Nepoznato"
-      },
       "no_bookmark": "Nema oznake",
       "asset_deleted": "Privitak je izbrisan",
       "sort_label": "Sortiraj privitke",
@@ -858,9 +798,7 @@
       "excl_vat": "bez PDV-a",
       "yearly_savings": "Uštedite {{percent}}%",
       "pro_feature_bookmarks": "50.000 oznaka",
-      "pro_feature_storage": "50 GB prostora",
-      "pro_feature_ai_tagging": "Označavanje pomoću umjetne inteligencije",
-      "pro_feature_full_text_search": "Pretraživanje cijelog teksta"
+      "pro_feature_storage": "50 GB prostora"
     },
     "import_sessions": {
       "title": "Sesije uvoza",
@@ -1033,7 +971,6 @@
     "create": "Kreiraj",
     "ignore": "Ignoriraj",
     "favorite": "Dodaj u omiljene",
-    "change_layout": "Promijeni raspored",
     "archive": "Arhiva",
     "unarchive": "Vrati",
     "unarchive_hint": "Vrati na početnu",
@@ -1068,7 +1005,6 @@
       "oldest_first": "Najstarije prvo",
       "relevant_first": "Najrelevantnije prvo"
     },
-    "open_editor": "Otvori uređivač",
     "toggle_show_archived": "Prikaži arhivirano",
     "confirm": "Potvrdi",
     "regenerate": "Ponovo stvori",
@@ -1091,7 +1027,6 @@
     "rename": "Preimenuj"
   },
   "highlights": {
-    "no_highlights": "Još nemaš nijednu istaknutu stavku.",
     "empty_title": "Još nema istaknutih dijelova",
     "empty_description": "Odaberi tekst u prikazu čitača oznake i izaberi boju da ga spremiš ovdje.",
     "clear_filter": "Očisti filtar",
@@ -1165,7 +1100,6 @@
       "current": "Trenutni suradnici",
       "enter_email": "Unesi e-mail adresu",
       "please_enter_email": "Molim te, unesi e-mail adresu",
-      "added_successfully": "Suradnik uspješno dodan",
       "failed_to_add": "Nije uspjelo dodavanje suradnika",
       "removed": "Suradnik uklonjen",
       "failed_to_remove": "Nije uspjelo uklanjanje suradnika",
@@ -1220,7 +1154,6 @@
     "items_count_one": "{{count}} oznaka",
     "items_count_few": "{{count}} oznake",
     "items_count_other": "{{count}} oznaka",
-    "list_name": "Naziv popisa",
     "builder": {
       "age": "Starost",
       "any": "Bilo koje",
@@ -1320,7 +1253,6 @@
   "preview": {
     "view_original": "Prikaži izvornik",
     "open_on_host": "Otvori na {{host}}",
-    "cached_content": "Predmemorirani sadržaj",
     "reader_view": "Prikaz čitača",
     "page_overview": "Pregled stranice",
     "try_reader_view": "Isprobaj prikaz čitača",
@@ -1359,11 +1291,9 @@
       "no_video": "Još nema videa — spremi ga"
     },
     "reader_options": "Opcije čitača",
-    "lists_add": "Dodaj na popis",
     "lists_search": "Pretraži popise…",
     "lists_none_found": "Nema pronađenih popisa",
     "renderer_error": "Greška pri prikazu",
-    "upload_file": "Učitaj datoteku",
     "saved": "Spremljeno",
     "saving": "Spremanje…",
     "note_save_failed": "Spremanje bilješke nije uspjelo",
@@ -1377,10 +1307,7 @@
     "published_on": "Objavljeno {{date}}",
     "by_author": "Autor: {{author}}",
     "note_placeholder": "Dodaj bilješku…",
-    "edit_note": "Uredi bilješku",
     "note_title_label": "Naslov (neobavezno)",
-    "collapse_section": "Sažmi",
-    "expand_section": "Proširi",
     "attachments": {
       "add_banner": "Dodaj sliku bannera",
       "upload_file": "Učitaj datoteku",
@@ -1418,7 +1345,6 @@
     "import_as_separate_bookmarks": "Uvezi kao odvojene oznake",
     "multiple_urls_dialog_title": "Uvesti URL-ove kao odvojene oznake?",
     "multiple_urls_dialog_desc": "Unos sadrži više URL-ova na odvojenim redovima. Želiš li ih uvesti kao odvojene oznake?",
-    "placeholder": "Zalijepi vezu ili sliku, napiši bilješku ili povuci i ispusti sliku ovdje...",
     "new_item": "Nova oznaka",
     "disabled_submissions": "Podnošenja su onemogućena",
     "unsaved_changes": {
@@ -1428,17 +1354,11 @@
       "keep_editing": "Nastavi uređivati"
     },
     "text_toolbar": {
-      "undo": "Poništi",
-      "redo": "Ponovi",
       "bold": "Podebljano",
       "italic": "Kurziv",
-      "underline": "Podcrtano",
       "strikethrough": "Prekriženo",
       "code": "Kod",
       "highlight": "Označeno",
-      "align_left": "Poravnaj lijevo",
-      "align_center": "Poravnaj po sredini",
-      "align_right": "Poravnaj desno",
       "raw_markdown": "Izvorni Markdown",
       "markdown_shortcuts": {
         "label": "Prečaci za Markdown",
@@ -1520,14 +1440,12 @@
     "lists": {
       "created": "Popis je stvoren",
       "updated": "Popis je ažuriran",
-      "merged": "Popis je spojen",
-      "deleted": "Popis je izbrisan"
+      "merged": "Popis je spojen"
     },
     "tags": {
       "created": "Oznaka je stvorena",
       "failed_to_create": "Nije uspjelo kreiranje oznake",
-      "updated": "Oznaka je ažurirana",
-      "failed_to_update": "Ažuriranje oznake nije uspjelo"
+      "updated": "Oznaka je ažurirana"
     }
   },
   "cleanups": {
@@ -1607,7 +1525,6 @@
     "title_does_not_contain": "Naslov ne sadrži",
     "is_broken_link": "Ima neispravnu vezu",
     "tags": "Oznake",
-    "no_suggestions": "Nema prijedloga",
     "filters": "Filtri",
     "is_not_broken_link": "Ima ispravnu vezu",
     "lists": "Popisi",
@@ -1624,11 +1541,7 @@
     "mode_semantic_description": "Pronađite konceptualno slične knjižne oznake, čak i bez zajedničkih riječi. Sporije od pretraživanja po ključnim riječima.",
     "short_placeholder": "Pretraži…",
     "query_language_help": "Pomoć za jezik upita pretraživanja",
-    "not_configured_title": "Pretraživanje nije konfigurirano na ovom poslužitelju",
-    "not_configured_description": "Pretraživanje cijelog teksta zahtijeva Meilisearch. Postavi MEILI_ADDR u konfiguraciji poslužitelja da ga uključiš.",
-    "not_configured_docs": "Pročitaj dokumentaciju o konfiguraciji",
     "unavailable_title": "Pretraživanje nije dostupno na ovom poslužitelju. Obrati se administratoru.",
-    "unavailable_browse": "I dalje možeš pregledavati svoje oznake i popise.",
     "keyword_placeholder": "Pretraži naslove, tekst, URL-ove i oznake…",
     "hybrid_placeholder": "Pretraži po riječima ili značenju…",
     "semantic_placeholder": "Opišite čega se sjećate…"
@@ -1701,7 +1614,6 @@
     "loading": "Skupljam tvoju godinu…",
     "failed_to_load": "Nije moguće učitati tvoj sažetak {{year}}. Pokušaj ponovno za trenutak.",
     "retry": "Pokušaj ponovno",
-    "footer": "Napravljeno s Karakeepom",
     "cover": {
       "title": "Tvoja godina, spremljena.",
       "hint": "Dodirni za listanje."
@@ -1835,9 +1747,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Stranica nije pronađena",
-    "go_back": "Natrag",
-    "go_home": "Na početnu",
     "try_again": "Pokušaj ponovno"
   }
 }

@@ -109,5 +109,4 @@ export const xRenderer: ContentRenderer = {
   icon: MessageSquare,
   canRender: canRenderX,
   component: XRendererComponent,
-  priority: 10,
 };

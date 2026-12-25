@@ -48,7 +48,6 @@ export default function BookmarkDebugger() {
   );
   const [showHtmlPreview, setShowHtmlPreview] = useState(false);
 
-  // Sync input value with URL on mount/change
   useEffect(() => {
     if (bookmarkId) {
       setInputValue(bookmarkId);
@@ -207,7 +206,6 @@ export default function BookmarkDebugger() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Input Section */}
       <AdminCard>
         <div className="mb-3 flex items-center gap-2">
           <Search className="h-5 w-5 text-muted-foreground" />
@@ -240,7 +238,6 @@ export default function BookmarkDebugger() {
         </div>
       </AdminCard>
 
-      {/* Loading State */}
       {isLoading && (
         <AdminCard>
           <div className="flex items-center justify-center py-8">
@@ -249,7 +246,6 @@ export default function BookmarkDebugger() {
         </AdminCard>
       )}
 
-      {/* Error State */}
       {!isLoading && error && (
         <AdminCard>
           <div className="flex items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
@@ -266,13 +262,10 @@ export default function BookmarkDebugger() {
         </AdminCard>
       )}
 
-      {/* Debug Info Display */}
       {!isLoading && !error && debugInfo && (
         <AdminCard>
           <div className="space-y-4">
-            {/* Basic Info & Status */}
             <div className="grid gap-4 md:grid-cols-2">
-              {/* Basic Info */}
               <div className="rounded-lg border bg-muted/30 p-4">
                 <div className="mb-3 flex items-center gap-2">
                   <Database className="h-4 w-4 text-muted-foreground" />
@@ -338,7 +331,6 @@ export default function BookmarkDebugger() {
                 </div>
               </div>
 
-              {/* Status */}
               <div className="rounded-lg border bg-muted/30 p-4">
                 <div className="mb-3 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 text-muted-foreground" />
@@ -416,7 +408,6 @@ export default function BookmarkDebugger() {
               </div>
             </div>
 
-            {/* Content */}
             {(debugInfo.title ||
               debugInfo.summary ||
               debugInfo.linkInfo ||
@@ -514,7 +505,6 @@ export default function BookmarkDebugger() {
               </div>
             )}
 
-            {/* HTML Preview */}
             {debugInfo.linkInfo && debugInfo.linkInfo.htmlContentPreview && (
               <div className="rounded-lg border bg-muted/30 p-4">
                 <button
@@ -537,7 +527,6 @@ export default function BookmarkDebugger() {
               </div>
             )}
 
-            {/* Tags */}
             {debugInfo.tags.length > 0 && (
               <div className="rounded-lg border bg-muted/30 p-4">
                 <div className="mb-3 flex items-center gap-2">
@@ -568,7 +557,6 @@ export default function BookmarkDebugger() {
               </div>
             )}
 
-            {/* Assets */}
             {debugInfo.assets.length > 0 && (
               <div className="rounded-lg border bg-muted/30 p-4">
                 <div className="mb-3 flex items-center gap-2">
@@ -615,7 +603,6 @@ export default function BookmarkDebugger() {
               </div>
             )}
 
-            {/* Actions */}
             <div className="rounded-lg border border-dashed bg-muted/20 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <RefreshCw className="h-4 w-4 text-muted-foreground" />

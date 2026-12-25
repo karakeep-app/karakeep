@@ -62,5 +62,4 @@ export const youTubeRenderer: ContentRenderer = {
   icon: Play,
   canRender: canRenderYouTube,
   component: YouTubeRendererComponent,
-  priority: 10,
 };

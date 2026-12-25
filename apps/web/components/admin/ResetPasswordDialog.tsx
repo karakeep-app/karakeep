@@ -138,11 +138,7 @@ export default function ResetPasswordDialog({
                     Close
                   </Button>
                 </DialogClose>
-                <ActionButton
-                  type="submit"
-                  loading={isPending}
-                  disabled={isPending}
-                >
+                <ActionButton type="submit" loading={isPending}>
                   Reset
                 </ActionButton>
               </DialogFooter>

@@ -94,7 +94,6 @@ export function DeleteAccount() {
 
   const onSubmit = (values: z.infer<typeof deleteAccountSchema>) => {
     setServerError(null);
-    form.clearErrors();
     deleteAccountMutation.mutate({ password: values.password });
   };
 

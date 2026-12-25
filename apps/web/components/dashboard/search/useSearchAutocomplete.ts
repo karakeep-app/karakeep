@@ -335,9 +335,6 @@ const useFeedSuggestions = (
 
     return feeds
       .filter((feed) => {
-        if (normalizedFeedSearchTerm.length === 0) {
-          return true;
-        }
         return feed.name.toLowerCase().includes(normalizedFeedSearchTerm);
       })
       .slice(0, MAX_DISPLAY_SUGGESTIONS)
@@ -388,9 +385,6 @@ const useListSuggestions = (
 
     return lists
       .filter((list) => {
-        if (normalizedListSearchTerm.length === 0) {
-          return true;
-        }
         return list.name.toLowerCase().includes(normalizedListSearchTerm);
       })
       .filter((list) => {
@@ -443,9 +437,6 @@ const useSourceSuggestions = (
     }
 
     return SOURCE_VALUES.filter((source) => {
-      if (sourceSearchTerm.length === 0) {
-        return true;
-      }
       return source.startsWith(sourceSearchTerm);
     })
       .slice(0, MAX_DISPLAY_SUGGESTIONS)

@@ -245,7 +245,6 @@ export default function PublicBookmarkGrid({
           }),
           initialCursor: null,
           getNextPageParam: (lastPage) => lastPage.nextCursor,
-          refetchOnMount: true,
         },
       ),
     );

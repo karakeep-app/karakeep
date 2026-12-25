@@ -20,7 +20,7 @@ import ReaderBarActions, {
   ReaderMoreMenu,
 } from "@/components/dashboard/preview/ReaderBarActions";
 import ReaderView from "@/components/dashboard/preview/ReaderView";
-import { hostname } from "@/components/dashboard/preview/SavedPageOverview";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 import { readerColumnWidth } from "@/components/dashboard/preview/readerColumn";
 import { Button } from "@/components/ui/button";
 import {
@@ -160,7 +160,7 @@ export default function ReaderViewPage() {
             ) : (
               sourceUrl && (
                 <span className="min-w-0 truncate text-sm text-muted-foreground">
-                  {hostname(sourceUrl)}
+                  {getDisplayDomain(sourceUrl)}
                 </span>
               )
             )}

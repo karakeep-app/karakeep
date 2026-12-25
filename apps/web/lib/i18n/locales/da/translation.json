@@ -19,7 +19,6 @@
     "unarchive": "Gendan",
     "unarchive_hint": "Flyt tilbage til Hjem",
     "favorite": "Stjernemarker",
-    "change_layout": "Skift layout",
     "recrawl": "Gennemsøg igen",
     "add_to_list": "Tilføj til liste",
     "select": "Vælg",
@@ -53,7 +52,6 @@
       "oldest_first": "Ældste først",
       "relevant_first": "Mest relevant først"
     },
-    "open_editor": "Åbn editor",
     "toggle_show_archived": "Vis arkiverede",
     "confirm": "Bekræft",
     "regenerate": "Regenerér",
@@ -78,14 +76,8 @@
   "settings": {
     "import": {
       "export_links_and_notes": "JSON omfatter links, tekstnoter, titler, tags og lister. HTML omfatter kun links, titler og tags.",
-      "import_bookmarks_from_omnivore_export": "Importér bogmærker fra Omnivore-eksport",
-      "import_bookmarks_from_karakeep_export": "Importér bogmærker fra Karakeep-eksport",
       "import_export": "Import / eksport",
       "page_description": "Hent bogmærker fra andre tjenester, eller tag en kopi af dine egne.",
-      "import_export_bookmarks": "Import / eksport af bogmærker",
-      "import_bookmarks_from_html_file": "Importér bogmærker fra HTML-fil",
-      "import_bookmarks_from_pocket_export": "Importér bogmærker fra Pocket-eksport",
-      "import_bookmarks_from_matter_export": "Importér bogmærker fra Matter-eksport",
       "imported_bookmarks": "Importerede bogmærker",
       "export_title": "Eksport",
       "export_format": "Format",
@@ -102,13 +94,7 @@
       "invalid_file_expected": "Forventet format: {{format}}",
       "invalid_file_help": "Se importguiden",
       "quota_exceeded": "Importkvoten er overskredet",
-      "progress": "{{done}} af {{total}} bogmærker behandlet",
-      "import_bookmarks_from_linkwarden_export": "Importér bogmærker fra Linkwarden-eksport",
-      "import_bookmarks_from_tab_session_manager_export": "Importér bogmærker fra Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importér bogmærker fra mymind-eksport",
-      "import_bookmarks_from_instapaper_export": "Importér bogmærker fra Instapaper-eksport",
-      "import_bookmarks_from_readwise_reader_export": "Importér bogmærker fra Readwise Reader-eksport",
-      "import_bookmarks_from_onetab_export": "Importér bogmærker fra OneTab-eksport"
+      "progress": "{{done}} af {{total}} bogmærker behandlet"
     },
     "back_to_app": "Tilbage til appen",
     "info": {
@@ -133,9 +119,7 @@
       "new_password": "Ny adgangskode",
       "confirm_new_password": "Bekræft ny adgangskode",
       "change_password": "Skift adgangskode",
-      "options": "Indstillinger",
       "user_settings": {
-        "user_settings_updated": "Indstillinger opdateret",
         "bookmark_click_action": {
           "title": "Handling ved klik på bogmærke",
           "open_external_url": "Åbn original URL",
@@ -149,7 +133,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Apparatspecifikke indstillinger er aktive",
-        "using_default": "Bruger klientstandard",
         "clear_override_hint": "Ryd enhedstilsidesættelsen for at bruge den globale indstilling ({{value}}).",
         "font_size": "Skriftstørrelse",
         "font_family": "Skrifttype",
@@ -171,7 +154,6 @@
         "increase_line_height": "Forøg linjehøjde",
         "serif": "Serif",
         "preview": "Forhåndsvisning",
-        "not_set": "Ikke angivet",
         "clear_local_overrides": "Ryd enhedsindstillinger",
         "preview_text": "\"The quick brown fox jumps over the lazy dog.\" Sådan vises din tekst i læsevisning.",
         "local_overrides_cleared": "Enhedsindstillinger ryddet",
@@ -182,11 +164,9 @@
         "save_hint": "Gem indstillinger kun for denne enhed, eller synkroniser dem på tværs af alle enheder.",
         "saved_everywhere_hint": "Gemt på alle dine enheder",
         "saved_with_device_hint": "Nogle indstillinger gælder kun for denne enhed.",
-        "save_as_default": "Gem som standard",
         "save_to_device": "Denne enhed",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Ikke-gemte ændringer i forhåndsvisning; enhedsindstillinger adskiller sig fra globale",
-        "adjust_hint": "Juster indstillingerne ovenfor for at se et eksempel på ændringerne"
+        "tooltip_preview_and_local": "Ikke-gemte ændringer i forhåndsvisning; enhedsindstillinger adskiller sig fra globale"
       },
       "security": "Sikkerhed",
       "password_hint_one": "Brug mindst {{count}} tegn.",
@@ -200,7 +180,6 @@
         "remove_confirm_title": "Fjern avatar?",
         "updated": "Avatar opdateret",
         "removed": "Avatar fjernet",
-        "description": "Upload et firkantet billede, som du kan bruge som din avatar.",
         "remove_confirm_description": "Dette vil fjerne dit nuværende profilbillede.",
         "title": "Profilbillede",
         "remove": "Fjern avatar"
@@ -265,8 +244,6 @@
       "no_preference": "Ingen præference",
       "curated_tags": "Udvalgte tags",
       "curated_tags_description": "Du kan eventuelt begrænse AI-tagging til kun at bruge tags fra denne liste. Når der ikke er valgt nogen tags, genererer AI'en frit tags.",
-      "curated_tags_updated": "Udvalgte tags opdateret",
-      "curated_tags_update_failed": "Kunne ikke opdatere udvalgte tags",
       "preferences_title": "AI-præferencer",
       "curated_tags_placeholder": "Vælg udvalgte tags",
       "applies_to": "Gælder for",
@@ -277,10 +254,8 @@
       "prompt_deleted": "Prompt slettet"
     },
     "broken_links": {
-      "crawling_status": "Gennemsøgningsstatus",
       "broken_links": "Ødelagte links",
       "last_crawled_at": "Sidst tjekket",
-      "crawling_failed": "Gennemsøgning mislykkedes",
       "description": "Gennemgå links, der ikke kunne hentes, prøv dem igen, eller fjern gamle bogmærker.",
       "category_all": "Kræver opmærksomhed",
       "category_blocked": "Adgang blokeret",
@@ -330,10 +305,7 @@
       "new_api_key_desc": "Giv din API-nøgle et unikt navn.",
       "api_keys": "API-nøgler",
       "new_api_key": "Ny API-nøgle",
-      "key_success": "Nøglen blev succesfuldt oprettet",
-      "key_success_please_copy": "Kopiér venligst nøglen og gem den et sikkert sted. Vær opmærksom på, at du ikke vil kunne få adgang til den igen, efter dialogboksen lukkes.",
       "regenerate_api_key": "Regenerér API-nøgle",
-      "key_regenerated": "Nøglen blev regenereret",
       "key_regenerated_please_copy": "Gem den et sikkert sted. Den gamle nøgle er trukket tilbage og virker ikke længere.",
       "regenerate_warning": "Regenerér \"{{name}}\"? Dette kan ikke fortrydes.",
       "regenerate_confirmation": "Dette vil tilbagekalde den aktuelle nøgle og generere en ny. Alle programmer, der bruger den aktuelle nøgle, stopper med at virke.",
@@ -453,13 +425,10 @@
       "webhooks": "Webhooks",
       "events": {
         "title": "Begivenheder",
-        "created": "Oprettet",
-        "edited": "Redigeret",
         "select": "Vælg hændelser",
         "search": "Søg i hændelser",
         "none_found": "Ingen hændelser fundet",
-        "select_at_least_one": "Vælg mindst én hændelse",
-        "crawled": "Gennemgået"
+        "select_at_least_one": "Vælg mindst én hændelse"
       },
       "description": "Send ændringer i bogmærker til dine egne tjenester.",
       "url_error": "Indtast en fuld URL, f.eks. https://example.com/webhook",
@@ -471,7 +440,6 @@
       "delete_webhook_title": "Slet webhook?",
       "delete_webhook_confirmation": "Slet denne webhook? Dette kan ikke fortrydes.",
       "edit_webhook": "Rediger webhook",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Ingen webhooks endnu",
       "no_webhooks_description": "Tilføj en URL, og vælg de hændelser, der skal kalde den: oprettet, redigeret eller gennemsøgt.",
       "webhook_created": "Webhook oprettet",
@@ -490,34 +458,17 @@
       "page_description": "Se, hvad der fylder, og fjern det, du ikke har brug for.",
       "delete_asset": "Slet vedhæftning",
       "delete_asset_title": "Slet vedhæftning?",
-      "asset_link": "Link til vedhæftning",
-      "asset_type": "Vedhæftningstype",
       "delete_asset_confirmation": "Slet denne vedhæftning? Dette kan ikke fortrydes.",
       "no_assets_description": "Skærmbilleder, gemte sider og filer fra dine bogmærker vises her.",
       "view_asset": "Vis vedhæftning",
       "view_bookmark": "Vis bogmærke",
-      "types": {
-        "screenshot": "Skærmbillede",
-        "pdf": "PDF",
-        "assetScreenshot": "Skærmbillede af vedhæftning",
-        "fullPageArchive": "Gemt side",
-        "precrawledArchive": "Gemt side (uploadet)",
-        "bannerImage": "Bannerbillede",
-        "video": "Video",
-        "bookmarkAsset": "Bogmærkefil",
-        "linkHtmlContent": "HTML-indhold",
-        "userUploaded": "Uploadet fil",
-        "avatar": "Profilbillede",
-        "unknown": "Ukendt"
-      },
       "no_bookmark": "Intet bogmærke",
       "asset_deleted": "Vedhæftning slettet",
       "sort_label": "Sortér vedhæftninger",
       "sort_size": "Største først",
       "sort_newest": "Nyeste først",
       "total_one": "{{count}} vedhæftning · {{size}}",
-      "total_other": "{{count}} vedhæftninger · {{size}}",
-      "bookmark_link": "Bogmærkelink"
+      "total_other": "{{count}} vedhæftninger · {{size}}"
     },
     "rules": {
       "whenever": "Når som helst ...",
@@ -675,9 +626,7 @@
       "excl_vat": "ekskl. moms",
       "yearly_savings": "Spar {{percent}}%",
       "pro_feature_bookmarks": "50.000 bogmærker",
-      "pro_feature_storage": "50 GB lagerplads",
-      "pro_feature_ai_tagging": "AI-drevet tagging",
-      "pro_feature_full_text_search": "Fuldtekstsøgning"
+      "pro_feature_storage": "50 GB lagerplads"
     },
     "import_sessions": {
       "title": "Importsessioner",
@@ -927,12 +876,10 @@
     "users_list": {
       "create_user": "Ny bruger",
       "users_list": "Brugere",
-      "change_role": "Skift rolle",
       "reset_password": "Nulstil adgangskode",
       "delete_user": "Slet bruger",
       "num_bookmarks": "Bogmærker",
       "asset_sizes": "Lagerplads",
-      "local_user": "Lokal bruger",
       "confirm_password": "Bekræft adgangskode",
       "delete_user_confirm_description": "Slet \"{{name}}\"? Dette kan ikke fortrydes.",
       "unlimited": "Ubegrænset",
@@ -956,10 +903,8 @@
     "admin_tools": {
       "admin_tools": "Administrationsværktøjer",
       "bookmark_debugger": "Fejlfinding af bogmærker",
-      "bookmark_id": "Bogmærke-ID",
       "bookmark_id_placeholder": "Bogmærke-ID",
       "lookup": "Slå op",
-      "debug_info": "Fejlfindingsoplysninger",
       "basic_info": "Grundlæggende oplysninger",
       "status": "Status",
       "content": "Indhold",
@@ -968,7 +913,6 @@
       "url": "URL",
       "source_url": "Kilde-URL",
       "asset_type": "Vedhæftningstype",
-      "file_name": "Filnavn",
       "owner_user_id": "Ejerens bruger-ID",
       "tagging_status": "Tagging-status",
       "summarization_status": "Status for opsummering",
@@ -979,7 +923,6 @@
       "reindex": "Genindekser",
       "retag": "Tag igen",
       "resummarize": "Opsummer igen",
-      "bookmark_not_found": "Bogmærke ikke fundet",
       "action_success": "Handling fuldført med succes",
       "action_failed": "Handling mislykkedes",
       "recrawl_queued": "Ny gennemsøgning sat i kø",
@@ -1065,16 +1008,10 @@
       "keep_editing": "Fortsæt redigering"
     },
     "text_toolbar": {
-      "undo": "Fortryd",
-      "redo": "Annuller fortryd",
       "italic": "Kursiv",
-      "underline": "Understregning",
       "strikethrough": "Gennemstreget",
       "code": "Kode",
       "highlight": "Fremhæv",
-      "align_left": "Venstrejustér",
-      "align_center": "Centrér",
-      "align_right": "Højrejustér",
       "raw_markdown": "Rå Markdown",
       "markdown_shortcuts": {
         "label": "Markdown-genveje",
@@ -1114,7 +1051,6 @@
       "bold": "Fed"
     },
     "drop_files": "Slip dit billede, din PDF eller din Markdown-fil",
-    "placeholder": "Indsæt et link eller billede, skriv en note, eller træk og slip et billede her…",
     "placeholder_v2": "Indsæt et link, skriv en note eller slip et billede…"
   },
   "common": {
@@ -1123,11 +1059,9 @@
       "admin": "Admin"
     },
     "tags": "Tags",
-    "experimental": "Eksperimentel",
     "role": "Rolle",
     "archive": "Arkiv",
     "actions": "Handlinger",
-    "action": "Handling",
     "created_at": "Oprettet",
     "attachments": "Vedhæftninger",
     "screenshot": "Skærmbillede",
@@ -1148,27 +1082,22 @@
     "bookmark_types": {
       "link": "Link",
       "text": "Tekst",
-      "media": "Medie",
-      "title": "Bogmærketype"
+      "media": "Medie"
     },
     "highlights": "Fremhævninger",
     "source": "Kilde",
     "type": "Type",
-    "size": "Størrelse",
     "updated_at": "Opdateret",
     "title": "Titel",
     "description": "Beskrivelse",
     "summary": "Opsummering",
-    "quota": "Kvote",
     "bookmarks": "Bogmærker",
-    "storage": "Lagring",
     "actions_for": "Handlinger for {{name}}",
     "delete_named": "Slet {{name}}?",
     "optional_field": "{{label}} (valgfrit)",
     "show_password": "Vis adgangskode",
     "hide_password": "Skjul adgangskode",
     "pdf": "Gemt PDF",
-    "default": "Standard",
     "id": "ID",
     "last_used": "Sidst brugt"
   },
@@ -1239,7 +1168,6 @@
       "current": "Nuværende samarbejdspartnere",
       "enter_email": "Indtast e-mailadresse",
       "please_enter_email": "Angiv en e-mailadresse",
-      "added_successfully": "Samarbejdspartner tilføjet",
       "failed_to_add": "Kunne ikke tilføje samarbejdspartner",
       "removed": "Samarbejdspartner fjernet",
       "failed_to_remove": "Kunne ikke fjerne samarbejdspartner",
@@ -1291,7 +1219,6 @@
     "summary_bookmark_other": "{{count}} bogmærker",
     "items_count_one": "{{count}} bogmærke",
     "items_count_other": "{{count}} bogmærker",
-    "list_name": "Listenavn",
     "builder": {
       "age": "Alder",
       "any": "Alle",
@@ -1354,7 +1281,6 @@
   "preview": {
     "view_original": "Se original",
     "open_on_host": "Åbn på {{host}}",
-    "cached_content": "Cachelagret indhold",
     "reader_view": "Læsevisning",
     "page_overview": "Sideoversigt",
     "try_reader_view": "Prøv læsevisning",
@@ -1393,11 +1319,9 @@
       "no_video": "Ingen video endnu — Gem en"
     },
     "reader_options": "Læserindstillinger",
-    "lists_add": "Tilføj til liste",
     "lists_search": "Søg i lister…",
     "lists_none_found": "Ingen lister fundet",
     "renderer_error": "Fejl i visningen",
-    "upload_file": "Upload fil",
     "saved": "Gemt",
     "saving": "Gemmer…",
     "note_save_failed": "Din note kunne ikke gemmes",
@@ -1411,10 +1335,7 @@
     "published_on": "Udgivet {{date}}",
     "by_author": "Af {{author}}",
     "note_placeholder": "Tilføj en note…",
-    "edit_note": "Rediger note",
     "note_title_label": "Titel (valgfrit)",
-    "collapse_section": "Skjul",
-    "expand_section": "Udvid",
     "attachments": {
       "add_banner": "Tilføj bannerbillede",
       "upload_file": "Upload fil",
@@ -1485,14 +1406,12 @@
     "lists": {
       "created": "Liste oprettet",
       "updated": "Liste opdateret",
-      "merged": "Liste flettet",
-      "deleted": "Liste slettet"
+      "merged": "Liste flettet"
     },
     "tags": {
       "created": "Tag oprettet",
       "failed_to_create": "Kunne ikke oprette tag",
-      "updated": "Tag opdateret",
-      "failed_to_update": "Kunne ikke opdatere tag"
+      "updated": "Tag opdateret"
     }
   },
   "cleanups": {
@@ -1524,7 +1443,6 @@
     "not_found_description": "Den liste, du leder efter, findes ikke eller er muligvis blevet fjernet."
   },
   "highlights": {
-    "no_highlights": "Du har ikke nogen fremhævninger endnu.",
     "empty_title": "Ingen fremhævninger endnu",
     "empty_description": "Markér tekst i et bogmærkes læsevisning, og vælg en farve for at gemme den her.",
     "clear_filter": "Ryd filter",
@@ -1588,7 +1506,6 @@
     "title_does_not_contain": "Titel indeholder ikke",
     "is_broken_link": "Har ødelagt link",
     "tags": "Tags",
-    "no_suggestions": "Ingen forslag",
     "filters": "Filtre",
     "is_not_broken_link": "Har fungerende link",
     "lists": "Lister",
@@ -1605,11 +1522,7 @@
     "mode_semantic_description": "Find konceptuelt lignende bogmærker, selv uden fælles ord. Langsommere end nøgleordssøgning.",
     "short_placeholder": "Søg…",
     "query_language_help": "Hjælp til søgesproget",
-    "not_configured_title": "Søgning er ikke konfigureret på denne server",
-    "not_configured_description": "Fuldtekstsøgning kræver Meilisearch. Angiv MEILI_ADDR i serverkonfigurationen for at slå det til.",
-    "not_configured_docs": "Læs konfigurationsdokumentationen",
     "unavailable_title": "Søgning er ikke tilgængelig på denne server. Spørg din administrator.",
-    "unavailable_browse": "Du kan stadig gennemse dine tags og lister.",
     "keyword_placeholder": "Søg i titler, tekst, URL'er og tags…",
     "hybrid_placeholder": "Søg efter ord eller betydning…",
     "semantic_placeholder": "Beskriv hvad du husker…"
@@ -1681,7 +1594,6 @@
     "loading": "Samler dit år…",
     "failed_to_load": "Din {{year}}-opsummering kunne ikke indlæses. Prøv igen om lidt.",
     "retry": "Prøv igen",
-    "footer": "Lavet med Karakeep",
     "cover": {
       "title": "Dit år, gemt.",
       "hint": "Tryk for at bladre igennem."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Siden blev ikke fundet",
-    "go_back": "Gå tilbage",
-    "go_home": "Gå til forsiden",
     "try_again": "Prøv igen"
   }
 }

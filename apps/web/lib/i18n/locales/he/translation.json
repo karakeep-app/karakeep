@@ -1,12 +1,10 @@
 {
   "common": {
-    "default": "ברירת מחדל",
     "id": "מזהה",
     "url": "URL",
     "name": "שם",
     "email": "אימייל",
     "password": "סיסמה",
-    "action": "פעולה",
     "actions": "פעולות",
     "created_at": "נוצר ב-",
     "updated_at": "עודכן ב-",
@@ -14,7 +12,6 @@
     "key": "מפתח",
     "role": "תפקיד",
     "type": "סוג",
-    "size": "גודל",
     "roles": {
       "user": "משתמש",
       "admin": "מנהל מערכת"
@@ -24,7 +21,6 @@
     "page_not_found_description": "ייתכן שהדף הועבר, או שהוא לא קיים.",
     "untitled": "ללא כותרת",
     "lists": "רשימות",
-    "experimental": "ניסיוני",
     "search": "חיפוש",
     "tags": "תגיות",
     "note": "הערה",
@@ -40,14 +36,11 @@
     "description": "תיאור",
     "summary": "סיכום",
     "bookmark_types": {
-      "title": "סוג סימנייה",
       "link": "קישור",
       "text": "טקסט",
       "media": "מדיה"
     },
-    "quota": "מכסה",
     "bookmarks": "סימניות",
-    "storage": "אחסון",
     "actions_for": "פעולות עבור {{name}}",
     "delete_named": "למחוק את {{name}}?",
     "optional_field": "{{label}} (אופציונלי)",
@@ -104,7 +97,6 @@
     "drag_to_list": "גרירה לרשימה",
     "go_back": "חזרה",
     "go_home": "מעבר לדף הבית",
-    "change_layout": "שינוי פריסה",
     "archive": "ארכיון",
     "unarchive": "שחזור",
     "unarchive_hint": "החזרה לדף הבית",
@@ -140,7 +132,6 @@
     "edit_note": "עריכת הערה",
     "rename": "שינוי שם",
     "confirm": "אישור",
-    "open_editor": "פתיחת העורך",
     "create": "יצירה",
     "fetch_now": "אחזור כעת",
     "summarize_with_ai": "סיכום באמצעות AI",
@@ -167,7 +158,6 @@
     "expand": "הרחבה"
   },
   "highlights": {
-    "no_highlights": "עדיין אין לך הדגשות.",
     "empty_title": "אין עדיין הדגשות",
     "empty_description": "בחר טקסט בתצוגת הקריאה של סימנייה ובחר צבע כדי לשמור אותו כאן.",
     "clear_filter": "ניקוי סינון",
@@ -208,11 +198,9 @@
       "current_password": "סיסמה נוכחית",
       "new_password": "סיסמה חדשה",
       "confirm_new_password": "אישור סיסמה חדשה",
-      "options": "אפשרויות",
       "interface_lang": "שפת ממשק",
       "avatar": {
         "title": "תמונת פרופיל",
-        "description": "העלה תמונה ריבועית שתשמש כאווטאר שלך.",
         "upload": "העלאת אווטאר",
         "change": "שינוי אווטאר",
         "remove": "הסרת תמונת פרופיל",
@@ -222,7 +210,6 @@
         "removed": "תמונת הפרופיל הוסרה"
       },
       "user_settings": {
-        "user_settings_updated": "ההגדרות עודכנו",
         "bookmark_click_action": {
           "title": "פעולת לחיצה על סימנייה",
           "open_external_url": "פתיחת כתובת ה-URL המקורית",
@@ -245,10 +232,7 @@
         "font_family": "גופן",
         "font_size": "גודל גופן",
         "line_height": "גובה שורה",
-        "save_as_default": "שמירה כברירת מחדל",
         "clear_defaults": "ניקוי כל ברירות המחדל",
-        "not_set": "לא מוגדר",
-        "using_default": "משתמש בברירת המחדל של הלקוח",
         "preview": "תצוגה מקדימה",
         "preview_text": "השועל החום המהיר קופץ מעל הכלב העצלן. כך ייראה הטקסט בתצוגת הקורא שלך.",
         "defaults_cleared": "ברירות המחדל של הקורא נוקו",
@@ -269,7 +253,6 @@
         "save_hint": "שמור הגדרות למכשיר זה בלבד או סנכרן בין כל המכשירים.",
         "saved_everywhere_hint": "נשמר בכל המכשירים שלך",
         "saved_with_device_hint": "חלק מההגדרות חלות על מכשיר זה בלבד.",
-        "adjust_hint": "התאם את ההגדרות למעלה כדי לצפות בשינויים",
         "clear_override_hint": "נקה את דריסת המכשיר כדי להשתמש בהגדרה הגלובלית ({{value}}).",
         "preview_inline": "(תצוגה מקדימה)",
         "applies_everywhere": "השינויים נשמרים אוטומטית וחלים על כל המכשירים שלך, למעט מכשירים שיש להם הגדרות משלהם.",
@@ -380,8 +363,6 @@
       "inference_language_description": "בחירת השפה עבור תגיות וסיכומים שנוצרים על ידי בינה מלאכותית.",
       "curated_tags": "תגיות נבחרות",
       "curated_tags_description": "אפשרות להגביל את התיוג של הבינה המלאכותית לשימוש בתגיות מרשימה זו בלבד. כאשר לא נבחרו תגיות, הבינה המלאכותית יוצרת תגיות באופן חופשי.",
-      "curated_tags_updated": "התגיות הנבחרות עודכנו",
-      "curated_tags_update_failed": "עדכון התגיות שנבחרו נכשל",
       "preferences_title": "העדפות בינה מלאכותית",
       "curated_tags_placeholder": "בחירת תגיות נבחרות",
       "applies_to": "חל על",
@@ -424,9 +405,6 @@
       "url_error": "יש להזין כתובת URL מלאה, כמו https://example.com/webhook",
       "events": {
         "title": "אירועים",
-        "crawled": "נסרק",
-        "created": "נוצר",
-        "edited": "נערך",
         "select": "בחירת אירועים",
         "search": "חיפוש אירועים",
         "none_found": "לא נמצאו אירועים",
@@ -440,7 +418,6 @@
       "delete_webhook_title": "למחוק את ה-webhook?",
       "delete_webhook_confirmation": "למחוק את ה-webhook הזה? לא ניתן לבטל פעולה זו.",
       "edit_webhook": "עריכת webhook",
-      "webhook_url": "כתובת URL של Webhook",
       "no_webhooks": "אין עדיין webhooks",
       "no_webhooks_description": "הוסף כתובת URL ובחר את האירועים שיפעילו אותה: יצירה, עריכה או סריקה.",
       "webhook_created": "ה-webhook נוצר",
@@ -456,18 +433,6 @@
     "import": {
       "import_export": "ייבוא / ייצוא",
       "page_description": "הבאת סימניות משירותים אחרים, או יצירת עותק של הסימניות שלך.",
-      "import_export_bookmarks": "ייבוא / ייצוא סימניות",
-      "import_bookmarks_from_html_file": "ייבוא סימניות מקובץ HTML",
-      "import_bookmarks_from_pocket_export": "ייבוא סימניות מייצוא של Pocket",
-      "import_bookmarks_from_matter_export": "ייבוא סימניות מייצוא של Matter",
-      "import_bookmarks_from_omnivore_export": "ייבוא סימניות מייצוא של Omnivore",
-      "import_bookmarks_from_linkwarden_export": "ייבוא סימניות מייצוא של Linkwarden",
-      "import_bookmarks_from_karakeep_export": "ייבוא סימניות מייצוא של Karakeep",
-      "import_bookmarks_from_tab_session_manager_export": "ייבוא סימניות מ-Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "ייבוא סימניות מייצוא של mymind",
-      "import_bookmarks_from_instapaper_export": "ייבוא סימניות מייצוא של Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "ייבוא סימניות מייצוא של Readwise Reader",
-      "import_bookmarks_from_onetab_export": "ייבוא סימניות מייצוא של OneTab",
       "export_links_and_notes": "JSON כולל קישורים, הערות טקסט, כותרות, תגיות ורשימות. HTML כולל רק קישורים, כותרות ותגיות.",
       "imported_bookmarks": "סימניות שיובאו",
       "export_title": "ייצוא",
@@ -493,10 +458,7 @@
       "api_keys": "מפתחות API",
       "new_api_key": "מפתח API חדש",
       "new_api_key_desc": "תן למפתח ה-API שלך שם ייחודי.",
-      "key_success": "המפתח נוצר בהצלחה",
-      "key_success_please_copy": "אנא העתיקו את המפתח ושמרו אותו במקום בטוח. לאחר שתסגרו את תיבת הדו-שיח, לא תוכלו לגשת אליו שוב.",
       "regenerate_api_key": "הפקה מחדש של מפתח API",
-      "key_regenerated": "המפתח הופק מחדש בהצלחה",
       "key_regenerated_please_copy": "שמור אותו במקום בטוח. המפתח הישן בוטל ולא יעבוד יותר.",
       "regenerate_warning": "להפיק מחדש את \"{{name}}\"? לא ניתן לבטל פעולה זו.",
       "regenerate_confirmation": "פעולה זו תבטל את המפתח הנוכחי ותפיק מפתח חדש. כל האפליקציות שמשתמשות במפתח הנוכחי יפסיקו לעבוד.",
@@ -614,8 +576,6 @@
     "broken_links": {
       "broken_links": "קישורים שבורים",
       "last_crawled_at": "נבדק לאחרונה",
-      "crawling_status": "סטטוס סריקה",
-      "crawling_failed": "הסריקה נכשלה",
       "description": "סקירת קישורים שלא ניתן היה לאחזר, ניסיון חוזר או הסרת סימניות ישנות.",
       "category_all": "דורש תשומת לב",
       "category_blocked": "הגישה נחסמה",
@@ -667,29 +627,12 @@
       "manage_assets": "אחסון",
       "no_assets": "אין עדיין קבצים מצורפים",
       "page_description": "ראה מה תופס מקום והסר את מה שאינך צריך.",
-      "asset_type": "סוג קובץ מצורף",
-      "bookmark_link": "קישור לסימנייה",
-      "asset_link": "קישור לקובץ המצורף",
       "delete_asset": "מחיקת קובץ מצורף",
       "delete_asset_title": "למחוק את הקובץ המצורף?",
       "delete_asset_confirmation": "למחוק את הקובץ המצורף הזה? לא ניתן לבטל פעולה זו.",
       "no_assets_description": "צילומי מסך, דפים שמורים וקבצים מהסימניות שלך יופיעו כאן.",
       "view_asset": "הצגת הקובץ המצורף",
       "view_bookmark": "הצגת הסימנייה",
-      "types": {
-        "screenshot": "צילום מסך",
-        "pdf": "PDF",
-        "assetScreenshot": "צילום מסך של קובץ מצורף",
-        "fullPageArchive": "דף שמור",
-        "precrawledArchive": "דף שמור (הועלה)",
-        "bannerImage": "תמונת באנר",
-        "video": "וידאו",
-        "bookmarkAsset": "קובץ סימנייה",
-        "linkHtmlContent": "תוכן HTML",
-        "userUploaded": "קובץ שהועלה",
-        "avatar": "תמונת פרופיל",
-        "unknown": "לא ידוע"
-      },
       "no_bookmark": "אין סימנייה",
       "asset_deleted": "הקובץ המצורף נמחק",
       "sort_label": "מיון קבצים מצורפים",
@@ -791,9 +734,7 @@
       "excl_vat": "ללא מע\"מ",
       "yearly_savings": "חסוך {{percent}}%",
       "pro_feature_bookmarks": "50,000 סימניות",
-      "pro_feature_storage": "50GB אחסון",
-      "pro_feature_ai_tagging": "תיוג מבוסס בינה מלאכותית",
-      "pro_feature_full_text_search": "חיפוש בטקסט מלא"
+      "pro_feature_storage": "50GB אחסון"
     },
     "import_sessions": {
       "title": "סשנים של ייבוא",
@@ -1056,13 +997,11 @@
     "users_list": {
       "users_list": "משתמשים",
       "create_user": "משתמש חדש",
-      "change_role": "שינוי תפקיד",
       "reset_password": "איפוס סיסמה",
       "delete_user": "מחיקת משתמש",
       "delete_user_confirm_description": "למחוק את \"{{name}}\"? לא ניתן לבטל פעולה זו.",
       "num_bookmarks": "סימניות",
       "asset_sizes": "אחסון",
-      "local_user": "משתמש מקומי",
       "confirm_password": "אימות סיסמה",
       "unlimited": "ללא הגבלה",
       "edit_user": "עריכת משתמש",
@@ -1072,10 +1011,8 @@
     "admin_tools": {
       "admin_tools": "כלי ניהול",
       "bookmark_debugger": "ניפוי באגים בסימניות",
-      "bookmark_id": "מזהה סימניה",
       "bookmark_id_placeholder": "מזהה סימנייה",
       "lookup": "חיפוש",
-      "debug_info": "מידע לניפוי באגים",
       "basic_info": "מידע בסיסי",
       "status": "סטטוס",
       "content": "תוכן",
@@ -1084,7 +1021,6 @@
       "url": "URL",
       "source_url": "URL מקור",
       "asset_type": "סוג קובץ מצורף",
-      "file_name": "שם קובץ",
       "owner_user_id": "מזהה משתמש הבעלים",
       "tagging_status": "סטטוס תיוג",
       "summarization_status": "סטטוס סיכום",
@@ -1097,7 +1033,6 @@
       "regenerate_embedding": "יצירה מחדש של הטמעה",
       "retag": "תיוג מחדש",
       "resummarize": "סיכום מחדש",
-      "bookmark_not_found": "סימנייה לא נמצאה",
       "action_success": "הפעולה הושלמה בהצלחה",
       "action_failed": "הפעולה נכשלה",
       "recrawl_queued": "הסריקה מחדש נוספה לתור",
@@ -1184,7 +1119,6 @@
       "current": "שותפי עריכה נוכחיים",
       "enter_email": "הזן כתובת אימייל",
       "please_enter_email": "אנא הזן כתובת אימייל",
-      "added_successfully": "שותף העריכה נוסף בהצלחה",
       "invitation_sent": "ההזמנה נשלחה בהצלחה",
       "failed_to_add": "הוספת שותף העריכה נכשלה",
       "removed": "שותף העריכה הוסר",
@@ -1233,7 +1167,6 @@
     "items_count_one": "סימנייה אחת",
     "items_count_two": "{{count}} סימניות",
     "items_count_other": "{{count}} סימניות",
-    "list_name": "שם הרשימה",
     "builder": {
       "age": "גיל",
       "any": "הכל",
@@ -1383,7 +1316,6 @@
     "tags": "תגיות",
     "lists": "רשימות",
     "feeds": "פידים",
-    "no_suggestions": "אין הצעות",
     "mode_label": "מצב חיפוש",
     "mode_label_description": "בחרו כיצד Karakeep מוצא סימניות תואמות.",
     "mode_keyword": "מילת מפתח",
@@ -1394,11 +1326,7 @@
     "mode_semantic_description": "חיפוש סימניות דומות מבחינה רעיונית, גם ללא מילים משותפות. איטי יותר מחיפוש לפי מילת מפתח.",
     "short_placeholder": "חיפוש…",
     "query_language_help": "עזרה בשפת שאילתות החיפוש",
-    "not_configured_title": "החיפוש לא הוגדר בשרת זה",
-    "not_configured_description": "חיפוש בטקסט מלא דורש Meilisearch. הגדר את MEILI_ADDR בתצורת השרת כדי להפעיל אותו.",
-    "not_configured_docs": "קרא את תיעוד התצורה",
     "unavailable_title": "החיפוש אינו זמין בשרת זה. פנה למנהל המערכת.",
-    "unavailable_browse": "עדיין ניתן לעיין בתגיות וברשימות שלך.",
     "keyword_placeholder": "חיפוש בכותרות, טקסט, כתובות URL ותגיות…",
     "hybrid_placeholder": "חיפוש לפי מילים או משמעות…",
     "semantic_placeholder": "תארו את מה שאתם זוכרים…"
@@ -1406,7 +1334,6 @@
   "preview": {
     "view_original": "הצגת המקור",
     "open_on_host": "פתיחה ב-{{host}}",
-    "cached_content": "תוכן שמור במטמון",
     "reader_view": "תצוגת קורא",
     "page_overview": "סקירת הדף",
     "try_reader_view": "נסה את תצוגת הקורא",
@@ -1453,11 +1380,9 @@
       "no_video": "אין עדיין וידאו — שמור אחד"
     },
     "reader_options": "אפשרויות קורא",
-    "lists_add": "הוספה לרשימה",
     "lists_search": "חיפוש רשימות…",
     "lists_none_found": "לא נמצאו רשימות",
     "renderer_error": "שגיאת תצוגה",
-    "upload_file": "העלאת קובץ",
     "saved": "נשמר",
     "saving": "שומר…",
     "note_save_failed": "לא ניתן היה לשמור את ההערה שלך",
@@ -1471,10 +1396,7 @@
     "published_on": "פורסם {{date}}",
     "by_author": "מאת {{author}}",
     "note_placeholder": "הוספת הערה…",
-    "edit_note": "עריכת הערה",
     "note_title_label": "כותרת (אופציונלי)",
-    "collapse_section": "כיווץ",
-    "expand_section": "הרחבה",
     "attachments": {
       "add_banner": "הוספת תמונת באנר",
       "upload_file": "העלאת קובץ",
@@ -1504,7 +1426,6 @@
     "multiple_urls_dialog_desc": "הקלט מכיל מספר כתובות אתרים בשורות נפרדות. האם ברצונך לייבוא אותן כסימניות נפרדות?",
     "import_as_text": "ייבוא כסימניית טקסט",
     "import_as_separate_bookmarks": "ייבוא כסימניות נפרדות",
-    "placeholder": "הדבק קישור או תמונה, כתוב הערה או גרור ושחרר תמונה לכאן…",
     "placeholder_v2": "הדבק קישור, כתוב הערה או שחרר תמונה…",
     "new_item": "סימנייה חדשה",
     "disabled_submissions": "הגשות מושבתות",
@@ -1515,17 +1436,11 @@
       "keep_editing": "המשך עריכה"
     },
     "text_toolbar": {
-      "undo": "ביטול פעולה",
-      "redo": "ביצוע שוב",
       "bold": "מודגש",
       "italic": "נטוי",
-      "underline": "קו תחתי",
       "strikethrough": "קו חוצה",
       "code": "קוד",
       "highlight": "הדגשה",
-      "align_left": "יישור לשמאל",
-      "align_center": "יישור למרכז",
-      "align_right": "יישור לימין",
       "raw_markdown": "Markdown גולמי",
       "markdown_shortcuts": {
         "label": "קיצורי דרך של Markdown",
@@ -1625,14 +1540,12 @@
     "lists": {
       "created": "הרשימה נוצרה",
       "updated": "הרשימה עודכנה",
-      "merged": "הרשימה מוזגה",
-      "deleted": "הרשימה נמחקה"
+      "merged": "הרשימה מוזגה"
     },
     "tags": {
       "created": "התגית נוצרה",
       "failed_to_create": "יצירת התגית נכשלה",
-      "updated": "התגית עודכנה",
-      "failed_to_update": "עדכון התגית נכשל"
+      "updated": "התגית עודכנה"
     }
   },
   "banners": {
@@ -1701,7 +1614,6 @@
     "loading": "אוספים את השנה שלך…",
     "failed_to_load": "לא ניתן לטעון את סיכום שנת {{year}} שלך. כדאי לנסות שוב בעוד רגע.",
     "retry": "ניסיון חוזר",
-    "footer": "נעשה באמצעות Karakeep",
     "cover": {
       "title": "השנה שלך, שמורה.",
       "hint": "אפשר להקיש כדי לדפדף."
@@ -1835,9 +1747,6 @@
     }
   },
   "errors": {
-    "page_not_found": "הדף לא נמצא",
-    "go_back": "חזרה",
-    "go_home": "מעבר לדף הבית",
     "try_again": "נסה שוב"
   }
 }

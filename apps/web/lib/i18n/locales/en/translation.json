@@ -1,12 +1,10 @@
 {
   "common": {
-    "default": "Default",
     "id": "ID",
     "url": "URL",
     "name": "Name",
     "email": "Email",
     "password": "Password",
-    "action": "Action",
     "actions": "Actions",
     "created_at": "Created at",
     "updated_at": "Updated at",
@@ -14,7 +12,6 @@
     "key": "Key",
     "role": "Role",
     "type": "Type",
-    "size": "Size",
     "roles": {
       "user": "User",
       "admin": "Admin"
@@ -24,7 +21,6 @@
     "page_not_found_description": "This page may have moved, or it doesn't exist.",
     "untitled": "Untitled",
     "lists": "Lists",
-    "experimental": "Experimental",
     "search": "Search",
     "tags": "Tags",
     "note": "Note",
@@ -40,14 +36,11 @@
     "description": "Description",
     "summary": "Summary",
     "bookmark_types": {
-      "title": "Bookmark type",
       "link": "Link",
       "text": "Text",
       "media": "Media"
     },
-    "quota": "Quota",
     "bookmarks": "Bookmarks",
-    "storage": "Storage",
     "actions_for": "Actions for {{name}}",
     "delete_named": "Delete {{name}}?",
     "optional_field": "{{label}} (optional)",
@@ -101,7 +94,6 @@
     "drag_to_list": "Drag to a list",
     "go_back": "Go back",
     "go_home": "Go home",
-    "change_layout": "Change layout",
     "archive": "Archive",
     "unarchive": "Restore",
     "unarchive_hint": "Return to Home",
@@ -137,7 +129,6 @@
     "edit_note": "Edit note",
     "rename": "Rename",
     "confirm": "Confirm",
-    "open_editor": "Open editor",
     "create": "Create",
     "fetch_now": "Fetch now",
     "summarize_with_ai": "Summarise with AI",
@@ -164,7 +155,6 @@
     "expand": "Expand"
   },
   "highlights": {
-    "no_highlights": "You don't have any highlights yet.",
     "empty_title": "No highlights yet",
     "empty_description": "Select text in a bookmark's reader view and pick a colour to save it here.",
     "clear_filter": "Clear filter",
@@ -205,11 +195,9 @@
       "current_password": "Current password",
       "new_password": "New password",
       "confirm_new_password": "Confirm new password",
-      "options": "Options",
       "interface_lang": "Interface language",
       "avatar": {
         "title": "Profile photo",
-        "description": "Upload a square image to use as your avatar.",
         "upload": "Upload avatar",
         "change": "Change avatar",
         "remove": "Remove avatar",
@@ -219,7 +207,6 @@
         "removed": "Avatar removed"
       },
       "user_settings": {
-        "user_settings_updated": "Settings updated",
         "bookmark_click_action": {
           "title": "Bookmark click action",
           "open_external_url": "Open original URL",
@@ -242,10 +229,7 @@
         "font_family": "Font family",
         "font_size": "Font size",
         "line_height": "Line height",
-        "save_as_default": "Save as default",
         "clear_defaults": "Clear all defaults",
-        "not_set": "Not set",
-        "using_default": "Using client default",
         "preview": "Preview",
         "preview_text": "The quick brown fox jumps over the lazy dog. This is how your reader view text will appear.",
         "defaults_cleared": "Reader defaults cleared",
@@ -266,7 +250,6 @@
         "save_hint": "Save settings for this device only or sync across all devices.",
         "saved_everywhere_hint": "Saved to all your devices",
         "saved_with_device_hint": "Some settings apply to this device only.",
-        "adjust_hint": "Adjust settings above to preview changes",
         "clear_override_hint": "Clear device override to use global setting ({{value}}).",
         "preview_inline": "(preview)",
         "applies_everywhere": "Changes save automatically and apply on all your devices, except where a device has its own settings.",
@@ -375,8 +358,6 @@
       "inference_language_description": "Choose language for AI-generated tags and summaries.",
       "curated_tags": "Curated tags",
       "curated_tags_description": "Optionally restrict AI tagging to only use tags from this list. When no tags are selected, the AI generates tags freely.",
-      "curated_tags_updated": "Curated tags updated",
-      "curated_tags_update_failed": "Failed to update curated tags",
       "preferences_title": "AI preferences",
       "curated_tags_placeholder": "Select curated tags",
       "applies_to": "Applies to",
@@ -419,9 +400,6 @@
       "url_error": "Enter a full URL, like https://example.com/webhook",
       "events": {
         "title": "Events",
-        "crawled": "Crawled",
-        "created": "Created",
-        "edited": "Edited",
         "select": "Select events",
         "search": "Search events",
         "none_found": "No events found",
@@ -435,7 +413,6 @@
       "delete_webhook_title": "Delete webhook?",
       "delete_webhook_confirmation": "Delete this webhook? This can't be undone.",
       "edit_webhook": "Edit webhook",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "No webhooks yet",
       "no_webhooks_description": "Add a URL and pick the events that should call it: created, edited or crawled.",
       "webhook_created": "Webhook created",
@@ -451,18 +428,6 @@
     "import": {
       "import_export": "Import / export",
       "page_description": "Bring in bookmarks from other services, or take a copy of yours.",
-      "import_export_bookmarks": "Import / export bookmarks",
-      "import_bookmarks_from_html_file": "Import bookmarks from HTML file",
-      "import_bookmarks_from_pocket_export": "Import bookmarks from Pocket export",
-      "import_bookmarks_from_matter_export": "Import bookmarks from Matter export",
-      "import_bookmarks_from_omnivore_export": "Import bookmarks from Omnivore export",
-      "import_bookmarks_from_linkwarden_export": "Import bookmarks from Linkwarden export",
-      "import_bookmarks_from_karakeep_export": "Import bookmarks from Karakeep export",
-      "import_bookmarks_from_tab_session_manager_export": "Import bookmarks from Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Import bookmarks from mymind export",
-      "import_bookmarks_from_instapaper_export": "Import bookmarks from Instapaper export",
-      "import_bookmarks_from_readwise_reader_export": "Import bookmarks from Readwise Reader export",
-      "import_bookmarks_from_onetab_export": "Import bookmarks from OneTab export",
       "export_links_and_notes": "JSON includes links, text notes, titles, tags and lists. HTML includes only links, titles and tags.",
       "imported_bookmarks": "Imported bookmarks",
       "export_title": "Export",
@@ -488,10 +453,7 @@
       "api_keys": "API keys",
       "new_api_key": "New API key",
       "new_api_key_desc": "Give your API key a unique name.",
-      "key_success": "Key was successfully created",
-      "key_success_please_copy": "Please copy the key and store it somewhere safe. Once you close the dialog, you won't be able to access it again.",
       "regenerate_api_key": "Regenerate API key",
-      "key_regenerated": "Key was successfully regenerated",
       "key_regenerated_please_copy": "Store it somewhere safe. The old key is revoked and no longer works.",
       "regenerate_warning": "Regenerate \"{{name}}\"? This can't be undone.",
       "regenerate_confirmation": "This will revoke the current key and generate a new one. Any applications using the current key will stop working.",
@@ -621,8 +583,6 @@
     "broken_links": {
       "broken_links": "Broken links",
       "last_crawled_at": "Last checked",
-      "crawling_status": "Crawling status",
-      "crawling_failed": "Crawling failed",
       "description": "Review links that could not be fetched, retry them or remove old bookmarks.",
       "category_all": "Needs attention",
       "category_blocked": "Access blocked",
@@ -670,29 +630,12 @@
       "manage_assets": "Storage",
       "no_assets": "No attachments yet",
       "page_description": "See what takes up space and remove what you don't need.",
-      "asset_type": "Attachment type",
-      "bookmark_link": "Bookmark link",
-      "asset_link": "Attachment link",
       "delete_asset": "Delete attachment",
       "delete_asset_title": "Delete attachment?",
       "delete_asset_confirmation": "Delete this attachment? This can't be undone.",
       "no_assets_description": "Screenshots, saved pages and files from your bookmarks appear here.",
       "view_asset": "View attachment",
       "view_bookmark": "View bookmark",
-      "types": {
-        "screenshot": "Screenshot",
-        "pdf": "PDF",
-        "assetScreenshot": "Attachment screenshot",
-        "fullPageArchive": "Saved page",
-        "precrawledArchive": "Saved page (uploaded)",
-        "bannerImage": "Banner image",
-        "video": "Video",
-        "bookmarkAsset": "Bookmark file",
-        "linkHtmlContent": "HTML content",
-        "userUploaded": "Uploaded file",
-        "avatar": "Avatar",
-        "unknown": "Unknown"
-      },
       "no_bookmark": "No bookmark",
       "asset_deleted": "Attachment deleted",
       "sort_label": "Sort attachments",
@@ -794,8 +737,6 @@
       "yearly_savings": "Save {{percent}}%",
       "pro_feature_bookmarks": "50,000 bookmarks",
       "pro_feature_storage": "50GB storage",
-      "pro_feature_ai_tagging": "AI-powered tagging",
-      "pro_feature_full_text_search": "Full-text search",
       "referrals": {
         "title": "Refer a friend",
         "description": "Share your referral link. When a friend subscribes to the Paid plan, you get 1 free month added to your subscription after {{days}} days.",
@@ -1078,13 +1019,11 @@
     "users_list": {
       "users_list": "Users",
       "create_user": "New user",
-      "change_role": "Change role",
       "reset_password": "Reset password",
       "delete_user": "Delete user",
       "delete_user_confirm_description": "Delete \"{{name}}\"? This can't be undone.",
       "num_bookmarks": "Bookmarks",
       "asset_sizes": "Storage",
-      "local_user": "Local user",
       "confirm_password": "Confirm password",
       "unlimited": "Unlimited",
       "edit_user": "Edit user",
@@ -1094,10 +1033,8 @@
     "admin_tools": {
       "admin_tools": "Admin tools",
       "bookmark_debugger": "Bookmark debugger",
-      "bookmark_id": "Bookmark ID",
       "bookmark_id_placeholder": "Bookmark ID",
       "lookup": "Look up",
-      "debug_info": "Debug information",
       "basic_info": "Basic information",
       "status": "Status",
       "content": "Content",
@@ -1106,7 +1043,6 @@
       "url": "URL",
       "source_url": "Source URL",
       "asset_type": "Asset type",
-      "file_name": "File name",
       "owner_user_id": "Owner user ID",
       "tagging_status": "Tagging status",
       "summarization_status": "Summarisation status",
@@ -1119,7 +1055,6 @@
       "regenerate_embedding": "Regenerate embedding",
       "retag": "Re-tag",
       "resummarize": "Re-summarise",
-      "bookmark_not_found": "Bookmark not found",
       "action_success": "Action completed successfully",
       "action_failed": "Action failed",
       "recrawl_queued": "Recrawl queued",
@@ -1223,7 +1158,6 @@
       "current": "Current collaborators",
       "enter_email": "Enter email address",
       "please_enter_email": "Please enter an email address",
-      "added_successfully": "Collaborator added successfully",
       "invitation_sent": "Invitation sent successfully",
       "failed_to_add": "Failed to add collaborator",
       "removed": "Collaborator removed",
@@ -1269,7 +1203,6 @@
     "summary_bookmark_other": "{{count}} bookmarks",
     "items_count_one": "{{count}} bookmark",
     "items_count_other": "{{count}} bookmarks",
-    "list_name": "List name",
     "builder": {
       "age": "Age",
       "any": "Any",
@@ -1418,7 +1351,6 @@
     "tags": "Tags",
     "lists": "Lists",
     "feeds": "Feeds",
-    "no_suggestions": "No suggestions",
     "mode_label": "Search mode",
     "mode_label_description": "Choose how Karakeep finds matching bookmarks.",
     "mode_keyword": "Keyword",
@@ -1432,11 +1364,7 @@
     "in_shared_list": "Search your bookmarks in {{name}}",
     "search_all": "Search all bookmarks",
     "query_language_help": "Search query language help",
-    "not_configured_title": "Search isn't configured on this server",
-    "not_configured_description": "Full-text search needs Meilisearch. Set MEILI_ADDR in the server configuration to turn it on.",
-    "not_configured_docs": "Read the configuration docs",
     "unavailable_title": "Search isn't available on this server. Ask your admin.",
-    "unavailable_browse": "You can still browse your tags and lists.",
     "keyword_placeholder": "Search titles, text, URLs, and tags…",
     "hybrid_placeholder": "Search by words or meaning…",
     "semantic_placeholder": "Describe what you remember…"
@@ -1444,7 +1372,6 @@
   "preview": {
     "view_original": "View original",
     "open_on_host": "Open on {{host}}",
-    "cached_content": "Cached content",
     "reader_view": "Reader view",
     "page_overview": "Page overview",
     "try_reader_view": "Try reader view",
@@ -1491,12 +1418,10 @@
       "no_video": "No video yet — Save one"
     },
     "reader_options": "Reader options",
-    "lists_add": "Add to list",
     "lists_search": "Search lists…",
     "lists_none_found": "No lists found",
     "renderer_error": "Renderer error",
     "tweet_unavailable": "This post isn't available on X.",
-    "upload_file": "Upload file",
     "saved": "Saved",
     "saving": "Saving…",
     "note_save_failed": "Couldn't save your note",
@@ -1510,10 +1435,7 @@
     "published_on": "Published {{date}}",
     "by_author": "By {{author}}",
     "note_placeholder": "Add a note…",
-    "edit_note": "Edit note",
     "note_title_label": "Title (optional)",
-    "collapse_section": "Collapse",
-    "expand_section": "Expand",
     "attachments": {
       "add_banner": "Add banner image",
       "upload_file": "Upload file",
@@ -1543,7 +1465,6 @@
     "multiple_urls_dialog_desc": "The input contains multiple URLs on separate lines. Do you want to import them as separate bookmarks?",
     "import_as_text": "Import as text bookmark",
     "import_as_separate_bookmarks": "Import as separate bookmarks",
-    "placeholder": "Paste a link or an image, write a note or drag and drop an image in here…",
     "placeholder_v2": "Paste a link, write a note or drop an image…",
     "new_item": "New bookmark",
     "disabled_submissions": "Submissions are disabled",
@@ -1554,17 +1475,11 @@
       "keep_editing": "Keep editing"
     },
     "text_toolbar": {
-      "undo": "Undo",
-      "redo": "Redo",
       "bold": "Bold",
       "italic": "Italic",
-      "underline": "Underline",
       "strikethrough": "Strikethrough",
       "code": "Code",
       "highlight": "Highlight",
-      "align_left": "Left align",
-      "align_center": "Centre align",
-      "align_right": "Right align",
       "raw_markdown": "Raw Markdown",
       "markdown_shortcuts": {
         "label": "Markdown shortcuts",
@@ -1660,14 +1575,12 @@
     "lists": {
       "created": "List created",
       "updated": "List updated",
-      "merged": "List merged",
-      "deleted": "List deleted"
+      "merged": "List merged"
     },
     "tags": {
       "created": "Tag created",
       "failed_to_create": "Failed to create tag",
-      "updated": "Tag updated",
-      "failed_to_update": "Failed to update tag"
+      "updated": "Tag updated"
     }
   },
   "banners": {
@@ -1741,7 +1654,6 @@
     "share": "Share this card",
     "download": "Save this card as an image",
     "share_text": "My {{year}} in Karakeep",
-    "footer": "Made with Karakeep",
     "cover": {
       "title": "Your year, saved.",
       "hint": "Tap to flip through it."
@@ -1861,9 +1773,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Page not found",
-    "go_back": "Go back",
-    "go_home": "Go home",
     "try_again": "Try again"
   },
   "oauth": {

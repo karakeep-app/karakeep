@@ -69,7 +69,7 @@ import LinkContentSection, {
   useLinkSection,
 } from "./LinkContentSection";
 import { NoteEditor } from "./NoteEditor";
-import { hostname } from "./SavedPageOverview";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 import { TextContentSection } from "./TextContentSection";
 
 const NARROW_TAB_CLASS =
@@ -198,7 +198,7 @@ function LinkMetadata({
   const isPublisherRepeated =
     !!publisher &&
     (isSameName(publisher, author) ||
-      (!!sourceUrl && isSameName(publisher, hostname(sourceUrl))));
+      (!!sourceUrl && isSameName(publisher, getDisplayDomain(sourceUrl))));
 
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground">
@@ -260,7 +260,7 @@ function ViewOriginalButton({
   const label = t("preview.view_original");
   return (
     <IconTooltip
-      label={t("preview.open_on_host", { host: hostname(url) })}
+      label={t("preview.open_on_host", { host: getDisplayDomain(url) })}
       side="bottom"
     >
       {/* Icon-only at phone width, where the tabs need the row's room. */}

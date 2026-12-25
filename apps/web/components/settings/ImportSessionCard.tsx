@@ -242,13 +242,6 @@ export function ImportSessionCard({ session }: ImportSessionCardProps) {
             </div>
           )}
 
-          {/* Message */}
-          {stats.message && (
-            <div className="rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground dark:bg-muted/20">
-              {stats.message}
-            </div>
-          )}
-
           {/* Actions */}
           <div className="flex items-center justify-end pt-2">
             <div className="flex flex-wrap items-center justify-end gap-2">

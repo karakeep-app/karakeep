@@ -16,7 +16,6 @@
     "page_not_found_description": "Deze pagina is misschien verplaatst of bestaat niet.",
     "untitled": "Naamloos",
     "lists": "Lijsten",
-    "experimental": "Experimenteel",
     "search": "Zoeken",
     "tags": "Labels",
     "note": "Notitie",
@@ -25,12 +24,9 @@
     "video": "Video",
     "home": "Home",
     "password": "Wachtwoord",
-    "action": "Actie",
     "key": "Sleutel",
     "highlights": "Hoogtepunten",
-    "size": "Grootte",
     "bookmark_types": {
-      "title": "Bladwijzertype",
       "link": "Link",
       "text": "Tekst",
       "media": "Media"
@@ -41,16 +37,13 @@
     "title": "Titel",
     "description": "Beschrijving",
     "summary": "Samenvatting",
-    "quota": "Quota",
     "bookmarks": "Bladwijzers",
-    "storage": "Opslag",
     "actions_for": "Acties voor {{name}}",
     "delete_named": "{{name}} verwijderen?",
     "optional_field": "{{label}} (optioneel)",
     "show_password": "Wachtwoord tonen",
     "hide_password": "Wachtwoord verbergen",
     "pdf": "Opgeslagen PDF",
-    "default": "Standaard",
     "id": "ID",
     "last_used": "Laatst gebruikt"
   },
@@ -90,7 +83,6 @@
     "go_home": "Naar home",
     "close_bulk_edit": "Bulkbewerking sluiten",
     "delete": "Verwijderen",
-    "change_layout": "Layout wijzigen",
     "archive": "Archiveer",
     "unarchive": "Herstellen",
     "unarchive_hint": "Terugzetten naar Home",
@@ -128,7 +120,6 @@
       "oldest_first": "Oudste eerst",
       "relevant_first": "Meest relevant eerst"
     },
-    "open_editor": "Editor openen",
     "toggle_show_archived": "Gearchiveerde tonen",
     "confirm": "Bevestigen",
     "regenerate": "Opnieuw genereren",
@@ -183,8 +174,6 @@
       "no_preference": "Geen voorkeur",
       "curated_tags": "Samengestelde tags",
       "curated_tags_description": "Beperk optioneel de AI-tagging om alleen tags uit deze lijst te gebruiken. Als er geen tags zijn geselecteerd, genereert de AI tags vrijelijk.",
-      "curated_tags_updated": "Samengestelde tags bijgewerkt",
-      "curated_tags_update_failed": "Kon de samengestelde tags niet bijwerken",
       "preferences_title": "AI-voorkeuren",
       "curated_tags_placeholder": "Selecteer samengestelde tags",
       "applies_to": "Geldt voor",
@@ -214,25 +203,11 @@
       "invalid_file_help": "Bekijk de importhandleiding",
       "quota_exceeded": "Importquotum overschreden",
       "progress": "{{done}} van {{total}} bladwijzers verwerkt",
-      "import_export_bookmarks": "Bladwijzers importeren / exporteren",
-      "import_bookmarks_from_html_file": "Bladwijzers importeren uit HTML-bestand",
-      "import_bookmarks_from_pocket_export": "Bladwijzers importeren uit Pocket-export",
-      "import_bookmarks_from_matter_export": "Bladwijzers importeren uit Matter-export",
-      "import_bookmarks_from_omnivore_export": "Bladwijzers importeren uit Omnivore-export",
-      "import_bookmarks_from_linkwarden_export": "Bladwijzers importeren uit Linkwarden-export",
-      "import_bookmarks_from_karakeep_export": "Bladwijzers importeren uit Karakeep-export",
-      "export_links_and_notes": "JSON bevat links, tekstnotities, titels, tags en lijsten. HTML bevat alleen links, titels en tags.",
-      "import_bookmarks_from_tab_session_manager_export": "Bladwijzers importeren uit Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Bladwijzers importeren uit mymind-export",
-      "import_bookmarks_from_instapaper_export": "Bladwijzers importeren uit Instapaper-export",
-      "import_bookmarks_from_readwise_reader_export": "Bladwijzers importeren uit Readwise Reader-export",
-      "import_bookmarks_from_onetab_export": "Bladwijzers importeren uit OneTab-export"
+      "export_links_and_notes": "JSON bevat links, tekstnotities, titels, tags en lijsten. HTML bevat alleen links, titels en tags."
     },
     "broken_links": {
       "broken_links": "Gebroken links",
       "last_crawled_at": "Laatst gecontroleerd",
-      "crawling_status": "Crawlstatus",
-      "crawling_failed": "Crawlen mislukt",
       "description": "Bekijk links die niet konden worden opgehaald, probeer ze opnieuw of verwijder oude bladwijzers.",
       "category_all": "Vereist aandacht",
       "category_blocked": "Toegang geblokkeerd",
@@ -279,13 +254,10 @@
     "api_keys": {
       "delete_title": "API-sleutel verwijderen?",
       "delete_description": "\"{{name}}\" verwijderen? Elke dienst die deze sleutel gebruikt, verliest de toegang. Dit kan niet ongedaan worden gemaakt.",
-      "key_success_please_copy": "Kopieer de sleutel en bewaar het op een veilige plaats. Wanneer je de dialoog sluit, zal je deze niet meer opnieuw kunnen raadplegen.",
-      "key_success": "Sleutel werd succesvol aangemaakt",
       "api_keys": "API-sleutels",
       "new_api_key": "Nieuwe API-sleutel",
       "new_api_key_desc": "Geef je API-sleutel een unieke naam.",
       "regenerate_api_key": "API-sleutel opnieuw genereren",
-      "key_regenerated": "Sleutel is succesvol opnieuw gegenereerd",
       "key_regenerated_please_copy": "Bewaar hem op een veilige plek. De oude sleutel is ingetrokken en werkt niet meer.",
       "regenerate_warning": "\"{{name}}\" opnieuw genereren? Dit kan niet ongedaan worden gemaakt.",
       "regenerate_confirmation": "Hiermee wordt de huidige sleutel ingetrokken en een nieuwe gegenereerd. Alle applicaties die de huidige sleutel gebruiken, werken niet meer.",
@@ -420,11 +392,9 @@
       "change_password": "Wachtwoord wijzigen",
       "current_password": "Huidig wachtwoord",
       "new_password": "Nieuw wachtwoord",
-      "options": "Opties",
       "confirm_new_password": "Bevestig nieuw wachtwoord",
       "interface_lang": "Interfacetaal",
       "user_settings": {
-        "user_settings_updated": "Instellingen bijgewerkt",
         "bookmark_click_action": {
           "title": "Actie bij klikken op bladwijzer",
           "open_external_url": "Originele URL openen",
@@ -438,7 +408,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Apparaatspecifieke instellingen actief",
-        "using_default": "Standaardinstelling van de client gebruiken",
         "clear_override_hint": "Wis de apparaatspecifieke instelling om de algemene instelling te gebruiken ({{value}}).",
         "font_size": "Lettergrootte",
         "font_family": "Lettertypefamilie",
@@ -460,7 +429,6 @@
         "increase_line_height": "Regelhoogte vergroten",
         "serif": "Serif",
         "preview": "Voorbeeld",
-        "not_set": "Niet ingesteld",
         "clear_local_overrides": "Apparaatinstellingen wissen",
         "preview_text": "The quick brown fox jumps over the lazy dog. Zo ziet de tekst in je lezerweergave eruit.",
         "local_overrides_cleared": "Apparaatinstellingen gewist",
@@ -471,11 +439,9 @@
         "save_hint": "Sla instellingen alleen op voor dit apparaat of synchroniseer ze op alle apparaten.",
         "saved_everywhere_hint": "Opgeslagen op al je apparaten",
         "saved_with_device_hint": "Sommige instellingen gelden alleen voor dit apparaat.",
-        "save_as_default": "Opslaan als standaard",
         "save_to_device": "Dit apparaat",
         "sans": "Schreefloos",
-        "tooltip_preview_and_local": "Niet-opgeslagen voorbeeldwijzigingen; apparaatinstellingen verschillen van algemene instellingen",
-        "adjust_hint": "Pas de bovenstaande instellingen aan om een voorbeeld van de wijzigingen te bekijken"
+        "tooltip_preview_and_local": "Niet-opgeslagen voorbeeldwijzigingen; apparaatinstellingen verschillen van algemene instellingen"
       },
       "security": "Beveiliging",
       "password_hint_one": "Gebruik minstens {{count}} teken.",
@@ -489,7 +455,6 @@
         "remove_confirm_title": "Avatar verwijderen?",
         "updated": "Avatar bijgewerkt",
         "removed": "Avatar verwijderd",
-        "description": "Upload een vierkante afbeelding om als je avatar te gebruiken.",
         "remove_confirm_description": "Hiermee verwijder je je huidige profielfoto.",
         "title": "Profielfoto",
         "remove": "Avatar verwijderen"
@@ -528,25 +493,10 @@
       "manage_assets": "Opslag",
       "no_assets": "Nog geen bijlagen",
       "page_description": "Bekijk wat ruimte inneemt en verwijder wat je niet nodig hebt.",
-      "asset_type": "Type bijlage",
       "delete_asset_confirmation": "Deze bijlage verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "no_assets_description": "Schermafbeeldingen, opgeslagen pagina's en bestanden van je bladwijzers verschijnen hier.",
       "view_asset": "Bijlage bekijken",
       "view_bookmark": "Bladwijzer bekijken",
-      "types": {
-        "screenshot": "Schermafbeelding",
-        "pdf": "PDF",
-        "assetScreenshot": "Schermafbeelding van bijlage",
-        "fullPageArchive": "Opgeslagen pagina",
-        "precrawledArchive": "Opgeslagen pagina (geüpload)",
-        "bannerImage": "Bannerafbeelding",
-        "video": "Video",
-        "bookmarkAsset": "Bladwijzerbestand",
-        "linkHtmlContent": "HTML-inhoud",
-        "userUploaded": "Geüpload bestand",
-        "avatar": "Avatar",
-        "unknown": "Onbekend"
-      },
       "no_bookmark": "Geen bladwijzer",
       "asset_deleted": "Bijlage verwijderd",
       "sort_label": "Bijlagen sorteren",
@@ -554,8 +504,6 @@
       "sort_newest": "Nieuwste eerst",
       "total_one": "{{count}} bijlage · {{size}}",
       "total_other": "{{count}} bijlagen · {{size}}",
-      "bookmark_link": "Bladwijzerlink",
-      "asset_link": "Link naar bijlage",
       "delete_asset": "Bijlage verwijderen",
       "delete_asset_title": "Bijlage verwijderen?"
     },
@@ -565,9 +513,6 @@
       "url_error": "Voer een volledige URL in, zoals https://example.com/webhook",
       "events": {
         "title": "Gebeurtenissen",
-        "crawled": "Gecrawld",
-        "created": "Aangemaakt",
-        "edited": "Bewerkt",
         "select": "Gebeurtenissen selecteren",
         "search": "Gebeurtenissen zoeken",
         "none_found": "Geen gebeurtenissen gevonden",
@@ -581,7 +526,6 @@
       "delete_webhook_title": "Webhook verwijderen?",
       "delete_webhook_confirmation": "Deze webhook verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "edit_webhook": "Webhook bewerken",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Nog geen webhooks",
       "no_webhooks_description": "Voeg een URL toe en kies de gebeurtenissen die deze moeten aanroepen: aangemaakt, bewerkt of gecrawld.",
       "webhook_created": "Webhook aangemaakt",
@@ -750,9 +694,7 @@
       "excl_vat": "excl. btw",
       "yearly_savings": "Bespaar {{percent}}%",
       "pro_feature_bookmarks": "50.000 bladwijzers",
-      "pro_feature_storage": "50GB opslag",
-      "pro_feature_ai_tagging": "AI-gestuurde tagging",
-      "pro_feature_full_text_search": "Volledige tekstzoekopdracht"
+      "pro_feature_storage": "50GB opslag"
     },
     "import_sessions": {
       "title": "Importsessies",
@@ -1002,10 +944,8 @@
       "users_list": "Gebruikers",
       "delete_user": "Gebruiker verwijderen",
       "num_bookmarks": "Bladwijzers",
-      "local_user": "Lokale gebruiker",
       "reset_password": "Wachtwoord opnieuw instellen",
       "create_user": "Nieuwe gebruiker",
-      "change_role": "Rol wijzigen",
       "confirm_password": "Wachtwoord bevestigen",
       "asset_sizes": "Opslag",
       "delete_user_confirm_description": "\"{{name}}\" verwijderen? Dit kan niet ongedaan worden gemaakt.",
@@ -1031,10 +971,8 @@
     "admin_tools": {
       "admin_tools": "Beheertools",
       "bookmark_debugger": "Bladwijzer-debugger",
-      "bookmark_id": "Bladwijzer-ID",
       "bookmark_id_placeholder": "Bladwijzer-ID",
       "lookup": "Opzoeken",
-      "debug_info": "Foutopsporingsinformatie",
       "basic_info": "Basisinformatie",
       "status": "Status",
       "content": "Inhoud",
@@ -1043,7 +981,6 @@
       "url": "URL",
       "source_url": "Bron-URL",
       "asset_type": "Type asset",
-      "file_name": "Bestandsnaam",
       "owner_user_id": "Gebruikers-ID van eigenaar",
       "tagging_status": "Taggingstatus",
       "summarization_status": "Samenvattingsstatus",
@@ -1054,7 +991,6 @@
       "reindex": "Opnieuw indexeren",
       "retag": "Opnieuw taggen",
       "resummarize": "Opnieuw samenvatten",
-      "bookmark_not_found": "Bladwijzer niet gevonden",
       "action_success": "Actie succesvol voltooid",
       "action_failed": "Actie mislukt",
       "recrawl_queued": "Opnieuw crawlen in de wachtrij geplaatst",
@@ -1119,7 +1055,6 @@
   "preview": {
     "view_original": "Origineel bekijken",
     "open_on_host": "Openen op {{host}}",
-    "cached_content": "Inhoud in cache",
     "reader_view": "Leesweergave",
     "page_overview": "Paginaoverzicht",
     "try_reader_view": "Probeer de leesweergave",
@@ -1158,11 +1093,9 @@
       "no_video": "Nog geen video — Sla er een op"
     },
     "reader_options": "Lezeropties",
-    "lists_add": "Toevoegen aan lijst",
     "lists_search": "Lijsten zoeken…",
     "lists_none_found": "Geen lijsten gevonden",
     "renderer_error": "Weergavefout",
-    "upload_file": "Bestand uploaden",
     "saved": "Opgeslagen",
     "saving": "Opslaan…",
     "note_save_failed": "Je notitie kon niet worden opgeslagen",
@@ -1176,10 +1109,7 @@
     "published_on": "Gepubliceerd op {{date}}",
     "by_author": "Door {{author}}",
     "note_placeholder": "Notitie toevoegen…",
-    "edit_note": "Notitie bewerken",
     "note_title_label": "Titel (optioneel)",
-    "collapse_section": "Inklappen",
-    "expand_section": "Uitklappen",
     "attachments": {
       "add_banner": "Bannerafbeelding toevoegen",
       "upload_file": "Bestand uploaden",
@@ -1216,7 +1146,6 @@
     "text_toolbar": {
       "bold": "Vetgedrukt",
       "italic": "Cursief",
-      "underline": "Onderstrepen",
       "markdown_shortcuts": {
         "label": "Markdown sneltoetsen",
         "italic": {
@@ -1252,15 +1181,10 @@
           "label": "Vet"
         }
       },
-      "redo": "Opnieuw",
       "code": "Code",
       "highlight": "Markeren",
-      "align_left": "Links uitlijnen",
       "strikethrough": "Doorstrepen",
-      "align_center": "Centreren",
-      "align_right": "Rechts uitlijnen",
-      "raw_markdown": "Ruwe Markdown",
-      "undo": "Ongedaan maken"
+      "raw_markdown": "Ruwe Markdown"
     },
     "drop_files": "Zet je afbeelding, PDF of Markdown-bestand hier neer",
     "multiple_urls_dialog_title": "URL's importeren als afzonderlijke bladwijzers?",
@@ -1275,7 +1199,6 @@
       "discard": "Verwerpen",
       "keep_editing": "Verder bewerken"
     },
-    "placeholder": "Plak hier een link of een afbeelding, schrijf een notitie of sleep een afbeelding hierheen…",
     "placeholder_v2": "Plak een link, schrijf een notitie of sleep een afbeelding…"
   },
   "options": {
@@ -1335,7 +1258,6 @@
       "current": "Huidige medewerkers",
       "enter_email": "E-mailadres invoeren",
       "please_enter_email": "Voer een e-mailadres in",
-      "added_successfully": "Medewerker succesvol toegevoegd",
       "failed_to_add": "Kon medewerker niet toevoegen",
       "removed": "Medewerker verwijderd",
       "failed_to_remove": "Kon medewerker niet verwijderen",
@@ -1387,7 +1309,6 @@
     "summary_bookmark_other": "{{count}} bladwijzers",
     "items_count_one": "{{count}} bladwijzer",
     "items_count_other": "{{count}} bladwijzers",
-    "list_name": "Naam van lijst",
     "builder": {
       "age": "Leeftijd",
       "any": "Alle",
@@ -1494,7 +1415,6 @@
     "title_does_not_contain": "Titel bevat niet",
     "is_broken_link": "Heeft een gebroken link",
     "tags": "Labels",
-    "no_suggestions": "Geen suggesties",
     "filters": "Filters",
     "is_not_broken_link": "Heeft een werkende link",
     "lists": "Lijsten",
@@ -1511,11 +1431,7 @@
     "mode_semantic_description": "Vind conceptueel vergelijkbare bladwijzers, zelfs zonder gedeelde woorden. Langzamer dan zoeken op trefwoord.",
     "short_placeholder": "Zoeken…",
     "query_language_help": "Hulp bij de zoektaal",
-    "not_configured_title": "Zoeken is niet geconfigureerd op deze server",
-    "not_configured_description": "Zoeken in volledige tekst vereist Meilisearch. Stel MEILI_ADDR in de serverconfiguratie in om het in te schakelen.",
-    "not_configured_docs": "Lees de configuratiedocumentatie",
     "unavailable_title": "Zoeken is niet beschikbaar op deze server. Vraag het je beheerder.",
-    "unavailable_browse": "Je kunt nog steeds door je tags en lijsten bladeren.",
     "keyword_placeholder": "Zoek in titels, tekst, URL's en tags…",
     "hybrid_placeholder": "Zoek op woorden of betekenis…",
     "semantic_placeholder": "Beschrijf wat u zich herinnert…"
@@ -1576,14 +1492,12 @@
     "lists": {
       "updated": "Lijst bijgewerkt",
       "created": "Lijst aangemaakt",
-      "merged": "Lijst samengevoegd",
-      "deleted": "Lijst verwijderd"
+      "merged": "Lijst samengevoegd"
     },
     "tags": {
       "created": "Tag aangemaakt",
       "failed_to_create": "Kon tag niet aanmaken",
-      "updated": "Tag bijgewerkt",
-      "failed_to_update": "Bijwerken van tag mislukt"
+      "updated": "Tag bijgewerkt"
     }
   },
   "cleanups": {
@@ -1615,7 +1529,6 @@
     "not_found_description": "De lijst die je zoekt bestaat niet of is mogelijk verwijderd."
   },
   "highlights": {
-    "no_highlights": "Je hebt nog geen markeringen.",
     "empty_title": "Nog geen markeringen",
     "empty_description": "Selecteer tekst in de leesweergave van een bladwijzer en kies een kleur om deze hier op te slaan.",
     "clear_filter": "Filter wissen",
@@ -1681,7 +1594,6 @@
     "loading": "Je jaar wordt verzameld…",
     "failed_to_load": "Je {{year}} Overzicht kon niet worden geladen. Probeer het zo opnieuw.",
     "retry": "Opnieuw proberen",
-    "footer": "Gemaakt met Karakeep",
     "cover": {
       "title": "Jouw jaar, bewaard.",
       "hint": "Tik om erdoorheen te bladeren."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Pagina niet gevonden",
-    "go_back": "Ga terug",
-    "go_home": "Naar home",
     "try_again": "Probeer opnieuw"
   }
 }

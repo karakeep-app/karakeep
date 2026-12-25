@@ -68,26 +68,24 @@ export default function BookmarkLoadError({
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        {
-          <div className="flex flex-col justify-center gap-2 sm:flex-row">
-            <Button variant="outline" onClick={goBack}>
-              <ArrowLeft className="size-4" />
-              {t("actions.go_back")}
+        <div className="flex flex-col justify-center gap-2 sm:flex-row">
+          <Button variant="outline" onClick={goBack}>
+            <ArrowLeft className="size-4" />
+            {t("actions.go_back")}
+          </Button>
+          {notFound ? (
+            <Button asChild>
+              <Link href="/dashboard">
+                <Home className="size-4" />
+                {t("actions.go_home")}
+              </Link>
             </Button>
-            {notFound ? (
-              <Button asChild>
-                <Link href="/dashboard">
-                  <Home className="size-4" />
-                  {t("actions.go_home")}
-                </Link>
-              </Button>
-            ) : (
-              <ActionButton loading={isRetrying} onClick={onRetry}>
-                {t("actions.retry")}
-              </ActionButton>
-            )}
-          </div>
-        }
+          ) : (
+            <ActionButton loading={isRetrying} onClick={onRetry}>
+              {t("actions.retry")}
+            </ActionButton>
+          )}
+        </div>
       </EmptyContent>
     </Empty>
   );

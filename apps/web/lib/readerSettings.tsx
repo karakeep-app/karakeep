@@ -12,10 +12,7 @@ import {
   ReaderSettingsProvider as BaseReaderSettingsProvider,
   useReaderSettingsContext,
 } from "@karakeep/shared-react/hooks/reader-settings";
-import {
-  ReaderSettings,
-  ReaderSettingsPartial,
-} from "@karakeep/shared/types/readers";
+import { ReaderSettingsPartial } from "@karakeep/shared/types/readers";
 
 const LOCAL_STORAGE_KEY = "karakeep-reader-settings";
 
@@ -114,14 +111,6 @@ export function useReaderSettings() {
     setSessionOverrides({});
   }, [baseSettings, sessionOverrides, setSessionOverrides]);
 
-  // Clear a single local override
-  const clearLocalOverride = useCallback(
-    (key: keyof ReaderSettings) => {
-      baseSettings.clearLocal(key);
-    },
-    [baseSettings],
-  );
-
   // Check if there are unsaved session changes
   const hasSessionChanges = Object.keys(sessionOverrides).length > 0;
 
@@ -144,7 +133,7 @@ export function useReaderSettings() {
     clearSession,
     saveToDevice,
     clearLocalOverrides: baseSettings.clearAllLocal,
-    clearLocalOverride,
+    clearLocalOverride: baseSettings.clearLocal,
     saveToServer: baseSettings.saveAsDefault,
     updateServerSetting: baseSettings.saveAsDefault,
     clearServerDefaults: baseSettings.clearAllDefaults,

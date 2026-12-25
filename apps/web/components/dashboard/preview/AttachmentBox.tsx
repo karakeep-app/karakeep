@@ -260,16 +260,10 @@ export default function AttachmentBox({
           )}
           {hasAssets && (
             <IconTooltip
-              label={t(
-                isOpen ? "preview.collapse_section" : "preview.expand_section",
-              )}
+              label={t(isOpen ? "actions.collapse" : "actions.expand")}
             >
               <CollapsibleTrigger
-                aria-label={t(
-                  isOpen
-                    ? "preview.collapse_section"
-                    : "preview.expand_section",
-                )}
+                aria-label={t(isOpen ? "actions.collapse" : "actions.expand")}
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "none" }),
                   ICON_CONTROL_CLASS,

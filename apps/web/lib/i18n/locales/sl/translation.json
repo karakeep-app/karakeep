@@ -3,13 +3,10 @@
     "api_keys": {
       "delete_title": "Želiš izbrisati API ključ?",
       "delete_description": "Želiš izbrisati »{{name}}«? Vse storitve, ki uporabljajo ta ključ, bodo izgubile dostop. Tega ni mogoče razveljaviti.",
-      "key_success_please_copy": "Kopiraj ključ in ga shrani na varno mesto. Ko zapreš pogovorno okno, do ključa ne boš mogel več dostopati.",
       "new_api_key": "Nov API ključ",
       "new_api_key_desc": "Izberi edinstveno ime za svoj API ključ.",
       "api_keys": "API ključi",
-      "key_success": "Ključ je bil uspešno ustvarjen",
       "regenerate_api_key": "Ponovno ustvari API ključ",
-      "key_regenerated": "Ključ je bil uspešno osvežen",
       "key_regenerated_please_copy": "Shrani ga na varno mesto. Stari ključ je preklican in ne deluje več.",
       "regenerate_warning": "Želiš ponovno ustvariti »{{name}}«? Tega ni mogoče razveljaviti.",
       "regenerate_confirmation": "S tem boš preklical trenutni ključ in ustvaril novega. Vse aplikacije, ki uporabljajo trenutni ključ, bodo prenehale delovati.",
@@ -125,8 +122,6 @@
       "your_key": "Tvoj API ključ"
     },
     "import": {
-      "import_bookmarks_from_karakeep_export": "Uvozi zaznamke iz izvoza Karakeep",
-      "import_bookmarks_from_linkwarden_export": "Uvozi zaznamke iz izvoza Linkwarden",
       "imported_bookmarks": "Uvoženi zaznamki",
       "export_title": "Izvoz",
       "export_format": "Oblika",
@@ -144,22 +139,11 @@
       "invalid_file_help": "Oglej si navodila za uvoz",
       "quota_exceeded": "Kvota uvoza je presežena",
       "progress": "Obdelanih {{done}} od {{total}} zaznamkov",
-      "import_bookmarks_from_pocket_export": "Uvozi zaznamke iz izvoza Pocket",
-      "import_bookmarks_from_matter_export": "Uvozi zaznamke iz izvoza Matter",
-      "import_export_bookmarks": "Uvoz / izvoz zaznamkov",
-      "import_bookmarks_from_omnivore_export": "Uvozi zaznamke iz izvoza Omnivore",
       "export_links_and_notes": "JSON vključuje povezave, besedilne opombe, naslove, oznake in sezname. HTML vključuje samo povezave, naslove in oznake.",
       "import_export": "Uvoz / izvoz",
-      "page_description": "Uvozi zaznamke iz drugih storitev ali si naredi kopijo svojih.",
-      "import_bookmarks_from_html_file": "Uvozi zaznamke iz datoteke HTML",
-      "import_bookmarks_from_tab_session_manager_export": "Uvozi zaznamke iz Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Uvozi zaznamke iz izvoza mymind",
-      "import_bookmarks_from_instapaper_export": "Uvozi zaznamke iz izvoza Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Uvozi zaznamke iz izvoza Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Uvozi zaznamke iz izvoza OneTab"
+      "page_description": "Uvozi zaznamke iz drugih storitev ali si naredi kopijo svojih."
     },
     "info": {
-      "options": "Možnosti",
       "current_password": "Trenutno geslo",
       "basic_details": "Osnovni podatki",
       "change_password": "Spremeni geslo",
@@ -182,7 +166,6 @@
         "failed": "Računa ni bilo mogoče izbrisati. Poskusi znova."
       },
       "user_settings": {
-        "user_settings_updated": "Nastavitve so posodobljene",
         "bookmark_click_action": {
           "title": "Dejanje ob kliku na zaznamek",
           "open_external_url": "Odpri izvirni URL",
@@ -196,7 +179,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Aktivne nastavitve, specifične za napravo",
-        "using_default": "Uporaba privzete vrednosti odjemalca",
         "clear_override_hint": "Počisti preglasitev naprave, da uporabiš globalno nastavitev ({{value}}).",
         "font_size": "Velikost pisave",
         "font_family": "Družina pisav",
@@ -218,7 +200,6 @@
         "increase_line_height": "Povečaj višino vrstice",
         "serif": "Serif",
         "preview": "Predogled",
-        "not_set": "Ni nastavljeno",
         "clear_local_overrides": "Počisti nastavitve naprave",
         "preview_text": "Rjava lisica skoči čez lenega psa. Tako bo videti vaše besedilo v pogledu bralnika.",
         "local_overrides_cleared": "Nastavitve naprave so počiščene",
@@ -229,11 +210,9 @@
         "save_hint": "Shrani nastavitve samo za to napravo ali jih sinhroniziraj med vsemi napravami.",
         "saved_everywhere_hint": "Shranjeno na vseh tvojih napravah",
         "saved_with_device_hint": "Nekatere nastavitve veljajo samo za to napravo.",
-        "save_as_default": "Shrani kot privzeto",
         "save_to_device": "Ta naprava",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Neshranjene spremembe predogleda; nastavitve naprave se razlikujejo od globalnih",
-        "adjust_hint": "Prilagodi nastavitve zgoraj za predogled sprememb"
+        "tooltip_preview_and_local": "Neshranjene spremembe predogleda; nastavitve naprave se razlikujejo od globalnih"
       },
       "security": "Varnost",
       "password_hint_one": "Uporabi vsaj {{count}} znak.",
@@ -249,7 +228,6 @@
         "remove_confirm_title": "Odstranim avatar?",
         "updated": "Avatar posodobljen",
         "removed": "Avatar odstranjen",
-        "description": "Naloži kvadratno sliko, ki jo boš uporabil kot svoj avatar.",
         "remove_confirm_description": "S tem boš odstranil svojo trenutno sliko profila.",
         "title": "Profilna slika",
         "remove": "Odstrani avatar"
@@ -287,8 +265,6 @@
       "no_preference": "Ni mi pomembno",
       "curated_tags": "Izbrane oznake",
       "curated_tags_description": "Po želji omeji označevanje z umetno inteligenco, da uporablja samo oznake s tega seznama. Če ni izbranih oznak, umetna inteligenca prosto ustvarja oznake.",
-      "curated_tags_updated": "Izbrane oznake so posodobljene",
-      "curated_tags_update_failed": "Posodobitev izbranih oznak ni uspela",
       "preferences_title": "Nastavitve AI",
       "curated_tags_placeholder": "Izberi izbrane oznake",
       "applies_to": "Velja za",
@@ -301,14 +277,11 @@
     "back_to_app": "Nazaj v aplikacijo",
     "webhooks": {
       "events": {
-        "created": "Ustvarjeno",
         "title": "Dogodki",
-        "edited": "Urejeno",
         "select": "Izberi dogodke",
         "search": "Išči dogodke",
         "none_found": "Ni najdenih dogodkov",
-        "select_at_least_one": "Izberi vsaj en dogodek",
-        "crawled": "Preverjeno"
+        "select_at_least_one": "Izberi vsaj en dogodek"
       },
       "webhooks": "Spletne kljuke",
       "description": "Pošiljaj spremembe zaznamkov svojim storitvam.",
@@ -318,7 +291,6 @@
       "edit_auth_token": "Uredi žeton za preverjanje pristnosti",
       "create_webhook": "Nova spletna kljuka",
       "edit_webhook": "Uredi spletno kljuko",
-      "webhook_url": "URL spletne kljuke",
       "no_webhooks": "Še ni spletnih kljuk",
       "no_webhooks_description": "Dodaj URL in izberi dogodke, ki naj ga kličejo: ustvarjeno, urejeno ali prebrskano.",
       "webhook_created": "Spletna kljuka je ustvarjena",
@@ -365,8 +337,6 @@
     "broken_links": {
       "broken_links": "Pokvarjene povezave",
       "last_crawled_at": "Zadnjič preverjeno",
-      "crawling_status": "Stanje brskanja",
-      "crawling_failed": "Brskanje ni uspelo",
       "description": "Preglej povezave, ki jih ni bilo mogoče pridobiti, poskusi znova ali odstrani stare zaznamke.",
       "category_all": "Zahteva pozornost",
       "category_blocked": "Dostop blokiran",
@@ -419,8 +389,6 @@
       "delete_description": "S tem trajno izbrišeš izbrane zaznamke in njihove priponke, poudarke in opombe. Tega ni mogoče razveljaviti."
     },
     "manage_assets": {
-      "asset_type": "Vrsta priponke",
-      "bookmark_link": "Povezava zaznamka",
       "manage_assets": "Prostor",
       "no_assets": "Še ni priponk",
       "page_description": "Poglej, kaj zaseda prostor, in odstrani, česar ne potrebuješ.",
@@ -430,20 +398,6 @@
       "no_assets_description": "Tukaj se prikažejo posnetki zaslona, shranjene strani in datoteke iz tvojih zaznamkov.",
       "view_asset": "Prikaži priponko",
       "view_bookmark": "Prikaži zaznamek",
-      "types": {
-        "screenshot": "Posnetek zaslona",
-        "pdf": "PDF",
-        "assetScreenshot": "Posnetek zaslona priponke",
-        "fullPageArchive": "Shranjena stran",
-        "precrawledArchive": "Shranjena stran (naložena)",
-        "bannerImage": "Slika pasice",
-        "video": "Video",
-        "bookmarkAsset": "Datoteka zaznamka",
-        "linkHtmlContent": "Vsebina HTML",
-        "userUploaded": "Naložena datoteka",
-        "avatar": "Avatar",
-        "unknown": "Neznano"
-      },
       "no_bookmark": "Ni zaznamka",
       "asset_deleted": "Priponka je izbrisana",
       "sort_label": "Razvrsti priponke",
@@ -452,8 +406,7 @@
       "total_one": "{{count}} priponka · {{size}}",
       "total_other": "{{count}} priponk · {{size}}",
       "total_two": "{{count}} priponki · {{size}}",
-      "total_few": "{{count}} priponke · {{size}}",
-      "asset_link": "Povezava do priponke"
+      "total_few": "{{count}} priponke · {{size}}"
     },
     "rules": {
       "create_your_first_rule": "Začni z enim, na primer z označevanjem vsega, kar shraniš z določenega spletnega mesta.",
@@ -613,9 +566,7 @@
       "excl_vat": "brez DDV",
       "yearly_savings": "Prihranite {{percent}}%",
       "pro_feature_bookmarks": "50.000 zaznamkov",
-      "pro_feature_storage": "50 GB prostora za shranjevanje",
-      "pro_feature_ai_tagging": "Označevanje s pomočjo umetne inteligence",
-      "pro_feature_full_text_search": "Iskanje po celotnem besedilu"
+      "pro_feature_storage": "50 GB prostora za shranjevanje"
     },
     "import_sessions": {
       "title": "Seje uvoza",
@@ -786,8 +737,6 @@
       "confirm_password": "Potrdi geslo",
       "reset_password": "Ponastavi geslo",
       "create_user": "Nov uporabnik",
-      "local_user": "Lokalni uporabnik",
-      "change_role": "Spremeni vlogo",
       "delete_user": "Izbriši uporabnika",
       "num_bookmarks": "Zaznamki",
       "asset_sizes": "Prostor",
@@ -894,10 +843,8 @@
     "admin_tools": {
       "admin_tools": "Skrbniška orodja",
       "bookmark_debugger": "Razhroščevalnik zaznamkov",
-      "bookmark_id": "ID zaznamka",
       "bookmark_id_placeholder": "ID zaznamka",
       "lookup": "Poišči",
-      "debug_info": "Podatki za razhroščevanje",
       "basic_info": "Osnovni podatki",
       "status": "Stanje",
       "content": "Vsebina",
@@ -906,7 +853,6 @@
       "url": "URL",
       "source_url": "Izvor URL-ja",
       "asset_type": "Vrsta sredstva",
-      "file_name": "Ime datoteke",
       "owner_user_id": "ID uporabnika lastnika",
       "tagging_status": "Stanje označevanja",
       "summarization_status": "Stanje povzemanja",
@@ -917,7 +863,6 @@
       "reindex": "Ponovno indeksiraj",
       "retag": "Ponovno označi",
       "resummarize": "Ponovno povzemi",
-      "bookmark_not_found": "Zaznamek ni najden",
       "action_success": "Dejanje je bilo uspešno zaključeno",
       "action_failed": "Dejanje je spodletelo",
       "recrawl_queued": "Ponovno brskanje je v čakalni vrsti",
@@ -990,7 +935,6 @@
     "title_does_not_contain": "Naslov ne vsebuje",
     "is_broken_link": "Ima pokvarjeno povezavo",
     "tags": "Oznake",
-    "no_suggestions": "Ni predlogov",
     "filters": "Filtri",
     "is_not_broken_link": "Ima delujočo povezavo",
     "lists": "Seznami",
@@ -1007,11 +951,7 @@
     "mode_semantic_description": "Iskanje konceptualno podobnih zaznamkov, tudi brez skupnih besed. Počasneje od iskanja po ključnih besedah.",
     "short_placeholder": "Iskanje…",
     "query_language_help": "Pomoč za jezik iskalnih poizvedb",
-    "not_configured_title": "Iskanje na tem strežniku ni nastavljeno",
-    "not_configured_description": "Iskanje po celotnem besedilu potrebuje Meilisearch. Za vklop nastavi MEILI_ADDR v konfiguraciji strežnika.",
-    "not_configured_docs": "Preberi dokumentacijo o konfiguraciji",
     "unavailable_title": "Iskanje na tem strežniku ni na voljo. Obrni se na skrbnika.",
-    "unavailable_browse": "Še vedno lahko brskaš po svojih oznakah in seznamih.",
     "keyword_placeholder": "Iskanje po naslovih, besedilu, URL-jih in oznakah…",
     "hybrid_placeholder": "Iskanje po besedah ali pomenu…",
     "semantic_placeholder": "Opišite, česa se spomnite…"
@@ -1058,7 +998,6 @@
     "video": "Video",
     "email": "E-pošta",
     "password": "Geslo",
-    "experimental": "Eksperimentalno",
     "attachments": "Priponke",
     "home": "Dom",
     "something_went_wrong": "Nekaj je šlo narobe",
@@ -1075,16 +1014,13 @@
     "name": "Ime",
     "created_at": "Ustvarjeno",
     "type": "Tip",
-    "size": "Velikost",
     "bookmark_types": {
       "text": "Besedilo",
       "link": "Povezava",
-      "title": "Vrsta zaznamka",
       "media": "Mediji"
     },
     "search": "Iskanje",
     "source": "Vir",
-    "action": "Dejanje",
     "actions": "Dejanja",
     "key": "Ključ",
     "tags": "Oznake",
@@ -1094,16 +1030,13 @@
     "title": "Naslov",
     "description": "Opis",
     "summary": "Povzetek",
-    "quota": "Količina",
     "bookmarks": "Zaznamki",
-    "storage": "Shranjevanje",
     "actions_for": "Dejanja za {{name}}",
     "delete_named": "Želiš izbrisati {{name}}?",
     "optional_field": "{{label}} (neobvezno)",
     "show_password": "Pokaži geslo",
     "hide_password": "Skrij geslo",
     "pdf": "Shranjen PDF",
-    "default": "Privzeto",
     "id": "ID",
     "last_used": "Zadnja uporaba"
   },
@@ -1175,13 +1108,11 @@
     "save": "Shrani",
     "ignore": "Ignoriraj",
     "bulk_edit": "Množično urejanje",
-    "change_layout": "Spremeni postavitev",
     "unfavorite": "Odstrani iz priljubljenih",
     "recrawl": "Ponovno prebrskaj",
     "edit_tags": "Uredi oznake",
     "fetch_now": "Pridobi zdaj",
     "apply_all": "Uporabi vse",
-    "open_editor": "Odpri urejevalnik",
     "toggle_show_archived": "Prikaži arhivirano",
     "confirm": "Potrdi",
     "regenerate": "Osveži",
@@ -1256,7 +1187,6 @@
       "current": "Trenutni sodelavci",
       "enter_email": "Vnesi e-poštni naslov",
       "please_enter_email": "Prosim, vnesi e-poštni naslov",
-      "added_successfully": "Sodelavec uspešno dodan",
       "failed_to_add": "Dodajanje sodelavca ni uspelo",
       "removed": "Sodelavec odstranjen",
       "failed_to_remove": "Odstranjevanje sodelavca ni uspelo",
@@ -1314,7 +1244,6 @@
     "items_count_two": "{{count}} zaznamka",
     "items_count_few": "{{count}} zaznamki",
     "items_count_other": "{{count}} zaznamkov",
-    "list_name": "Ime seznama",
     "builder": {
       "age": "Starost",
       "any": "Katero koli",
@@ -1388,9 +1317,6 @@
   },
   "editor": {
     "text_toolbar": {
-      "align_left": "Poravnaj levo",
-      "undo": "Razveljavi",
-      "redo": "Uveljavi",
       "highlight": "Poudari",
       "markdown_shortcuts": {
         "ordered_list": {
@@ -1427,19 +1353,15 @@
           "example": "`Koda`"
         }
       },
-      "align_right": "Poravnaj desno",
       "raw_markdown": "Surovi Markdown",
-      "align_center": "Poravnaj na sredino",
       "bold": "Krepko",
       "italic": "Poševno",
-      "underline": "Podčrtaj",
       "strikethrough": "Prečrtaj",
       "code": "Koda"
     },
     "drop_files": "Spusti sliko, PDF ali datoteko Markdown",
     "new_item": "Nov zaznamek",
     "import_as_separate_bookmarks": "Uvozi kot ločene zaznamke",
-    "placeholder": "Prilepi povezavo ali sliko, napiši zapisek ali potegni in spusti sliko tukaj…",
     "multiple_urls_dialog_title": "Želiš uvoziti URL-je kot ločene zaznamke?",
     "import_as_text": "Uvozi kot besedilni zaznamek",
     "disabled_submissions": "Oddaje so onemogočene",
@@ -1496,14 +1418,12 @@
     "lists": {
       "created": "Seznam je ustvarjen",
       "updated": "Seznam je posodobljen",
-      "merged": "Seznam je združen",
-      "deleted": "Seznam je izbrisan"
+      "merged": "Seznam je združen"
     },
     "tags": {
       "created": "Oznaka je ustvarjena",
       "failed_to_create": "Oznake ni bilo mogoče ustvariti",
-      "updated": "Oznaka je posodobljena",
-      "failed_to_update": "Posodobitev oznake ni uspela"
+      "updated": "Oznaka je posodobljena"
     }
   },
   "dialogs": {
@@ -1561,7 +1481,6 @@
   "preview": {
     "view_original": "Prikaži izvirnik",
     "open_on_host": "Odpri na {{host}}",
-    "cached_content": "Predpomnjena vsebina",
     "reader_view": "Pogled bralnika",
     "page_overview": "Pregled strani",
     "try_reader_view": "Poskusi pogled bralnika",
@@ -1600,11 +1519,9 @@
       "no_video": "Še ni videa — shrani ga"
     },
     "reader_options": "Možnosti bralnika",
-    "lists_add": "Dodaj na seznam",
     "lists_search": "Išči sezname…",
     "lists_none_found": "Ni najdenih seznamov",
     "renderer_error": "Napaka upodabljalnika",
-    "upload_file": "Naloži datoteko",
     "saved": "Shranjeno",
     "saving": "Shranjevanje…",
     "note_save_failed": "Opombe ni bilo mogoče shraniti",
@@ -1618,10 +1535,7 @@
     "published_on": "Objavljeno {{date}}",
     "by_author": "Avtor: {{author}}",
     "note_placeholder": "Dodaj opombo…",
-    "edit_note": "Uredi opombo",
     "note_title_label": "Naslov (neobvezno)",
-    "collapse_section": "Strni",
-    "expand_section": "Razširi",
     "attachments": {
       "add_banner": "Dodaj sliko pasice",
       "upload_file": "Naloži datoteko",
@@ -1655,7 +1569,6 @@
     "continue_button": "Nadaljuj"
   },
   "highlights": {
-    "no_highlights": "Še nimaš nobenih poudarkov.",
     "empty_title": "Še ni poudarkov",
     "empty_description": "V bralnem pogledu zaznamka označi besedilo in izberi barvo, da ga shraniš sem.",
     "clear_filter": "Počisti filter",
@@ -1721,7 +1634,6 @@
     "loading": "Zbiram tvoje leto …",
     "failed_to_load": "Zavitka {{year}} ni bilo mogoče naložiti. Poskusi znova čez trenutek.",
     "retry": "Poskusi znova",
-    "footer": "Izdelano s programom Karakeep",
     "cover": {
       "title": "Tvoje leto, shranjeno.",
       "hint": "Tapni za listanje."
@@ -1862,9 +1774,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Strani ni mogoče najti",
-    "go_back": "Nazaj",
-    "go_home": "Na domačo stran",
     "try_again": "Poskusi znova"
   }
 }

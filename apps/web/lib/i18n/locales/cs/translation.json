@@ -4,12 +4,10 @@
     "url": "URL",
     "name": "Název",
     "email": "E-mail",
-    "action": "Akce",
     "actions": "Akce",
     "created_at": "Vytvořeno",
     "key": "Klíč",
     "type": "Typ",
-    "size": "Velikost",
     "roles": {
       "user": "Uživatel",
       "admin": "Administrátor"
@@ -19,7 +17,6 @@
     "page_not_found_description": "Tato stránka mohla být přesunuta, nebo neexistuje.",
     "untitled": "Bez názvu",
     "lists": "Seznamy",
-    "experimental": "Experimentální",
     "search": "Hledat",
     "tags": "Štítky",
     "note": "Poznámka",
@@ -36,21 +33,17 @@
     "description": "Popis",
     "summary": "Shrnutí",
     "bookmark_types": {
-      "title": "Typ záložky",
       "link": "Odkaz",
       "text": "Text",
       "media": "Média"
     },
-    "quota": "Kvóta",
     "bookmarks": "Záložky",
-    "storage": "Úložiště",
     "actions_for": "Akce pro {{name}}",
     "delete_named": "Smazat {{name}}?",
     "optional_field": "{{label}} (volitelné)",
     "show_password": "Zobrazit heslo",
     "hide_password": "Skrýt heslo",
     "pdf": "Uložené PDF",
-    "default": "Výchozí",
     "id": "ID",
     "last_used": "Naposledy použito"
   },
@@ -97,7 +90,6 @@
     "cancel": "Zrušit",
     "apply_all": "Použít vše",
     "ignore": "Ignorovat",
-    "change_layout": "Změnit rozvržení",
     "archive": "Archivovat",
     "unarchive": "Obnovit",
     "unarchive_hint": "Vrátit na Domů",
@@ -123,7 +115,6 @@
     "edit": "Upravit",
     "edit_details": "Upravit podrobnosti",
     "edit_note": "Upravit poznámku",
-    "open_editor": "Otevřít editor",
     "sort": {
       "title": "Seřadit",
       "relevant_first": "Nejrelevantnější jako první",
@@ -183,8 +174,6 @@
       "no_preference": "Bez preference",
       "curated_tags": "Vybrané štítky",
       "curated_tags_description": "Volitelně omezte označování pomocí AI tak, aby používala pouze štítky z tohoto seznamu. Pokud nejsou vybrány žádné štítky, umělá inteligence generuje štítky volně.",
-      "curated_tags_updated": "Vybrané štítky byly aktualizovány",
-      "curated_tags_update_failed": "Nepodařilo se aktualizovat vybrané štítky",
       "preferences_title": "Předvolby AI",
       "curated_tags_placeholder": "Vyber vybrané štítky",
       "applies_to": "Platí pro",
@@ -200,9 +189,6 @@
       "url_error": "Zadej celou URL, např. https://example.com/webhook",
       "events": {
         "title": "Události",
-        "crawled": "Prohledáno",
-        "created": "Vytvořeno",
-        "edited": "Upraveno",
         "select": "Vybrat události",
         "search": "Hledat události",
         "none_found": "Nebyly nalezeny žádné události",
@@ -216,7 +202,6 @@
       "delete_webhook_title": "Smazat webhook?",
       "delete_webhook_confirmation": "Smazat tento webhook? Tuto akci nelze vrátit zpět.",
       "edit_webhook": "Upravit webhook",
-      "webhook_url": "URL webhooku",
       "no_webhooks": "Zatím žádné webhooky",
       "no_webhooks_description": "Přidej URL a vyber události, které ji mají volat: vytvoření, úprava nebo procházení.",
       "webhook_created": "Webhook byl vytvořen",
@@ -235,10 +220,7 @@
       "new_api_key": "Nový API klíč",
       "api_keys": "API klíče",
       "new_api_key_desc": "Dej svému API klíči unikátní název.",
-      "key_success": "Klíč byl úspěšně vytvořen",
-      "key_success_please_copy": "Zkopíruj si klíč a ulož ho na bezpečné místo. Jakmile dialog zavřeš, už se k němu nedostaneš.",
       "regenerate_api_key": "Regenerovat API klíč",
-      "key_regenerated": "Klíč byl úspěšně obnoven",
       "key_regenerated_please_copy": "Ulož si ho na bezpečné místo. Starý klíč byl zrušen a už nefunguje.",
       "regenerate_warning": "Regenerovat „{{name}}“? Tuto akci nelze vrátit zpět.",
       "regenerate_confirmation": "Tím se zruší stávající klíč a vygeneruje se nový. Všechny aplikace, které používají stávající klíč, přestanou fungovat.",
@@ -354,27 +336,12 @@
       "your_key": "Tvůj API klíč"
     },
     "manage_assets": {
-      "asset_link": "Odkaz na přílohu",
       "delete_asset": "Smazat přílohu",
       "delete_asset_title": "Smazat přílohu?",
       "delete_asset_confirmation": "Smazat tuto přílohu? Tuto akci nelze vrátit zpět.",
       "no_assets_description": "Zde se zobrazí snímky obrazovky, uložené stránky a soubory z tvých záložek.",
       "view_asset": "Zobrazit přílohu",
       "view_bookmark": "Zobrazit záložku",
-      "types": {
-        "screenshot": "Snímek obrazovky",
-        "pdf": "PDF",
-        "assetScreenshot": "Snímek přílohy",
-        "fullPageArchive": "Uložená stránka",
-        "precrawledArchive": "Uložená stránka (nahraná)",
-        "bannerImage": "Obrázek banneru",
-        "video": "Video",
-        "bookmarkAsset": "Soubor záložky",
-        "linkHtmlContent": "Obsah HTML",
-        "userUploaded": "Nahraný soubor",
-        "avatar": "Avatar",
-        "unknown": "Neznámý"
-      },
       "no_bookmark": "Žádná záložka",
       "asset_deleted": "Příloha byla smazána",
       "sort_label": "Seřadit přílohy",
@@ -386,9 +353,7 @@
       "total_many": "{{count}} přílohy · {{size}}",
       "manage_assets": "Úložiště",
       "no_assets": "Zatím žádné přílohy",
-      "page_description": "Podívej se, co zabírá místo, a odstraň, co nepotřebuješ.",
-      "asset_type": "Typ přílohy",
-      "bookmark_link": "Odkaz na záložku"
+      "page_description": "Podívej se, co zabírá místo, a odstraň, co nepotřebuješ."
     },
     "rules": {
       "rules": "Pravidla",
@@ -470,7 +435,6 @@
           "hide": "Skrýt ve štítcích a seznamech",
           "title": "Archivované záložky"
         },
-        "user_settings_updated": "Nastavení bylo aktualizováno",
         "bookmark_click_action": {
           "title": "Akce po kliknutí na záložku",
           "open_external_url": "Otevřít původní URL",
@@ -482,11 +446,9 @@
       "current_password": "Současné heslo",
       "new_password": "Nové heslo",
       "confirm_new_password": "Potvrď nové heslo",
-      "options": "Možnosti",
       "interface_lang": "Jazyk rozhraní",
       "reader_settings": {
         "local_overrides_title": "Aktivní nastavení specifická pro zařízení",
-        "using_default": "Používám výchozí nastavení klienta",
         "clear_override_hint": "Vymaž nastavení zařízení, abys použil/a globální nastavení ({{value}}).",
         "font_size": "Velikost písma",
         "font_family": "Rodina písem",
@@ -508,7 +470,6 @@
         "increase_line_height": "Zvětšit výšku řádku",
         "serif": "Patkové",
         "preview": "Náhled",
-        "not_set": "Nenastaveno",
         "clear_local_overrides": "Vymazat nastavení zařízení",
         "preview_text": "Příliš žluťoučký kůň úpěl ďábelské ódy. Takto bude vypadat text v zobrazení čtečky.",
         "local_overrides_cleared": "Nastavení zařízení byla vymazána",
@@ -519,11 +480,9 @@
         "save_hint": "Uložit nastavení jen pro toto zařízení, nebo synchronizovat na všech zařízeních.",
         "saved_everywhere_hint": "Uloženo na všech tvých zařízeních",
         "saved_with_device_hint": "Některá nastavení platí jen pro toto zařízení.",
-        "save_as_default": "Uložit jako výchozí",
         "save_to_device": "Toto zařízení",
         "sans": "Bezpatkové",
-        "tooltip_preview_and_local": "Neuložené změny náhledu; nastavení zařízení se liší od globálních",
-        "adjust_hint": "Uprav nastavení výše, abys viděl/a změny"
+        "tooltip_preview_and_local": "Neuložené změny náhledu; nastavení zařízení se liší od globálních"
       },
       "security": "Zabezpečení",
       "password_hint_one": "Použij alespoň {{count}} znak.",
@@ -539,7 +498,6 @@
         "remove_confirm_title": "Odebrat avatara?",
         "updated": "Avatar aktualizován",
         "removed": "Avatar byl odebrán",
-        "description": "Nahraj čtvercový obrázek, který se použije jako tvůj avatar.",
         "remove_confirm_description": "Tímto vymažeš svou aktuální profilovou fotku.",
         "title": "Profilová fotka",
         "remove": "Odebrat avatara"
@@ -575,14 +533,6 @@
     "import": {
       "import_export": "Import / export",
       "page_description": "Přenes záložky z jiných služeb, nebo si stáhni kopii těch svých.",
-      "import_export_bookmarks": "Import / export záložek",
-      "import_bookmarks_from_html_file": "Importovat záložky z HTML souboru",
-      "import_bookmarks_from_pocket_export": "Importovat záložky z exportu Pocket",
-      "import_bookmarks_from_matter_export": "Importovat záložky z exportu Matter",
-      "import_bookmarks_from_omnivore_export": "Importovat záložky z exportu Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Importovat záložky z exportu Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Importovat záložky z exportu Karakeep",
-      "import_bookmarks_from_tab_session_manager_export": "Importovat záložky z Tab Session Manager",
       "export_links_and_notes": "JSON obsahuje odkazy, textové poznámky, názvy, štítky a seznamy. HTML obsahuje jen odkazy, názvy a štítky.",
       "imported_bookmarks": "Importované záložky",
       "export_title": "Export",
@@ -600,17 +550,11 @@
       "invalid_file_expected": "Očekávaný formát: {{format}}",
       "invalid_file_help": "Viz průvodce importem",
       "quota_exceeded": "Kvóta importu překročena",
-      "progress": "Zpracováno {{done}} z {{total}} záložek",
-      "import_bookmarks_from_mymind_export": "Importovat záložky z exportu mymind",
-      "import_bookmarks_from_instapaper_export": "Importovat záložky z exportu Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Importovat záložky z exportu Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Importovat záložky z exportu OneTab"
+      "progress": "Zpracováno {{done}} z {{total}} záložek"
     },
     "broken_links": {
       "broken_links": "Nefunkční odkazy",
       "last_crawled_at": "Naposledy zkontrolováno",
-      "crawling_status": "Stav procházení",
-      "crawling_failed": "Procházení selhalo",
       "description": "Zkontroluj odkazy, které se nepodařilo načíst, zkus je načíst znovu nebo odstraň staré záložky.",
       "category_all": "Vyžaduje pozornost",
       "category_blocked": "Přístup zablokován",
@@ -764,9 +708,7 @@
       "excl_vat": "bez DPH",
       "yearly_savings": "Ušetřete {{percent}}%",
       "pro_feature_bookmarks": "50 000 záložek",
-      "pro_feature_storage": "50GB úložiště",
-      "pro_feature_ai_tagging": "Tagování pomocí AI",
-      "pro_feature_full_text_search": "Fulltextové vyhledávání"
+      "pro_feature_storage": "50GB úložiště"
     },
     "import_sessions": {
       "title": "Relace importu",
@@ -967,7 +909,6 @@
       "current": "Současní spolupracovníci",
       "enter_email": "Zadej e-mailovou adresu",
       "please_enter_email": "Zadej e-mailovou adresu",
-      "added_successfully": "Spolupracovník byl úspěšně přidán",
       "failed_to_add": "Nepodařilo se přidat spolupracovníka",
       "removed": "Spolupracovník byl odebrán",
       "failed_to_remove": "Nepodařilo se odebrat spolupracovníka",
@@ -1025,7 +966,6 @@
     "items_count_few": "{{count}} záložky",
     "items_count_many": "{{count}} záložky",
     "items_count_other": "{{count}} záložek",
-    "list_name": "Název seznamu",
     "builder": {
       "age": "Stáří",
       "any": "Libovolné",
@@ -1170,7 +1110,6 @@
     "title_does_not_contain": "Název neobsahuje",
     "is_broken_link": "Má nefunkční odkaz",
     "tags": "Štítky",
-    "no_suggestions": "Žádné návrhy",
     "filters": "Filtry",
     "is_not_broken_link": "Má funkční odkaz",
     "lists": "Seznamy",
@@ -1187,11 +1126,7 @@
     "mode_semantic_description": "Najde koncepčně podobné záložky, a to i bez společných slov. Pomalejší než vyhledávání podle klíčových slov.",
     "short_placeholder": "Hledat…",
     "query_language_help": "Nápověda k jazyku vyhledávacích dotazů",
-    "not_configured_title": "Vyhledávání není na tomto serveru nastaveno",
-    "not_configured_description": "Fulltextové vyhledávání vyžaduje Meilisearch. Pro zapnutí nastav MEILI_ADDR v konfiguraci serveru.",
-    "not_configured_docs": "Přečíst dokumentaci ke konfiguraci",
     "unavailable_title": "Vyhledávání není na tomto serveru dostupné. Obrať se na administrátora.",
-    "unavailable_browse": "Stále můžeš procházet své štítky a seznamy.",
     "keyword_placeholder": "Hledat v názvech, textu, URL a štítcích…",
     "hybrid_placeholder": "Hledat podle slov nebo významu…",
     "semantic_placeholder": "Popište, co si pamatujete…"
@@ -1241,14 +1176,8 @@
           "example": "``` + mezera"
         }
       },
-      "align_left": "Zarovnat vlevo",
-      "align_center": "Zarovnat na střed",
-      "align_right": "Zarovnat vpravo",
       "raw_markdown": "Surový Markdown",
-      "undo": "Zpět",
-      "redo": "Znovu",
       "italic": "Kurzíva",
-      "underline": "Podtržení",
       "strikethrough": "Přeškrtnutí",
       "code": "Kód",
       "highlight": "Zvýraznit"
@@ -1258,7 +1187,6 @@
     "multiple_urls_dialog_desc": "Vstup obsahuje více URL na samostatných řádcích. Chceš je importovat jako samostatné záložky?",
     "import_as_text": "Importovat jako textovou záložku",
     "import_as_separate_bookmarks": "Importovat jako samostatné záložky",
-    "placeholder": "Vlož odkaz nebo obrázek, napiš poznámku nebo sem přetáhni obrázek…",
     "placeholder_v2": "Vlož odkaz, napiš poznámku nebo přetáhni obrázek…",
     "new_item": "Nová záložka"
   },
@@ -1306,14 +1234,12 @@
     "lists": {
       "created": "Seznam byl vytvořen",
       "updated": "Seznam byl aktualizován",
-      "merged": "Seznam byl sloučen",
-      "deleted": "Seznam byl smazán"
+      "merged": "Seznam byl sloučen"
     },
     "tags": {
       "created": "Štítek byl vytvořen",
       "failed_to_create": "Nepodařilo se vytvořit štítek",
-      "updated": "Štítek byl aktualizován",
-      "failed_to_update": "Nepodařilo se aktualizovat štítek"
+      "updated": "Štítek byl aktualizován"
     }
   },
   "admin": {
@@ -1412,12 +1338,10 @@
     "users_list": {
       "users_list": "Uživatelé",
       "create_user": "Nový uživatel",
-      "change_role": "Změnit roli",
       "reset_password": "Resetovat heslo",
       "delete_user": "Smazat uživatele",
       "num_bookmarks": "Záložky",
       "asset_sizes": "Úložiště",
-      "local_user": "Místní uživatel",
       "confirm_password": "Potvrď heslo",
       "delete_user_confirm_description": "Smazat „{{name}}“? Tuto akci nelze vrátit zpět.",
       "unlimited": "Neomezený",
@@ -1441,10 +1365,8 @@
     "admin_tools": {
       "admin_tools": "Nástroje správce",
       "bookmark_debugger": "Ladění záložek",
-      "bookmark_id": "ID záložky",
       "bookmark_id_placeholder": "ID záložky",
       "lookup": "Vyhledat",
-      "debug_info": "Informace pro ladění",
       "basic_info": "Základní informace",
       "status": "Stav",
       "content": "Obsah",
@@ -1453,7 +1375,6 @@
       "url": "URL",
       "source_url": "Zdrojová URL",
       "asset_type": "Typ přílohy",
-      "file_name": "Název souboru",
       "owner_user_id": "ID vlastníka",
       "tagging_status": "Stav štítkování",
       "summarization_status": "Stav shrnutí",
@@ -1464,7 +1385,6 @@
       "reindex": "Znovu indexovat",
       "retag": "Znovu označit",
       "resummarize": "Znovu shrnout",
-      "bookmark_not_found": "Záložka nebyla nalezena",
       "action_success": "Akce byla úspěšně dokončena",
       "action_failed": "Akce selhala",
       "recrawl_queued": "Opětovné procházení zařazeno do fronty",
@@ -1510,7 +1430,6 @@
     "compact": "Kompaktní"
   },
   "highlights": {
-    "no_highlights": "Zatím nemáš žádné zvýraznění.",
     "empty_title": "Zatím žádná zvýraznění",
     "empty_description": "Označ text v zobrazení čtečky záložky a vyber barvu, aby se uložil sem.",
     "clear_filter": "Zrušit filtr",
@@ -1540,7 +1459,6 @@
   "preview": {
     "view_original": "Zobrazit originál",
     "open_on_host": "Otevřít na {{host}}",
-    "cached_content": "Obsah v mezipaměti",
     "reader_view": "Zobrazení čtečky",
     "page_overview": "Přehled stránky",
     "try_reader_view": "Zkusit zobrazení čtečky",
@@ -1579,11 +1497,9 @@
       "no_video": "Zatím žádné video — Uložit"
     },
     "reader_options": "Možnosti čtečky",
-    "lists_add": "Přidat do seznamu",
     "lists_search": "Hledat seznamy…",
     "lists_none_found": "Nebyly nalezeny žádné seznamy",
     "renderer_error": "Chyba vykreslování",
-    "upload_file": "Nahrát soubor",
     "saved": "Uloženo",
     "saving": "Ukládám…",
     "note_save_failed": "Poznámku se nepodařilo uložit",
@@ -1597,10 +1513,7 @@
     "published_on": "Publikováno {{date}}",
     "by_author": "Autor: {{author}}",
     "note_placeholder": "Přidat poznámku…",
-    "edit_note": "Upravit poznámku",
     "note_title_label": "Název (volitelné)",
-    "collapse_section": "Sbalit",
-    "expand_section": "Rozbalit",
     "attachments": {
       "add_banner": "Přidat obrázek banneru",
       "upload_file": "Nahrát soubor",
@@ -1721,7 +1634,6 @@
     "loading": "Shromažďujeme tvůj rok…",
     "failed_to_load": "Tvůj {{year}} Wrapped se nepodařilo načíst. Zkus to za chvíli znovu.",
     "retry": "Zkusit znovu",
-    "footer": "Vyrobeno s Karakeep",
     "cover": {
       "title": "Tvůj rok v záložkách.",
       "hint": "Klepni a listuj dál."
@@ -1862,9 +1774,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Stránka nenalezena",
-    "go_back": "Zpět",
-    "go_home": "Přejít domů",
     "try_again": "Zkusit znovu"
   }
 }

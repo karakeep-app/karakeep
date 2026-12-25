@@ -34,7 +34,6 @@ export default function TagList({
         <div key={t.id} className={className}>
           {isOwner ? (
             <Link
-              key={t.id}
               className={cn(
                 badgeVariants({ variant: "secondary" }),
                 CARD_TAG_CLASS,
@@ -51,7 +50,6 @@ export default function TagList({
             </Link>
           ) : (
             <span
-              key={t.id}
               className={cn(
                 badgeVariants({ variant: "secondary" }),
                 CARD_TAG_CLASS,

@@ -43,7 +43,6 @@ function TikTokRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
     return null;
   }
 
-  // TikTok embed URL format
   const embedUrl = `https://www.tiktok.com/embed/v2/${videoId}`;
 
   return (
@@ -67,5 +66,4 @@ export const tikTokRenderer: ContentRenderer = {
   icon: Video,
   canRender: canRenderTikTok,
   component: TikTokRendererComponent,
-  priority: 10,
 };

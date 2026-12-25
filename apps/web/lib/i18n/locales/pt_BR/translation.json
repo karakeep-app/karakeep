@@ -2,7 +2,6 @@
   "common": {
     "bookmark_types": {
       "media": "Mídia",
-      "title": "Tipo de favorito",
       "text": "Texto",
       "link": "Link"
     },
@@ -10,7 +9,6 @@
     "name": "Nome",
     "email": "Email",
     "password": "Senha",
-    "action": "Ação",
     "actions": "Ações",
     "created_at": "Criado em",
     "key": "Chave",
@@ -24,7 +22,6 @@
     "page_not_found_description": "Esta página pode ter sido movida ou não existe.",
     "untitled": "Sem título",
     "lists": "Listas",
-    "experimental": "Experimental",
     "search": "Busca",
     "tags": "Tags",
     "note": "Nota",
@@ -36,21 +33,17 @@
     "archive": "Arquivo",
     "home": "Home",
     "type": "Tipo",
-    "size": "Tamanho",
     "updated_at": "Atualizado em",
     "title": "Título",
     "description": "Descrição",
     "summary": "Resumo",
-    "quota": "Cota",
     "bookmarks": "Favoritos",
-    "storage": "Armazenamento",
     "actions_for": "Ações para {{name}}",
     "delete_named": "Excluir {{name}}?",
     "optional_field": "{{label}} (opcional)",
     "show_password": "Mostrar senha",
     "hide_password": "Ocultar senha",
     "pdf": "PDF salvo",
-    "default": "Padrão",
     "id": "ID",
     "last_used": "Usado por último"
   },
@@ -89,7 +82,6 @@
     "unarchive_hint": "Voltar para o início",
     "manage_lists": "Gerenciar listas",
     "move_to_list": "Mover para a lista",
-    "change_layout": "Mudar layout",
     "archive": "Arquivo",
     "favorite": "Favoritar",
     "unfavorite": "Remover dos favoritos",
@@ -125,7 +117,6 @@
       "oldest_first": "Mais antigos primeiro",
       "relevant_first": "Mais relevantes primeiro"
     },
-    "open_editor": "Abrir editor",
     "toggle_show_archived": "Mostrar arquivados",
     "confirm": "Confirmar",
     "regenerate": "Regenerar",
@@ -169,7 +160,6 @@
       "current_password": "Senha atual",
       "new_password": "Nova senha",
       "confirm_new_password": "Confirmar nova senha",
-      "options": "Opções",
       "interface_lang": "Idioma da interface",
       "user_settings": {
         "archive_display_behaviour": {
@@ -177,7 +167,6 @@
           "show": "Mostrar em tags e listas",
           "hide": "Ocultar em tags e listas"
         },
-        "user_settings_updated": "Configurações atualizadas",
         "bookmark_click_action": {
           "title": "Ação ao clicar no favorito",
           "open_external_url": "Abrir URL original",
@@ -186,7 +175,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Configurações específicas do dispositivo ativas",
-        "using_default": "Usando o padrão do cliente",
         "clear_override_hint": "Limpe a configuração do dispositivo para usar a configuração global ({{value}}).",
         "font_size": "Tamanho da fonte",
         "font_family": "Família da fonte",
@@ -208,7 +196,6 @@
         "increase_line_height": "Aumentar altura da linha",
         "serif": "Serifa",
         "preview": "Visualização",
-        "not_set": "Não definido",
         "clear_local_overrides": "Limpar configurações do dispositivo",
         "preview_text": "A raposa marrom rápida pula sobre o cão preguiçoso. É assim que o texto da sua visualização do leitor aparecerá.",
         "local_overrides_cleared": "Configurações do dispositivo apagadas",
@@ -219,11 +206,9 @@
         "save_hint": "Salve as configurações apenas para este dispositivo ou sincronize entre todos os dispositivos.",
         "saved_everywhere_hint": "Salvo em todos os seus dispositivos",
         "saved_with_device_hint": "Algumas configurações se aplicam apenas a este dispositivo.",
-        "save_as_default": "Salvar como padrão",
         "save_to_device": "Este dispositivo",
         "sans": "Sem serifa",
-        "tooltip_preview_and_local": "Alterações de visualização não salvas; configurações do dispositivo diferentes das globais",
-        "adjust_hint": "Ajuste as configurações acima para visualizar as alterações"
+        "tooltip_preview_and_local": "Alterações de visualização não salvas; configurações do dispositivo diferentes das globais"
       },
       "security": "Segurança",
       "password_hint_one": "Use pelo menos {{count}} caractere.",
@@ -238,7 +223,6 @@
         "remove_confirm_title": "Remover avatar?",
         "updated": "Avatar atualizado",
         "removed": "Avatar removido",
-        "description": "Envie uma imagem quadrada para usar como seu avatar.",
         "remove_confirm_description": "Isso vai apagar a foto do seu perfil atual.",
         "title": "Foto do perfil",
         "remove": "Remover avatar"
@@ -278,8 +262,6 @@
       "no_preference": "Sem preferência",
       "curated_tags": "Tags selecionadas",
       "curated_tags_description": "Restrinja opcionalmente a marcação de IA para usar apenas tags desta lista. Quando nenhuma tag é selecionada, a IA gera tags livremente.",
-      "curated_tags_updated": "Tags selecionadas atualizadas",
-      "curated_tags_update_failed": "Falha ao atualizar as tags selecionadas",
       "preferences_title": "Preferências de IA",
       "curated_tags_placeholder": "Selecione tags selecionadas",
       "applies_to": "Aplica-se a",
@@ -322,9 +304,6 @@
       "url_error": "Digite uma URL completa, como https://example.com/webhook",
       "events": {
         "title": "Eventos",
-        "crawled": "Rastreados",
-        "created": "Criado",
-        "edited": "Editado",
         "select": "Selecionar eventos",
         "search": "Buscar eventos",
         "none_found": "Nenhum evento encontrado",
@@ -338,7 +317,6 @@
       "delete_webhook_title": "Excluir webhook?",
       "delete_webhook_confirmation": "Excluir este webhook? Isso não pode ser desfeito.",
       "edit_webhook": "Editar webhook",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Nenhum webhook ainda",
       "no_webhooks_description": "Adicione uma URL e escolha os eventos que devem acioná-la: criado, editado ou rastreado.",
       "webhook_created": "Webhook criado",
@@ -354,13 +332,6 @@
     "import": {
       "import_export": "Importar / exportar",
       "page_description": "Traga favoritos de outros serviços ou faça uma cópia dos seus.",
-      "import_export_bookmarks": "Importar / exportar favoritos",
-      "import_bookmarks_from_html_file": "Importar favoritos de arquivo HTML",
-      "import_bookmarks_from_pocket_export": "Importar favoritos da exportação do Pocket",
-      "import_bookmarks_from_matter_export": "Importar favoritos da exportação do Matter",
-      "import_bookmarks_from_omnivore_export": "Importar favoritos da exportação do Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Importar favoritos da exportação do Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Importar favoritos da exportação do Karakeep",
       "export_links_and_notes": "O JSON inclui links, notas de texto, títulos, tags e listas. O HTML inclui apenas links, títulos e tags.",
       "imported_bookmarks": "Favoritos importados",
       "export_title": "Exportar",
@@ -378,12 +349,7 @@
       "invalid_file_expected": "Formato esperado: {{format}}",
       "invalid_file_help": "Consulte o guia de importação",
       "quota_exceeded": "Cota de importação excedida",
-      "progress": "{{done}} de {{total}} favoritos processados",
-      "import_bookmarks_from_tab_session_manager_export": "Importar favoritos do Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importar favoritos da exportação do mymind",
-      "import_bookmarks_from_instapaper_export": "Importar favoritos da exportação do Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Importar favoritos da exportação do Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Importar favoritos da exportação do OneTab"
+      "progress": "{{done}} de {{total}} favoritos processados"
     },
     "api_keys": {
       "delete_title": "Excluir chave de API?",
@@ -391,10 +357,7 @@
       "api_keys": "Chaves de API",
       "new_api_key": "Nova chave de API",
       "new_api_key_desc": "Dê um nome único para sua chave de API.",
-      "key_success": "A Chave foi criada com sucesso",
-      "key_success_please_copy": "Por favor, copie a chave e armazene em um local seguro. Após fechar, você não poderá acessá-la novamente.",
       "regenerate_api_key": "Regenerar chave de API",
-      "key_regenerated": "Chave regenerada com sucesso",
       "key_regenerated_please_copy": "Guarde-a em um lugar seguro. A chave antiga foi revogada e não funciona mais.",
       "regenerate_warning": "Regenerar \"{{name}}\"? Isso não pode ser desfeito.",
       "regenerate_confirmation": "Isso revogará a chave atual e gerará uma nova. Qualquer aplicativo que esteja usando a chave atual deixará de funcionar.",
@@ -512,8 +475,6 @@
     "broken_links": {
       "broken_links": "Links quebrados",
       "last_crawled_at": "Última verificação",
-      "crawling_status": "Status do rastreamento",
-      "crawling_failed": "Falha no rastreamento",
       "description": "Revise os links que não puderam ser obtidos, tente novamente ou remova favoritos antigos.",
       "category_all": "Requer atenção",
       "category_blocked": "Acesso bloqueado",
@@ -562,29 +523,12 @@
       "delete_description": "Isso exclui permanentemente os favoritos selecionados e seus anexos, destaques e notas. Isso não pode ser desfeito."
     },
     "manage_assets": {
-      "asset_type": "Tipo de anexo",
-      "bookmark_link": "Link do favorito",
-      "asset_link": "Link do anexo",
       "delete_asset": "Excluir anexo",
       "delete_asset_title": "Excluir anexo?",
       "delete_asset_confirmation": "Excluir este anexo? Isso não pode ser desfeito.",
       "no_assets_description": "Capturas de tela, páginas salvas e arquivos dos seus favoritos aparecem aqui.",
       "view_asset": "Ver anexo",
       "view_bookmark": "Ver favorito",
-      "types": {
-        "screenshot": "Captura de tela",
-        "pdf": "PDF",
-        "assetScreenshot": "Captura de tela do anexo",
-        "fullPageArchive": "Página salva",
-        "precrawledArchive": "Página salva (enviada)",
-        "bannerImage": "Imagem de banner",
-        "video": "Vídeo",
-        "bookmarkAsset": "Arquivo do favorito",
-        "linkHtmlContent": "Conteúdo HTML",
-        "userUploaded": "Arquivo enviado",
-        "avatar": "Avatar",
-        "unknown": "Desconhecido"
-      },
       "no_bookmark": "Nenhum favorito",
       "asset_deleted": "Anexo excluído",
       "sort_label": "Ordenar anexos",
@@ -754,9 +698,7 @@
       "excl_vat": "excl. IVA",
       "yearly_savings": "Economize {{percent}}%",
       "pro_feature_bookmarks": "50.000 favoritos",
-      "pro_feature_storage": "50 GB de armazenamento",
-      "pro_feature_ai_tagging": "Marcação com IA",
-      "pro_feature_full_text_search": "Busca em texto completo"
+      "pro_feature_storage": "50 GB de armazenamento"
     },
     "import_sessions": {
       "title": "Sessões de importação",
@@ -917,7 +859,6 @@
     "compact": "Compacto"
   },
   "highlights": {
-    "no_highlights": "Você ainda não tem nenhum destaque.",
     "empty_title": "Nenhum destaque ainda",
     "empty_description": "Selecione um texto na visualização de leitura de um favorito e escolha uma cor para salvá-lo aqui.",
     "clear_filter": "Limpar filtro",
@@ -1030,12 +971,10 @@
     "users_list": {
       "users_list": "Usuários",
       "create_user": "Novo usuário",
-      "change_role": "Alterar função",
       "reset_password": "Redefinir senha",
       "delete_user": "Excluir usuário",
       "num_bookmarks": "Favoritos",
       "asset_sizes": "Armazenamento",
-      "local_user": "Usuário local",
       "confirm_password": "Confirmar senha",
       "delete_user_confirm_description": "Excluir \"{{name}}\"? Isso não pode ser desfeito.",
       "unlimited": "Ilimitado",
@@ -1059,10 +998,8 @@
     "admin_tools": {
       "admin_tools": "Ferramentas de administração",
       "bookmark_debugger": "Depurador de favoritos",
-      "bookmark_id": "ID do Marcador",
       "bookmark_id_placeholder": "ID do favorito",
       "lookup": "Consultar",
-      "debug_info": "Informações de depuração",
       "basic_info": "Informações básicas",
       "status": "Status",
       "content": "Conteúdo",
@@ -1071,7 +1008,6 @@
       "url": "URL",
       "source_url": "URL de origem",
       "asset_type": "Tipo de anexo",
-      "file_name": "Nome do arquivo",
       "owner_user_id": "ID do usuário proprietário",
       "tagging_status": "Status da marcação com tags",
       "summarization_status": "Status do resumo",
@@ -1082,7 +1018,6 @@
       "reindex": "Reindexar",
       "retag": "Reetiquetar",
       "resummarize": "Resumir novamente",
-      "bookmark_not_found": "Marcador não encontrado",
       "action_success": "Ação concluída com sucesso",
       "action_failed": "Ação falhou",
       "recrawl_queued": "Novo rastreamento enfileirado",
@@ -1165,7 +1100,6 @@
       "current": "Colaboradores atuais",
       "enter_email": "Insira o endereço de e-mail",
       "please_enter_email": "Por favor, insira um endereço de e-mail",
-      "added_successfully": "Colaborador adicionado com sucesso",
       "failed_to_add": "Falha ao adicionar colaborador",
       "removed": "Colaborador removido",
       "failed_to_remove": "Falha ao remover colaborador",
@@ -1220,7 +1154,6 @@
     "items_count_one": "{{count}} favorito",
     "items_count_many": "{{count}} de favoritos",
     "items_count_other": "{{count}} favoritos",
-    "list_name": "Nome da lista",
     "builder": {
       "age": "Idade",
       "any": "Qualquer",
@@ -1364,7 +1297,6 @@
     "title_does_not_contain": "Título não contém",
     "is_broken_link": "Possui link quebrado",
     "tags": "Tags",
-    "no_suggestions": "Sem sugestões",
     "filters": "Filtros",
     "is_not_broken_link": "Possui link funcionando",
     "lists": "Listas",
@@ -1381,11 +1313,7 @@
     "mode_semantic_description": "Encontre favoritos conceitualmente semelhantes, mesmo sem palavras compartilhadas. Mais lento que a busca por palavra-chave.",
     "short_placeholder": "Buscar…",
     "query_language_help": "Ajuda da linguagem de consulta de busca",
-    "not_configured_title": "A busca não está configurada neste servidor",
-    "not_configured_description": "A busca de texto completo precisa do Meilisearch. Defina MEILI_ADDR na configuração do servidor para ativá-la.",
-    "not_configured_docs": "Leia a documentação de configuração",
     "unavailable_title": "A busca não está disponível neste servidor. Fale com o administrador.",
-    "unavailable_browse": "Você ainda pode navegar pelas suas tags e listas.",
     "keyword_placeholder": "Buscar títulos, texto, URLs e etiquetas…",
     "hybrid_placeholder": "Buscar por palavras ou significado…",
     "semantic_placeholder": "Descreva o que você lembra…"
@@ -1393,7 +1321,6 @@
   "preview": {
     "view_original": "Ver original",
     "open_on_host": "Abrir em {{host}}",
-    "cached_content": "Conteúdo em cache",
     "reader_view": "Modo leitura",
     "page_overview": "Visão geral da página",
     "try_reader_view": "Experimente o modo leitura",
@@ -1432,11 +1359,9 @@
       "no_video": "Nenhum vídeo ainda — Salve um"
     },
     "reader_options": "Opções de leitura",
-    "lists_add": "Adicionar à lista",
     "lists_search": "Buscar listas…",
     "lists_none_found": "Nenhuma lista encontrada",
     "renderer_error": "Erro de renderização",
-    "upload_file": "Enviar arquivo",
     "saved": "Salvo",
     "saving": "Salvando…",
     "note_save_failed": "Não foi possível salvar sua nota",
@@ -1450,10 +1375,7 @@
     "published_on": "Publicado em {{date}}",
     "by_author": "Por {{author}}",
     "note_placeholder": "Adicionar uma nota…",
-    "edit_note": "Editar nota",
     "note_title_label": "Título (opcional)",
-    "collapse_section": "Recolher",
-    "expand_section": "Expandir",
     "attachments": {
       "add_banner": "Adicionar imagem de banner",
       "upload_file": "Enviar arquivo",
@@ -1491,20 +1413,13 @@
     "multiple_urls_dialog_desc": "A entrada contém vários URLs em linhas separadas. Deseja importá-los como favoritos separados?",
     "import_as_text": "Importar como favorito de texto",
     "import_as_separate_bookmarks": "Importar como favoritos separados",
-    "placeholder": "Cole um link ou uma imagem, escreva uma nota ou arraste e solte uma imagem aqui…",
     "new_item": "Novo favorito",
     "text_toolbar": {
-      "undo": "Desfazer",
-      "redo": "Refazer",
       "bold": "Negrito",
       "italic": "Itálico",
-      "underline": "Sublinhado",
       "strikethrough": "Tachado",
       "code": "Código",
       "highlight": "Destaque",
-      "align_left": "Alinhar à esquerda",
-      "align_center": "Centralizar",
-      "align_right": "Alinhar à direita",
       "raw_markdown": "Markdown bruto",
       "markdown_shortcuts": {
         "label": "Atalhos de Markdown",
@@ -1612,14 +1527,12 @@
     "lists": {
       "created": "Lista criada",
       "updated": "Lista atualizada",
-      "merged": "Lista mesclada",
-      "deleted": "Lista excluída"
+      "merged": "Lista mesclada"
     },
     "tags": {
       "created": "Tag criada",
       "failed_to_create": "Falha ao criar etiqueta",
-      "updated": "Tag atualizada",
-      "failed_to_update": "Falha ao atualizar etiqueta"
+      "updated": "Tag atualizada"
     }
   },
   "cleanups": {
@@ -1701,7 +1614,6 @@
     "loading": "Reunindo seu ano…",
     "failed_to_load": "Não foi possível carregar seu Resumo de {{year}}. Tente novamente em instantes.",
     "retry": "Tentar novamente",
-    "footer": "Feito com Karakeep",
     "cover": {
       "title": "Seu ano, salvo.",
       "hint": "Toque para avançar."
@@ -1835,9 +1747,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Página não encontrada",
-    "go_back": "Voltar",
-    "go_home": "Ir para o início",
     "try_again": "Tentar novamente"
   }
 }

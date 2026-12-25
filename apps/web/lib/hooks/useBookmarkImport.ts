@@ -52,14 +52,11 @@ export function useBookmarkImport() {
       /** The file already parsed by the caller, so it isn't parsed twice. */
       parsed?: ParsedImportFile;
     }) => {
-      // Clear any previous quota error
       setQuotaError(null);
 
-      // First, parse the file to count bookmarks
       const parsedImport = parsed ?? parseImportFile(source, await file.text());
       const bookmarkCount = parsedImport.bookmarks.length;
 
-      // Check quota before proceeding
       if (bookmarkCount > 0) {
         const quotaUsage = await queryClient.fetchQuery(
           api.subscriptions.getQuotaUsage.queryOptions(),
@@ -80,7 +77,6 @@ export function useBookmarkImport() {
         }
       }
 
-      // Proceed with import if quota check passes
       const result = await importBookmarksFromFile(
         {
           file,
@@ -149,8 +145,6 @@ export function useBookmarkImport() {
   return {
     importProgress,
     quotaError,
-    clearQuotaError: () => setQuotaError(null),
     runUploadBookmarkFile: uploadBookmarkFileMutation.mutateAsync,
-    isImporting: uploadBookmarkFileMutation.isPending,
   };
 }

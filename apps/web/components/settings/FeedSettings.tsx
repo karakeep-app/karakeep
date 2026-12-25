@@ -290,20 +290,6 @@ export function EditFeedDialog({
             >
               <FormField
                 control={form.control}
-                name="feedId"
-                render={({ field }) => {
-                  return (
-                    <FormItem className="hidden">
-                      <FormControl>
-                        <Input type="hidden" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-              <FormField
-                control={form.control}
                 name="name"
                 render={({ field }) => {
                   return (

@@ -3,14 +3,12 @@
     "name": "Nimi",
     "email": "Sähköposti",
     "password": "Salasana",
-    "action": "Toiminta",
     "actions": "Toiminnat",
     "created_at": "Luotu",
     "updated_at": "Päivitetty",
     "key": "Avain",
     "role": "Rooli",
     "type": "Tyyppi",
-    "size": "Koko",
     "roles": {
       "user": "Käyttäjä",
       "admin": "Järjestelmänvalvoja"
@@ -20,7 +18,6 @@
     "page_not_found_description": "Sivu on ehkä siirretty, tai sitä ei ole olemassa.",
     "untitled": "Nimetön",
     "lists": "Listat",
-    "experimental": "Kokeellinen",
     "search": "Hae",
     "tags": "Tunnisteet",
     "note": "Huomautus",
@@ -35,22 +32,18 @@
     "description": "Kuvaus",
     "summary": "Yhteenveto",
     "bookmark_types": {
-      "title": "Kirjanmerkin tyyppi",
       "link": "Linkki",
       "text": "Teksti",
       "media": "Media"
     },
     "url": "URL",
-    "quota": "Kiintiö",
     "bookmarks": "Kirjanmerkit",
-    "storage": "Tallennustila",
     "actions_for": "Toiminnot: {{name}}",
     "delete_named": "Poistetaanko {{name}}?",
     "optional_field": "{{label}} (valinnainen)",
     "show_password": "Näytä salasana",
     "hide_password": "Piilota salasana",
     "pdf": "Tallennettu PDF",
-    "default": "Oletus",
     "id": "Tunnus",
     "last_used": "Viimeksi käytetty"
   },
@@ -88,7 +81,6 @@
     "drag_to_list": "Vedä listaan",
     "go_back": "Palaa takaisin",
     "go_home": "Siirry etusivulle",
-    "change_layout": "Vaihda asettelua",
     "archive": "Arkistoi",
     "unarchive": "Palauta",
     "unarchive_hint": "Palauta Kotiin",
@@ -113,7 +105,6 @@
     "edit": "Muokkaa",
     "edit_details": "Muokkaa tietoja",
     "edit_note": "Muokkaa muistiinpanoa",
-    "open_editor": "Avaa editori",
     "create": "Luo",
     "fetch_now": "Hae nyt",
     "summarize_with_ai": "Tee yhteenveto tekoälyllä",
@@ -151,7 +142,6 @@
     "rename": "Nimeä uudelleen"
   },
   "highlights": {
-    "no_highlights": "Sinulla ei ole vielä yhtään korostusta.",
     "empty_title": "Ei vielä kohokohtia",
     "empty_description": "Valitse tekstiä kirjanmerkin lukijanäkymässä ja valitse väri tallentaaksesi sen tänne.",
     "clear_filter": "Tyhjennä suodatin",
@@ -192,10 +182,8 @@
       "current_password": "Nykyinen salasana",
       "new_password": "Uusi salasana",
       "confirm_new_password": "Vahvista uusi salasana",
-      "options": "Valinnat",
       "interface_lang": "Käyttöliittymän kieli",
       "user_settings": {
-        "user_settings_updated": "Asetukset päivitetty",
         "bookmark_click_action": {
           "title": "Kirjanmerkin klikkaustoiminto",
           "open_external_url": "Avaa alkuperäinen URL",
@@ -209,7 +197,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Laitteen omat asetukset ovat käytössä",
-        "using_default": "Käytetään asiakkaan oletusarvoa",
         "clear_override_hint": "Tyhjennä laitteen oma asetus käyttääksesi yleistä asetusta ({{value}}).",
         "font_size": "Fonttikoko",
         "font_family": "Fonttiperhe",
@@ -231,7 +218,6 @@
         "increase_line_height": "Suurenna rivikorkeutta",
         "serif": "Serif",
         "preview": "Esikatselu",
-        "not_set": "Ei asetettu",
         "clear_local_overrides": "Tyhjennä laitteen asetukset",
         "preview_text": "The quick brown fox jumps over the lazy dog. Näin lukijanäkymän tekstisi näkyy.",
         "local_overrides_cleared": "Laitteen asetukset tyhjennetty",
@@ -242,11 +228,9 @@
         "save_hint": "Tallenna asetukset vain tälle laitteelle tai synkronoi kaikille laitteille.",
         "saved_everywhere_hint": "Tallennettu kaikille laitteillesi",
         "saved_with_device_hint": "Osa asetuksista koskee vain tätä laitetta.",
-        "save_as_default": "Tallenna oletusarvoksi",
         "save_to_device": "Tällä laitteella",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Tallentamattomia esikatselun muutoksia; laitteen asetukset poikkeavat globaaleista",
-        "adjust_hint": "Säädä yllä olevia asetuksia, jotta näet muutokset"
+        "tooltip_preview_and_local": "Tallentamattomia esikatselun muutoksia; laitteen asetukset poikkeavat globaaleista"
       },
       "security": "Turvallisuus",
       "password_hint_one": "Käytä vähintään {{count}} merkki.",
@@ -260,7 +244,6 @@
         "remove_confirm_title": "Poistetaanko avatar?",
         "updated": "Avatar päivitetty",
         "removed": "Avatar poistettu",
-        "description": "Lataa neliön muotoinen kuva, jota käytetään avatarinasi.",
         "remove_confirm_description": "Tämä poistaa nykyisen profiilikuvasi.",
         "title": "Profiilikuva",
         "remove": "Poista avatar"
@@ -298,8 +281,6 @@
       "no_preference": "Ei toiveita",
       "curated_tags": "Kuratoidut tunnisteet",
       "curated_tags_description": "Voit halutessasi rajoittaa tekoälyn tunnistuksen käyttämään vain tämän luettelon tunnisteita. Jos tunnisteita ei ole valittu, tekoäly luo tunnisteita vapaasti.",
-      "curated_tags_updated": "Kuratoidut tunnisteet päivitetty",
-      "curated_tags_update_failed": "Kuratoitujen tunnisteiden päivitys epäonnistui",
       "preferences_title": "Tekoälyasetukset",
       "curated_tags_placeholder": "Valitse kuratoidut tunnisteet",
       "applies_to": "Koskee",
@@ -342,9 +323,6 @@
       "url_error": "Anna koko URL, esim. https://example.com/webhook",
       "events": {
         "title": "Tapahtumat",
-        "crawled": "Indeksoitu",
-        "created": "Luotu",
-        "edited": "Muokattu",
         "select": "Valitse tapahtumat",
         "search": "Hae tapahtumia",
         "none_found": "Tapahtumia ei löytynyt",
@@ -358,7 +336,6 @@
       "delete_webhook_title": "Poistetaanko webhook?",
       "delete_webhook_confirmation": "Poistetaanko tämä webhook? Tätä ei voi perua.",
       "edit_webhook": "Muokkaa webhookia",
-      "webhook_url": "Webhook-URL",
       "no_webhooks": "Ei vielä webhookeja",
       "no_webhooks_description": "Lisää URL ja valitse tapahtumat, joiden pitäisi kutsua sitä: luotu, muokattu tai indeksoitu.",
       "webhook_created": "Webhook luotu",
@@ -374,12 +351,6 @@
     "import": {
       "import_export": "Tuonti / vienti",
       "page_description": "Tuo kirjanmerkkejä muista palveluista tai ota kopio omistasi.",
-      "import_export_bookmarks": "Kirjanmerkkien tuonti / vienti",
-      "import_bookmarks_from_html_file": "Tuo kirjanmerkit HTML-tiedostosta",
-      "import_bookmarks_from_pocket_export": "Tuo kirjanmerkit Pocket-viennistä",
-      "import_bookmarks_from_matter_export": "Tuo kirjanmerkit Matter-viennistä",
-      "import_bookmarks_from_omnivore_export": "Tuo kirjanmerkit Omnivore-viennistä",
-      "import_bookmarks_from_linkwarden_export": "Tuo kirjanmerkit Linkwarden-viennistä",
       "export_links_and_notes": "JSON sisältää linkit, tekstimuistiinpanot, otsikot, tunnisteet ja listat. HTML sisältää vain linkit, otsikot ja tunnisteet.",
       "imported_bookmarks": "Tuodut kirjanmerkit",
       "export_title": "Vienti",
@@ -397,24 +368,15 @@
       "invalid_file_expected": "Odotettu muoto: {{format}}",
       "invalid_file_help": "Katso tuontiohje",
       "quota_exceeded": "Tuontikiintiö ylitetty",
-      "progress": "Käsitelty {{done}}/{{total}} kirjanmerkkiä",
-      "import_bookmarks_from_karakeep_export": "Tuo kirjanmerkit Karakeep-viennistä",
-      "import_bookmarks_from_tab_session_manager_export": "Tuo kirjanmerkit Tab Session Managerista",
-      "import_bookmarks_from_mymind_export": "Tuo kirjanmerkit mymind-viennistä",
-      "import_bookmarks_from_instapaper_export": "Tuo kirjanmerkit Instapaper-viennistä",
-      "import_bookmarks_from_readwise_reader_export": "Tuo kirjanmerkit Readwise Reader -viennistä",
-      "import_bookmarks_from_onetab_export": "Tuo kirjanmerkit OneTab-viennistä"
+      "progress": "Käsitelty {{done}}/{{total}} kirjanmerkkiä"
     },
     "api_keys": {
       "delete_title": "Poistetaanko API-avain?",
       "delete_description": "Poistetaanko \"{{name}}\"? Kaikki tätä avainta käyttävät palvelut menettävät pääsyn. Tätä ei voi perua.",
-      "key_success_please_copy": "Ole hyvä ja kopioi avain ja säilytä se turvallisessa paikassa. Kun suljet valintaikkunan, et voi enää käyttää sitä.",
       "api_keys": "API-avaimet",
       "new_api_key": "Uusi API-avain",
       "new_api_key_desc": "Anna API-avaimellesi yksilöllinen nimi.",
-      "key_success": "Avain luotiin onnistuneesti",
       "regenerate_api_key": "Luo API-avain uudelleen",
-      "key_regenerated": "Avain onnistuneesti uusittu",
       "key_regenerated_please_copy": "Säilytä se turvallisessa paikassa. Vanha avain on kumottu eikä toimi enää.",
       "regenerate_warning": "Luodaanko \"{{name}}\" uudelleen? Tätä ei voi perua.",
       "regenerate_confirmation": "Tämä peruuttaa nykyisen avaimen ja luo uuden. Kaikki nykyistä avainta käyttävät sovellukset lakkaavat toimimasta.",
@@ -532,8 +494,6 @@
     "broken_links": {
       "broken_links": "Rikkinäiset linkit",
       "last_crawled_at": "Viimeksi tarkistettu",
-      "crawling_status": "Indeksointitila",
-      "crawling_failed": "Indeksointi epäonnistui",
       "description": "Tarkista linkit, joita ei voitu noutaa, yritä niitä uudelleen tai poista vanhoja kirjanmerkkejä.",
       "category_all": "Vaatii huomiota",
       "category_blocked": "Pääsy estetty",
@@ -585,20 +545,6 @@
       "no_assets_description": "Kirjanmerkkiesi kuvakaappaukset, tallennetut sivut ja tiedostot näkyvät täällä.",
       "view_asset": "Näytä liite",
       "view_bookmark": "Näytä kirjanmerkki",
-      "types": {
-        "screenshot": "Kuvakaappaus",
-        "pdf": "PDF",
-        "assetScreenshot": "Liitteen kuvakaappaus",
-        "fullPageArchive": "Tallennettu sivu",
-        "precrawledArchive": "Tallennettu sivu (ladattu)",
-        "bannerImage": "Bannerikuva",
-        "video": "Video",
-        "bookmarkAsset": "Kirjanmerkin tiedosto",
-        "linkHtmlContent": "HTML-sisältö",
-        "userUploaded": "Ladattu tiedosto",
-        "avatar": "Avatar",
-        "unknown": "Tuntematon"
-      },
       "no_bookmark": "Ei kirjanmerkkiä",
       "asset_deleted": "Liite poistettu",
       "sort_label": "Lajittele liitteet",
@@ -607,10 +553,7 @@
       "total_one": "{{count}} liite · {{size}}",
       "total_other": "{{count}} liitettä · {{size}}",
       "no_assets": "Ei vielä liitteitä",
-      "page_description": "Katso, mikä vie tilaa, ja poista se, mitä et tarvitse.",
-      "asset_type": "Liitteen tyyppi",
-      "bookmark_link": "Kirjanmerkin linkki",
-      "asset_link": "Liitteen linkki"
+      "page_description": "Katso, mikä vie tilaa, ja poista se, mitä et tarvitse."
     },
     "rules": {
       "whenever": "Aina kun...",
@@ -768,9 +711,7 @@
       "excl_vat": "alv 0 %",
       "yearly_savings": "Säästä {{percent}} %",
       "pro_feature_bookmarks": "50 000 kirjanmerkkiä",
-      "pro_feature_storage": "50 Gt tallennustilaa",
-      "pro_feature_ai_tagging": "Tekoälypohjainen tunnisteiden luonti",
-      "pro_feature_full_text_search": "Koko tekstin haku"
+      "pro_feature_storage": "50 Gt tallennustilaa"
     },
     "import_sessions": {
       "title": "Tuontisessiot",
@@ -1020,12 +961,10 @@
     "users_list": {
       "users_list": "Käyttäjät",
       "create_user": "Uusi käyttäjä",
-      "change_role": "Vaihda roolia",
       "reset_password": "Nollaa salasana",
       "delete_user": "Poista käyttäjä",
       "num_bookmarks": "Kirjanmerkit",
       "asset_sizes": "Tallennustila",
-      "local_user": "Paikallinen käyttäjä",
       "confirm_password": "Vahvista salasana",
       "delete_user_confirm_description": "Poistetaanko \"{{name}}\"? Tätä ei voi perua.",
       "unlimited": "Rajoittamaton",
@@ -1049,10 +988,8 @@
     "admin_tools": {
       "admin_tools": "Ylläpitäjän työkalut",
       "bookmark_debugger": "Kirjanmerkkien vianmääritys",
-      "bookmark_id": "Kirjanmerkin tunnus",
       "bookmark_id_placeholder": "Kirjanmerkin tunnus",
       "lookup": "Hae",
-      "debug_info": "Vianmääritystiedot",
       "basic_info": "Perustiedot",
       "status": "Tila",
       "content": "Sisältö",
@@ -1061,7 +998,6 @@
       "url": "URL",
       "source_url": "Lähde-URL",
       "asset_type": "Liitteen tyyppi",
-      "file_name": "Tiedoston nimi",
       "owner_user_id": "Omistajan käyttäjätunnus",
       "tagging_status": "Tunnisteiden lisäyksen tila",
       "summarization_status": "Yhteenvedon tila",
@@ -1072,7 +1008,6 @@
       "reindex": "Uudelleenindeksointi",
       "retag": "Uudelleentaggaus",
       "resummarize": "Tee yhteenveto uudelleen",
-      "bookmark_not_found": "Kirjanmerkkiä ei löydy",
       "action_success": "Toiminto suoritettu onnistuneesti",
       "action_failed": "Toiminto epäonnistui",
       "recrawl_queued": "Uudelleenindeksointi lisätty jonoon",
@@ -1155,7 +1090,6 @@
       "current": "Nykyiset yhteistyökumppanit",
       "enter_email": "Syötä sähköpostiosoite",
       "please_enter_email": "Syötä sähköpostiosoite",
-      "added_successfully": "Avustaja lisätty onnistuneesti",
       "failed_to_add": "Avustajan lisääminen epäonnistui",
       "removed": "Avustaja poistettu",
       "failed_to_remove": "Avustajan poistaminen epäonnistui",
@@ -1207,7 +1141,6 @@
     "summary_bookmark_other": "{{count}} kirjanmerkkiä",
     "items_count_one": "{{count}} kirjanmerkki",
     "items_count_other": "{{count}} kirjanmerkkiä",
-    "list_name": "Listan nimi",
     "builder": {
       "age": "Ikä",
       "any": "Mikä tahansa",
@@ -1350,7 +1283,6 @@
     "title_does_not_contain": "Otsikko ei sisällä",
     "is_broken_link": "Linkki on rikki",
     "tags": "Tunnisteet",
-    "no_suggestions": "Ei ehdotuksia",
     "filters": "Suodattimet",
     "is_not_broken_link": "Linkki toimii",
     "lists": "Listat",
@@ -1367,11 +1299,7 @@
     "mode_semantic_description": "Löydä käsitteellisesti samankaltaisia kirjanmerkkejä, vaikka niillä ei olisi yhteisiä sanoja. Hitaampi kuin avainsanahaku.",
     "short_placeholder": "Hae…",
     "query_language_help": "Hakukyselykielen ohje",
-    "not_configured_title": "Hakua ei ole määritetty tällä palvelimella",
-    "not_configured_description": "Kokotekstihaku vaatii Meilisearchin. Ota se käyttöön asettamalla MEILI_ADDR palvelimen määrityksissä.",
-    "not_configured_docs": "Lue määritysohjeet",
     "unavailable_title": "Haku ei ole käytettävissä tällä palvelimella. Kysy ylläpitäjältäsi.",
-    "unavailable_browse": "Voit silti selata tunnisteitasi ja listojasi.",
     "keyword_placeholder": "Hae otsikoista, tekstistä, URL-osoitteista ja tunnisteista…",
     "hybrid_placeholder": "Hae sanoilla tai merkityksellä…",
     "semantic_placeholder": "Kuvaile mitä muistat…"
@@ -1379,7 +1307,6 @@
   "preview": {
     "view_original": "Näytä alkuperäinen",
     "open_on_host": "Avaa sivustolla {{host}}",
-    "cached_content": "Välimuistissa oleva sisältö",
     "reader_view": "Lukijanäkymä",
     "page_overview": "Sivun yleiskatsaus",
     "try_reader_view": "Kokeile lukijanäkymää",
@@ -1418,11 +1345,9 @@
       "no_video": "Ei vielä videota — Tallenna"
     },
     "reader_options": "Lukijan asetukset",
-    "lists_add": "Lisää listaan",
     "lists_search": "Hae listoja…",
     "lists_none_found": "Listoja ei löytynyt",
     "renderer_error": "Renderöintivirhe",
-    "upload_file": "Lataa tiedosto",
     "saved": "Tallennettu",
     "saving": "Tallennetaan…",
     "note_save_failed": "Muistiinpanon tallennus epäonnistui",
@@ -1436,10 +1361,7 @@
     "published_on": "Julkaistu {{date}}",
     "by_author": "Kirjoittaja: {{author}}",
     "note_placeholder": "Lisää muistiinpano…",
-    "edit_note": "Muokkaa muistiinpanoa",
     "note_title_label": "Otsikko (valinnainen)",
-    "collapse_section": "Tiivistä",
-    "expand_section": "Laajenna",
     "attachments": {
       "add_banner": "Lisää bannerikuva",
       "upload_file": "Lataa tiedosto",
@@ -1477,7 +1399,6 @@
     "multiple_urls_dialog_desc": "Syöte sisältää useita URL-osoitteita erillisillä riveillä. Haluatko tuoda ne erillisinä kirjanmerkkeinä?",
     "import_as_text": "Tuo tekstikirjanmerkkinä",
     "import_as_separate_bookmarks": "Tuo erillisinä kirjanmerkkeinä",
-    "placeholder": "Liitä linkki tai kuva, kirjoita muistiinpano tai vedä ja pudota kuva tähän…",
     "new_item": "Uusi kirjanmerkki",
     "disabled_submissions": "Lähetykset on poistettu käytöstä",
     "unsaved_changes": {
@@ -1487,17 +1408,11 @@
       "keep_editing": "Jatka muokkaamista"
     },
     "text_toolbar": {
-      "undo": "Kumoa",
-      "redo": "Tee uudelleen",
       "bold": "Lihavointi",
       "italic": "Kursiivi",
-      "underline": "Alleviivaa",
       "strikethrough": "Yliviivaus",
       "code": "Koodi",
       "highlight": "Korosta",
-      "align_left": "Tasaa vasemmalle",
-      "align_center": "Keskitä",
-      "align_right": "Tasaa oikealle",
       "raw_markdown": "Raaka Markdown",
       "markdown_shortcuts": {
         "label": "Markdown-pikakuvakkeet",
@@ -1594,14 +1509,12 @@
     "lists": {
       "created": "Lista luotu",
       "updated": "Lista päivitetty",
-      "merged": "Lista yhdistetty",
-      "deleted": "Lista poistettu"
+      "merged": "Lista yhdistetty"
     },
     "tags": {
       "created": "Tunniste luotu",
       "failed_to_create": "Tunnuksen luominen epäonnistui",
-      "updated": "Tunniste päivitetty",
-      "failed_to_update": "Tunnisteen päivitys epäonnistui"
+      "updated": "Tunniste päivitetty"
     }
   },
   "banners": {
@@ -1681,7 +1594,6 @@
     "loading": "Kootaan vuottasi…",
     "failed_to_load": "{{year}}-koosteen lataaminen epäonnistui. Yritä hetken päästä uudelleen.",
     "retry": "Yritä uudelleen",
-    "footer": "Tehty Karakeepillä",
     "cover": {
       "title": "Vuotesi, tallennettuna.",
       "hint": "Selaa napauttamalla."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Sivua ei löytynyt",
-    "go_back": "Palaa takaisin",
-    "go_home": "Siirry etusivulle",
     "try_again": "Yritä uudelleen"
   }
 }

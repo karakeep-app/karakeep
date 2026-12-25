@@ -112,7 +112,6 @@ export default function ReportProblemDialog() {
   // page the user was on, and what we show is exactly what we send.
   const diagnostics = useMemo(
     () => (open ? collectDiagnostics(resolvedTheme) : undefined),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [open],
   );
 

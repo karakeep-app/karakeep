@@ -10,7 +10,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -61,17 +60,12 @@ const Calendar = dynamic(() =>
   import("@/components/ui/calendar").then((m) => m.Calendar),
 );
 
-// As far back as these dates can be set
-const CALENDAR_START_MONTH = new Date(1900, 0);
-
 export function EditBookmarkDialog({
   open,
   setOpen,
   bookmark,
-  children,
 }: {
   bookmark: ZBookmark;
-  children?: React.ReactNode;
   open: boolean;
   setOpen: (v: boolean) => void;
 }) {
@@ -172,7 +166,6 @@ export function EditBookmarkDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle>{t("bookmark_editor.title")}</DialogTitle>
@@ -227,28 +220,26 @@ export function EditBookmarkDialog({
                 <FormMessage />
               </FormItem>
 
-              {
-                <FormField
-                  control={form.control}
-                  name="note"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("common.note")}</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder={t("preview.note_placeholder")}
-                          {...field}
-                          value={field.value ?? ""}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {t("bookmark_editor.note_help")}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              }
+              <FormField
+                control={form.control}
+                name="note"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("common.note")}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={t("preview.note_placeholder")}
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t("bookmark_editor.note_help")}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               {isLink && (
                 <FormField
@@ -389,7 +380,6 @@ export function EditBookmarkDialog({
                             mode="single"
                             selected={field.value}
                             defaultMonth={field.value}
-                            startMonth={CALENDAR_START_MONTH}
                             endMonth={new Date()}
                             onSelect={field.onChange}
                             disabled={(date) =>
@@ -438,7 +428,6 @@ export function EditBookmarkDialog({
                               mode="single"
                               selected={field.value ?? undefined}
                               defaultMonth={field.value ?? undefined}
-                              startMonth={CALENDAR_START_MONTH}
                               endMonth={new Date()}
                               onSelect={(date) => field.onChange(date ?? null)} // Handle undefined -> null
                               disabled={(date) =>

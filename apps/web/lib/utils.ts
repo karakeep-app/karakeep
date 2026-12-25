@@ -32,13 +32,6 @@ export function getOS() {
   return os;
 }
 
-export function match<T extends string | number | symbol, U>(
-  val: T,
-  options: Record<T, U>,
-) {
-  return options[val];
-}
-
 /**
  * A tab opened on a shared link has nothing of ours to go back to. The Navigation
  * API only counts this site's entries, where the history's length also counts the

@@ -138,64 +138,60 @@ export default function TextCard({
       </div>
     ) : null;
   return (
-    <>
-      <BookmarkLayoutAdaptingCard
-        title={
-          bookmark.title ? (
-            <Link href={`/dashboard/preview/${bookmark.id}`}>
-              {bookmark.title}
-            </Link>
-          ) : undefined
-        }
-        content={
-          <ClampedNote
-            bookmarkId={bookmark.id}
-            rowMaxHeightClass={
-              isListRow ? (hasVisibleTitle ? "max-h-6" : "max-h-12") : undefined
-            }
+    <BookmarkLayoutAdaptingCard
+      title={
+        bookmark.title ? (
+          <Link href={`/dashboard/preview/${bookmark.id}`}>
+            {bookmark.title}
+          </Link>
+        ) : undefined
+      }
+      content={
+        <ClampedNote
+          bookmarkId={bookmark.id}
+          rowMaxHeightClass={
+            isListRow ? (hasVisibleTitle ? "max-h-6" : "max-h-12") : undefined
+          }
+        >
+          <BookmarkMarkdownComponent
+            readOnly={true}
+            className={cn(
+              "prose-sm prose-headings:my-1 prose-headings:text-sm prose-headings:font-medium prose-p:my-1 prose-code:before:content-none prose-code:after:content-none prose-pre:whitespace-pre-wrap",
+              !hasVisibleTitle && FIRST_LINE_AS_TITLE_CLASS,
+              // Whole lines, starting at the same height as a link's title
+              isListRow && "[&>*]:!my-0",
+            )}
           >
-            <BookmarkMarkdownComponent
-              readOnly={true}
-              className={cn(
-                "prose-sm prose-headings:my-1 prose-headings:text-sm prose-headings:font-medium prose-p:my-1 prose-code:before:content-none prose-code:after:content-none prose-pre:whitespace-pre-wrap",
-                !hasVisibleTitle && FIRST_LINE_AS_TITLE_CLASS,
-                // Whole lines, starting at the same height as a link's title
-                isListRow && "[&>*]:!my-0",
-              )}
+            {bookmark}
+          </BookmarkMarkdownComponent>
+        </ClampedNote>
+      }
+      footer={
+        getSourceUrl(bookmark) && <FooterLinkURL url={getSourceUrl(bookmark)} />
+      }
+      wrapTags={true}
+      bookmark={bookmark}
+      className={className}
+      bookmarkIndex={bookmarkIndex}
+      image={(layout, className) =>
+        bookmarkLayoutSwitch(layout, {
+          grid: thumbnail(className),
+          list: banner ? (
+            thumbnail(className)
+          ) : (
+            <Link
+              href={`/dashboard/preview/${bookmark.id}`}
+              tabIndex={-1}
+              aria-hidden
+              className="flex size-full items-center justify-center bg-muted text-muted-foreground"
             >
-              {bookmark}
-            </BookmarkMarkdownComponent>
-          </ClampedNote>
-        }
-        footer={
-          getSourceUrl(bookmark) && (
-            <FooterLinkURL url={getSourceUrl(bookmark)} />
-          )
-        }
-        wrapTags={true}
-        bookmark={bookmark}
-        className={className}
-        bookmarkIndex={bookmarkIndex}
-        image={(layout, className) =>
-          bookmarkLayoutSwitch(layout, {
-            grid: thumbnail(className),
-            list: banner ? (
-              thumbnail(className)
-            ) : (
-              <Link
-                href={`/dashboard/preview/${bookmark.id}`}
-                tabIndex={-1}
-                aria-hidden
-                className="flex size-full items-center justify-center bg-muted text-muted-foreground"
-              >
-                <NotebookPen className="size-4" />
-              </Link>
-            ),
-            masonry: thumbnail(className),
-            compact: null,
-          })
-        }
-      />
-    </>
+              <NotebookPen className="size-4" />
+            </Link>
+          ),
+          masonry: thumbnail(className),
+          compact: null,
+        })
+      }
+    />
   );
 }

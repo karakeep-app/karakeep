@@ -6,12 +6,10 @@
     "name": "Ainm",
     "email": "Ríomhphost",
     "password": "Pasfhocal",
-    "action": "Gníomh",
     "actions": "Gníomhartha",
     "created_at": "Cruthaithe ag",
     "key": "Eochair",
     "type": "Cineál",
-    "size": "Méid",
     "roles": {
       "user": "Úsáideoir",
       "admin": "Riarthóir"
@@ -21,7 +19,6 @@
     "page_not_found_description": "B'fhéidir gur bogadh an leathanach seo, nó níl sé ann.",
     "untitled": "Gan teideal",
     "lists": "Liostaí",
-    "experimental": "Turgnamhach",
     "search": "Cuardaigh",
     "tags": "Clibeanna",
     "note": "Nóta",
@@ -36,21 +33,17 @@
     "description": "Cur síos",
     "summary": "Achoimre",
     "bookmark_types": {
-      "title": "Cineál leabharmhairc",
       "link": "Nasc",
       "text": "Téacs",
       "media": "Meáin"
     },
-    "quota": "Cuóta",
     "bookmarks": "Leabharmharcanna",
-    "storage": "Stóráil",
     "actions_for": "Gníomhartha do {{name}}",
     "delete_named": "Scrios {{name}}?",
     "optional_field": "{{label}} (roghnach)",
     "show_password": "Taispeáin an pasfhocal",
     "hide_password": "Folaigh an pasfhocal",
     "pdf": "PDF sábháilte",
-    "default": "Réamhshocrú",
     "id": "ID",
     "last_used": "Úsáidte go deireanach"
   },
@@ -93,7 +86,6 @@
     "go_home": "Téigh abhaile",
     "close": "Dún",
     "ignore": "Déan Neamhaird",
-    "change_layout": "Athraigh leagan amach",
     "archive": "Cartlannaigh",
     "unarchive": "Athchóirigh",
     "unarchive_hint": "Fill ar an mBaile",
@@ -119,7 +111,6 @@
     "edit": "Cuir in Eagar",
     "edit_details": "Cuir sonraí in eagar",
     "edit_note": "Cuir an nóta in eagar",
-    "open_editor": "Oscail an t-eagarthóir",
     "create": "Cruthaigh",
     "fetch_now": "Faigh anois",
     "summarize_with_ai": "Déan achoimre le hAI",
@@ -186,8 +177,6 @@
       "no_preference": "Gan aon rogha",
       "curated_tags": "Clibeanna coimeádta",
       "curated_tags_description": "Más mian leat, cuir srian ar chlibeáil AI ionas nach n-úsáidfear ach clibeanna ón liosta seo. Mura roghnaítear aon chlibeanna, gineann an AI clibeanna gan srian.",
-      "curated_tags_updated": "Nuashonraíodh na clibeanna coimeádta",
-      "curated_tags_update_failed": "Theip ar nuashonrú na gclibeanna coimeádta",
       "preferences_title": "Roghanna AI",
       "curated_tags_placeholder": "Roghnaigh clibeanna coimeádta",
       "applies_to": "Baineann sé le",
@@ -203,9 +192,6 @@
       "url_error": "Iontráil URL iomlán, mar shampla https://example.com/webhook",
       "events": {
         "title": "Imeachtaí",
-        "crawled": "Crawláilte",
-        "created": "Cruthaithe",
-        "edited": "Curtha in Eagar",
         "select": "Roghnaigh imeachtaí",
         "search": "Cuardaigh imeachtaí",
         "none_found": "Níor aimsíodh aon imeachtaí",
@@ -219,7 +205,6 @@
       "delete_webhook_title": "Scrios an crúca gréasáin?",
       "delete_webhook_confirmation": "Scrios an crúca gréasáin seo? Ní féidir é seo a chealú.",
       "edit_webhook": "Cuir an crúca gréasáin in eagar",
-      "webhook_url": "URL an Chrúca Gréasáin",
       "no_webhooks": "Níl aon chrúcaí gréasáin fós",
       "no_webhooks_description": "Cuir URL leis agus pioc na himeachtaí ar cheart dóibh glaoch air: cruthaithe, curtha in eagar nó crawláilte.",
       "webhook_created": "Cruthaíodh an crúca gréasáin",
@@ -238,10 +223,7 @@
       "new_api_key": "Eochair API nua",
       "api_keys": "Eochracha API",
       "new_api_key_desc": "Tabhair ainm uathúil do d'eochair API.",
-      "key_success": "Cruthaíodh an eochair go rathúil",
-      "key_success_please_copy": "Cóipeáil an eochair agus stóráil in áit shábháilte í, le do thoil. Nuair a dhúnann tú an dialóg, ní bheidh tú in ann rochtain a fháil uirthi arís.",
       "regenerate_api_key": "Athghin an eochair API",
-      "key_regenerated": "Athghineadh an eochair go rathúil",
       "key_regenerated_please_copy": "Stóráil in áit shábháilte í. Tarraingíodh siar an tseaneochair agus ní oibríonn sí a thuilleadh.",
       "regenerate_warning": "Athghin \"{{name}}\"? Ní féidir é seo a chealú.",
       "regenerate_confirmation": "Tarraingeoidh sé seo an eochair reatha siar agus ginfidh sé ceann nua. Stopfaidh aon fheidhmchlár a úsáideann an eochair reatha ag obair.",
@@ -357,32 +339,15 @@
       "your_key": "D'eochair API"
     },
     "manage_assets": {
-      "asset_link": "Nasc an iatáin",
-      "asset_type": "Cineál iatáin",
       "manage_assets": "Stóráil",
       "no_assets": "Níl aon iatáin fós",
       "page_description": "Féach cad a thógann spás agus bain an méid nach dteastaíonn uait.",
-      "bookmark_link": "Nasc an leabharmhairc",
       "delete_asset": "Scrios an t-iatán",
       "delete_asset_title": "Scrios an t-iatán?",
       "delete_asset_confirmation": "Scrios an t-iatán seo? Ní féidir é seo a chealú.",
       "no_assets_description": "Taispeántar gabhálacha scáileáin, leathanaigh shábháilte agus comhaid ó do leabharmharcanna anseo.",
       "view_asset": "Féach ar an iatán",
       "view_bookmark": "Féach ar an leabharmharc",
-      "types": {
-        "screenshot": "Gabháil scáileáin",
-        "pdf": "PDF",
-        "assetScreenshot": "Gabháil scáileáin an iatáin",
-        "fullPageArchive": "Leathanach sábháilte",
-        "precrawledArchive": "Leathanach sábháilte (uaslódáilte)",
-        "bannerImage": "Íomhá meirge",
-        "video": "Físeán",
-        "bookmarkAsset": "Comhad leabharmhairc",
-        "linkHtmlContent": "Ábhar HTML",
-        "userUploaded": "Comhad uaslódáilte",
-        "avatar": "Abhatár",
-        "unknown": "Anaithnid"
-      },
       "no_bookmark": "Gan leabharmharc",
       "asset_deleted": "Scriosadh an t-iatán",
       "sort_label": "Sórtáil iatáin",
@@ -473,10 +438,8 @@
       "current_password": "Pasfhocal reatha",
       "new_password": "Pasfhocal nua",
       "confirm_new_password": "Deimhnigh an pasfhocal nua",
-      "options": "Roghanna",
       "interface_lang": "Teanga chomhéadain",
       "user_settings": {
-        "user_settings_updated": "Nuashonraíodh na socruithe",
         "bookmark_click_action": {
           "title": "Gníomh cliceála ar leabharmharc",
           "open_external_url": "Oscail an bun-URL",
@@ -490,7 +453,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Socruithe sainiúla gléis i bhfeidhm",
-        "using_default": "Ag baint úsáide as réamhshocrú an chliaint",
         "clear_override_hint": "Glan sárú an ghléis chun an socrú ginearálta a úsáid ({{value}}).",
         "font_size": "Méid cló",
         "font_family": "Cló-aicme",
@@ -512,7 +474,6 @@
         "increase_line_height": "Méadaigh airde na líne",
         "serif": "Searif",
         "preview": "Réamhamharc",
-        "not_set": "Níl sé socraithe",
         "clear_local_overrides": "Glan socruithe gléis",
         "preview_text": "Léimeann an sionnach rua tapa thar an madra leisciúil. Seo an chuma a bheidh ar an téacs i do radharc léitheora.",
         "local_overrides_cleared": "Glanadh socruithe an ghléis",
@@ -523,11 +484,9 @@
         "save_hint": "Sábháil socruithe don ghléas seo amháin nó sioncronaigh ar gach gléas.",
         "saved_everywhere_hint": "Sábháilte ar do ghléasanna go léir",
         "saved_with_device_hint": "Ní bhaineann roinnt socruithe ach leis an ngléas seo.",
-        "save_as_default": "Sábháil mar réamhshocrú",
         "save_to_device": "An gléas seo",
         "sans": "Sans searif",
-        "tooltip_preview_and_local": "Athruithe réamhamhairc neamhshábháilte; tá socruithe gléis difriúil ó shocruithe ginearálta",
-        "adjust_hint": "Coigeartaigh na socruithe thuas chun athruithe a réamhamharc"
+        "tooltip_preview_and_local": "Athruithe réamhamhairc neamhshábháilte; tá socruithe gléis difriúil ó shocruithe ginearálta"
       },
       "security": "Slándáil",
       "password_hint_one": "Úsáid carachtar amháin ar a laghad.",
@@ -544,7 +503,6 @@
         "remove_confirm_title": "Bain an t-abhatár?",
         "updated": "Nuashonraíodh an t-abhatár",
         "removed": "Baineadh an t-abhatár",
-        "description": "Uaslódáil íomhá chearnach le húsáid mar abhatár.",
         "remove_confirm_description": "Glanfaidh sé seo an grianghraf próifíle atá agat faoi láthair.",
         "title": "Grianghraf próifíle",
         "remove": "Bain an t-abhatár"
@@ -580,14 +538,6 @@
     "import": {
       "import_export": "Iompórtáil / easpórtáil",
       "page_description": "Tabhair isteach leabharmharcanna ó sheirbhísí eile, nó faigh cóip de do chuid féin.",
-      "import_export_bookmarks": "Iompórtáil / easpórtáil leabharmharcanna",
-      "import_bookmarks_from_html_file": "Iompórtáil leabharmharcanna ó chomhad HTML",
-      "import_bookmarks_from_pocket_export": "Iompórtáil leabharmharcanna ó easpórtáil Pocket",
-      "import_bookmarks_from_matter_export": "Iompórtáil leabharmharcanna ó easpórtáil Matter",
-      "import_bookmarks_from_omnivore_export": "Iompórtáil leabharmharcanna ó easpórtáil Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Iompórtáil leabharmharcanna ó easpórtáil Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Iompórtáil leabharmharcanna ó easpórtáil Karakeep",
-      "import_bookmarks_from_tab_session_manager_export": "Iompórtáil leabharmharcanna ó Tab Session Manager",
       "export_links_and_notes": "Áirítear naisc, nótaí téacs, teidil, clibeanna agus liostaí in JSON. Ní áirítear in HTML ach naisc, teidil agus clibeanna.",
       "imported_bookmarks": "Leabharmharcanna iompórtáilte",
       "export_title": "Easpórtáil",
@@ -605,17 +555,11 @@
       "invalid_file_expected": "Formáid ionchais: {{format}}",
       "invalid_file_help": "Féach ar an treoir iompórtála",
       "quota_exceeded": "Sáraíodh an cuóta iompórtála",
-      "progress": "Próiseáladh {{done}} as {{total}} leabharmharc",
-      "import_bookmarks_from_mymind_export": "Iompórtáil leabharmharcanna ó easpórtáil mymind",
-      "import_bookmarks_from_instapaper_export": "Iompórtáil leabharmharcanna ó easpórtáil Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Iompórtáil leabharmharcanna ó easpórtáil Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Iompórtáil leabharmharcanna ó easpórtáil OneTab"
+      "progress": "Próiseáladh {{done}} as {{total}} leabharmharc"
     },
     "broken_links": {
       "broken_links": "Naisc bhriste",
       "last_crawled_at": "Seiceáilte go deireanach",
-      "crawling_status": "Stádas crawlála",
-      "crawling_failed": "Theip ar an gcrawláil",
       "description": "Athbhreithnigh naisc nárbh fhéidir a fháil, bain triail eile astu nó bain seanleabharmharcanna.",
       "category_all": "Teastaíonn aird",
       "category_blocked": "Rochtain bhactha",
@@ -774,9 +718,7 @@
       "excl_vat": "gan CBL san áireamh",
       "yearly_savings": "Sábháil {{percent}}%",
       "pro_feature_bookmarks": "50,000 leabharmharc",
-      "pro_feature_storage": "Stóráil 50GB",
-      "pro_feature_ai_tagging": "Clibeáil faoi chumhacht AI",
-      "pro_feature_full_text_search": "Cuardach téacs iomlán"
+      "pro_feature_storage": "Stóráil 50GB"
     },
     "import_sessions": {
       "title": "Seisiúin iompórtála",
@@ -977,7 +919,6 @@
       "current": "Comhoibritheoirí reatha",
       "enter_email": "Cuir isteach seoladh ríomhphoist",
       "please_enter_email": "Cuir isteach seoladh ríomhphoist, le do thoil",
-      "added_successfully": "Comhoibritheoir curtha leis go rathúil",
       "failed_to_add": "Theip ar an gcomhoibritheoir a chur leis",
       "removed": "Comhoibritheoir bainte",
       "failed_to_remove": "Theip ar an gcomhoibritheoir a bhaint",
@@ -1038,7 +979,6 @@
     "items_count_few": "{{count}} leabharmharc",
     "items_count_many": "{{count}} leabharmharc",
     "items_count_other": "{{count}} leabharmharc",
-    "list_name": "Ainm an liosta",
     "builder": {
       "age": "Aois",
       "any": "Aon cheann",
@@ -1184,7 +1124,6 @@
     "title_does_not_contain": "Níl sa teideal",
     "is_broken_link": "Tá nasc briste ann",
     "tags": "Clibeanna",
-    "no_suggestions": "Níl moltaí ar bith ann",
     "filters": "Scagairí",
     "is_not_broken_link": "Tá nasc feidhmiúil ann",
     "lists": "Liostaí",
@@ -1201,11 +1140,7 @@
     "mode_semantic_description": "Aimsigh leabharmharcanna atá cosúil ó thaobh coincheapa de, fiú gan focail chomhroinnte. Níos moille ná cuardach eochairfhocail.",
     "short_placeholder": "Cuardaigh…",
     "query_language_help": "Cabhair le teanga na gceisteanna cuardaigh",
-    "not_configured_title": "Níl an cuardach cumraithe ar an bhfreastalaí seo",
-    "not_configured_description": "Teastaíonn Meilisearch le haghaidh cuardach lántéacs. Socraigh MEILI_ADDR i gcumraíocht an fhreastalaí chun é a chasadh air.",
-    "not_configured_docs": "Léigh doiciméid na cumraíochta",
     "unavailable_title": "Níl an cuardach ar fáil ar an bhfreastalaí seo. Fiafraigh de do riarthóir.",
-    "unavailable_browse": "Is féidir leat do chlibeanna agus do liostaí a bhrabhsáil fós.",
     "keyword_placeholder": "Cuardaigh teidil, téacs, URLanna, agus clibeanna…",
     "hybrid_placeholder": "Cuardaigh de réir focal nó brí…",
     "semantic_placeholder": "Déan cur síos ar na rudaí is cuimhin leat…"
@@ -1255,23 +1190,16 @@
           "example": "`Cód`"
         }
       },
-      "undo": "Cealaigh",
-      "redo": "Athdhéan",
       "italic": "Cló Iodálach",
-      "underline": "Foslíne",
       "strikethrough": "Líne Tríd",
       "code": "Cód",
       "highlight": "Aibhsigh",
-      "align_left": "Ailínigh ar chlé",
-      "align_center": "Ailínigh sa lár",
-      "align_right": "Ailínigh ar dheis",
       "raw_markdown": "Markdown amh"
     },
     "drop_files": "Scaoil d'íomhá, do PDF nó do chomhad Markdown",
     "multiple_urls_dialog_title": "URLanna a iompórtáil mar leabharmharcanna ar leith?",
     "multiple_urls_dialog_desc": "Tá URLanna iolracha san ionchur ar línte ar leithligh. Ar mhaith leat iad a iompórtáil mar leabharmharcanna ar leithligh?",
     "import_as_separate_bookmarks": "Iompórtáil mar leabharmharcanna ar leith",
-    "placeholder": "Greamaigh nasc nó íomhá, scríobh nóta nó tarraing agus scaoil íomhá anseo…",
     "placeholder_v2": "Greamaigh nasc, scríobh nóta nó scaoil íomhá…",
     "import_as_text": "Iompórtáil mar leabharmharc téacs",
     "new_item": "Leabharmharc nua"
@@ -1323,14 +1251,12 @@
     "lists": {
       "created": "Cruthaíodh an liosta",
       "updated": "Nuashonraíodh an liosta",
-      "merged": "Cumascadh an liosta",
-      "deleted": "Scriosadh an liosta"
+      "merged": "Cumascadh an liosta"
     },
     "tags": {
       "created": "Cruthaíodh an chlib",
       "failed_to_create": "Theip ar chruthú na clibe",
-      "updated": "Nuashonraíodh an chlib",
-      "failed_to_update": "Theip ar nuashonrú na clibe"
+      "updated": "Nuashonraíodh an chlib"
     }
   },
   "admin": {
@@ -1429,12 +1355,10 @@
     "users_list": {
       "users_list": "Úsáideoirí",
       "create_user": "Úsáideoir nua",
-      "change_role": "Athraigh an ról",
       "reset_password": "Athshocraigh an pasfhocal",
       "delete_user": "Scrios an t-úsáideoir",
       "num_bookmarks": "Leabharmharcanna",
       "asset_sizes": "Stóráil",
-      "local_user": "Úsáideoir áitiúil",
       "confirm_password": "Deimhnigh an pasfhocal",
       "delete_user_confirm_description": "Scrios \"{{name}}\"? Ní féidir é seo a chealú.",
       "unlimited": "Gan teorainn",
@@ -1458,10 +1382,8 @@
     "admin_tools": {
       "admin_tools": "Uirlisí riaracháin",
       "bookmark_debugger": "Dífhabhtóir leabharmharcanna",
-      "bookmark_id": "ID an Leabharmhairc",
       "bookmark_id_placeholder": "ID an leabharmhairc",
       "lookup": "Cuardaigh",
-      "debug_info": "Faisnéis dhífhabhtaithe",
       "basic_info": "Buneolas",
       "status": "Stádas",
       "content": "Ábhar",
@@ -1470,7 +1392,6 @@
       "url": "URL",
       "source_url": "URL Foinse",
       "asset_type": "Cineál sócmhainne",
-      "file_name": "Ainm an chomhaid",
       "owner_user_id": "ID úsáideora an úinéara",
       "tagging_status": "Stádas clibeála",
       "summarization_status": "Stádas achoimrithe",
@@ -1481,7 +1402,6 @@
       "reindex": "Athinnéacsaigh",
       "retag": "Athchlibeáil",
       "resummarize": "Athachoimrigh",
-      "bookmark_not_found": "Níor aimsíodh an leabharmharc",
       "action_success": "D'éirigh leis an ngníomh",
       "action_failed": "Theip ar an ngníomh",
       "recrawl_queued": "Cuireadh an athchrawláil sa scuaine",
@@ -1527,7 +1447,6 @@
     "compact": "Dlúth"
   },
   "highlights": {
-    "no_highlights": "Níl aon aibhsithe agat fós.",
     "empty_title": "Níl aon aibhsithe fós",
     "empty_description": "Roghnaigh téacs i radharc léitheora leabharmhairc agus pioc dath chun é a shábháil anseo.",
     "clear_filter": "Glan an scagaire",
@@ -1557,7 +1476,6 @@
   "preview": {
     "view_original": "Féach ar an mbunleagan",
     "open_on_host": "Oscail ar {{host}}",
-    "cached_content": "Ábhar i dtaisce",
     "reader_view": "Radharc léitheora",
     "page_overview": "Forbhreathnú ar an leathanach",
     "try_reader_view": "Bain triail as an radharc léitheora",
@@ -1596,11 +1514,9 @@
       "no_video": "Níl aon fhíseán fós — Sábháil ceann"
     },
     "reader_options": "Roghanna léitheora",
-    "lists_add": "Cuir le liosta",
     "lists_search": "Cuardaigh liostaí…",
     "lists_none_found": "Níor aimsíodh aon liostaí",
     "renderer_error": "Earráid rindreálaí",
-    "upload_file": "Uaslódáil comhad",
     "saved": "Sábháilte",
     "saving": "Á shábháil…",
     "note_save_failed": "Níorbh fhéidir do nóta a shábháil",
@@ -1614,10 +1530,7 @@
     "published_on": "Foilsithe {{date}}",
     "by_author": "Le {{author}}",
     "note_placeholder": "Cuir nóta leis…",
-    "edit_note": "Cuir an nóta in eagar",
     "note_title_label": "Teideal (roghnach)",
-    "collapse_section": "Laghdaigh",
-    "expand_section": "Leathnaigh",
     "attachments": {
       "add_banner": "Cuir íomhá meirge leis",
       "upload_file": "Uaslódáil comhad",
@@ -1741,7 +1654,6 @@
     "loading": "Do bhliain á bailiú…",
     "failed_to_load": "Níorbh fhéidir do Fillte {{year}} a lódáil. Bain triail eile as ar ball.",
     "retry": "Bain triail eile as",
-    "footer": "Déanta le Karakeep",
     "cover": {
       "title": "Do bhliain, sábháilte.",
       "hint": "Tapáil chun dul tríd."
@@ -1889,9 +1801,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Leathanach gan aimsiú",
-    "go_back": "Téigh siar",
-    "go_home": "Téigh abhaile",
     "try_again": "Bain triail eile as"
   }
 }

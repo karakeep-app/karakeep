@@ -9,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -32,12 +31,10 @@ export function MergeTagModal({
   open,
   setOpen,
   tag,
-  children,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
   tag: { id: string; name: string };
-  children?: React.ReactNode;
 }) {
   const currentPath = usePathname();
   const { t } = useTranslation();
@@ -94,7 +91,6 @@ export function MergeTagModal({
         setOpen(s);
       }}
     >
-      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent>
         <Form {...form}>
           <form

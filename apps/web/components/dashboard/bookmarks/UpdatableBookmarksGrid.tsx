@@ -26,7 +26,6 @@ export default function UpdatableBookmarksGrid({
   query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order comes from user local settings
   bookmarks: ZGetBookmarksResponse;
   showEditorCard?: boolean;
-  itemsPerPage?: number;
 }) {
   const api = useTRPC();
   const { showNewItemCard } = useBookmarkDisplaySettings();

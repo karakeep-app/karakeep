@@ -1,16 +1,9 @@
 import React from "react";
 import { DraggableEvent } from "react-draggable";
 
-export interface DraggingState {
-  isDragging: boolean;
-  initialX: number;
-  initialY: number;
-}
-
 export function useDragAndDrop(
   dragTargetIdAttribute: string,
   onDragOver: (dragTargetId: string) => void,
-  setDraggingState?: React.Dispatch<React.SetStateAction<DraggingState>>,
 ) {
   function findTargetId(element: HTMLElement): string | null {
     let currentElement: HTMLElement | null = element;
@@ -23,18 +16,6 @@ export function useDragAndDrop(
     }
     return null;
   }
-
-  const handleDragStart = React.useCallback(
-    (e: DraggableEvent) => {
-      const rect = (e.target as HTMLElement).getBoundingClientRect();
-      setDraggingState?.({
-        isDragging: true,
-        initialX: rect.x,
-        initialY: rect.y,
-      });
-    },
-    [setDraggingState],
-  );
 
   const handleDragEnd = React.useCallback(
     (e: DraggableEvent) => {
@@ -53,17 +34,11 @@ export function useDragAndDrop(
           onDragOver(dragTargetId);
         }, 0);
       }
-      setDraggingState?.({
-        isDragging: false,
-        initialX: 0,
-        initialY: 0,
-      });
     },
     [onDragOver],
   );
 
   return {
-    handleDragStart,
     handleDragEnd,
   };
 }

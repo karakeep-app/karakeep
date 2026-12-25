@@ -5,10 +5,6 @@ import { useEffect, useRef } from "react";
  * Custom hook to handle form reset behavior in dialogs
  * Only resets the form when the dialog transitions from closed to open,
  * preventing loss of unsaved changes when external data updates occur
- *
- * @param open - Dialog open state
- * @param form - React Hook Form instance
- * @param resetData - Data to reset the form with
  */
 export function useDialogFormReset<
   T extends FieldValues,

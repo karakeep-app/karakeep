@@ -46,7 +46,6 @@ export interface ScopeOption {
   descriptionKey: ApiKeyScopeTranslationKey;
   readScope: ZApiKeyScope;
   readwriteScope: ZApiKeyScope;
-  adminOnly?: boolean;
   hidden: boolean;
 }
 
@@ -193,7 +192,6 @@ export const API_KEY_ADMIN_SCOPE_OPTIONS: ScopeOption[] =
     descriptionKey: ADMIN_RESOURCE_TRANSLATION_KEYS[resource].descriptionKey,
     readScope: getAdminApiKeyScope(resource, "read"),
     readwriteScope: getAdminApiKeyScope(resource, "readwrite"),
-    adminOnly: true,
     hidden: false,
   }));
 

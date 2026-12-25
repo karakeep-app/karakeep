@@ -7,10 +7,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
-import { match } from "@/lib/utils";
 
 import { TextAndMatcher } from "@karakeep/shared/searchQueryParser";
 import { Matcher } from "@karakeep/shared/types/search";
+import { switchCase } from "@karakeep/shared/utils/switch";
 
 function MatcherComp({ matcher }: { matcher: Matcher }) {
   const { t } = useTranslation();
@@ -205,7 +205,7 @@ function MatcherComp({ matcher }: { matcher: Matcher }) {
             {matcher.inverse ? t("search.type_is_not") : t("search.type_is")}
           </TableCell>
           <TableCell>
-            {match(matcher.typeName, {
+            {switchCase(matcher.typeName, {
               link: t("common.bookmark_types.link"),
               text: t("common.bookmark_types.text"),
               asset: t("common.bookmark_types.media"),

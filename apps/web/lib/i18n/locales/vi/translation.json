@@ -25,7 +25,6 @@
     "copy_link": "Sao chép liên kết",
     "favorite": "Ưa thích",
     "unfavorite": "Bỏ ưa thích",
-    "change_layout": "Thay đổi bố cục",
     "delete": "Xóa",
     "archive": "Lưu trữ",
     "unarchive": "Khôi phục",
@@ -53,7 +52,6 @@
     "merge": "Hợp nhất",
     "add": "Thêm",
     "fetch_now": "Lấy dữ liệu ngay",
-    "open_editor": "Mở trình chỉnh sửa",
     "toggle_show_archived": "Hiện đã lưu trữ",
     "confirm": "Xác nhận",
     "regenerate": "Tạo lại",
@@ -127,21 +125,9 @@
       "invalid_file_help": "Xem hướng dẫn nhập",
       "quota_exceeded": "Đã vượt quá hạn ngạch nhập",
       "progress": "Đã xử lý {{done}} trên {{total}} dấu trang",
-      "import_bookmarks_from_html_file": "Nhập dấu trang từ tệp HTML",
       "import_export": "Nhập / xuất",
       "page_description": "Đưa dấu trang từ các dịch vụ khác vào, hoặc tải về một bản sao dấu trang của bạn.",
-      "export_links_and_notes": "JSON bao gồm liên kết, ghi chú văn bản, tiêu đề, thẻ và danh sách. HTML chỉ bao gồm liên kết, tiêu đề và thẻ.",
-      "import_export_bookmarks": "Nhập / xuất dấu trang",
-      "import_bookmarks_from_linkwarden_export": "Nhập dấu trang từ bản xuất Linkwarden",
-      "import_bookmarks_from_pocket_export": "Nhập dấu trang từ bản xuất Pocket",
-      "import_bookmarks_from_matter_export": "Nhập dấu trang từ bản xuất Matter",
-      "import_bookmarks_from_omnivore_export": "Nhập dấu trang từ bản xuất Omnivore",
-      "import_bookmarks_from_karakeep_export": "Nhập dấu trang từ bản xuất Karakeep",
-      "import_bookmarks_from_tab_session_manager_export": "Nhập dấu trang từ Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Nhập dấu trang từ bản xuất mymind",
-      "import_bookmarks_from_instapaper_export": "Nhập dấu trang từ bản xuất Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Nhập dấu trang từ bản xuất Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Nhập dấu trang từ bản xuất OneTab"
+      "export_links_and_notes": "JSON bao gồm liên kết, ghi chú văn bản, tiêu đề, thẻ và danh sách. HTML chỉ bao gồm liên kết, tiêu đề và thẻ."
     },
     "webhooks": {
       "edit_auth_token": "Sửa mã xác thực",
@@ -152,20 +138,16 @@
       "create_webhook": "Webhook mới",
       "delete_webhook_confirmation": "Xóa webhook này? Không thể hoàn tác thao tác này.",
       "events": {
-        "created": "Đã tạo mới",
-        "edited": "Đã chỉnh sửa",
         "select": "Chọn sự kiện",
         "search": "Tìm sự kiện",
         "none_found": "Không tìm thấy sự kiện nào",
         "select_at_least_one": "Chọn ít nhất một sự kiện",
-        "crawled": "Đã quét",
         "title": "Sự kiện"
       },
       "webhooks": "Webhooks",
       "auth_token": "Mã xác thực",
       "add_auth_token": "Thêm mã xác thực",
       "edit_webhook": "Sửa webhook",
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Chưa có webhook nào",
       "no_webhooks_description": "Thêm một URL và chọn các sự kiện sẽ gọi đến nó: tạo mới, chỉnh sửa hoặc quét.",
       "webhook_created": "Đã tạo webhook",
@@ -181,13 +163,10 @@
     "api_keys": {
       "delete_title": "Xóa khóa API?",
       "delete_description": "Xóa \"{{name}}\"? Mọi dịch vụ đang dùng khóa này sẽ mất quyền truy cập. Không thể hoàn tác thao tác này.",
-      "key_success_please_copy": "Vui lòng sao chép khóa và lưu trữ nó ở nơi an toàn. Sau khi bạn đóng hộp thoại, bạn sẽ không thể truy cập lại nó.",
       "api_keys": "Khóa API",
-      "key_success": "Khóa đã được tạo thành công",
       "new_api_key": "Khóa API mới",
       "new_api_key_desc": "Đặt một tên duy nhất cho khóa API của bạn.",
       "regenerate_api_key": "Tạo lại khóa API",
-      "key_regenerated": "Đã tạo lại key thành công",
       "key_regenerated_please_copy": "Hãy lưu trữ nó ở nơi an toàn. Khóa cũ đã bị thu hồi và không còn hoạt động.",
       "regenerate_warning": "Tạo lại \"{{name}}\"? Không thể hoàn tác thao tác này.",
       "regenerate_confirmation": "Hành động này sẽ thu hồi key hiện tại và tạo một key mới. Bất kỳ ứng dụng nào đang sử dụng key hiện tại sẽ ngừng hoạt động.",
@@ -334,8 +313,6 @@
       "no_preference": "Không có tùy chọn nào cả",
       "curated_tags": "Thẻ được tuyển chọn",
       "curated_tags_description": "Bạn có thể giới hạn gắn thẻ AI để chỉ sử dụng các thẻ từ danh sách này. Nếu không có thẻ nào được chọn, AI sẽ tự do tạo thẻ.",
-      "curated_tags_updated": "Đã cập nhật các thẻ được tuyển chọn",
-      "curated_tags_update_failed": "Không cập nhật được các thẻ được tuyển chọn",
       "preferences_title": "Tùy chọn AI",
       "curated_tags_placeholder": "Chọn các thẻ được tuyển chọn",
       "applies_to": "Áp dụng cho",
@@ -366,10 +343,8 @@
       "current_password": "Mật khẩu hiện tại",
       "new_password": "Mật khẩu mới",
       "confirm_new_password": "Xác nhận mật khẩu mới",
-      "options": "Tùy chọn",
       "interface_lang": "Ngôn ngữ giao diện",
       "user_settings": {
-        "user_settings_updated": "Đã cập nhật cài đặt",
         "bookmark_click_action": {
           "title": "Hành động khi nhấp vào dấu trang",
           "open_external_url": "Mở URL gốc",
@@ -383,7 +358,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Đã kích hoạt cài đặt dành riêng cho thiết bị",
-        "using_default": "Sử dụng mặc định của ứng dụng",
         "clear_override_hint": "Xóa ghi đè thiết bị để dùng cài đặt chung ({{value}}).",
         "font_size": "Cỡ chữ",
         "font_family": "Họ phông chữ",
@@ -405,7 +379,6 @@
         "increase_line_height": "Tăng chiều cao dòng",
         "serif": "Chân phương",
         "preview": "Xem trước",
-        "not_set": "Chưa đặt",
         "clear_local_overrides": "Xóa cài đặt thiết bị",
         "preview_text": "Một con cáo nâu nhanh chóng nhảy qua con chó lười biếng. Đây là cách mà văn bản chế độ xem trình đọc của bạn sẽ hiển thị.",
         "local_overrides_cleared": "Đã xóa cài đặt thiết bị",
@@ -416,11 +389,9 @@
         "save_hint": "Lưu cài đặt chỉ cho thiết bị này hoặc đồng bộ trên tất cả thiết bị.",
         "saved_everywhere_hint": "Đã lưu vào tất cả thiết bị của bạn",
         "saved_with_device_hint": "Một số cài đặt chỉ áp dụng cho thiết bị này.",
-        "save_as_default": "Lưu làm mặc định",
         "save_to_device": "Thiết bị này",
         "sans": "Không chân",
-        "tooltip_preview_and_local": "Các thay đổi xem trước chưa được lưu; cài đặt thiết bị khác với cài đặt chung",
-        "adjust_hint": "Điều chỉnh các cài đặt ở trên để xem trước các thay đổi"
+        "tooltip_preview_and_local": "Các thay đổi xem trước chưa được lưu; cài đặt thiết bị khác với cài đặt chung"
       },
       "security": "Bảo mật",
       "password_hint_other": "Dùng ít nhất {{count}} ký tự.",
@@ -433,7 +404,6 @@
         "remove_confirm_title": "Xóa ảnh đại diện?",
         "updated": "Đã cập nhật ảnh đại diện",
         "removed": "Đã xóa ảnh đại diện",
-        "description": "Tải lên ảnh vuông để dùng làm ảnh đại diện.",
         "remove_confirm_description": "Hành động này sẽ xóa ảnh hồ sơ hiện tại của bạn.",
         "title": "Ảnh hồ sơ",
         "remove": "Xóa ảnh đại diện"
@@ -444,8 +414,6 @@
     "broken_links": {
       "broken_links": "Liên kết hỏng",
       "last_crawled_at": "Lần kiểm tra cuối",
-      "crawling_status": "Tình trạng quét",
-      "crawling_failed": "Quét thất bại",
       "description": "Xem lại các liên kết không thể tìm nạp, thử lại hoặc xóa các dấu trang cũ.",
       "category_all": "Cần chú ý",
       "category_blocked": "Bị chặn truy cập",
@@ -486,29 +454,12 @@
       "delete_description": "Thao tác này sẽ xóa vĩnh viễn các dấu trang đã chọn cùng tệp đính kèm, điểm nổi bật và ghi chú của chúng. Không thể hoàn tác thao tác này."
     },
     "manage_assets": {
-      "asset_type": "Loại tệp đính kèm",
-      "bookmark_link": "Liên kết dấu trang",
-      "asset_link": "Liên kết tệp đính kèm",
       "delete_asset": "Xóa tệp đính kèm",
       "delete_asset_title": "Xóa tệp đính kèm?",
       "delete_asset_confirmation": "Xóa tệp đính kèm này? Không thể hoàn tác thao tác này.",
       "no_assets_description": "Ảnh chụp màn hình, trang đã lưu và tệp từ dấu trang của bạn sẽ xuất hiện ở đây.",
       "view_asset": "Xem tệp đính kèm",
       "view_bookmark": "Xem dấu trang",
-      "types": {
-        "screenshot": "Ảnh chụp màn hình",
-        "pdf": "PDF",
-        "assetScreenshot": "Ảnh chụp màn hình tệp đính kèm",
-        "fullPageArchive": "Trang đã lưu",
-        "precrawledArchive": "Trang đã lưu (tải lên)",
-        "bannerImage": "Ảnh banner",
-        "video": "Video",
-        "bookmarkAsset": "Tệp dấu trang",
-        "linkHtmlContent": "Nội dung HTML",
-        "userUploaded": "Tệp đã tải lên",
-        "avatar": "Ảnh đại diện",
-        "unknown": "Không xác định"
-      },
       "no_bookmark": "Không có dấu trang",
       "asset_deleted": "Đã xóa tệp đính kèm",
       "sort_label": "Sắp xếp tệp đính kèm",
@@ -674,9 +625,7 @@
       "excl_vat": "chưa bao gồm VAT",
       "yearly_savings": "Tiết kiệm {{percent}}%",
       "pro_feature_bookmarks": "50.000 dấu trang",
-      "pro_feature_storage": "50GB dung lượng lưu trữ",
-      "pro_feature_ai_tagging": "Gắn thẻ bằng AI",
-      "pro_feature_full_text_search": "Tìm kiếm toàn văn"
+      "pro_feature_storage": "50GB dung lượng lưu trữ"
     },
     "import_sessions": {
       "title": "Phiên nhập",
@@ -927,12 +876,10 @@
       "delete_user": "Xóa người dùng",
       "users_list": "Người dùng",
       "create_user": "Người dùng mới",
-      "change_role": "Đổi vai trò",
       "reset_password": "Đặt lại mật khẩu",
       "confirm_password": "Xác nhận mật khẩu",
       "num_bookmarks": "Dấu trang",
       "asset_sizes": "Dung lượng",
-      "local_user": "Người dùng cục bộ",
       "delete_user_confirm_description": "Xóa \"{{name}}\"? Không thể hoàn tác thao tác này.",
       "unlimited": "Không giới hạn",
       "edit_user": "Sửa người dùng",
@@ -955,10 +902,8 @@
     "admin_tools": {
       "admin_tools": "Công cụ quản trị",
       "bookmark_debugger": "Trình gỡ lỗi dấu trang",
-      "bookmark_id": "ID đánh dấu trang",
       "bookmark_id_placeholder": "ID dấu trang",
       "lookup": "Tra cứu",
-      "debug_info": "Thông tin gỡ lỗi",
       "basic_info": "Thông tin cơ bản",
       "status": "Trạng thái",
       "content": "Nội dung",
@@ -967,7 +912,6 @@
       "url": "URL",
       "source_url": "URL nguồn",
       "asset_type": "Loại tài nguyên",
-      "file_name": "Tên tệp",
       "owner_user_id": "ID người dùng sở hữu",
       "tagging_status": "Trạng thái gắn thẻ",
       "summarization_status": "Trạng thái tóm tắt",
@@ -978,7 +922,6 @@
       "reindex": "Lập chỉ mục lại",
       "retag": "Gắn thẻ lại",
       "resummarize": "Tóm tắt lại",
-      "bookmark_not_found": "Không tìm thấy dấu trang",
       "action_success": "Đã hoàn tất hành động thành công",
       "action_failed": "Hành động thất bại",
       "recrawl_queued": "Đã đưa yêu cầu thu thập lại vào hàng đợi",
@@ -1006,13 +949,11 @@
   },
   "common": {
     "screenshot": "Ảnh chụp màn hình",
-    "action": "Hành động",
     "url": "URL",
     "name": "Họ Tên",
     "email": "Địa chỉ Email",
     "password": "Mật khẩu",
     "search": "Tìm kiếm",
-    "experimental": "Thử nghiệm",
     "note": "Ghi chú",
     "tags": "Dán nhãn",
     "something_went_wrong": "Đã có lỗi xảy ra",
@@ -1033,7 +974,6 @@
     "home": "Trang chủ",
     "bookmark_types": {
       "link": "Liên kết",
-      "title": "Loại dấu trang",
       "text": "Văn bản",
       "media": "Phương tiện"
     },
@@ -1041,21 +981,17 @@
     "archive": "Lưu trữ",
     "actions": "Các hành động",
     "type": "Loại",
-    "size": "Kích thước",
     "updated_at": "Cập nhật lúc",
     "title": "Tiêu đề",
     "description": "Mô tả",
     "summary": "Tóm tắt",
-    "quota": "Hạn ngạch",
     "bookmarks": "Dấu trang",
-    "storage": "Lưu trữ",
     "actions_for": "Hành động cho {{name}}",
     "delete_named": "Xóa {{name}}?",
     "optional_field": "{{label}} (không bắt buộc)",
     "show_password": "Hiện mật khẩu",
     "hide_password": "Ẩn mật khẩu",
     "pdf": "PDF đã lưu",
-    "default": "Mặc định",
     "id": "ID",
     "last_used": "Lần cuối sử dụng"
   },
@@ -1071,7 +1007,6 @@
     "email": "Nhập địa chỉ email hợp lệ, ví dụ name@example.com"
   },
   "highlights": {
-    "no_highlights": "Bạn chưa có đánh dấu nào.",
     "empty_title": "Chưa có điểm nổi bật nào",
     "empty_description": "Chọn văn bản trong chế độ đọc của một dấu trang và chọn một màu để lưu nó vào đây.",
     "clear_filter": "Xóa bộ lọc",
@@ -1135,7 +1070,6 @@
       "current": "Cộng tác viên hiện tại",
       "enter_email": "Nhập địa chỉ email",
       "please_enter_email": "Vui lòng nhập địa chỉ email",
-      "added_successfully": "Đã thêm cộng tác viên thành công",
       "failed_to_add": "Không thêm được cộng tác viên",
       "removed": "Đã xóa cộng tác viên",
       "failed_to_remove": "Không xóa được cộng tác viên",
@@ -1187,7 +1121,6 @@
     "summary_bookmark_other": "{{count}} dấu trang",
     "items_count_one": "{{count}} mục",
     "items_count_other": "{{count}} dấu trang",
-    "list_name": "Tên danh sách",
     "builder": {
       "age": "Thời gian",
       "any": "Bất kỳ",
@@ -1293,7 +1226,6 @@
     "title_does_not_contain": "Tiêu đề không chứa",
     "is_broken_link": "Có liên kết hỏng",
     "tags": "Thẻ",
-    "no_suggestions": "Không có đề xuất nào",
     "filters": "Bộ lọc",
     "is_not_broken_link": "Có liên kết hoạt động",
     "lists": "Danh sách",
@@ -1310,11 +1242,7 @@
     "mode_semantic_description": "Tìm các dấu trang có nội dung tương tự, ngay cả khi không có từ ngữ chung. Chậm hơn tìm kiếm theo từ khóa.",
     "short_placeholder": "Tìm kiếm…",
     "query_language_help": "Trợ giúp ngôn ngữ truy vấn tìm kiếm",
-    "not_configured_title": "Tìm kiếm chưa được cấu hình trên máy chủ này",
-    "not_configured_description": "Tìm kiếm toàn văn cần Meilisearch. Đặt MEILI_ADDR trong cấu hình máy chủ để bật tính năng này.",
-    "not_configured_docs": "Đọc tài liệu cấu hình",
     "unavailable_title": "Tìm kiếm không khả dụng trên máy chủ này. Hãy hỏi quản trị viên của bạn.",
-    "unavailable_browse": "Bạn vẫn có thể duyệt thẻ và danh sách của mình.",
     "keyword_placeholder": "Tìm kiếm tiêu đề, văn bản, URL và thẻ…",
     "hybrid_placeholder": "Tìm kiếm theo từ ngữ hoặc ý nghĩa…",
     "semantic_placeholder": "Mô tả những gì bạn nhớ…"
@@ -1368,14 +1296,8 @@
   "editor": {
     "text_toolbar": {
       "italic": "In nghiêng",
-      "redo": "Làm lại",
-      "undo": "Hoàn tác",
       "bold": "In đậm",
-      "underline": "Gạch dưới",
       "highlight": "Đánh dấu nổi bật",
-      "align_left": "Căn trái",
-      "align_center": "Căn giữa",
-      "align_right": "Căn phải",
       "raw_markdown": "Markdown thô",
       "markdown_shortcuts": {
         "label": "Phím tắt Markdown",
@@ -1427,7 +1349,6 @@
     "import_as_separate_bookmarks": "Nhập thành các dấu trang riêng biệt",
     "multiple_urls_dialog_title": "Nhập các URL thành những dấu trang riêng biệt?",
     "import_as_text": "Nhập dưới dạng dấu trang văn bản",
-    "placeholder": "Dán một liên kết hoặc một hình ảnh, viết một ghi chú hoặc kéo và thả một hình ảnh vào đây…",
     "new_item": "Dấu trang mới",
     "placeholder_v2": "Dán liên kết, viết ghi chú hoặc thả ảnh…"
   },
@@ -1509,20 +1430,17 @@
     "lists": {
       "created": "Đã tạo danh sách",
       "updated": "Đã cập nhật danh sách",
-      "merged": "Đã hợp nhất danh sách",
-      "deleted": "Đã xóa danh sách"
+      "merged": "Đã hợp nhất danh sách"
     },
     "tags": {
       "created": "Đã tạo thẻ",
       "failed_to_create": "Không tạo được thẻ",
-      "updated": "Đã cập nhật thẻ",
-      "failed_to_update": "Cập nhật thẻ thất bại"
+      "updated": "Đã cập nhật thẻ"
     }
   },
   "preview": {
     "view_original": "Xem bản gốc",
     "open_on_host": "Mở trên {{host}}",
-    "cached_content": "Nội dung đã lưu bộ nhớ đệm",
     "reader_view": "Chế độ đọc",
     "page_overview": "Tổng quan trang",
     "try_reader_view": "Thử chế độ đọc",
@@ -1561,11 +1479,9 @@
       "no_video": "Chưa có video — Lưu ngay"
     },
     "reader_options": "Tùy chọn trình đọc",
-    "lists_add": "Thêm vào danh sách",
     "lists_search": "Tìm danh sách…",
     "lists_none_found": "Không tìm thấy danh sách nào",
     "renderer_error": "Lỗi trình hiển thị",
-    "upload_file": "Tải tệp lên",
     "saved": "Đã lưu",
     "saving": "Đang lưu…",
     "note_save_failed": "Không thể lưu ghi chú của bạn",
@@ -1579,10 +1495,7 @@
     "published_on": "Xuất bản {{date}}",
     "by_author": "Bởi {{author}}",
     "note_placeholder": "Thêm ghi chú…",
-    "edit_note": "Sửa ghi chú",
     "note_title_label": "Tiêu đề (không bắt buộc)",
-    "collapse_section": "Thu gọn",
-    "expand_section": "Mở rộng",
     "attachments": {
       "add_banner": "Thêm ảnh banner",
       "upload_file": "Tải tệp lên",
@@ -1659,7 +1572,6 @@
   },
   "wrapped": {
     "sidebar_link": "Tổng Kết Năm {{year}}",
-    "footer": "Được tạo bằng Karakeep",
     "cover": {
       "title": "Một năm của bạn, đã được lưu lại.",
       "hint": "Chạm để lật qua từng thẻ."
@@ -1784,9 +1696,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Không tìm thấy trang",
-    "go_back": "Quay lại",
-    "go_home": "Về trang chủ",
     "try_again": "Thử lại"
   }
 }

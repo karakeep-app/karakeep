@@ -105,17 +105,14 @@ export default function ReaderSettingsPopover({
     saveToServer,
   } = useReaderSettings();
 
-  // Helper to get the effective server value (server setting or default)
   const getServerValue = <K extends keyof typeof serverSettings>(key: K) => {
     return serverSettings[key] ?? READER_DEFAULTS[key];
   };
 
-  // Helper to check if a setting has a local override
   const hasLocalOverride = (key: keyof typeof localOverrides) => {
     return localOverrides[key] !== undefined;
   };
 
-  // Build tooltip message for the settings button
   const getSettingsTooltip = () => {
     if (hasSessionChanges && hasLocalOverrides) {
       return t("settings.info.reader_settings.tooltip_preview_and_local");

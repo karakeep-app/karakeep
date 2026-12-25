@@ -14,7 +14,6 @@ import {
   accounts,
   referralCodes,
   referrals,
-  sessions,
   subscriptions,
   users,
 } from "@karakeep/db/schema";
@@ -488,7 +487,6 @@ describe("server config restrictions", () => {
         .from(accounts)
         .where(eq(accounts.userId, user?.id ?? "")),
     ).toHaveLength(0);
-    expect(await db.select().from(sessions)).toHaveLength(0);
   });
 });
 
@@ -1166,8 +1164,8 @@ describe("mcp server", () => {
     const ctx = await setupMcp();
     const alice = await connect(ctx, "alice@example.com");
     const bob = await connect(ctx, "bob@example.com");
-    const { createTrcpClientFromCtx } = await import("./api/client");
-    const api = createTrcpClientFromCtx({
+    const { createCaller } = await import("./api/client");
+    const api = createCaller({
       user: { id: alice.userId, role: "user" },
       auth: { type: "session" },
       db: ctx.db,

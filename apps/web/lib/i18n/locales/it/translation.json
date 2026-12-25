@@ -20,7 +20,6 @@
     "delete": "Elimina",
     "ignore": "Ignora",
     "unselect_all": "Deseleziona tutto",
-    "change_layout": "Cambia layout",
     "select_all": "Seleziona tutto",
     "archive": "Archivia",
     "unarchive": "Ripristina",
@@ -53,7 +52,6 @@
       "oldest_first": "Prima i più vecchi",
       "relevant_first": "Prima i più rilevanti"
     },
-    "open_editor": "Apri editor",
     "toggle_show_archived": "Mostra archiviati",
     "confirm": "Conferma",
     "regenerate": "Rigenera",
@@ -90,12 +88,10 @@
     "name": "Nome",
     "email": "Email",
     "password": "Password",
-    "action": "Azione",
     "actions": "Azioni",
     "created_at": "Creato il",
     "key": "Chiave",
     "role": "Ruolo",
-    "experimental": "Sperimentale",
     "search": "Cerca",
     "tags": "Tags",
     "note": "Note",
@@ -107,26 +103,21 @@
     "bookmark_types": {
       "link": "Collegamento",
       "text": "Testo",
-      "media": "Media",
-      "title": "Tipo di segnalibro"
+      "media": "Media"
     },
-    "size": "Dimensione",
     "highlights": "Evidenziazioni",
     "source": "Origine",
     "updated_at": "Aggiornato il",
     "title": "Titolo",
     "description": "Descrizione",
     "summary": "Riepilogo",
-    "quota": "Quota",
     "bookmarks": "Segnalibri",
-    "storage": "Archiviazione",
     "actions_for": "Azioni per {{name}}",
     "delete_named": "Eliminare {{name}}?",
     "optional_field": "{{label}} (facoltativo)",
     "show_password": "Mostra password",
     "hide_password": "Nascondi password",
     "pdf": "PDF salvato",
-    "default": "Predefinito",
     "id": "ID",
     "last_used": "Ultimo utilizzo"
   },
@@ -151,8 +142,6 @@
     "broken_links": {
       "broken_links": "Link rotti",
       "last_crawled_at": "Ultimo controllo",
-      "crawling_status": "Stato recupero",
-      "crawling_failed": "Recupero fallito",
       "description": "Controlla i link che non è stato possibile recuperare, riprova o elimina i segnalibri vecchi.",
       "category_all": "Da controllare",
       "category_blocked": "Accesso bloccato",
@@ -222,9 +211,7 @@
       "change_password": "Cambia password",
       "current_password": "Password attuale",
       "new_password": "Nuova password",
-      "options": "Opzioni",
       "user_settings": {
-        "user_settings_updated": "Impostazioni aggiornate",
         "bookmark_click_action": {
           "title": "Azione al clic sul segnalibro",
           "open_external_url": "Apri URL originale",
@@ -238,7 +225,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Impostazioni specifiche del dispositivo attive",
-        "using_default": "Utilizzo predefinito del client",
         "clear_override_hint": "Cancella l'impostazione del dispositivo per usare quella globale ({{value}}).",
         "font_size": "Dimensione del font",
         "font_family": "Famiglia di caratteri",
@@ -260,7 +246,6 @@
         "increase_line_height": "Aumenta l'altezza della riga",
         "serif": "Serif",
         "preview": "Anteprima",
-        "not_set": "Non impostato",
         "clear_local_overrides": "Cancella impostazioni del dispositivo",
         "preview_text": "The quick brown fox jumps over the lazy dog. Ecco come apparirà il testo nella visualizzazione del lettore.",
         "local_overrides_cleared": "Impostazioni del dispositivo cancellate",
@@ -271,11 +256,9 @@
         "save_hint": "Salva le impostazioni solo per questo dispositivo o sincronizzale su tutti i dispositivi.",
         "saved_everywhere_hint": "Salvato su tutti i tuoi dispositivi",
         "saved_with_device_hint": "Alcune impostazioni valgono solo per questo dispositivo.",
-        "save_as_default": "Salva come predefinito",
         "save_to_device": "Questo dispositivo",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Modifiche all'anteprima non salvate; le impostazioni del dispositivo differiscono da quelle globali",
-        "adjust_hint": "Regola le impostazioni sopra per visualizzare l'anteprima delle modifiche"
+        "tooltip_preview_and_local": "Modifiche all'anteprima non salvate; le impostazioni del dispositivo differiscono da quelle globali"
       },
       "security": "Sicurezza",
       "password_hint_one": "Usa almeno {{count}} carattere.",
@@ -290,7 +273,6 @@
         "remove_confirm_title": "Rimuovere l'avatar?",
         "updated": "Avatar aggiornato",
         "removed": "Avatar rimosso",
-        "description": "Carica un'immagine quadrata da usare come avatar.",
         "remove_confirm_description": "Questo rimuoverà la tua attuale foto del profilo.",
         "title": "Foto profilo",
         "remove": "Rimuovi avatar"
@@ -330,8 +312,6 @@
       "no_preference": "Nessuna preferenza",
       "curated_tags": "Tag curati",
       "curated_tags_description": "Limita facoltativamente l'assegnazione di tag AI all'uso esclusivo di tag provenienti da questo elenco. Quando non sono selezionati tag, l'AI genera tag liberamente.",
-      "curated_tags_updated": "Tag curati aggiornati",
-      "curated_tags_update_failed": "Impossibile aggiornare i tag curati",
       "preferences_title": "Preferenze AI",
       "curated_tags_placeholder": "Seleziona i tag curati",
       "applies_to": "Si applica a",
@@ -371,9 +351,6 @@
     "import": {
       "import_export": "Importa / esporta",
       "page_description": "Importa segnalibri da altri servizi o scarica una copia dei tuoi.",
-      "import_bookmarks_from_pocket_export": "Importa segnalibri da esportazione Pocket",
-      "import_bookmarks_from_matter_export": "Importa segnalibri da esportazione Matter",
-      "import_bookmarks_from_karakeep_export": "Importa segnalibri da esportazione Karakeep",
       "export_links_and_notes": "Il JSON include link, note di testo, titoli, tag e liste. L'HTML include solo link, titoli e tag.",
       "imported_bookmarks": "Segnalibri importati",
       "export_title": "Esporta",
@@ -391,27 +368,15 @@
       "invalid_file_expected": "Formato previsto: {{format}}",
       "invalid_file_help": "Consulta la guida all'importazione",
       "quota_exceeded": "Quota di importazione superata",
-      "progress": "Elaborati {{done}} segnalibri su {{total}}",
-      "import_bookmarks_from_html_file": "Importa segnalibri da file HTML",
-      "import_export_bookmarks": "Importa / esporta segnalibri",
-      "import_bookmarks_from_omnivore_export": "Importa segnalibri da esportazione Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Importa i segnalibri dall'esportazione di Linkwarden",
-      "import_bookmarks_from_tab_session_manager_export": "Importa i segnalibri da Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importa i segnalibri dall'esportazione di mymind",
-      "import_bookmarks_from_instapaper_export": "Importa i segnalibri dall'esportazione di Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Importa segnalibri dall'esportazione di Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Importa i segnalibri dall'esportazione di OneTab"
+      "progress": "Elaborati {{done}} segnalibri su {{total}}"
     },
     "api_keys": {
       "delete_title": "Eliminare la chiave API?",
       "delete_description": "Eliminare \"{{name}}\"? Tutti i servizi che usano questa chiave perderanno l'accesso. Questa operazione non può essere annullata.",
       "api_keys": "Chiavi API",
       "new_api_key_desc": "Dai un nome univoco alla chiave API.",
-      "key_success": "Chiave creata con successo",
-      "key_success_please_copy": "Copia la chiave e salvala in modo sicuro. Una volta chiuso questo messaggio, non potrai accederci di nuovo.",
       "new_api_key": "Nuova chiave API",
       "regenerate_api_key": "Rigenera chiave API",
-      "key_regenerated": "Chiave rigenerata con successo",
       "key_regenerated_please_copy": "Conservala in un luogo sicuro. La vecchia chiave è stata revocata e non funziona più.",
       "regenerate_warning": "Rigenerare \"{{name}}\"? Questa operazione non può essere annullata.",
       "regenerate_confirmation": "Questa operazione revocherà la chiave attuale e ne genererà una nuova. Tutte le applicazioni che utilizzano la chiave attuale smetteranno di funzionare.",
@@ -529,29 +494,12 @@
     "manage_assets": {
       "no_assets": "Ancora nessun allegato",
       "page_description": "Scopri cosa occupa spazio e rimuovi ciò che non ti serve.",
-      "asset_type": "Tipo di allegato",
-      "bookmark_link": "Link del segnalibro",
-      "asset_link": "Link dell'allegato",
       "delete_asset": "Elimina allegato",
       "delete_asset_title": "Eliminare l'allegato?",
       "delete_asset_confirmation": "Eliminare questo allegato? Questa operazione non può essere annullata.",
       "no_assets_description": "Gli screenshot, le pagine salvate e i file dei tuoi segnalibri compaiono qui.",
       "view_asset": "Visualizza allegato",
       "view_bookmark": "Visualizza segnalibro",
-      "types": {
-        "screenshot": "Screenshot",
-        "pdf": "PDF",
-        "assetScreenshot": "Screenshot dell'allegato",
-        "fullPageArchive": "Pagina salvata",
-        "precrawledArchive": "Pagina salvata (caricata)",
-        "bannerImage": "Immagine banner",
-        "video": "Video",
-        "bookmarkAsset": "File del segnalibro",
-        "linkHtmlContent": "Contenuto HTML",
-        "userUploaded": "File caricato",
-        "avatar": "Avatar",
-        "unknown": "Sconosciuto"
-      },
       "no_bookmark": "Nessun segnalibro",
       "asset_deleted": "Allegato eliminato",
       "sort_label": "Ordina allegati",
@@ -566,10 +514,7 @@
       "description": "Invia le modifiche ai segnalibri ai tuoi servizi.",
       "url_error": "Inserisci un URL completo, ad esempio https://example.com/webhook",
       "events": {
-        "crawled": "Scansionato",
-        "created": "Creato",
         "title": "Eventi",
-        "edited": "Modificato",
         "select": "Seleziona eventi",
         "search": "Cerca eventi",
         "none_found": "Nessun evento trovato",
@@ -582,7 +527,6 @@
       "delete_webhook": "Elimina webhook",
       "delete_webhook_title": "Eliminare il webhook?",
       "edit_webhook": "Modifica webhook",
-      "webhook_url": "URL del webhook",
       "no_webhooks": "Ancora nessun webhook",
       "no_webhooks_description": "Aggiungi un URL e scegli gli eventi che devono richiamarlo: creato, modificato o scansionato.",
       "webhook_created": "Webhook creato",
@@ -754,9 +698,7 @@
       "excl_vat": "IVA esclusa",
       "yearly_savings": "Risparmia il {{percent}}%",
       "pro_feature_bookmarks": "50.000 segnalibri",
-      "pro_feature_storage": "50 GB di spazio di archiviazione",
-      "pro_feature_ai_tagging": "Tagging basato su IA",
-      "pro_feature_full_text_search": "Ricerca full-text"
+      "pro_feature_storage": "50 GB di spazio di archiviazione"
     },
     "import_sessions": {
       "title": "Sessioni di importazione",
@@ -947,24 +889,17 @@
           "example": "``` + spazio"
         }
       },
-      "undo": "Annulla",
       "bold": "Grassetto",
       "italic": "Corsivo",
-      "underline": "Sottolineato",
       "strikethrough": "Barrato",
       "code": "Codice",
       "highlight": "Evidenziato",
-      "align_left": "Allinea a sinistra",
-      "align_center": "Allinea al centro",
-      "align_right": "Allinea a destra",
-      "raw_markdown": "Markdown grezzo",
-      "redo": "Ripeti"
+      "raw_markdown": "Markdown grezzo"
     },
     "drop_files": "Rilascia la tua immagine, il PDF o il file Markdown",
     "multiple_urls_dialog_title": "Importare gli URL come segnalibri separati?",
     "multiple_urls_dialog_desc": "L'input contiene diversi URL su linee separate. Vuoi importarli come segnalibri diversi?",
     "import_as_text": "Importa come segnalibro di testo",
-    "placeholder": "Incolla un link o un'immagine, scrivi una nota o trascina un'immagine qui…",
     "disabled_submissions": "Le iscrizioni sono disattivate",
     "unsaved_changes": {
       "title": "Salvare le modifiche?",
@@ -1077,10 +1012,8 @@
     },
     "users_list": {
       "users_list": "Utenti",
-      "change_role": "Cambia ruolo",
       "num_bookmarks": "Segnalibri",
       "asset_sizes": "Spazio",
-      "local_user": "Utente locale",
       "confirm_password": "Conferma password",
       "create_user": "Nuovo utente",
       "delete_user": "Elimina utente",
@@ -1107,10 +1040,8 @@
     "admin_tools": {
       "admin_tools": "Strumenti di amministrazione",
       "bookmark_debugger": "Debugger segnalibro",
-      "bookmark_id": "ID segnalibro",
       "bookmark_id_placeholder": "ID segnalibro",
       "lookup": "Cerca",
-      "debug_info": "Informazioni di debug",
       "basic_info": "Informazioni di base",
       "status": "Stato",
       "content": "Contenuto",
@@ -1119,7 +1050,6 @@
       "url": "URL",
       "source_url": "URL di origine",
       "asset_type": "Tipo di asset",
-      "file_name": "Nome file",
       "owner_user_id": "ID utente proprietario",
       "tagging_status": "Stato del tagging",
       "summarization_status": "Stato del riepilogo",
@@ -1130,7 +1060,6 @@
       "reindex": "Ri-indicizza",
       "retag": "Ri-etichetta",
       "resummarize": "Riassumi di nuovo",
-      "bookmark_not_found": "Segnalibro non trovato",
       "action_success": "Azione completata con successo",
       "action_failed": "Azione fallita",
       "recrawl_queued": "Nuova scansione messa in coda",
@@ -1213,7 +1142,6 @@
       "current": "Collaboratori attuali",
       "enter_email": "Inserisci indirizzo email",
       "please_enter_email": "Inserisci un indirizzo email",
-      "added_successfully": "Collaboratore aggiunto correttamente",
       "failed_to_add": "Impossibile aggiungere il collaboratore",
       "removed": "Collaboratore rimosso",
       "failed_to_remove": "Impossibile rimuovere il collaboratore",
@@ -1268,7 +1196,6 @@
     "items_count_one": "{{count}} segnalibro",
     "items_count_many": "{{count}} di segnalibri",
     "items_count_other": "{{count}} segnalibri",
-    "list_name": "Nome della lista",
     "builder": {
       "age": "Età",
       "any": "Qualsiasi",
@@ -1368,7 +1295,6 @@
   "preview": {
     "view_original": "Vedi originale",
     "open_on_host": "Apri su {{host}}",
-    "cached_content": "Contenuto in cache",
     "reader_view": "Vista di lettura",
     "page_overview": "Panoramica della pagina",
     "try_reader_view": "Prova la vista di lettura",
@@ -1407,11 +1333,9 @@
       "no_video": "Ancora nessun video — Salvane uno"
     },
     "reader_options": "Opzioni del lettore",
-    "lists_add": "Aggiungi alla lista",
     "lists_search": "Cerca liste…",
     "lists_none_found": "Nessuna lista trovata",
     "renderer_error": "Errore di rendering",
-    "upload_file": "Carica file",
     "saved": "Salvato",
     "saving": "Salvataggio…",
     "note_save_failed": "Impossibile salvare la nota",
@@ -1425,10 +1349,7 @@
     "published_on": "Pubblicato il {{date}}",
     "by_author": "Di {{author}}",
     "note_placeholder": "Aggiungi una nota…",
-    "edit_note": "Modifica nota",
     "note_title_label": "Titolo (facoltativo)",
-    "collapse_section": "Comprimi",
-    "expand_section": "Espandi",
     "attachments": {
       "add_banner": "Aggiungi immagine banner",
       "upload_file": "Carica file",
@@ -1502,14 +1423,12 @@
     "lists": {
       "created": "Lista creata",
       "updated": "Lista aggiornata",
-      "merged": "Lista unita",
-      "deleted": "Lista eliminata"
+      "merged": "Lista unita"
     },
     "tags": {
       "created": "Tag creato",
       "failed_to_create": "Impossibile creare il tag",
-      "updated": "Tag aggiornato",
-      "failed_to_update": "Impossibile aggiornare il tag"
+      "updated": "Tag aggiornato"
     }
   },
   "cleanups": {
@@ -1589,7 +1508,6 @@
     "title_does_not_contain": "Il titolo non contiene",
     "is_broken_link": "Ha un link non funzionante",
     "tags": "Tag",
-    "no_suggestions": "Nessun suggerimento",
     "filters": "Filtri",
     "is_not_broken_link": "Ha un link funzionante",
     "lists": "Elenchi",
@@ -1606,11 +1524,7 @@
     "mode_semantic_description": "Trova segnalibri concettualmente simili, anche senza parole condivise. Più lenta della ricerca per parola chiave.",
     "short_placeholder": "Cerca…",
     "query_language_help": "Guida al linguaggio delle query di ricerca",
-    "not_configured_title": "La ricerca non è configurata su questo server",
-    "not_configured_description": "La ricerca full-text richiede Meilisearch. Imposta MEILI_ADDR nella configurazione del server per attivarla.",
-    "not_configured_docs": "Leggi la documentazione sulla configurazione",
     "unavailable_title": "La ricerca non è disponibile su questo server. Chiedi al tuo amministratore.",
-    "unavailable_browse": "Puoi comunque sfogliare i tuoi tag e le tue liste.",
     "keyword_placeholder": "Cerca tra titoli, testi, URL e tag…",
     "hybrid_placeholder": "Cerca per parole o significato…",
     "semantic_placeholder": "Descrivi ciò che ricordi…"
@@ -1635,7 +1549,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "Non hai ancora nessun evidenziatore.",
     "empty_title": "Ancora nessuna evidenziazione",
     "empty_description": "Seleziona del testo nella vista di lettura di un segnalibro e scegli un colore per salvarlo qui.",
     "clear_filter": "Cancella filtro",
@@ -1701,7 +1614,6 @@
     "loading": "Stiamo raccogliendo il tuo anno…",
     "failed_to_load": "Impossibile caricare il tuo riepilogo {{year}}. Riprova tra un momento.",
     "retry": "Riprova",
-    "footer": "Realizzato con Karakeep",
     "cover": {
       "title": "Il tuo anno, salvato.",
       "hint": "Tocca per sfogliarlo."
@@ -1835,9 +1747,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Pagina non trovata",
-    "go_back": "Torna indietro",
-    "go_home": "Vai alla home",
     "try_again": "Riprova"
   }
 }

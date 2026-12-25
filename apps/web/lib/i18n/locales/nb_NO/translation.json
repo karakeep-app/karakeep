@@ -15,20 +15,16 @@
     "search": "Søk",
     "password": "Passord",
     "url": "URL",
-    "action": "Handling",
     "actions": "Handlinger",
     "created_at": "Opprettet",
     "key": "Nøkkel",
     "role": "Rolle",
-    "experimental": "Eksperimentell",
     "bookmark_types": {
       "media": "Media",
-      "title": "Bokmerketype",
       "link": "Lenke",
       "text": "Tekst"
     },
     "type": "Type",
-    "size": "Størrelse",
     "tags": "Merker",
     "note": "Merknad",
     "attachments": "Vedlegg",
@@ -41,16 +37,13 @@
     "description": "Beskrivelse",
     "summary": "Sammendrag",
     "title": "Tittel",
-    "quota": "Kvote",
     "bookmarks": "Bokmerker",
-    "storage": "Lagring",
     "actions_for": "Handlinger for {{name}}",
     "delete_named": "Slette {{name}}?",
     "optional_field": "{{label}} (valgfritt)",
     "show_password": "Vis passord",
     "hide_password": "Skjul passord",
     "pdf": "Lagret PDF",
-    "default": "Standard",
     "id": "ID",
     "last_used": "Sist brukt"
   },
@@ -78,12 +71,10 @@
       "delete_user": "Slett bruker",
       "num_bookmarks": "Bokmerker",
       "create_user": "Ny bruker",
-      "change_role": "Endre rolle",
       "reset_password": "Tilbakestill passord",
       "asset_sizes": "Lagring",
       "confirm_password": "Bekreft passord",
       "users_list": "Brukere",
-      "local_user": "Lokal bruker",
       "delete_user_confirm_description": "Slette «{{name}}»? Dette kan ikke angres.",
       "unlimited": "Ubegrenset",
       "edit_user": "Rediger bruker",
@@ -193,10 +184,8 @@
     "admin_tools": {
       "admin_tools": "Admin-verktøy",
       "bookmark_debugger": "Feilsøking av bokmerker",
-      "bookmark_id": "Bokmerke-ID",
       "bookmark_id_placeholder": "Bokmerke-ID",
       "lookup": "Slå opp",
-      "debug_info": "Feilsøkingsinformasjon",
       "basic_info": "Grunnleggende informasjon",
       "status": "Status",
       "content": "Innhold",
@@ -205,7 +194,6 @@
       "url": "URL",
       "source_url": "Kilde-URL",
       "asset_type": "Ressurstype",
-      "file_name": "Filnavn",
       "owner_user_id": "Eierens bruker-ID",
       "tagging_status": "Merkestatus",
       "summarization_status": "Oppsummeringsstatus",
@@ -216,7 +204,6 @@
       "reindex": "Reindekser",
       "retag": "Retagg",
       "resummarize": "Oppsummer på nytt",
-      "bookmark_not_found": "Fant ikke bokmerke",
       "action_success": "Handling fullført",
       "action_failed": "Handling feilet",
       "recrawl_queued": "Ny gjennomsøking er satt i kø",
@@ -265,7 +252,6 @@
       "relevant_first": "Mest relevante først"
     },
     "cancel": "Avbryt",
-    "change_layout": "Endre oppsett",
     "archive": "Arkiv",
     "unarchive": "Gjenopprett",
     "unarchive_hint": "Flytt tilbake til Hjem",
@@ -296,7 +282,6 @@
     "apply_all": "Bruk alle",
     "ignore": "Ignorer",
     "favorite": "Favoritt",
-    "open_editor": "Åpne redigeringsverktøy",
     "toggle_show_archived": "Vis arkiverte",
     "confirm": "Bekreft",
     "regenerate": "Regenerer",
@@ -339,11 +324,9 @@
       },
       "change_password": "Endre passord",
       "confirm_new_password": "Bekreft nytt passord",
-      "options": "Alternativer",
       "current_password": "Nåværende passord",
       "new_password": "Nytt passord",
       "user_settings": {
-        "user_settings_updated": "Innstillingene er oppdatert",
         "bookmark_click_action": {
           "title": "Handling ved klikk på bokmerke",
           "open_external_url": "Åpne original-URL",
@@ -357,7 +340,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Enhetsspesifikke innstillinger er aktive",
-        "using_default": "Bruker klientstandard",
         "clear_override_hint": "Fjern enhetsspesifikk innstilling for å bruke den globale innstillingen ({{value}}).",
         "font_size": "Skriftstørrelse",
         "font_family": "Skrifttype",
@@ -379,7 +361,6 @@
         "increase_line_height": "Øk linjehøyde",
         "serif": "Serif",
         "preview": "Forhåndsvisning",
-        "not_set": "Ikke angitt",
         "clear_local_overrides": "Fjern enhetsinnstillinger",
         "preview_text": "Den rappe, brune reven hopper over den late hunden. Slik vil teksten i leservisningen din se ut.",
         "local_overrides_cleared": "Enhetsinnstillingene er fjernet",
@@ -390,11 +371,9 @@
         "save_hint": "Lagre innstillingene bare for denne enheten, eller synkroniser dem på tvers av alle enheter.",
         "saved_everywhere_hint": "Lagret på alle enhetene dine",
         "saved_with_device_hint": "Noen innstillinger gjelder bare denne enheten.",
-        "save_as_default": "Lagre som standard",
         "save_to_device": "Denne enheten",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Ulagrede forhåndsvisningsendringer; enhetsinnstillingene er forskjellige fra de globale",
-        "adjust_hint": "Juster innstillingene ovenfor for å forhåndsvise endringer"
+        "tooltip_preview_and_local": "Ulagrede forhåndsvisningsendringer; enhetsinnstillingene er forskjellige fra de globale"
       },
       "security": "Sikkerhet",
       "password_hint_one": "Bruk minst {{count}} tegn.",
@@ -408,7 +387,6 @@
         "remove_confirm_title": "Fjerne avatar?",
         "updated": "Avatar oppdatert",
         "removed": "Avatar fjernet",
-        "description": "Last opp et kvadratisk bilde som avatar.",
         "remove_confirm_description": "Dette vil fjerne ditt nåværende profilbilde.",
         "title": "Profilbilde",
         "remove": "Fjern avatar"
@@ -446,8 +424,6 @@
       "no_preference": "Ingen preferanse",
       "curated_tags": "Kurerte merker",
       "curated_tags_description": "Du kan eventuelt begrense AI-taggingen til å bare bruke tagger fra denne listen. Når ingen tagger er valgt vil AI-en generere tagger fritt.",
-      "curated_tags_updated": "Kurerte merker er oppdatert",
-      "curated_tags_update_failed": "Klarte ikke å oppdatere kurerte tagger",
       "preferences_title": "AI-innstillinger",
       "curated_tags_placeholder": "Velg kurerte merker",
       "applies_to": "Gjelder for",
@@ -458,15 +434,8 @@
       "prompt_deleted": "Ledeteksten er slettet"
     },
     "import": {
-      "import_bookmarks_from_omnivore_export": "Importer bokmerker fra Omnivore-eksport",
       "import_export": "Import / eksport",
       "page_description": "Hent inn bokmerker fra andre tjenester, eller ta en kopi av dine egne.",
-      "import_export_bookmarks": "Importer / eksporter bokmerker",
-      "import_bookmarks_from_html_file": "Importer bokmerker fra HTML-fil",
-      "import_bookmarks_from_pocket_export": "Importer bokmerker fra Pocket-eksport",
-      "import_bookmarks_from_matter_export": "Importer bokmerker fra Matter-eksport",
-      "import_bookmarks_from_linkwarden_export": "Importer bokmerker fra Linkwarden-eksport",
-      "import_bookmarks_from_karakeep_export": "Importer bokmerker fra Karakeep-eksport",
       "export_links_and_notes": "JSON inkluderer lenker, tekstnotater, titler, merker og lister. HTML inkluderer bare lenker, titler og merker.",
       "imported_bookmarks": "Importerte bokmerker",
       "export_title": "Eksport",
@@ -484,23 +453,15 @@
       "invalid_file_expected": "Forventet format: {{format}}",
       "invalid_file_help": "Se importveiledningen",
       "quota_exceeded": "Importkvoten er overskredet",
-      "progress": "Behandlet {{done}} av {{total}} bokmerker",
-      "import_bookmarks_from_tab_session_manager_export": "Importer bokmerker fra Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importer bokmerker fra mymind-eksport",
-      "import_bookmarks_from_instapaper_export": "Importer bokmerker fra Instapaper-eksport",
-      "import_bookmarks_from_readwise_reader_export": "Importer bokmerker fra Readwise Reader-eksport",
-      "import_bookmarks_from_onetab_export": "Importer bokmerker fra OneTab-eksport"
+      "progress": "Behandlet {{done}} av {{total}} bokmerker"
     },
     "api_keys": {
       "delete_title": "Slette API-nøkkel?",
       "delete_description": "Slette «{{name}}»? Tjenester som bruker denne nøkkelen, mister tilgangen. Dette kan ikke angres.",
       "new_api_key": "Ny API-nøkkel",
-      "key_success": "Nøkkelen ble opprettet",
       "new_api_key_desc": "Gi API-nøkkelen et unikt navn.",
       "api_keys": "API-nøkler",
-      "key_success_please_copy": "Vennligst kopier nøkkelen og oppbevar den et trygt sted. Når du lukker dialogen, vil du ikke ha tilgang til den igjen.",
       "regenerate_api_key": "Generer API-nøkkel på nytt",
-      "key_regenerated": "Nøkkelen ble regenerert",
       "key_regenerated_please_copy": "Oppbevar den på et trygt sted. Den gamle nøkkelen er trukket tilbake og fungerer ikke lenger.",
       "regenerate_warning": "Generere «{{name}}» på nytt? Dette kan ikke angres.",
       "regenerate_confirmation": "Dette vil tilbakekalle den nåværende nøkkelen og generere en ny. Alle applikasjoner som bruker den nåværende nøkkelen, slutter å virke.",
@@ -619,9 +580,6 @@
       "edit_webhook": "Rediger webhook",
       "events": {
         "title": "Hendelser",
-        "crawled": "Crawlet",
-        "created": "Opprettet",
-        "edited": "Redigert",
         "select": "Velg hendelser",
         "search": "Søk i hendelser",
         "none_found": "Fant ingen hendelser",
@@ -637,7 +595,6 @@
       "delete_webhook": "Slett webhook",
       "delete_webhook_title": "Slette webhook?",
       "delete_webhook_confirmation": "Slette denne webhooken? Dette kan ikke angres.",
-      "webhook_url": "Webhook-URL",
       "no_webhooks": "Ingen webhooks ennå",
       "no_webhooks_description": "Legg til en URL og velg hendelsene som skal kalle den: opprettet, redigert eller gjennomsøkt.",
       "webhook_created": "Webhooken er opprettet",
@@ -682,8 +639,6 @@
     "broken_links": {
       "broken_links": "Ødelagte lenker",
       "last_crawled_at": "Sist sjekket",
-      "crawling_status": "Gjennomsøkingsstatus",
-      "crawling_failed": "Gjennomsøkingen mislyktes",
       "description": "Gå gjennom lenker som ikke kunne hentes, prøv dem på nytt eller fjern gamle bokmerker.",
       "category_all": "Trenger oppmerksomhet",
       "category_blocked": "Tilgang blokkert",
@@ -728,32 +683,15 @@
       "delete_description": "Dette sletter de valgte bokmerkene og tilhørende vedlegg, høydepunkter og merknader permanent. Dette kan ikke angres."
     },
     "manage_assets": {
-      "bookmark_link": "Bokmerkelenke",
-      "asset_link": "Vedleggslenke",
       "manage_assets": "Lagring",
       "no_assets": "Ingen vedlegg ennå",
       "page_description": "Se hva som tar plass, og fjern det du ikke trenger.",
-      "asset_type": "Vedleggstype",
       "delete_asset": "Slett vedlegg",
       "delete_asset_title": "Slette vedlegg?",
       "delete_asset_confirmation": "Slette dette vedlegget? Dette kan ikke angres.",
       "no_assets_description": "Skjermbilder, lagrede sider og filer fra bokmerkene dine vises her.",
       "view_asset": "Vis vedlegg",
       "view_bookmark": "Vis bokmerke",
-      "types": {
-        "screenshot": "Skjermbilde",
-        "pdf": "PDF",
-        "assetScreenshot": "Skjermbilde av vedlegg",
-        "fullPageArchive": "Lagret side",
-        "precrawledArchive": "Lagret side (opplastet)",
-        "bannerImage": "Bannerbilde",
-        "video": "Video",
-        "bookmarkAsset": "Bokmerkefil",
-        "linkHtmlContent": "HTML-innhold",
-        "userUploaded": "Opplastet fil",
-        "avatar": "Avatar",
-        "unknown": "Ukjent"
-      },
       "no_bookmark": "Ingen bokmerke",
       "asset_deleted": "Vedlegget er slettet",
       "sort_label": "Sorter vedlegg",
@@ -918,9 +856,7 @@
       "excl_vat": "ekskl. mva.",
       "yearly_savings": "Spar {{percent}}%",
       "pro_feature_bookmarks": "50 000 bokmerker",
-      "pro_feature_storage": "50 GB lagring",
-      "pro_feature_ai_tagging": "AI-drevet tagging",
-      "pro_feature_full_text_search": "Fulltekstsøk"
+      "pro_feature_storage": "50 GB lagring"
     },
     "import_sessions": {
       "title": "Importøkter",
@@ -1131,7 +1067,6 @@
       "current": "Nåværende samarbeidspartnere",
       "enter_email": "Skriv inn e-postadresse",
       "please_enter_email": "Vennligst skriv inn en e-postadresse",
-      "added_successfully": "Samarbeidspartner lagt til",
       "failed_to_add": "Kunne ikke legge til samarbeidspartner",
       "removed": "Samarbeidspartner fjernet",
       "failed_to_remove": "Kunne ikke fjerne samarbeidspartner",
@@ -1183,7 +1118,6 @@
     "summary_bookmark_other": "{{count}} bokmerker",
     "items_count_one": "{{count}} bokmerke",
     "items_count_other": "{{count}} bokmerker",
-    "list_name": "Navn på liste",
     "builder": {
       "age": "Alder",
       "any": "Alle",
@@ -1326,7 +1260,6 @@
     "title_does_not_contain": "Tittelen inneholder ikke",
     "is_broken_link": "Har ødelagt lenke",
     "tags": "Merker",
-    "no_suggestions": "Ingen forslag",
     "filters": "Filtere",
     "is_not_broken_link": "Har fungerende lenke",
     "lists": "Lister",
@@ -1343,11 +1276,7 @@
     "mode_semantic_description": "Finn konseptuelt lignende bokmerker, selv uten felles ord. Tregere enn nøkkelordsøk.",
     "short_placeholder": "Søk…",
     "query_language_help": "Hjelp til søkespråket",
-    "not_configured_title": "Søk er ikke konfigurert på denne serveren",
-    "not_configured_description": "Fulltekstsøk krever Meilisearch. Angi MEILI_ADDR i serverkonfigurasjonen for å slå det på.",
-    "not_configured_docs": "Les dokumentasjonen om konfigurasjon",
     "unavailable_title": "Søk er ikke tilgjengelig på denne serveren. Spør administratoren din.",
-    "unavailable_browse": "Du kan fortsatt bla gjennom merkene og listene dine.",
     "keyword_placeholder": "Søk i titler, tekst, URL-er og knagger…",
     "hybrid_placeholder": "Søk etter ord eller betydning…",
     "semantic_placeholder": "Beskriv det du husker…"
@@ -1389,17 +1318,11 @@
           "example": "- Listeelement"
         }
       },
-      "undo": "Angre",
       "italic": "Kursiv",
       "code": "Kode",
       "highlight": "Uthev",
-      "align_left": "Venstrejuster",
-      "redo": "Gjør om",
       "bold": "Fet",
-      "underline": "Understreking",
       "strikethrough": "Gjennomstreking",
-      "align_center": "Midtstill",
-      "align_right": "Høyrejuster",
       "raw_markdown": "Rå Markdown"
     },
     "drop_files": "Slipp bildet, PDF-en eller Markdown-filen din",
@@ -1407,7 +1330,6 @@
     "multiple_urls_dialog_title": "Importere URL-er som separate bokmerker?",
     "multiple_urls_dialog_desc": "Inputen inneholder flere URL-er på separate linjer. Vil du importere dem som separate bokmerker?",
     "import_as_separate_bookmarks": "Importer som separate bokmerker",
-    "placeholder": "Lim inn en lenke eller et bilde, skriv et notat eller dra og slipp et bilde her…",
     "new_item": "Nytt bokmerke",
     "disabled_submissions": "Innsendinger er deaktivert",
     "unsaved_changes": {
@@ -1456,14 +1378,12 @@
     "lists": {
       "created": "Listen er opprettet",
       "updated": "Listen er oppdatert",
-      "merged": "Listen er slått sammen",
-      "deleted": "Listen er slettet"
+      "merged": "Listen er slått sammen"
     },
     "tags": {
       "created": "Merket er opprettet",
       "failed_to_create": "Klarte ikke å opprette taggen",
-      "updated": "Merket er oppdatert",
-      "failed_to_update": "Kunne ikke oppdatere etikett"
+      "updated": "Merket er oppdatert"
     }
   },
   "cleanups": {
@@ -1501,7 +1421,6 @@
     "grid": "Rutenett"
   },
   "highlights": {
-    "no_highlights": "Du har ingen uthevinger ennå.",
     "empty_title": "Ingen høydepunkter ennå",
     "empty_description": "Merk tekst i lesevisningen til et bokmerke og velg en farge for å lagre den her.",
     "clear_filter": "Fjern filter",
@@ -1519,7 +1438,6 @@
     }
   },
   "preview": {
-    "cached_content": "Bufret innhold",
     "view_original": "Vis original",
     "open_on_host": "Åpne på {{host}}",
     "reader_view": "Lesevisning",
@@ -1560,11 +1478,9 @@
       "no_video": "Ingen video ennå — Lagre en"
     },
     "reader_options": "Leservalg",
-    "lists_add": "Legg til i liste",
     "lists_search": "Søk i lister…",
     "lists_none_found": "Fant ingen lister",
     "renderer_error": "Feil i visningsmotoren",
-    "upload_file": "Last opp fil",
     "saved": "Lagret",
     "saving": "Lagrer…",
     "note_save_failed": "Kunne ikke lagre merknaden",
@@ -1578,10 +1494,7 @@
     "published_on": "Publisert {{date}}",
     "by_author": "Av {{author}}",
     "note_placeholder": "Legg til en merknad…",
-    "edit_note": "Rediger merknad",
     "note_title_label": "Tittel (valgfritt)",
-    "collapse_section": "Skjul",
-    "expand_section": "Vis mer",
     "attachments": {
       "add_banner": "Legg til bannerbilde",
       "upload_file": "Last opp fil",
@@ -1681,7 +1594,6 @@
     "loading": "Samler året ditt…",
     "failed_to_load": "Kunne ikke laste inn oppsummeringen for {{year}}. Prøv igjen om litt.",
     "retry": "Prøv igjen",
-    "footer": "Laget med Karakeep",
     "cover": {
       "title": "Året ditt, lagret.",
       "hint": "Trykk for å bla gjennom."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Fant ikke siden",
-    "go_back": "Gå tilbake",
-    "go_home": "Gå til Hjem",
     "try_again": "Prøv igjen"
   }
 }

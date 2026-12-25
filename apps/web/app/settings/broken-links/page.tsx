@@ -46,11 +46,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  getBrokenLinkIssue,
-  getLinkHostname,
-  stripUrlProtocol,
-} from "@/lib/broken-links";
+import { getBrokenLinkIssue, stripUrlProtocol } from "@/lib/broken-links";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -158,7 +155,7 @@ export default function BrokenLinksPage() {
         })
         .sort((a, b) =>
           sort === "domain"
-            ? getLinkHostname(a.url).localeCompare(getLinkHostname(b.url))
+            ? getDisplayDomain(a.url).localeCompare(getDisplayDomain(b.url))
             : sort === "oldest"
               ? (a.crawledAt?.getTime() ?? 0) - (b.crawledAt?.getTime() ?? 0)
               : (b.crawledAt?.getTime() ?? 0) - (a.crawledAt?.getTime() ?? 0),
@@ -492,7 +489,7 @@ export default function BrokenLinksPage() {
                         className="block truncate font-medium hover:underline"
                         title={bookmark.title || bookmark.url}
                       >
-                        {bookmark.title || getLinkHostname(bookmark.url)}
+                        {bookmark.title || getDisplayDomain(bookmark.url)}
                       </Link>
                       <a
                         href={bookmark.url}

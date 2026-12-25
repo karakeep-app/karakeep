@@ -42,7 +42,6 @@ interface ConditionBuilderProps {
   value: RuleEngineCondition;
   onChange: (condition: RuleEngineCondition) => void;
   eventType: RuleEngineEvent["type"];
-  level?: number;
   onRemove?: () => void;
 }
 
@@ -50,7 +49,6 @@ export function ConditionBuilder({
   value,
   onChange,
   eventType,
-  level = 0,
   onRemove,
 }: ConditionBuilderProps) {
   const { t } = useTranslation();
@@ -271,7 +269,6 @@ export function ConditionBuilder({
                   onChange({ ...value, conditions: newConditions });
                 }}
                 eventType={eventType}
-                level={level + 1}
                 onRemove={() => {
                   const newConditions = [...value.conditions];
                   newConditions.splice(index, 1);

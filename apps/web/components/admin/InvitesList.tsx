@@ -93,45 +93,41 @@ export default function InvitesList() {
                   })}
                 </TableCell>
                 <TableCell className="flex gap-1 py-2">
-                  {
-                    <>
-                      <ButtonWithTooltip
-                        tooltip={t("admin.invites.resend_invite")}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => resendInvite({ inviteId: invite.id })}
-                        disabled={isResendPending}
+                  <ButtonWithTooltip
+                    tooltip={t("admin.invites.resend_invite")}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => resendInvite({ inviteId: invite.id })}
+                    disabled={isResendPending}
+                  >
+                    <Mail className="size-3.5" size={14} />
+                  </ButtonWithTooltip>
+                  <ActionConfirmingDialog
+                    title={t("admin.invites.revoke_invite")}
+                    description={t("admin.invites.revoke_confirmation", {
+                      email: invite.email,
+                    })}
+                    actionButton={(setDialogOpen) => (
+                      <ActionButton
+                        variant="destructive"
+                        loading={isRevokePending}
+                        onClick={async () => {
+                          await revokeInvite({ inviteId: invite.id });
+                          setDialogOpen(false);
+                        }}
                       >
-                        <Mail className="size-3.5" size={14} />
-                      </ButtonWithTooltip>
-                      <ActionConfirmingDialog
-                        title={t("admin.invites.revoke_invite")}
-                        description={t("admin.invites.revoke_confirmation", {
-                          email: invite.email,
-                        })}
-                        actionButton={(setDialogOpen) => (
-                          <ActionButton
-                            variant="destructive"
-                            loading={isRevokePending}
-                            onClick={async () => {
-                              await revokeInvite({ inviteId: invite.id });
-                              setDialogOpen(false);
-                            }}
-                          >
-                            Revoke
-                          </ActionButton>
-                        )}
-                      >
-                        <ButtonWithTooltip
-                          tooltip={t("admin.invites.revoke_invite")}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <MailX className="size-3.5" size={14} color="red" />
-                        </ButtonWithTooltip>
-                      </ActionConfirmingDialog>
-                    </>
-                  }
+                        Revoke
+                      </ActionButton>
+                    )}
+                  >
+                    <ButtonWithTooltip
+                      tooltip={t("admin.invites.revoke_invite")}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <MailX className="size-3.5" size={14} color="red" />
+                    </ButtonWithTooltip>
+                  </ActionConfirmingDialog>
                 </TableCell>
               </TableRow>
             ))}

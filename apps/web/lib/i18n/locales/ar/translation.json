@@ -4,7 +4,6 @@
     "name": "الاسم",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
-    "action": "إجراء",
     "actions": "إجراءات",
     "created_at": "أنشئ في",
     "key": "المفتاح",
@@ -18,7 +17,6 @@
     "page_not_found_description": "ربما نُقلت هذه الصفحة أو أنها غير موجودة.",
     "untitled": "بدون عنوان",
     "lists": "القوائم",
-    "experimental": "تجريبي",
     "search": "بحث",
     "tags": "وسوم",
     "note": "ملاحظة",
@@ -30,27 +28,22 @@
     "archive": "أرشيف",
     "home": "الرئيسية",
     "bookmark_types": {
-      "title": "نوع الإشارة المرجعية",
       "link": "رابط",
       "text": "نص",
       "media": "وسائط متعددة"
     },
     "type": "نوع",
-    "size": "حجم",
     "title": "العنوان",
     "description": "الوصف",
     "summary": "ملخص",
     "updated_at": "تم التحديث في",
-    "quota": "حصة",
     "bookmarks": "الإشارات المرجعية",
-    "storage": "تخزين",
     "actions_for": "إجراءات {{name}}",
     "delete_named": "حذف {{name}}؟",
     "optional_field": "{{label}} (اختياري)",
     "show_password": "إظهار كلمة المرور",
     "hide_password": "إخفاء كلمة المرور",
     "pdf": "PDF محفوظ",
-    "default": "افتراضي",
     "id": "معرف",
     "last_used": "آخر استخدام"
   },
@@ -100,7 +93,6 @@
     "drag_to_list": "اسحب إلى قائمة",
     "go_back": "رجوع",
     "go_home": "الذهاب إلى الرئيسية",
-    "change_layout": "تغيير التخطيط",
     "archive": "أرشفة",
     "unarchive": "استعادة",
     "unarchive_hint": "إعادة إلى الرئيسية",
@@ -140,7 +132,6 @@
       "oldest_first": "الأقدم أولاً",
       "relevant_first": "الأكثر صلة أولاً"
     },
-    "open_editor": "فتح المحرر",
     "toggle_show_archived": "إظهار المؤرشفة",
     "confirm": "تأكيد",
     "regenerate": "تجديد",
@@ -163,7 +154,6 @@
     "rename": "تغيير الاسم"
   },
   "highlights": {
-    "no_highlights": "ليس لديك أي تمييزات بعد.",
     "empty_title": "لا توجد تمييزات بعد",
     "empty_description": "حدد نصًا في عرض القارئ لإشارة مرجعية واختر لونًا لحفظه هنا.",
     "clear_filter": "مسح عامل التصفية",
@@ -204,10 +194,8 @@
       "current_password": "كلمة المرور الحالية",
       "new_password": "كلمة المرور الجديدة",
       "confirm_new_password": "تأكيد كلمة المرور الجديدة",
-      "options": "خيارات",
       "interface_lang": "لغة الواجهة",
       "user_settings": {
-        "user_settings_updated": "تم تحديث الإعدادات",
         "bookmark_click_action": {
           "title": "إجراء النقر على الإشارة المرجعية",
           "open_external_url": "فتح الرابط الأصلي",
@@ -221,7 +209,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "إعدادات خاصة بالجهاز مُفعلة",
-        "using_default": "استخدام الإعدادات الافتراضية للعميل",
         "clear_override_hint": "امسح إعداد الجهاز لاستخدام الإعداد العام ({{value}}).",
         "font_size": "حجم الخط",
         "font_family": "نوع الخط",
@@ -243,7 +230,6 @@
         "increase_line_height": "زيادة ارتفاع السطر",
         "serif": "Serif",
         "preview": "معاينة",
-        "not_set": "غير مضبوط",
         "clear_local_overrides": "مسح إعدادات الجهاز",
         "preview_text": "الـ quick brown fox jumps over the lazy dog. ستظهر نصوص عرض القارئ بهذه الطريقة.",
         "local_overrides_cleared": "تم مسح إعدادات الجهاز",
@@ -254,11 +240,9 @@
         "save_hint": "احفظ الإعدادات لهذا الجهاز فقط أو زامنها عبر جميع الأجهزة.",
         "saved_everywhere_hint": "محفوظ على جميع أجهزتك",
         "saved_with_device_hint": "بعض الإعدادات تنطبق على هذا الجهاز فقط.",
-        "save_as_default": "حفظ كافتراضي",
         "save_to_device": "هذا الجهاز",
         "sans": "Sans Serif",
-        "tooltip_preview_and_local": "تغييرات المعاينة غير المحفوظة؛ إعدادات الجهاز تختلف عن الإعدادات العامة",
-        "adjust_hint": "اضبط الإعدادات أعلاه لمعاينة التغييرات"
+        "tooltip_preview_and_local": "تغييرات المعاينة غير المحفوظة؛ إعدادات الجهاز تختلف عن الإعدادات العامة"
       },
       "security": "الأمان",
       "password_hint_one": "استخدم حرفًا واحدًا على الأقل.",
@@ -272,7 +256,6 @@
         "remove_confirm_title": "إزالة الصورة الرمزية؟",
         "updated": "تم تحديث الصورة الرمزية",
         "removed": "تمت إزالة الصورة الرمزية",
-        "description": "ارفع صورة مربعة لاستخدامها كصورة رمزية.",
         "remove_confirm_description": "سيؤدي هذا إلى حذف صورة ملفك الشخصي الحالية.",
         "title": "صورة الملف الشخصي",
         "remove": "إزالة الصورة الرمزية"
@@ -314,8 +297,6 @@
       "no_preference": "لا يوجد تفضيل",
       "curated_tags": "الوسوم المنسقة",
       "curated_tags_description": "بشكل اختياري، قم بتقييد وضع علامات الذكاء الاصطناعي لاستخدام العلامات من هذه القائمة فقط. عندما لا يتم تحديد أي علامات، يقوم الذكاء الاصطناعي بإنشاء علامات بحرية.",
-      "curated_tags_updated": "تم تحديث الوسوم المنسقة",
-      "curated_tags_update_failed": "فشل تحديث العلامات المنسقة",
       "preferences_title": "تفضيلات الذكاء الاصطناعي",
       "curated_tags_placeholder": "اختر الوسوم المنسقة",
       "applies_to": "ينطبق على",
@@ -358,9 +339,6 @@
       "url_error": "أدخل رابطًا كاملًا، مثل https://example.com/webhook",
       "events": {
         "title": "الأحداث",
-        "crawled": "تم الاستكشاف",
-        "created": "تم الإنشاء",
-        "edited": "تم التعديل",
         "select": "اختر الأحداث",
         "search": "البحث في الأحداث",
         "none_found": "لم يتم العثور على أحداث",
@@ -374,7 +352,6 @@
       "delete_webhook_title": "حذف واجهة الربط؟",
       "delete_webhook_confirmation": "حذف واجهة الربط هذه؟ لا يمكن التراجع عن هذا.",
       "edit_webhook": "تعديل واجهة الربط",
-      "webhook_url": "رابط واجهة الربط",
       "no_webhooks": "لا توجد واجهات ربط بعد",
       "no_webhooks_description": "أضف رابطًا واختر الأحداث التي يجب أن تستدعيه: الإنشاء أو التعديل أو الاستكشاف.",
       "webhook_created": "تم إنشاء واجهة الربط",
@@ -390,13 +367,6 @@
     "import": {
       "import_export": "استيراد / تصدير",
       "page_description": "استورد الإشارات المرجعية من خدمات أخرى، أو احصل على نسخة من إشاراتك.",
-      "import_export_bookmarks": "استيراد / تصدير الإشارات المرجعية",
-      "import_bookmarks_from_html_file": "استيراد الإشارات المرجعية من ملف HTML",
-      "import_bookmarks_from_pocket_export": "استيراد الإشارات المرجعية من تصدير Pocket",
-      "import_bookmarks_from_matter_export": "استيراد الإشارات المرجعية من تصدير Matter",
-      "import_bookmarks_from_omnivore_export": "استيراد الإشارات المرجعية من تصدير Omnivore",
-      "import_bookmarks_from_linkwarden_export": "استيراد الإشارات المرجعية من تصدير Linkwarden",
-      "import_bookmarks_from_karakeep_export": "استيراد الإشارات المرجعية من تصدير Karakeep",
       "export_links_and_notes": "يتضمن JSON الروابط والملاحظات النصية والعناوين والوسوم والقوائم. يتضمن HTML الروابط والعناوين والوسوم فقط.",
       "imported_bookmarks": "الإشارات المرجعية المستوردة",
       "export_title": "تصدير",
@@ -414,12 +384,7 @@
       "invalid_file_expected": "التنسيق المتوقع: {{format}}",
       "invalid_file_help": "راجع دليل الاستيراد",
       "quota_exceeded": "تم تجاوز حصة الاستيراد",
-      "progress": "تمت معالجة {{done}} من {{total}} إشارة مرجعية",
-      "import_bookmarks_from_tab_session_manager_export": "استيراد الإشارات المرجعية من Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "استيراد الإشارات المرجعية من تصدير mymind",
-      "import_bookmarks_from_instapaper_export": "استيراد الإشارات المرجعية من تصدير Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "استيراد الإشارات المرجعية من تصدير Readwise Reader",
-      "import_bookmarks_from_onetab_export": "استيراد الإشارات المرجعية من تصدير OneTab"
+      "progress": "تمت معالجة {{done}} من {{total}} إشارة مرجعية"
     },
     "api_keys": {
       "delete_title": "حذف مفتاح API؟",
@@ -427,10 +392,7 @@
       "api_keys": "مفاتيح API",
       "new_api_key": "مفتاح API جديد",
       "new_api_key_desc": "أعطِ مفتاح API اسمًا فريدًا.",
-      "key_success": "تم إنشاء المفتاح بنجاح",
-      "key_success_please_copy": "يرجى نسخ المفتاح وتخزينه في مكان آمن. لن تتمكن من الوصول إليه مرة أخرى بعد إغلاق هذا الحوار.",
       "regenerate_api_key": "تجديد مفتاح API",
-      "key_regenerated": "تم تجديد المفتاح بنجاح",
       "key_regenerated_please_copy": "احفظه في مكان آمن. تم إلغاء المفتاح القديم ولم يعد يعمل.",
       "regenerate_warning": "تجديد \"{{name}}\"؟ لا يمكن التراجع عن هذا.",
       "regenerate_confirmation": "سيؤدي ذلك إلى إلغاء المفتاح الحالي وإنشاء مفتاح جديد. ستتوقف أي تطبيقات تستخدم المفتاح الحالي عن العمل.",
@@ -548,8 +510,6 @@
     "broken_links": {
       "broken_links": "روابط معطلة",
       "last_crawled_at": "آخر تحقق",
-      "crawling_status": "حالة الاستكشاف",
-      "crawling_failed": "فشل الاستكشاف",
       "description": "راجع الروابط التي تعذّر جلبها، وأعد المحاولة أو احذف الإشارات المرجعية القديمة.",
       "category_all": "تحتاج إلى مراجعة",
       "category_blocked": "الوصول محظور",
@@ -610,28 +570,12 @@
       "delete_title_many": "حذف {{count}} إشارة مرجعية؟"
     },
     "manage_assets": {
-      "asset_type": "نوع المرفق",
-      "bookmark_link": "رابط الإشارة المرجعية",
       "delete_asset": "حذف المرفق",
       "delete_asset_title": "حذف المرفق؟",
       "delete_asset_confirmation": "حذف هذا المرفق؟ لا يمكن التراجع عن هذا.",
       "no_assets_description": "تظهر هنا لقطات الشاشة والصفحات المحفوظة والملفات من إشاراتك المرجعية.",
       "view_asset": "عرض المرفق",
       "view_bookmark": "عرض الإشارة المرجعية",
-      "types": {
-        "screenshot": "لقطة شاشة",
-        "pdf": "PDF",
-        "assetScreenshot": "لقطة شاشة المرفق",
-        "fullPageArchive": "صفحة محفوظة",
-        "precrawledArchive": "صفحة محفوظة (مرفوعة)",
-        "bannerImage": "صورة الغلاف",
-        "video": "فيديو",
-        "bookmarkAsset": "ملف الإشارة المرجعية",
-        "linkHtmlContent": "محتوى HTML",
-        "userUploaded": "ملف مرفوع",
-        "avatar": "الصورة الرمزية",
-        "unknown": "غير معروف"
-      },
       "no_bookmark": "بدون إشارة مرجعية",
       "asset_deleted": "تم حذف المرفق",
       "sort_label": "ترتيب المرفقات",
@@ -639,7 +583,6 @@
       "sort_newest": "الأحدث أولاً",
       "total_one": "مرفق واحد · {{size}}",
       "total_other": "{{count}} مرفق · {{size}}",
-      "asset_link": "رابط المرفق",
       "manage_assets": "التخزين",
       "no_assets": "لا توجد مرفقات بعد",
       "page_description": "اعرف ما يشغل المساحة واحذف ما لا تحتاجه.",
@@ -808,9 +751,7 @@
       "excl_vat": "غير شامل ضريبة القيمة المضافة",
       "yearly_savings": "وفر {{percent}}%",
       "pro_feature_bookmarks": "50,000 إشارة مرجعية",
-      "pro_feature_storage": "مساحة تخزين 50 جيجابايت",
-      "pro_feature_ai_tagging": "وسم مدعوم بالذكاء الاصطناعي",
-      "pro_feature_full_text_search": "البحث في النص الكامل"
+      "pro_feature_storage": "مساحة تخزين 50 جيجابايت"
     },
     "import_sessions": {
       "title": "جلسات الاستيراد",
@@ -1060,12 +1001,10 @@
     "users_list": {
       "users_list": "المستخدمون",
       "create_user": "مستخدم جديد",
-      "change_role": "تغيير الدور",
       "reset_password": "إعادة تعيين كلمة المرور",
       "delete_user": "حذف المستخدم",
       "num_bookmarks": "الإشارات المرجعية",
       "asset_sizes": "التخزين",
-      "local_user": "مستخدم محلي",
       "confirm_password": "تأكيد كلمة المرور",
       "delete_user_confirm_description": "حذف \"{{name}}\"؟ لا يمكن التراجع عن هذا.",
       "unlimited": "غير محدود",
@@ -1089,10 +1028,8 @@
     "admin_tools": {
       "admin_tools": "أدوات المدير",
       "bookmark_debugger": "مصحح أخطاء الإشارات المرجعية",
-      "bookmark_id": "معرف الإشارة المرجعية",
       "bookmark_id_placeholder": "معرف الإشارة المرجعية",
       "lookup": "بحث",
-      "debug_info": "معلومات التصحيح",
       "basic_info": "معلومات أساسية",
       "status": "الحالة",
       "content": "المحتوى",
@@ -1101,7 +1038,6 @@
       "url": "عنوان URL",
       "source_url": "عنوان URL للمصدر",
       "asset_type": "نوع الأصل",
-      "file_name": "اسم الملف",
       "owner_user_id": "معرف المستخدم المالك",
       "tagging_status": "حالة الوسم",
       "summarization_status": "حالة التلخيص",
@@ -1112,7 +1048,6 @@
       "reindex": "إعادة الفهرسة",
       "retag": "إعادة الوسم",
       "resummarize": "إعادة التلخيص",
-      "bookmark_not_found": "لم يتم العثور على إشارة مرجعية",
       "action_success": "اكتمل الإجراء بنجاح",
       "action_failed": "فشل الإجراء",
       "recrawl_queued": "تمت إضافة إعادة الاستكشاف إلى قائمة الانتظار",
@@ -1195,7 +1130,6 @@
       "current": "المتعاونون الحاليون",
       "enter_email": "أدخل عنوان البريد الإلكتروني",
       "please_enter_email": "يرجى إدخال عنوان بريد إلكتروني",
-      "added_successfully": "تمت إضافة المتعاون بنجاح",
       "failed_to_add": "فشل في إضافة متعاون",
       "removed": "تمت إزالة المتعاون",
       "failed_to_remove": "فشل في إزالة المتعاون",
@@ -1259,7 +1193,6 @@
     "items_count_few": "{{count}} إشارات مرجعية",
     "items_count_many": "{{count}} إشارة مرجعية",
     "items_count_other": "{{count}} إشارة مرجعية",
-    "list_name": "اسم القائمة",
     "builder": {
       "age": "العمر",
       "any": "أي",
@@ -1406,7 +1339,6 @@
     "title_does_not_contain": "العنوان لا يحتوي على",
     "is_broken_link": "رابطها معطّل",
     "tags": "العلامات",
-    "no_suggestions": "لا توجد اقتراحات",
     "filters": "الفلاتر",
     "is_not_broken_link": "رابطها يعمل",
     "lists": "القوائم",
@@ -1423,11 +1355,7 @@
     "mode_semantic_description": "العثور على إشارات مرجعية متشابهة مفاهيمياً، حتى دون كلمات مشتركة. أبطأ من البحث بالكلمات المفتاحية.",
     "short_placeholder": "بحث…",
     "query_language_help": "مساعدة لغة استعلام البحث",
-    "not_configured_title": "البحث غير مُعد على هذا الخادم",
-    "not_configured_description": "يحتاج البحث في النص الكامل إلى Meilisearch. عيّن MEILI_ADDR في إعدادات الخادم لتفعيله.",
-    "not_configured_docs": "اقرأ وثائق الإعداد",
     "unavailable_title": "البحث غير متاح على هذا الخادم. اسأل المدير.",
-    "unavailable_browse": "لا يزال بإمكانك تصفح وسومك وقوائمك.",
     "keyword_placeholder": "البحث في العناوين، والنصوص، والروابط، والوسوم…",
     "hybrid_placeholder": "البحث بالكلمات أو المعنى…",
     "semantic_placeholder": "صف ما تتذكره…"
@@ -1435,7 +1363,6 @@
   "preview": {
     "view_original": "عرض الأصل",
     "open_on_host": "فتح على {{host}}",
-    "cached_content": "المحتوى المخزّن",
     "reader_view": "عرض القارئ",
     "page_overview": "نظرة عامة على الصفحة",
     "try_reader_view": "جرّب عرض القارئ",
@@ -1474,11 +1401,9 @@
       "no_video": "لا يوجد فيديو بعد — احفظ واحدًا"
     },
     "reader_options": "خيارات القارئ",
-    "lists_add": "إضافة إلى قائمة",
     "lists_search": "البحث في القوائم…",
     "lists_none_found": "لم يتم العثور على قوائم",
     "renderer_error": "خطأ في العارض",
-    "upload_file": "رفع ملف",
     "saved": "تم الحفظ",
     "saving": "جارٍ الحفظ…",
     "note_save_failed": "تعذر حفظ ملاحظتك",
@@ -1492,10 +1417,7 @@
     "published_on": "نُشرت {{date}}",
     "by_author": "بقلم {{author}}",
     "note_placeholder": "أضف ملاحظة…",
-    "edit_note": "تحرير الملاحظة",
     "note_title_label": "العنوان (اختياري)",
-    "collapse_section": "طي",
-    "expand_section": "توسيع",
     "attachments": {
       "add_banner": "إضافة صورة غلاف",
       "upload_file": "رفع ملف",
@@ -1533,7 +1455,6 @@
     "multiple_urls_dialog_desc": "يحتوي المدخل على روابط متعددة في أسطر منفصلة. هل تريد استيرادها كإشارات مرجعية منفصلة؟",
     "import_as_text": "استيراد كإشارة مرجعية نصية",
     "import_as_separate_bookmarks": "استيراد كإشارات مرجعية منفصلة",
-    "placeholder": "الصق رابطاً، أو اكتب ملاحظة، أو اسحب صورة وأفلتها هنا...",
     "new_item": "إشارة مرجعية جديدة",
     "disabled_submissions": "الإرسال معطل",
     "unsaved_changes": {
@@ -1543,17 +1464,11 @@
       "keep_editing": "متابعة التحرير"
     },
     "text_toolbar": {
-      "undo": "تراجع",
-      "redo": "إعادة",
       "bold": "عريض",
       "italic": "مائل",
-      "underline": "تحته خط",
       "strikethrough": "مشطوب",
       "code": "كود",
       "highlight": "تمييز",
-      "align_left": "محاذاة لليسار",
-      "align_center": "توسيط",
-      "align_right": "محاذاة لليمين",
       "raw_markdown": "Markdown خام",
       "markdown_shortcuts": {
         "label": "اختصارات التنسيق",
@@ -1666,14 +1581,12 @@
     "lists": {
       "created": "تم إنشاء القائمة",
       "updated": "تم تحديث القائمة",
-      "merged": "تم دمج القائمة",
-      "deleted": "تم حذف القائمة"
+      "merged": "تم دمج القائمة"
     },
     "tags": {
       "created": "تم إنشاء الوسم",
       "failed_to_create": "فشل إنشاء العلامة",
-      "updated": "تم تحديث الوسم",
-      "failed_to_update": "فشل تحديث العلامة"
+      "updated": "تم تحديث الوسم"
     }
   },
   "cleanups": {
@@ -1761,7 +1674,6 @@
     "loading": "جارٍ جمع عامك…",
     "failed_to_load": "تعذر تحميل ملخص {{year}} الخاص بك. حاول مرة أخرى بعد قليل.",
     "retry": "حاول مرة أخرى",
-    "footer": "صُنع بواسطة Karakeep",
     "cover": {
       "title": "عامك، محفوظًا.",
       "hint": "انقر للتنقل بين البطاقات."
@@ -1916,9 +1828,6 @@
     "view_diagnostics_many": "إظهار ما سيتم إرساله ({{count}} خطأً حديثًا)"
   },
   "errors": {
-    "page_not_found": "الصفحة غير موجودة",
-    "go_back": "رجوع",
-    "go_home": "الذهاب إلى الرئيسية",
     "try_again": "حاول مرة أخرى"
   }
 }

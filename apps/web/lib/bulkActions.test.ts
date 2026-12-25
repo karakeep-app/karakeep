@@ -4,8 +4,8 @@ import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 
 import useBulkActionsStore from "./bulkActions";
 
-function bookmark(id: string, userId = "user-1") {
-  return { id, userId } as ZBookmark;
+function bookmark(id: string) {
+  return { id } as ZBookmark;
 }
 
 describe("useBulkActionsStore", () => {
@@ -38,12 +38,10 @@ describe("useBulkActionsStore", () => {
       "a",
       "b",
     ]);
-    expect(useBulkActionsStore.getState().isEverythingSelected()).toBe(true);
 
     useBulkActionsStore.setState({ isBulkEditEnabled: true });
     useBulkActionsStore.getState().unSelectAll();
     expect(useBulkActionsStore.getState().selectedBookmarkIds).toEqual([]);
-    expect(useBulkActionsStore.getState().isEverythingSelected()).toBe(false);
     expect(useBulkActionsStore.getState().isBulkEditEnabled).toBe(false);
   });
 
@@ -89,36 +87,5 @@ describe("useBulkActionsStore", () => {
 
     expect(useBulkActionsStore.getState().isBulkEditEnabled).toBe(true);
     expect(useBulkActionsStore.getState().selectedBookmarkIds).toEqual(["a"]);
-  });
-
-  it("derives selected bookmarks from visible bookmarks in visible order", () => {
-    useBulkActionsStore.setState({
-      selectedBookmarkIds: ["c", "a"],
-      visibleBookmarks: [bookmark("a"), bookmark("b"), bookmark("c")],
-    });
-
-    expect(
-      useBulkActionsStore
-        .getState()
-        .getSelectedBookmarks()
-        .map((item) => item.id),
-    ).toEqual(["a", "c"]);
-  });
-
-  it("filters selected actionable bookmarks with the provided predicate", () => {
-    useBulkActionsStore.setState({
-      selectedBookmarkIds: ["owned", "shared"],
-      visibleBookmarks: [
-        bookmark("owned", "user-1"),
-        bookmark("shared", "user-2"),
-      ],
-    });
-
-    expect(
-      useBulkActionsStore
-        .getState()
-        .getSelectedActionableBookmarks((item) => item.userId === "user-1")
-        .map((item) => item.id),
-    ).toEqual(["owned"]);
   });
 });

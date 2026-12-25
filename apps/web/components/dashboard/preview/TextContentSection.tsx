@@ -55,7 +55,7 @@ export function TextContentSection({
             onClick={onEdit}
           >
             <Pencil className="size-4" />
-            {t("preview.edit_note")}
+            {t("actions.edit_note")}
           </Button>
         )}
         <BookmarkMarkdownComponent>

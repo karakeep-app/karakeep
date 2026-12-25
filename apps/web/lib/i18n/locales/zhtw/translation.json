@@ -4,7 +4,6 @@
     "name": "名稱",
     "email": "電子郵件",
     "password": "密碼",
-    "action": "操作",
     "actions": "操作",
     "created_at": "建立於",
     "key": "金鑰",
@@ -18,7 +17,6 @@
     "page_not_found_description": "此頁面可能已移動，或不存在。",
     "untitled": "未命名",
     "lists": "清單",
-    "experimental": "實驗性功能",
     "search": "搜尋",
     "tags": "標籤",
     "note": "筆記",
@@ -30,27 +28,22 @@
     "highlights": "標記重點",
     "source": "來源",
     "bookmark_types": {
-      "title": "書籤類型",
       "link": "連結",
       "text": "文字",
       "media": "媒體"
     },
     "type": "類型",
-    "size": "大小",
     "updated_at": "更新於",
     "title": "標題",
     "description": "描述",
     "summary": "摘要",
-    "quota": "配額",
     "bookmarks": "書籤",
-    "storage": "儲存空間",
     "actions_for": "{{name}} 的操作",
     "delete_named": "要刪除 {{name}} 嗎？",
     "optional_field": "{{label}}（選填）",
     "show_password": "顯示密碼",
     "hide_password": "隱藏密碼",
     "pdf": "已儲存的 PDF",
-    "default": "預設",
     "id": "ID",
     "last_used": "上次使用"
   },
@@ -85,7 +78,6 @@
     "drag_to_list": "拖曳至清單",
     "go_back": "返回",
     "go_home": "回到首頁",
-    "change_layout": "變更版面配置",
     "archive": "封存",
     "unarchive": "還原",
     "unarchive_hint": "移回首頁",
@@ -125,7 +117,6 @@
       "relevant_first": "最相關優先"
     },
     "recrawl": "重新抓取",
-    "open_editor": "開啟編輯器",
     "toggle_show_archived": "顯示已封存",
     "confirm": "確認",
     "regenerate": "重新產生",
@@ -171,7 +162,6 @@
       "current_password": "目前密碼",
       "new_password": "新密碼",
       "confirm_new_password": "確認新密碼",
-      "options": "選項",
       "interface_lang": "介面語言",
       "user_settings": {
         "archive_display_behaviour": {
@@ -179,7 +169,6 @@
           "title": "已封存的書籤",
           "show": "在標籤和清單中顯示"
         },
-        "user_settings_updated": "設定已更新",
         "bookmark_click_action": {
           "title": "書籤點擊動作",
           "open_external_url": "開啟原始網址",
@@ -188,7 +177,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "裝置專用設定已啟動",
-        "using_default": "使用用戶端預設值",
         "clear_override_hint": "清除裝置覆寫設定以使用全域設定（{{value}}）。",
         "font_size": "字型大小",
         "font_family": "字型",
@@ -210,7 +198,6 @@
         "increase_line_height": "增加行高",
         "serif": "襯線體",
         "preview": "預覽",
-        "not_set": "未設定",
         "clear_local_overrides": "清除裝置設定",
         "preview_text": "敏捷的棕色狐狸跳過懶惰的狗。您的閱讀器檢視文字會像這樣顯示。",
         "local_overrides_cleared": "裝置設定已清除",
@@ -221,11 +208,9 @@
         "save_hint": "僅為此裝置儲存設定，或在所有裝置間同步。",
         "saved_everywhere_hint": "已儲存至您的所有裝置",
         "saved_with_device_hint": "部分設定僅套用於此裝置。",
-        "save_as_default": "儲存為預設值",
         "save_to_device": "此裝置",
         "sans": "無襯線體",
-        "tooltip_preview_and_local": "未儲存的預覽變更數目；裝置設定與全域不同",
-        "adjust_hint": "調整以上設定以預覽變更"
+        "tooltip_preview_and_local": "未儲存的預覽變更數目；裝置設定與全域不同"
       },
       "security": "安全性",
       "password_hint_other": "請至少使用 {{count}} 個字元。",
@@ -238,7 +223,6 @@
         "remove_confirm_title": "要移除頭像嗎？",
         "updated": "頭像已更新",
         "removed": "頭像已移除",
-        "description": "上傳一張正方形圖片做為您的頭像。",
         "remove_confirm_description": "這會清除您目前的個人資料相片。",
         "title": "個人資料相片",
         "remove": "移除頭像"
@@ -276,8 +260,6 @@
       "no_preference": "無偏好",
       "curated_tags": "精選標籤",
       "curated_tags_description": "您可以選擇性地將 AI 標記限制為僅使用此列表中的標籤。未選擇任何標籤時，AI 會自由產生標籤。",
-      "curated_tags_updated": "精選標籤已更新",
-      "curated_tags_update_failed": "無法更新精選標籤",
       "preferences_title": "AI 偏好設定",
       "curated_tags_placeholder": "選擇精選標籤",
       "applies_to": "套用於",
@@ -317,12 +299,6 @@
     "import": {
       "import_export": "匯入／匯出",
       "page_description": "從其他服務匯入書籤，或匯出您的書籤副本。",
-      "import_export_bookmarks": "匯入／匯出書籤",
-      "import_bookmarks_from_html_file": "從 HTML 檔案匯入書籤",
-      "import_bookmarks_from_pocket_export": "從 Pocket 匯出檔案匯入書籤",
-      "import_bookmarks_from_matter_export": "從 Matter 匯出檔案匯入書籤",
-      "import_bookmarks_from_omnivore_export": "從 Omnivore 匯出檔案匯入書籤",
-      "import_bookmarks_from_karakeep_export": "從 Karakeep 匯出檔案匯入書籤",
       "export_links_and_notes": "JSON 包含連結、文字筆記、標題、標籤和清單。HTML 僅包含連結、標題和標籤。",
       "imported_bookmarks": "已匯入的書籤",
       "export_title": "匯出",
@@ -340,13 +316,7 @@
       "invalid_file_expected": "預期格式：{{format}}",
       "invalid_file_help": "查看匯入指南",
       "quota_exceeded": "已超出匯入配額",
-      "progress": "已處理 {{done}} / {{total}} 個書籤",
-      "import_bookmarks_from_linkwarden_export": "從 Linkwarden 匯出檔案匯入書籤",
-      "import_bookmarks_from_tab_session_manager_export": "從 Tab Session Manager 匯入書籤",
-      "import_bookmarks_from_mymind_export": "從 mymind 匯出檔案匯入書籤",
-      "import_bookmarks_from_instapaper_export": "從 Instapaper 匯出檔案匯入書籤",
-      "import_bookmarks_from_readwise_reader_export": "從 Readwise Reader 匯出檔案匯入書籤",
-      "import_bookmarks_from_onetab_export": "從 OneTab 匯出檔案匯入書籤"
+      "progress": "已處理 {{done}} / {{total}} 個書籤"
     },
     "api_keys": {
       "delete_title": "要刪除 API 金鑰嗎？",
@@ -354,10 +324,7 @@
       "api_keys": "API 金鑰",
       "new_api_key": "新增 API 金鑰",
       "new_api_key_desc": "為您的 API 金鑰指定一個獨一無二的名稱。",
-      "key_success": "金鑰建立成功",
-      "key_success_please_copy": "請複製金鑰並儲存至安全的位置。關閉對話框後，您將無法再次存取此金鑰。",
       "regenerate_api_key": "重新產生 API 金鑰",
-      "key_regenerated": "金鑰已成功重新產生",
       "key_regenerated_please_copy": "請將其妥善存放。舊的金鑰已被撤銷，將無法再使用。",
       "regenerate_warning": "要重新產生「{{name}}」嗎？此動作無法復原。",
       "regenerate_confirmation": "這會撤銷目前的金鑰並產生新的金鑰。使用目前金鑰的任何應用程式都將停止運作。",
@@ -476,17 +443,13 @@
       "webhooks": "Webhook",
       "events": {
         "title": "事件",
-        "created": "已建立",
-        "edited": "已編輯",
         "select": "選擇事件",
         "search": "搜尋事件",
         "none_found": "找不到事件",
-        "select_at_least_one": "請至少選擇一個事件",
-        "crawled": "已抓取"
+        "select_at_least_one": "請至少選擇一個事件"
       },
       "delete_webhook_confirmation": "要刪除此 Webhook 嗎？此動作無法復原。",
       "edit_webhook": "編輯 Webhook",
-      "webhook_url": "Webhook 網址",
       "no_webhooks": "尚無 Webhook",
       "no_webhooks_description": "新增網址並挑選要觸發它的事件：建立、編輯或抓取完成。",
       "webhook_created": "Webhook 已建立",
@@ -510,8 +473,6 @@
     "broken_links": {
       "broken_links": "失效連結",
       "last_crawled_at": "上次檢查",
-      "crawling_status": "抓取狀態",
-      "crawling_failed": "抓取失敗",
       "description": "檢視無法取得的連結，重新嘗試抓取或刪除舊書籤。",
       "category_all": "需要處理",
       "category_blocked": "存取遭封鎖",
@@ -555,29 +516,12 @@
       "manage_assets": "儲存空間",
       "no_assets": "尚無附件",
       "page_description": "查看哪些項目佔用空間，並移除不需要的項目。",
-      "asset_type": "附件類型",
-      "bookmark_link": "書籤連結",
-      "asset_link": "附件連結",
       "delete_asset": "刪除附件",
       "delete_asset_title": "要刪除附件嗎？",
       "delete_asset_confirmation": "要刪除此附件嗎？此動作無法復原。",
       "no_assets_description": "書籤中的螢幕截圖、已儲存的網頁及檔案會顯示在這裡。",
       "view_asset": "檢視附件",
       "view_bookmark": "檢視書籤",
-      "types": {
-        "screenshot": "螢幕截圖",
-        "pdf": "PDF",
-        "assetScreenshot": "附件螢幕截圖",
-        "fullPageArchive": "已儲存的網頁",
-        "precrawledArchive": "已儲存的網頁（已上傳）",
-        "bannerImage": "橫幅圖片",
-        "video": "影片",
-        "bookmarkAsset": "書籤檔案",
-        "linkHtmlContent": "HTML 內容",
-        "userUploaded": "已上傳的檔案",
-        "avatar": "大頭貼",
-        "unknown": "未知"
-      },
       "no_bookmark": "無書籤",
       "asset_deleted": "附件已刪除",
       "sort_label": "排序附件",
@@ -740,9 +684,7 @@
       "excl_vat": "不含增值稅",
       "yearly_savings": "節省 {{percent}}%",
       "pro_feature_bookmarks": "50,000 個書籤",
-      "pro_feature_storage": "50GB 儲存空間",
-      "pro_feature_ai_tagging": "AI 驅動標籤",
-      "pro_feature_full_text_search": "全文檢索"
+      "pro_feature_storage": "50GB 儲存空間"
     },
     "import_sessions": {
       "title": "匯入工作階段",
@@ -992,12 +934,10 @@
     "users_list": {
       "users_list": "使用者",
       "create_user": "新增使用者",
-      "change_role": "變更角色",
       "reset_password": "重設密碼",
       "delete_user": "刪除使用者",
       "num_bookmarks": "書籤",
       "asset_sizes": "儲存空間",
-      "local_user": "本機使用者",
       "confirm_password": "確認密碼",
       "delete_user_confirm_description": "要刪除「{{name}}」嗎？此動作無法復原。",
       "unlimited": "無限制",
@@ -1021,10 +961,8 @@
     "admin_tools": {
       "admin_tools": "管理員工具",
       "bookmark_debugger": "書籤偵錯工具",
-      "bookmark_id": "書籤 ID",
       "bookmark_id_placeholder": "書籤 ID",
       "lookup": "查詢",
-      "debug_info": "偵錯資訊",
       "basic_info": "基本資訊",
       "status": "狀態",
       "content": "內容",
@@ -1033,7 +971,6 @@
       "url": "網址",
       "source_url": "來源網址",
       "asset_type": "附件類型",
-      "file_name": "檔案名稱",
       "owner_user_id": "擁有者使用者 ID",
       "tagging_status": "標籤狀態",
       "summarization_status": "摘要狀態",
@@ -1044,7 +981,6 @@
       "reindex": "重新索引",
       "retag": "重新標記",
       "resummarize": "重新摘要",
-      "bookmark_not_found": "找不到書籤",
       "action_success": "動作已成功完成",
       "action_failed": "動作失敗",
       "recrawl_queued": "重新抓取已排入佇列",
@@ -1127,7 +1063,6 @@
       "current": "目前的協作者",
       "enter_email": "輸入電子郵件地址",
       "please_enter_email": "請輸入電子郵件地址",
-      "added_successfully": "已成功新增協作者",
       "failed_to_add": "新增協作者失敗",
       "removed": "已移除協作者",
       "failed_to_remove": "移除協作者失敗",
@@ -1179,7 +1114,6 @@
     "summary_bookmark_other": "{{count}} 書籤",
     "items_count_one": "{{count}} 個項目",
     "items_count_other": "{{count}} 個書籤",
-    "list_name": "清單名稱",
     "builder": {
       "age": "時間",
       "any": "任何",
@@ -1277,7 +1211,6 @@
   "preview": {
     "view_original": "檢視原始內容",
     "open_on_host": "在 {{host}} 上開啟",
-    "cached_content": "快取內容",
     "reader_view": "閱讀器檢視",
     "page_overview": "頁面概覽",
     "try_reader_view": "試試閱讀器檢視",
@@ -1316,11 +1249,9 @@
       "no_video": "尚無影片 — 立即儲存"
     },
     "reader_options": "閱讀器選項",
-    "lists_add": "新增至清單",
     "lists_search": "搜尋清單…",
     "lists_none_found": "找不到清單",
     "renderer_error": "轉譯器錯誤",
-    "upload_file": "上傳檔案",
     "saved": "已儲存",
     "saving": "儲存中…",
     "note_save_failed": "無法儲存您的筆記",
@@ -1334,10 +1265,7 @@
     "published_on": "發布於 {{date}}",
     "by_author": "作者：{{author}}",
     "note_placeholder": "新增筆記…",
-    "edit_note": "編輯筆記",
     "note_title_label": "標題（選填）",
-    "collapse_section": "收合",
-    "expand_section": "展開",
     "attachments": {
       "add_banner": "新增橫幅圖片",
       "upload_file": "上傳檔案",
@@ -1375,7 +1303,6 @@
     "multiple_urls_dialog_desc": "輸入內容包含分別位於不同行數的多個網址。您是否要將它們匯入為個別的書籤？",
     "import_as_text": "匯入為文字書籤",
     "import_as_separate_bookmarks": "匯入為個別書籤",
-    "placeholder": "貼上連結或圖片、撰寫筆記，或將圖片拖曳至此處…",
     "new_item": "新增書籤",
     "disabled_submissions": "提交功能已停用",
     "unsaved_changes": {
@@ -1385,8 +1312,6 @@
       "keep_editing": "繼續編輯"
     },
     "text_toolbar": {
-      "align_center": "置中對齊",
-      "align_right": "靠右對齊",
       "raw_markdown": "原始 Markdown",
       "markdown_shortcuts": {
         "label": "Markdown 快捷鍵",
@@ -1423,15 +1348,11 @@
           "example": "# H1, ## H2, ### H3"
         }
       },
-      "undo": "復原",
-      "redo": "重做",
       "bold": "粗體",
       "italic": "斜體",
-      "underline": "底線",
       "strikethrough": "刪除線",
       "code": "程式碼",
-      "highlight": "醒目標示",
-      "align_left": "靠左對齊"
+      "highlight": "醒目標示"
     },
     "drop_files": "拖放您的圖片、PDF 或 Markdown 檔案",
     "placeholder_v2": "貼上連結、寫筆記或放入圖片…"
@@ -1471,14 +1392,12 @@
     "lists": {
       "created": "清單已建立",
       "updated": "清單已更新",
-      "merged": "清單已合併",
-      "deleted": "清單已刪除"
+      "merged": "清單已合併"
     },
     "tags": {
       "created": "標籤已建立",
       "failed_to_create": "建立標籤失敗",
-      "updated": "標籤已更新",
-      "failed_to_update": "無法更新標籤"
+      "updated": "標籤已更新"
     }
   },
   "cleanups": {
@@ -1554,7 +1473,6 @@
     "title_does_not_contain": "標題不包含",
     "is_broken_link": "連結已失效",
     "tags": "標籤",
-    "no_suggestions": "沒有任何建議",
     "filters": "篩選器",
     "is_not_broken_link": "連結可正常使用",
     "lists": "清單",
@@ -1571,11 +1489,7 @@
     "mode_semantic_description": "尋找概念相似的書籤，即使沒有共同的字詞。比關鍵字搜尋慢。",
     "short_placeholder": "搜尋…",
     "query_language_help": "搜尋查詢語法說明",
-    "not_configured_title": "此伺服器尚未設定搜尋功能",
-    "not_configured_description": "全文搜尋需要 Meilisearch。請在伺服器設定中設定 MEILI_ADDR 以啟用。",
-    "not_configured_docs": "閱讀設定文件",
     "unavailable_title": "此伺服器無法使用搜尋功能，請洽詢您的管理員。",
-    "unavailable_browse": "您仍可瀏覽您的標籤和清單。",
     "keyword_placeholder": "搜尋標題、內容、URL 和標籤…",
     "hybrid_placeholder": "按字詞或含義搜尋…",
     "semantic_placeholder": "描述您記得的內容…"
@@ -1598,7 +1512,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "您目前尚未有任何標記重點。",
     "empty_title": "尚無標記重點",
     "empty_description": "在書籤的閱讀器檢視中選取文字並挑選顏色，即可將其儲存在此處。",
     "clear_filter": "清除篩選",
@@ -1664,7 +1577,6 @@
     "loading": "正在整理您的這一年…",
     "failed_to_load": "無法載入您的 {{year}} 年度回顧，請稍後再試。",
     "retry": "重試",
-    "footer": "使用 Karakeep 製作",
     "cover": {
       "title": "你的這一年，已儲存。",
       "hint": "點一下即可翻閱。"
@@ -1784,9 +1696,6 @@
     }
   },
   "errors": {
-    "page_not_found": "找不到頁面",
-    "go_back": "返回",
-    "go_home": "回到首頁",
     "try_again": "再試一次"
   }
 }

@@ -613,7 +613,6 @@ function useBookmarkGlobalHotkeys({
   };
 }
 
-// Composes the bookmark keyboard workflows behind the existing public API.
 export function useBookmarkKeyboardNavigation({
   bookmarks,
   columns,
@@ -752,13 +751,10 @@ export function useBookmarkKeyboardNavigation({
   });
 
   return {
-    focusedIndex: focusNavigation.focusedIndex,
-    isNavigating: focusNavigation.isNavigating,
     helpDialogOpen: globalHotkeys.helpDialogOpen,
     setHelpDialogOpen: globalHotkeys.setHelpDialogOpen,
     deleteDialogOpen: deletion.deleteDialogOpen,
     setDeleteDialogOpen: deletion.setDeleteDialogOpen,
-    focusedBookmark: focusNavigation.focusedBookmark,
     isBulkDelete: deletion.isBulkDelete,
     deleteCount: deletion.deleteCount,
     confirmDelete: deletion.confirmDelete,

@@ -4,7 +4,6 @@
     "name": "İsim",
     "email": "E-posta",
     "password": "Şifre",
-    "action": "Eylem",
     "actions": "Eylemler",
     "created_at": "Oluşturulma tarihi",
     "key": "Anahtar",
@@ -18,7 +17,6 @@
     "page_not_found_description": "Bu sayfa taşınmış olabilir veya mevcut değil.",
     "untitled": "Adsız",
     "lists": "Listeler",
-    "experimental": "Deneysel",
     "search": "Ara",
     "tags": "Etiketler",
     "note": "Not",
@@ -29,28 +27,23 @@
     "video": "Video",
     "archive": "Arşiv",
     "home": "Ana Sayfa",
-    "size": "Boyut",
     "bookmark_types": {
       "text": "Metin",
       "link": "Bağlantı",
-      "media": "Medya",
-      "title": "Yer işareti türü"
+      "media": "Medya"
     },
     "type": "Tür",
     "updated_at": "Güncellenme tarihi",
     "title": "Başlık",
     "description": "Açıklama",
     "summary": "Özet",
-    "quota": "Kota",
     "bookmarks": "Yer İmleri",
-    "storage": "Depolama",
     "actions_for": "{{name}} için eylemler",
     "delete_named": "{{name}} silinsin mi?",
     "optional_field": "{{label}} (isteğe bağlı)",
     "show_password": "Şifreyi göster",
     "hide_password": "Şifreyi gizle",
     "pdf": "Kaydedilmiş PDF",
-    "default": "Varsayılan",
     "id": "Kimlik",
     "last_used": "Son kullanım"
   },
@@ -88,7 +81,6 @@
     "drag_to_list": "Bir listeye sürükle",
     "go_back": "Geri dön",
     "go_home": "Ana sayfaya git",
-    "change_layout": "Düzeni değiştir",
     "archive": "Arşivle",
     "unarchive": "Geri yükle",
     "unarchive_hint": "Ana sayfaya geri döndür",
@@ -128,7 +120,6 @@
       "oldest_first": "En eski önce",
       "relevant_first": "En alakalı önce"
     },
-    "open_editor": "Düzenleyiciyi aç",
     "toggle_show_archived": "Arşivlenenleri göster",
     "confirm": "Onayla",
     "regenerate": "Yeniden oluştur",
@@ -151,7 +142,6 @@
     "rename": "Yeniden Adlandır"
   },
   "highlights": {
-    "no_highlights": "Henüz hiçbir öne çıkarılmış içeriğiniz yok.",
     "empty_title": "Henüz vurgu yok",
     "empty_description": "Bir yer işaretinin okuyucu görünümünde metin seç ve buraya kaydetmek için bir renk seç.",
     "clear_filter": "Filtreyi temizle",
@@ -192,10 +182,8 @@
       "current_password": "Mevcut şifre",
       "new_password": "Yeni şifre",
       "confirm_new_password": "Yeni şifreyi onayla",
-      "options": "Seçenekler",
       "interface_lang": "Arayüz dili",
       "user_settings": {
-        "user_settings_updated": "Ayarlar güncellendi",
         "bookmark_click_action": {
           "title": "Yer işareti tıklama eylemi",
           "open_external_url": "Orijinal URL'yi aç",
@@ -209,7 +197,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Cihaza özel ayarlar etkin",
-        "using_default": "İstemci varsayılanı kullanılıyor",
         "clear_override_hint": "Genel ayarı ({{value}}) kullanmak için cihaz ayarını temizle.",
         "font_size": "Yazı tipi boyutu",
         "font_family": "Yazı tipi ailesi",
@@ -231,7 +218,6 @@
         "increase_line_height": "Satır yüksekliğini artır",
         "serif": "Serif",
         "preview": "Önizleme",
-        "not_set": "Ayarlanmadı",
         "clear_local_overrides": "Cihaz ayarlarını temizle",
         "preview_text": "Hızlı kahverengi tilki tembel köpeğin üzerinden atlar. Okuyucu görünümü metniniz bu şekilde görünecek.",
         "local_overrides_cleared": "Cihaz ayarları temizlendi",
@@ -242,11 +228,9 @@
         "save_hint": "Ayarları yalnızca bu cihaz için kaydet veya tüm cihazlarda senkronize et.",
         "saved_everywhere_hint": "Tüm cihazlarına kaydedildi",
         "saved_with_device_hint": "Bazı ayarlar yalnızca bu cihazda geçerlidir.",
-        "save_as_default": "Varsayılan olarak kaydet",
         "save_to_device": "Bu cihaz",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Kaydedilmemiş önizleme değişiklikleri; cihaz ayarları genel ayarlardan farklı",
-        "adjust_hint": "Değişiklikleri önizlemek için yukarıdaki ayarları düzenle"
+        "tooltip_preview_and_local": "Kaydedilmemiş önizleme değişiklikleri; cihaz ayarları genel ayarlardan farklı"
       },
       "security": "Güvenlik",
       "password_hint_one": "En az {{count}} karakter kullan.",
@@ -260,7 +244,6 @@
         "remove_confirm_title": "Avatarı kaldırılsın mı?",
         "updated": "Avatar güncellendi",
         "removed": "Avatar silindi",
-        "description": "Avatarınız olarak kullanmak için kare bir resim yükleyin.",
         "remove_confirm_description": "Bu, mevcut profil fotoğrafınızı temizleyecek.",
         "title": "Profil fotoğrafı",
         "remove": "Avatarı kaldır"
@@ -298,8 +281,6 @@
       "no_preference": "Tercih Yok",
       "curated_tags": "Seçilmiş etiketler",
       "curated_tags_description": "İsteğe bağlı olarak, AI etiketlemesini yalnızca bu listedeki etiketleri kullanacak şekilde kısıtlayın. Hiçbir etiket seçilmediğinde, AI etiketleri serbestçe oluşturur.",
-      "curated_tags_updated": "Seçilmiş etiketler güncellendi",
-      "curated_tags_update_failed": "Seçilmiş etiketler güncellenemedi",
       "preferences_title": "Yapay zeka tercihleri",
       "curated_tags_placeholder": "Seçilmiş etiketleri seç",
       "applies_to": "Uygulandığı yer",
@@ -339,12 +320,6 @@
     "import": {
       "import_export": "İçe / dışa aktar",
       "page_description": "Diğer hizmetlerden yer işaretlerini getir veya kendi yer işaretlerinin bir kopyasını al.",
-      "import_export_bookmarks": "Yer işaretlerini içe / dışa aktar",
-      "import_bookmarks_from_html_file": "HTML dosyasından yer işaretlerini içe aktar",
-      "import_bookmarks_from_pocket_export": "Pocket dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_matter_export": "Matter dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_omnivore_export": "Omnivore dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_karakeep_export": "Karakeep dışa aktarımından yer işaretlerini içe aktar",
       "export_links_and_notes": "JSON; bağlantıları, metin notlarını, başlıkları, etiketleri ve listeleri içerir. HTML yalnızca bağlantıları, başlıkları ve etiketleri içerir.",
       "imported_bookmarks": "İçe aktarılan yer işaretleri",
       "export_title": "Dışa aktar",
@@ -362,13 +337,7 @@
       "invalid_file_expected": "Beklenen biçim: {{format}}",
       "invalid_file_help": "İçe aktarma kılavuzuna bak",
       "quota_exceeded": "İçe aktarma kotası aşıldı",
-      "progress": "{{total}} yer işaretinden {{done}} tanesi işlendi",
-      "import_bookmarks_from_linkwarden_export": "Linkwarden dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_tab_session_manager_export": "Tab Session Manager'dan yer işaretlerini içe aktar",
-      "import_bookmarks_from_mymind_export": "mymind dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_instapaper_export": "Instapaper dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_readwise_reader_export": "Readwise Reader dışa aktarımından yer işaretlerini içe aktar",
-      "import_bookmarks_from_onetab_export": "OneTab dışa aktarımından yer işaretlerini içe aktar"
+      "progress": "{{total}} yer işaretinden {{done}} tanesi işlendi"
     },
     "api_keys": {
       "delete_title": "API anahtarı silinsin mi?",
@@ -376,10 +345,7 @@
       "api_keys": "API anahtarları",
       "new_api_key": "Yeni API anahtarı",
       "new_api_key_desc": "API anahtarına benzersiz bir ad ver.",
-      "key_success": "Anahtar başarıyla oluşturuldu",
-      "key_success_please_copy": "Lütfen anahtarı kopyalayın ve güvenli bir yerde saklayın. Diyaloğu kapattıktan sonra tekrar erişemezsiniz.",
       "regenerate_api_key": "API anahtarını yeniden oluştur",
-      "key_regenerated": "Anahtar başarıyla yeniden oluşturuldu",
       "key_regenerated_please_copy": "Güvenli bir yerde sakla. Eski anahtar iptal edildi ve artık çalışmıyor.",
       "regenerate_warning": "\"{{name}}\" yeniden oluşturulsun mu? Bu işlem geri alınamaz.",
       "regenerate_confirmation": "Bu, mevcut anahtarı iptal edecek ve yeni bir tane oluşturacaktır. Mevcut anahtarı kullanan uygulamaların hiçbiri çalışmayacak.",
@@ -497,8 +463,6 @@
     "broken_links": {
       "broken_links": "Bozuk bağlantılar",
       "last_crawled_at": "Son kontrol",
-      "crawling_status": "Tarama durumu",
-      "crawling_failed": "Tarama başarısız oldu",
       "description": "Getirilemeyen bağlantıları inceleyin, yeniden deneyin veya eski yer imlerini kaldırın.",
       "category_all": "İlgi gerekiyor",
       "category_blocked": "Erişim engellendi",
@@ -549,7 +513,6 @@
       "delete_webhook_title": "Webhook silinsin mi?",
       "delete_webhook_confirmation": "Bu webhook silinsin mi? Bu işlem geri alınamaz.",
       "edit_webhook": "Webhook'u düzenle",
-      "webhook_url": "Web Kancası URL'si",
       "no_webhooks": "Henüz webhook yok",
       "no_webhooks_description": "Bir URL ekle ve onu çağıracak olayları seç: oluşturuldu, düzenlendi veya tarandı.",
       "webhook_created": "Webhook oluşturuldu",
@@ -568,9 +531,6 @@
       "url_error": "Tam bir URL gir, örneğin https://example.com/webhook",
       "events": {
         "title": "Etkinlikler",
-        "crawled": "Taranmış",
-        "created": "Oluşturuldu",
-        "edited": "Düzenlendi",
         "select": "Olayları seç",
         "search": "Olaylarda ara",
         "none_found": "Olay bulunamadı",
@@ -581,29 +541,12 @@
       "manage_assets": "Depolama",
       "no_assets": "Henüz ek yok",
       "page_description": "Neyin yer kapladığını gör ve ihtiyacın olmayanları kaldır.",
-      "asset_type": "Ek türü",
-      "bookmark_link": "Yer işareti bağlantısı",
-      "asset_link": "Ek bağlantısı",
       "delete_asset": "Eki sil",
       "delete_asset_title": "Ek silinsin mi?",
       "delete_asset_confirmation": "Bu ek silinsin mi? Bu işlem geri alınamaz.",
       "no_assets_description": "Yer işaretlerindeki ekran görüntüleri, kaydedilmiş sayfalar ve dosyalar burada görünür.",
       "view_asset": "Eki görüntüle",
       "view_bookmark": "Yer işaretini görüntüle",
-      "types": {
-        "screenshot": "Ekran görüntüsü",
-        "pdf": "PDF",
-        "assetScreenshot": "Ek ekran görüntüsü",
-        "fullPageArchive": "Kaydedilmiş sayfa",
-        "precrawledArchive": "Kaydedilmiş sayfa (yüklendi)",
-        "bannerImage": "Banner görseli",
-        "video": "Video",
-        "bookmarkAsset": "Yer işareti dosyası",
-        "linkHtmlContent": "HTML içeriği",
-        "userUploaded": "Yüklenen dosya",
-        "avatar": "Avatar",
-        "unknown": "Bilinmiyor"
-      },
       "no_bookmark": "Yer işareti yok",
       "asset_deleted": "Ek silindi",
       "sort_label": "Ekleri sırala",
@@ -768,9 +711,7 @@
       "excl_vat": "KDV hariç",
       "yearly_savings": "{{percent}}% Tasarruf Edin",
       "pro_feature_bookmarks": "50.000 yer imi",
-      "pro_feature_storage": "50 GB depolama alanı",
-      "pro_feature_ai_tagging": "Yapay zeka destekli etiketleme",
-      "pro_feature_full_text_search": "Tam metin arama"
+      "pro_feature_storage": "50 GB depolama alanı"
     },
     "import_sessions": {
       "title": "İçe aktarma oturumları",
@@ -1020,12 +961,10 @@
     "users_list": {
       "users_list": "Kullanıcılar",
       "create_user": "Yeni kullanıcı",
-      "change_role": "Rolü değiştir",
       "reset_password": "Şifreyi sıfırla",
       "delete_user": "Kullanıcıyı sil",
       "num_bookmarks": "Yer işaretleri",
       "asset_sizes": "Depolama",
-      "local_user": "Yerel kullanıcı",
       "confirm_password": "Şifreyi onayla",
       "delete_user_confirm_description": "\"{{name}}\" silinsin mi? Bu işlem geri alınamaz.",
       "unlimited": "Sınırsız",
@@ -1049,10 +988,8 @@
     "admin_tools": {
       "admin_tools": "Yönetici araçları",
       "bookmark_debugger": "Yer işareti hata ayıklayıcısı",
-      "bookmark_id": "Yer İmi Kimliği",
       "bookmark_id_placeholder": "Yer işareti kimliği",
       "lookup": "Ara",
-      "debug_info": "Hata ayıklama bilgileri",
       "basic_info": "Temel bilgiler",
       "status": "Durum",
       "content": "İçerik",
@@ -1061,7 +998,6 @@
       "url": "URL",
       "source_url": "Kaynak URL'si",
       "asset_type": "Varlık türü",
-      "file_name": "Dosya adı",
       "owner_user_id": "Sahip kullanıcı kimliği",
       "tagging_status": "Etiketleme durumu",
       "summarization_status": "Özetleme durumu",
@@ -1072,7 +1008,6 @@
       "reindex": "Yeniden indeksleme",
       "retag": "Yeniden etiketleme",
       "resummarize": "Yeniden özetle",
-      "bookmark_not_found": "Yer işareti bulunamadı",
       "action_success": "İşlem başarıyla tamamlandı",
       "action_failed": "İşlem başarısız oldu",
       "recrawl_queued": "Yeniden tarama sıraya alındı",
@@ -1155,7 +1090,6 @@
       "current": "Mevcut ortak çalışanlar",
       "enter_email": "E-posta adresini girin",
       "please_enter_email": "Lütfen bir e-posta adresi girin",
-      "added_successfully": "Ortak çalışan başarıyla eklendi",
       "failed_to_add": "Ortak çalışan eklenemedi",
       "removed": "Ortak çalışan kaldırıldı",
       "failed_to_remove": "Ortak çalışan kaldırılamadı",
@@ -1207,7 +1141,6 @@
     "summary_bookmark_other": "{{count}} yer imi",
     "items_count_one": "{{count}} yer işareti",
     "items_count_other": "{{count}} yer işareti",
-    "list_name": "Liste adı",
     "builder": {
       "age": "Yaş",
       "any": "Herhangi",
@@ -1306,7 +1239,6 @@
   "preview": {
     "view_original": "Orijinali görüntüle",
     "open_on_host": "{{host}} üzerinde aç",
-    "cached_content": "Önbelleğe alınmış içerik",
     "reader_view": "Okuyucu görünümü",
     "page_overview": "Sayfaya genel bakış",
     "try_reader_view": "Okuyucu görünümünü dene",
@@ -1345,11 +1277,9 @@
       "no_video": "Henüz video yok — Bir tane kaydet"
     },
     "reader_options": "Okuyucu seçenekleri",
-    "lists_add": "Listeye ekle",
     "lists_search": "Listelerde ara…",
     "lists_none_found": "Liste bulunamadı",
     "renderer_error": "Görüntüleyici hatası",
-    "upload_file": "Dosya yükle",
     "saved": "Kaydedildi",
     "saving": "Kaydediliyor…",
     "note_save_failed": "Notun kaydedilemedi",
@@ -1363,10 +1293,7 @@
     "published_on": "{{date}} tarihinde yayımlandı",
     "by_author": "Yazar: {{author}}",
     "note_placeholder": "Not ekle…",
-    "edit_note": "Notu düzenle",
     "note_title_label": "Başlık (isteğe bağlı)",
-    "collapse_section": "Daralt",
-    "expand_section": "Genişlet",
     "attachments": {
       "add_banner": "Banner görseli ekle",
       "upload_file": "Dosya yükle",
@@ -1404,7 +1331,6 @@
     "multiple_urls_dialog_desc": "Girdi, ayrı satırlarda birden fazla URL içeriyor. Bunları ayrı yer işaretleri olarak içe aktarmak ister misiniz?",
     "import_as_text": "Metin yer işareti olarak içe aktar",
     "import_as_separate_bookmarks": "Ayrı yer işaretleri olarak içe aktar",
-    "placeholder": "Bir bağlantı veya görsel yapıştırın, not yazın ya da buraya bir görsel sürükleyip bırakın…",
     "new_item": "Yeni yer işareti",
     "disabled_submissions": "Gönderimler Devre Dışı",
     "unsaved_changes": {
@@ -1414,17 +1340,11 @@
       "keep_editing": "Düzenlemeye devam et"
     },
     "text_toolbar": {
-      "undo": "Geri Al",
-      "redo": "Yinele",
       "bold": "Kalın",
       "italic": "İtalik",
-      "underline": "Altı Çizili",
       "strikethrough": "Üstü Çizili",
       "code": "Kod",
       "highlight": "Vurgula",
-      "align_left": "Sola hizala",
-      "align_center": "Ortaya hizala",
-      "align_right": "Sağa hizala",
       "raw_markdown": "Ham Markdown",
       "markdown_shortcuts": {
         "label": "Markdown Kısayolları",
@@ -1503,14 +1423,12 @@
     "lists": {
       "created": "Liste oluşturuldu",
       "updated": "Liste güncellendi",
-      "merged": "Liste birleştirildi",
-      "deleted": "Liste silindi"
+      "merged": "Liste birleştirildi"
     },
     "tags": {
       "created": "Etiket oluşturuldu",
       "failed_to_create": "Etiket oluşturulamadı",
-      "updated": "Etiket güncellendi",
-      "failed_to_update": "Etiket güncellenemedi"
+      "updated": "Etiket güncellendi"
     }
   },
   "cleanups": {
@@ -1588,7 +1506,6 @@
     "title_does_not_contain": "Başlık şunu içermez",
     "is_broken_link": "Bozuk bağlantısı var",
     "tags": "Etiketler",
-    "no_suggestions": "Öneri yok",
     "filters": "Filtreler",
     "is_not_broken_link": "Çalışan bağlantısı var",
     "lists": "Listeler",
@@ -1605,11 +1522,7 @@
     "mode_semantic_description": "Ortak kelimeler olmasa bile kavramsal olarak benzer yer işaretlerini bulun. Anahtar kelime aramasından daha yavaştır.",
     "short_placeholder": "Ara…",
     "query_language_help": "Arama sorgu dili yardımı",
-    "not_configured_title": "Bu sunucuda arama yapılandırılmamış",
-    "not_configured_description": "Tam metin araması için Meilisearch gerekir. Etkinleştirmek için sunucu yapılandırmasında MEILI_ADDR değerini ayarla.",
-    "not_configured_docs": "Yapılandırma belgelerini oku",
     "unavailable_title": "Bu sunucuda arama kullanılamıyor. Yöneticine sor.",
-    "unavailable_browse": "Etiketlerine ve listelerine yine de göz atabilirsin.",
     "keyword_placeholder": "Başlıklarda, metinlerde, URL'lerde ve etiketlerde ara…",
     "hybrid_placeholder": "Kelimelere veya anlama göre ara…",
     "semantic_placeholder": "Hatırladıklarınızı açıklayın…"
@@ -1681,7 +1594,6 @@
     "loading": "Yılın derleniyor…",
     "failed_to_load": "{{year}} Özetin yüklenemedi. Birazdan tekrar dene.",
     "retry": "Tekrar dene",
-    "footer": "Karakeep ile yapıldı",
     "cover": {
       "title": "Yılın, kaydedildi.",
       "hint": "Göz atmak için dokun."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Sayfa bulunamadı",
-    "go_back": "Geri dön",
-    "go_home": "Ana sayfaya git",
     "try_again": "Tekrar dene"
   }
 }

@@ -26,7 +26,6 @@
     "create": "Létrehozás",
     "bulk_edit": "Tömeges szerkesztés",
     "sign_out": "Kijelentkezés",
-    "change_layout": "Elrendezés módosítása",
     "archive": "Archívum",
     "favorite": "Kedvencekhez adás",
     "unarchive": "Visszaállítás",
@@ -53,7 +52,6 @@
     "close": "Bezárás",
     "close_bulk_edit": "Tömeges szerkesztés bezárása",
     "save": "Mentés",
-    "open_editor": "Szerkesztő megnyitása",
     "toggle_show_archived": "Archiváltak megjelenítése",
     "confirm": "Megerősít",
     "regenerate": "Újragenerálás",
@@ -125,10 +123,8 @@
       "change_password": "Jelszó megváltoztatása",
       "current_password": "Jelenlegi jelszó",
       "new_password": "Új jelszó",
-      "options": "Beállítások",
       "interface_lang": "Felület nyelve",
       "user_settings": {
-        "user_settings_updated": "Beállítások frissítve",
         "bookmark_click_action": {
           "title": "Könyvjelzőre kattintás művelete",
           "open_external_url": "Eredeti URL megnyitása",
@@ -142,7 +138,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Eszközspecifikus beállítások aktívak",
-        "using_default": "Ügyfél alapértelmezettjének használata",
         "clear_override_hint": "Eszközfelülírás törlése a globális beállítás ({{value}}) használatához.",
         "font_size": "Betűméret",
         "font_family": "Betűcsalád",
@@ -164,7 +159,6 @@
         "increase_line_height": "Sortávolság növelése",
         "serif": "Serif",
         "preview": "Előnézet",
-        "not_set": "Nincs beállítva",
         "clear_local_overrides": "Eszközbeállítások törlése",
         "preview_text": "A gyors barna róka átugorja a lusta kutyát. Így fog megjelenni az olvasónézeti szöveg.",
         "local_overrides_cleared": "Eszközbeállítások törölve",
@@ -175,11 +169,9 @@
         "save_hint": "Beállítások mentése csak ehhez az eszközhöz, vagy szinkronizálás minden eszközre.",
         "saved_everywhere_hint": "Mentve az összes eszközödre",
         "saved_with_device_hint": "Néhány beállítás csak erre az eszközre vonatkozik.",
-        "save_as_default": "Mentés alapértelmezettként",
         "save_to_device": "Ez az eszköz",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "El nem mentett előnézeti módosítások; az eszköz beállításai eltérnek a globálistól",
-        "adjust_hint": "A módosítások előnézetéhez állítsd be a fenti beállításokat"
+        "tooltip_preview_and_local": "El nem mentett előnézeti módosítások; az eszköz beállításai eltérnek a globálistól"
       },
       "security": "Biztonság",
       "password_hint_one": "Legalább {{count}} karaktert használj.",
@@ -193,7 +185,6 @@
         "remove_confirm_title": "Avatár eltávolítása?",
         "updated": "Avatár frissítve",
         "removed": "Avatár eltávolítva",
-        "description": "Tölts fel egy négyzet alakú képet, amit avatárként használhatsz.",
         "remove_confirm_description": "Ezzel törlöd a jelenlegi profilképed.",
         "title": "Profilkép",
         "remove": "Avatár eltávolítása"
@@ -203,14 +194,11 @@
       "description": "Küldd el a könyvjelzők változásait a saját szolgáltatásaidnak.",
       "url_error": "Adj meg egy teljes URL-t, például https://example.com/webhook",
       "events": {
-        "edited": "Módosítva",
         "select": "Események kiválasztása",
         "search": "Események keresése",
         "none_found": "Nem található esemény",
         "select_at_least_one": "Válassz ki legalább egy eseményt",
-        "title": "Események",
-        "crawled": "Feltérképezve",
-        "created": "Létrehozva"
+        "title": "Események"
       },
       "create_webhook": "Új webhook",
       "delete_webhook": "Webhook törlése",
@@ -221,7 +209,6 @@
       "edit_auth_token": "Hitelesítő token módosítása",
       "delete_webhook_confirmation": "Törlöd ezt a webhookot? Ez nem vonható vissza.",
       "edit_webhook": "Webhook módosítása",
-      "webhook_url": "Webhook URL címe",
       "no_webhooks": "Még nincsenek webhookok",
       "no_webhooks_description": "Adj meg egy URL-t, és válaszd ki az eseményeket, amelyek meghívják: létrehozás, szerkesztés vagy feltérképezés.",
       "webhook_created": "Webhook létrehozva",
@@ -266,8 +253,6 @@
       "no_preference": "Nincs preferencia",
       "curated_tags": "Kurált címkék",
       "curated_tags_description": "Opcionálisan korlátozhatod a mesterséges intelligencia címkézését, hogy csak a lista címkéit használja. Ha nincsenek címkék kiválasztva, a mesterséges intelligencia szabadon generál címkéket.",
-      "curated_tags_updated": "Kurált címkék frissítve",
-      "curated_tags_update_failed": "Nem sikerült frissíteni a kurált címkéket",
       "preferences_title": "MI beállítások",
       "curated_tags_placeholder": "Kurált címkék kiválasztása",
       "applies_to": "Erre vonatkozik",
@@ -281,12 +266,9 @@
       "delete_title": "Törlöd az API-kulcsot?",
       "delete_description": "Törlöd ezt: „{{name}}”? Minden szolgáltatás, amely ezt a kulcsot használja, elveszíti a hozzáférést. Ez nem vonható vissza.",
       "new_api_key": "Új API-kulcs",
-      "key_success_please_copy": "Másold le a kulcsot és tartsd biztonságos helyen! Az ablak becsukását követően már nem fogsz tudni visszatérni hozzá.",
       "api_keys": "API-kulcsok",
       "new_api_key_desc": "Adj egyedi nevet az API-kulcsodnak.",
-      "key_success": "A kulcs létrehozás sikeres",
       "regenerate_api_key": "API-kulcs újragenerálása",
-      "key_regenerated": "A kulcs sikeresen újragenerálva",
       "key_regenerated_please_copy": "Tárold biztonságos helyen. A régi kulcs vissza lett vonva, és már nem működik.",
       "regenerate_warning": "Újragenerálod ezt: „{{name}}”? Ez nem vonható vissza.",
       "regenerate_confirmation": "Ez visszavonja a jelenlegi kulcsot, és generál egy újat. A jelenlegi kulcsot használó alkalmazások nem fognak működni.",
@@ -402,15 +384,8 @@
       "your_key": "Az API-kulcsod"
     },
     "import": {
-      "import_bookmarks_from_karakeep_export": "Könyvjelzők importálása Karakeep exportból",
-      "import_bookmarks_from_omnivore_export": "Könyvjelzők importálása Omnivore exportból",
       "import_export": "Importálás / exportálás",
       "page_description": "Hozz át könyvjelzőket más szolgáltatásokból, vagy készíts másolatot a sajátjaidról.",
-      "import_export_bookmarks": "Könyvjelzők importálása / exportálása",
-      "import_bookmarks_from_html_file": "Könyvjelzők importálása HTML-fájlból",
-      "import_bookmarks_from_pocket_export": "Könyvjelzők importálása Pocket exportból",
-      "import_bookmarks_from_matter_export": "Könyvjelzők importálása Matter exportból",
-      "import_bookmarks_from_linkwarden_export": "Könyvjelzők importálása Linkwarden exportból",
       "export_links_and_notes": "A JSON tartalmazza a linkeket, szöveges jegyzeteket, címeket, címkéket és listákat. A HTML csak a linkeket, címeket és címkéket tartalmazza.",
       "imported_bookmarks": "Importált könyvjelzők",
       "export_title": "Exportálás",
@@ -428,18 +403,11 @@
       "invalid_file_expected": "Várt formátum: {{format}}",
       "invalid_file_help": "Lásd az importálási útmutatót",
       "quota_exceeded": "Importálási kvóta túllépve",
-      "progress": "{{total}} könyvjelzőből {{done}} feldolgozva",
-      "import_bookmarks_from_tab_session_manager_export": "Könyvjelzők importálása a Tab Session Managerből",
-      "import_bookmarks_from_mymind_export": "Könyvjelzők importálása mymind exportból",
-      "import_bookmarks_from_instapaper_export": "Könyvjelzők importálása Instapaper exportból",
-      "import_bookmarks_from_readwise_reader_export": "Könyvjelzők importálása Readwise Reader exportból",
-      "import_bookmarks_from_onetab_export": "Könyvjelzők importálása OneTab exportból"
+      "progress": "{{total}} könyvjelzőből {{done}} feldolgozva"
     },
     "broken_links": {
-      "crawling_status": "Feltérképezési állapot",
       "last_crawled_at": "Utoljára ellenőrizve",
       "broken_links": "Hibás hivatkozások",
-      "crawling_failed": "Sikertelen feltérképezés",
       "description": "Nézd át a le nem tölthető hivatkozásokat, próbáld újra őket, vagy távolítsd el a régi könyvjelzőket.",
       "category_all": "Figyelmet igényel",
       "category_blocked": "Hozzáférés letiltva",
@@ -487,26 +455,10 @@
     "manage_assets": {
       "no_assets": "Még nincsenek mellékletek",
       "page_description": "Nézd meg, mi foglalja a helyet, és távolítsd el, amire nincs szükséged.",
-      "asset_type": "Melléklet típusa",
-      "asset_link": "Melléklet hivatkozása",
       "delete_asset_confirmation": "Törlöd ezt a mellékletet? Ez nem vonható vissza.",
       "no_assets_description": "A könyvjelzőid képernyőképei, mentett oldalai és fájljai itt jelennek meg.",
       "view_asset": "Melléklet megtekintése",
       "view_bookmark": "Könyvjelző megtekintése",
-      "types": {
-        "screenshot": "Képernyőkép",
-        "pdf": "PDF",
-        "assetScreenshot": "Melléklet képernyőképe",
-        "fullPageArchive": "Mentett oldal",
-        "precrawledArchive": "Mentett oldal (feltöltött)",
-        "bannerImage": "Bannerkép",
-        "video": "Videó",
-        "bookmarkAsset": "Könyvjelzőfájl",
-        "linkHtmlContent": "HTML-tartalom",
-        "userUploaded": "Feltöltött fájl",
-        "avatar": "Avatár",
-        "unknown": "Ismeretlen"
-      },
       "no_bookmark": "Nincs könyvjelző",
       "asset_deleted": "Melléklet törölve",
       "sort_label": "Mellékletek rendezése",
@@ -516,8 +468,7 @@
       "total_other": "{{count}} melléklet · {{size}}",
       "delete_asset": "Melléklet törlése",
       "delete_asset_title": "Törlöd a mellékletet?",
-      "manage_assets": "Tárhely",
-      "bookmark_link": "Könyvjelző hivatkozása"
+      "manage_assets": "Tárhely"
     },
     "rules": {
       "rules": "Szabályok",
@@ -675,9 +626,7 @@
       "excl_vat": "áfa nélkül",
       "yearly_savings": "Spóroljon {{percent}}%-ot",
       "pro_feature_bookmarks": "50 000 könyvjelző",
-      "pro_feature_storage": "50 GB tárhely",
-      "pro_feature_ai_tagging": "AI-alapú címkézés",
-      "pro_feature_full_text_search": "Teljes szöveges keresés"
+      "pro_feature_storage": "50 GB tárhely"
     },
     "import_sessions": {
       "title": "Importálási munkamenetek",
@@ -835,7 +784,6 @@
     "archive": "Archívum",
     "bookmark_types": {
       "link": "Hivatkozás",
-      "title": "Könyvjelző típusa",
       "text": "Szöveg",
       "media": "Média"
     },
@@ -847,7 +795,6 @@
     "email": "Email",
     "name": "Név",
     "password": "Jelszó",
-    "action": "Művelet",
     "actions": "Műveletek",
     "created_at": "Létrehozás ideje",
     "role": "Szerep",
@@ -856,7 +803,6 @@
     "page_not_found_description": "Lehet, hogy ez az oldal elköltözött, vagy nem létezik.",
     "untitled": "Névtelen",
     "lists": "Listák",
-    "experimental": "Kísérleti",
     "tags": "Címkék",
     "note": "Jegyzet",
     "attachments": "Csatolmányok",
@@ -868,21 +814,17 @@
     "key": "Kulcs",
     "search": "Keresés",
     "type": "Típus",
-    "size": "Méret",
     "updated_at": "Frissítve",
     "title": "Cím",
     "description": "Leírás",
     "summary": "Összegzés",
-    "quota": "Keret",
     "bookmarks": "Könyvjelzők",
-    "storage": "Tárhely",
     "actions_for": "Műveletek: {{name}}",
     "delete_named": "Törlöd ezt: {{name}}?",
     "optional_field": "{{label}} (nem kötelező)",
     "show_password": "Jelszó megjelenítése",
     "hide_password": "Jelszó elrejtése",
     "pdf": "Mentett PDF",
-    "default": "Alapértelmezett",
     "id": "Azonosító",
     "last_used": "Utoljára használt"
   },
@@ -939,21 +881,14 @@
         }
       },
       "strikethrough": "Áthúzott",
-      "underline": "Aláhúzott",
       "code": "Kód",
-      "align_right": "Jobbra igazítás",
       "raw_markdown": "Nyers Markdown",
-      "redo": "Előrelépés",
-      "undo": "Visszalépés",
       "bold": "Félkövér",
       "italic": "Dőlt",
-      "highlight": "Kiemelés",
-      "align_left": "Balra igazítás",
-      "align_center": "Középre igazítás"
+      "highlight": "Kiemelés"
     },
     "drop_files": "Húzd ide a képet, PDF-et vagy Markdown-fájlt",
     "multiple_urls_dialog_desc": "A beadott szöveg több URL-t tartalmat különböző sorokban. Külön könyvjelzőként importálod őket?",
-    "placeholder": "Illessz be hivatkozást vagy képet, írj jegyzetet vagy húzz be ide képet…",
     "multiple_urls_dialog_title": "Az URL-eket külön könyvjelzőkként importálod?",
     "import_as_separate_bookmarks": "Importálás külön könyvjelzőkként",
     "new_item": "Új könyvjelző",
@@ -1013,7 +948,6 @@
     "title_does_not_contain": "A cím nem tartalmazza",
     "is_broken_link": "Hibás a linkje",
     "tags": "Címkék",
-    "no_suggestions": "Nincsenek javaslatok",
     "filters": "Szűrők",
     "is_not_broken_link": "Működik a linkje",
     "lists": "Listák",
@@ -1030,11 +964,7 @@
     "mode_semantic_description": "Fogalmilag hasonló könyvjelzők keresése, közös szavak nélkül is. Lassabb, mint a kulcsszavas keresés.",
     "short_placeholder": "Keresés…",
     "query_language_help": "Súgó a keresési lekérdezőnyelvhez",
-    "not_configured_title": "A keresés nincs beállítva ezen a szerveren",
-    "not_configured_description": "A teljes szöveges kereséshez Meilisearch szükséges. A bekapcsolásához állítsd be a MEILI_ADDR értéket a szerver konfigurációjában.",
-    "not_configured_docs": "Olvasd el a konfigurációs dokumentációt",
     "unavailable_title": "A keresés nem érhető el ezen a szerveren. Kérdezd meg az adminisztrátort.",
-    "unavailable_browse": "A címkéidet és listáidat továbbra is böngészheted.",
     "keyword_placeholder": "Keresés címekben, szövegekben, URL-ekben és címkékben…",
     "hybrid_placeholder": "Keresés szavak vagy jelentés alapján…",
     "semantic_placeholder": "Írja le, mire emlékszik…"
@@ -1086,7 +1016,6 @@
       "current": "Jelenlegi közreműködők",
       "enter_email": "Add meg az e-mail címet",
       "please_enter_email": "Kérlek, add meg az e-mail címet",
-      "added_successfully": "A közreműködő sikeresen hozzáadva",
       "failed_to_add": "A közreműködő hozzáadása sikertelen",
       "removed": "A közreműködő eltávolítva",
       "failed_to_remove": "A közreműködő eltávolítása sikertelen",
@@ -1138,7 +1067,6 @@
     "summary_bookmark_other": "{{count}} könyvjelző",
     "items_count_one": "{{count}} könyvjelző",
     "items_count_other": "{{count}} könyvjelző",
-    "list_name": "Lista neve",
     "builder": {
       "age": "Kor",
       "any": "Bármely",
@@ -1287,9 +1215,7 @@
     "users_list": {
       "asset_sizes": "Tárhely",
       "users_list": "Felhasználók",
-      "local_user": "Helyi felhasználó",
       "create_user": "Új felhasználó",
-      "change_role": "Szerepkör módosítása",
       "reset_password": "Jelszó alaphelyzetbe állítása",
       "delete_user": "Felhasználó törlése",
       "num_bookmarks": "Könyvjelzők",
@@ -1323,10 +1249,8 @@
     "admin_tools": {
       "admin_tools": "Adminisztrációs eszközök",
       "bookmark_debugger": "Könyvjelző-hibakereső",
-      "bookmark_id": "Könyvjelző azonosító",
       "bookmark_id_placeholder": "Könyvjelző-azonosító",
       "lookup": "Keresés",
-      "debug_info": "Hibakeresési információk",
       "basic_info": "Alapvető információk",
       "status": "Állapot",
       "content": "Tartalom",
@@ -1335,7 +1259,6 @@
       "url": "URL",
       "source_url": "Forrás URL",
       "asset_type": "Melléklet típusa",
-      "file_name": "Fájlnév",
       "owner_user_id": "Tulajdonos felhasználói azonosítója",
       "tagging_status": "Címkézési állapot",
       "summarization_status": "Összegzés állapota",
@@ -1346,7 +1269,6 @@
       "reindex": "Újraindexelés",
       "retag": "Újracímkézés",
       "resummarize": "Újraösszegzés",
-      "bookmark_not_found": "A könyvjelző nem található",
       "action_success": "A művelet sikeresen befejeződött",
       "action_failed": "A művelet sikertelen",
       "recrawl_queued": "Újbóli feltérképezés ütemezve",
@@ -1427,7 +1349,6 @@
   "preview": {
     "view_original": "Eredeti megtekintése",
     "open_on_host": "Megnyitás itt: {{host}}",
-    "cached_content": "Gyorsítótárazott tartalom",
     "reader_view": "Olvasónézet",
     "page_overview": "Oldal áttekintése",
     "try_reader_view": "Próbáld ki az olvasónézetet",
@@ -1466,11 +1387,9 @@
       "no_video": "Még nincs videó — Ments egyet"
     },
     "reader_options": "Olvasó beállításai",
-    "lists_add": "Hozzáadás listához",
     "lists_search": "Listák keresése…",
     "lists_none_found": "Nem található lista",
     "renderer_error": "Megjelenítési hiba",
-    "upload_file": "Fájl feltöltése",
     "saved": "Mentve",
     "saving": "Mentés…",
     "note_save_failed": "Nem sikerült menteni a jegyzetedet",
@@ -1484,10 +1403,7 @@
     "published_on": "Közzétéve: {{date}}",
     "by_author": "Szerző: {{author}}",
     "note_placeholder": "Jegyzet hozzáadása…",
-    "edit_note": "Jegyzet szerkesztése",
     "note_title_label": "Cím (nem kötelező)",
-    "collapse_section": "Összecsukás",
-    "expand_section": "Kibontás",
     "attachments": {
       "add_banner": "Bannerkép hozzáadása",
       "upload_file": "Fájl feltöltése",
@@ -1576,14 +1492,12 @@
     "lists": {
       "created": "Lista létrehozva",
       "updated": "Lista frissítve",
-      "merged": "Lista egyesítve",
-      "deleted": "Lista törölve"
+      "merged": "Lista egyesítve"
     },
     "tags": {
       "created": "Címke létrehozva",
       "failed_to_create": "Nem sikerült létrehozni a címkét",
-      "updated": "Címke frissítve",
-      "failed_to_update": "Címke frissítése sikertelen"
+      "updated": "Címke frissítve"
     }
   },
   "cleanups": {
@@ -1615,7 +1529,6 @@
     "not_found_description": "A keresett lista nem létezik, vagy eltávolították."
   },
   "highlights": {
-    "no_highlights": "Még nem emeltél kis semmit.",
     "empty_title": "Még nincsenek kiemelések",
     "empty_description": "Jelölj ki szöveget egy könyvjelző olvasónézetében, és válassz egy színt, hogy itt mentsd.",
     "clear_filter": "Szűrő törlése",
@@ -1681,7 +1594,6 @@
     "loading": "Az éved összegyűjtése…",
     "failed_to_load": "Nem sikerült betölteni a {{year}} Összegzést. Próbáld újra egy kis idő múlva.",
     "retry": "Újrapróbálás",
-    "footer": "Készült a Karakeep-pel",
     "cover": {
       "title": "Az éved, elmentve.",
       "hint": "Koppints a lapozáshoz."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Az oldal nem található",
-    "go_back": "Vissza",
-    "go_home": "Ugrás a kezdőlapra",
     "try_again": "Próbáld újra"
   }
 }

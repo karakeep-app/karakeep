@@ -9,7 +9,6 @@ import { authenticateApiKey } from "@karakeep/trpc/auth";
 import { appRouter } from "@karakeep/trpc/routers/_app";
 
 export async function createContextFromRequest(req: Request) {
-  // TODO: This is a hack until we offer a proper REST API instead of the trpc based one.
   // Check if the request has an Authorization token, if it does, assume that API key authentication is requested.
   const ip = getClientIp(req.headers);
   const authorizationHeader = req.headers.get("Authorization");
@@ -60,11 +59,9 @@ export const createContext = async (
   };
 };
 
-const createCaller = createCallerFactory(appRouter);
+export const createCaller = createCallerFactory(appRouter);
 
 export const api = createCaller(createContext);
-
-export const createTrcpClientFromCtx = createCaller;
 
 // Request-scoped cached SSR reads deduplicated across layouts, pages, and
 // generateMetadata within a single render pass.

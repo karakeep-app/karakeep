@@ -16,7 +16,6 @@ export interface Session {
     image?: string | null;
     role: "admin" | "user";
   };
-  expires: string;
 }
 
 const authClient = createAuthClient({
@@ -39,7 +38,6 @@ function toSession(data: ClientSessionData): Session {
       image: data.user.image,
       role: data.user.role === "admin" ? "admin" : "user",
     },
-    expires: new Date(data.session.expiresAt).toISOString(),
   };
 }
 

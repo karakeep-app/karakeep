@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -61,16 +61,4 @@ export default function TagModal({
       </DialogContent>
     </Dialog>
   );
-}
-
-export function useTagModal(bookmark: ZBookmark) {
-  const [open, setOpen] = useState(false);
-
-  return {
-    open,
-    setOpen,
-    content: open && (
-      <TagModal bookmark={bookmark} open={open} setOpen={setOpen} />
-    ),
-  };
 }

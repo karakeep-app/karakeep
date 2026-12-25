@@ -18,8 +18,6 @@ export function getBrokenLinkIssue(statusCode: number | null): BrokenLinkIssue {
   return "failed";
 }
 
-export { getDisplayDomain as getLinkHostname } from "@karakeep/shared/utils/url";
-
 export function stripUrlProtocol(url: string) {
   return url.replace(/^https?:\/\//, "");
 }

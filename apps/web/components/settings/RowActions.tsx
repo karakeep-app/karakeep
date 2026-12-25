@@ -8,8 +8,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -94,10 +92,6 @@ RowIconButton.displayName = "RowIconButton";
 export interface RowMenuItem {
   label: string;
   icon?: React.ReactNode;
-  /** A second line under the label, such as why the item is disabled. */
-  description?: string;
-  /** Starts a new group of items in the menu, under this heading. */
-  heading?: React.ReactNode;
   /**
    * Runs once the menu has closed, so a dialog it opens returns focus to the
    * menu's button.
@@ -177,16 +171,8 @@ export function RowActionsMenu({
           pendingAction.current = null;
         }}
       >
-        {items.map((item, index) => {
+        {items.map((item) => {
           const variant = item.destructive ? "destructive" : "default";
-          const heading = item.heading && (
-            <React.Fragment key={`${item.label}-heading`}>
-              {index > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuLabel className="font-normal text-muted-foreground">
-                {item.heading}
-              </DropdownMenuLabel>
-            </React.Fragment>
-          );
           return item.href ? (
             <DropdownMenuItem
               key={item.label}
@@ -207,29 +193,18 @@ export function RowActionsMenu({
               </Link>
             </DropdownMenuItem>
           ) : (
-            <React.Fragment key={item.label}>
-              {heading}
-              <DropdownMenuItem
-                disabled={item.disabled}
-                variant={variant}
-                className="max-sm:min-h-11"
-                onSelect={() => {
-                  pendingAction.current = item.onSelect ?? null;
-                }}
-              >
-                {item.icon}
-                {item.description ? (
-                  <span className="flex flex-col">
-                    {item.label}
-                    <span className="text-xs text-muted-foreground">
-                      {item.description}
-                    </span>
-                  </span>
-                ) : (
-                  item.label
-                )}
-              </DropdownMenuItem>
-            </React.Fragment>
+            <DropdownMenuItem
+              key={item.label}
+              disabled={item.disabled}
+              variant={variant}
+              className="max-sm:min-h-11"
+              onSelect={() => {
+                pendingAction.current = item.onSelect ?? null;
+              }}
+            >
+              {item.icon}
+              {item.label}
+            </DropdownMenuItem>
           );
         })}
       </DropdownMenuContent>

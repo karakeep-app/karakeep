@@ -105,7 +105,6 @@ interface ActionItem {
   visible: boolean;
   disabled: boolean;
   variant?: "destructive";
-  // The key that does the same on the grid
   onClick: () => void;
 }
 
@@ -525,7 +524,6 @@ function BookmarkOptionsMenu({
     bookmark.content.type === BookmarkTypes.LINK &&
     bookmark.content.crawlStatus === "failure";
 
-  // Define action items array
   const actionGroups: ActionItemType[][] = [
     [
       ...(hasCrawlFailed ? [recrawlAction] : []),
@@ -801,9 +799,6 @@ function BookmarkOptionsMenu({
                   const visibleSubItems = item.items.filter(
                     (subItem) => subItem.visible,
                   );
-                  if (visibleSubItems.length === 0) {
-                    return null;
-                  }
                   return (
                     <DropdownMenuSub key={item.id}>
                       <DropdownMenuSubTrigger>
@@ -834,7 +829,6 @@ function BookmarkOptionsMenu({
                   >
                     {item.icon}
                     <span>{item.title}</span>
-                    {/* A custom trigger's outside of the grid, like the preview's */}
                   </DropdownMenuItem>
                 );
               })}

@@ -2,11 +2,9 @@
   "common": {
     "id": "ID",
     "url": "URL",
-    "default": "Implicit",
     "name": "Nume",
     "email": "Email",
     "password": "Parolă",
-    "action": "Acțiune",
     "actions": "Acțiuni",
     "created_at": "Creat la",
     "updated_at": "Actualizat la",
@@ -14,7 +12,6 @@
     "key": "Cheie",
     "role": "Rol",
     "type": "Tip",
-    "size": "Dimensiune",
     "roles": {
       "user": "Utilizator",
       "admin": "Administrator"
@@ -24,7 +21,6 @@
     "page_not_found_description": "Este posibil ca această pagină să fi fost mutată sau să nu existe.",
     "untitled": "Fără titlu",
     "lists": "Liste",
-    "experimental": "Experimental",
     "search": "Căutare",
     "tags": "Etichete",
     "note": "Notă",
@@ -40,14 +36,11 @@
     "description": "Descriere",
     "summary": "Rezumat",
     "bookmark_types": {
-      "title": "Tip semn de carte",
       "link": "Link",
       "text": "Text",
       "media": "Media"
     },
-    "quota": "Cotă",
     "bookmarks": "Semne de carte",
-    "storage": "Stocare",
     "actions_for": "Acțiuni pentru {{name}}",
     "delete_named": "Ștergi {{name}}?",
     "optional_field": "{{label}} (opțional)",
@@ -104,7 +97,6 @@
     "drag_to_list": "Trage într-o listă",
     "go_back": "Înapoi",
     "go_home": "Mergi la pagina principală",
-    "change_layout": "Schimbă aspectul",
     "archive": "Arhivează",
     "unarchive": "Restaurează",
     "unarchive_hint": "Mută înapoi în Acasă",
@@ -140,7 +132,6 @@
     "edit_note": "Editează nota",
     "rename": "Redenumește",
     "confirm": "Confirmă",
-    "open_editor": "Deschide editorul",
     "create": "Creează",
     "fetch_now": "Preia acum",
     "summarize_with_ai": "Rezumă cu AI",
@@ -167,7 +158,6 @@
     "expand": "Extinde"
   },
   "highlights": {
-    "no_highlights": "Nu ai încă nicio evidențiere.",
     "empty_title": "Nicio evidențiere încă",
     "empty_description": "Selectează text în modul de citire al unui semn de carte și alege o culoare pentru a-l salva aici.",
     "clear_filter": "Șterge filtrul",
@@ -208,11 +198,9 @@
       "current_password": "Parola curentă",
       "new_password": "Parolă nouă",
       "confirm_new_password": "Confirmă parola nouă",
-      "options": "Opțiuni",
       "interface_lang": "Limba interfeței",
       "avatar": {
         "title": "Fotografie de profil",
-        "description": "Încarcă o imagine pătrată pentru a o folosi ca avatar.",
         "upload": "Încarcă avatarul",
         "change": "Schimbă avatarul",
         "remove": "Elimină avatarul",
@@ -222,7 +210,6 @@
         "removed": "Avatar eliminat"
       },
       "user_settings": {
-        "user_settings_updated": "Setările au fost actualizate",
         "bookmark_click_action": {
           "title": "Acțiune la clic pe semn de carte",
           "open_external_url": "Deschide URL-ul original",
@@ -245,10 +232,7 @@
         "font_family": "Familie font",
         "font_size": "Dimensiune font",
         "line_height": "Înălțime rând",
-        "save_as_default": "Salvează ca implicit",
         "clear_defaults": "Șterge toate valorile implicite",
-        "not_set": "Nespecificat",
-        "using_default": "Se folosește setarea implicită a clientului",
         "preview": "Previzualizare",
         "preview_text": "Vulpea maronie cea rapidă sare peste câinele cel leneș. Așa va apărea textul în modul de citire.",
         "defaults_cleared": "Setările implicite de citire au fost șterse",
@@ -269,7 +253,6 @@
         "save_hint": "Salvează setările doar pentru acest dispozitiv sau sincronizează-le pe toate dispozitivele.",
         "saved_everywhere_hint": "Salvat pe toate dispozitivele tale",
         "saved_with_device_hint": "Unele setări se aplică doar acestui dispozitiv.",
-        "adjust_hint": "Ajustează setările de mai sus pentru a previzualiza modificările",
         "clear_override_hint": "Șterge setarea specifică dispozitivului pentru a folosi setarea globală ({{value}}).",
         "preview_inline": "(previzualizare)",
         "applies_everywhere": "Modificările se salvează automat și se aplică pe toate dispozitivele tale, cu excepția celor care au setări proprii.",
@@ -380,8 +363,6 @@
       "inference_language_description": "Alegeți limba pentru etichetele și rezumatele generate de AI.",
       "curated_tags": "Etichete selectate",
       "curated_tags_description": "Opțional, restricționați etichetarea AI pentru a utiliza doar etichete din această listă. Când nu sunt selectate etichete, AI-ul generează etichete liber.",
-      "curated_tags_updated": "Etichetele selectate au fost actualizate",
-      "curated_tags_update_failed": "Actualizarea etichetelor selectate a eșuat",
       "preferences_title": "Preferințe AI",
       "curated_tags_placeholder": "Selectează etichetele",
       "applies_to": "Se aplică la",
@@ -397,9 +378,6 @@
       "webhooks": "Webhook-uri",
       "events": {
         "title": "Evenimente",
-        "crawled": "Parcurs",
-        "created": "Creat",
-        "edited": "Editat",
         "select": "Selectează evenimentele",
         "search": "Caută evenimente",
         "none_found": "Nu s-au găsit evenimente",
@@ -413,7 +391,6 @@
       "delete_webhook_title": "Ștergi webhook-ul?",
       "delete_webhook_confirmation": "Ștergi acest webhook? Această acțiune nu poate fi anulată.",
       "edit_webhook": "Editează webhook-ul",
-      "webhook_url": "URL Webhook",
       "no_webhooks": "Niciun webhook încă",
       "no_webhooks_description": "Adaugă un URL și alege evenimentele care ar trebui să-l apeleze: creat, editat sau parcurs.",
       "webhook_created": "Webhook creat",
@@ -456,18 +433,6 @@
     "import": {
       "import_export": "Import / export",
       "page_description": "Adu semne de carte din alte servicii sau descarcă o copie a celor tale.",
-      "import_export_bookmarks": "Import / export semne de carte",
-      "import_bookmarks_from_html_file": "Importă semne de carte din fișier HTML",
-      "import_bookmarks_from_pocket_export": "Importă semne de carte din exportul Pocket",
-      "import_bookmarks_from_matter_export": "Importă semne de carte din exportul Matter",
-      "import_bookmarks_from_omnivore_export": "Importă semne de carte din exportul Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Importă semne de carte din exportul Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Importă semne de carte din exportul Karakeep",
-      "import_bookmarks_from_tab_session_manager_export": "Importă semne de carte din Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importă semne de carte din exportul mymind",
-      "import_bookmarks_from_instapaper_export": "Importă semne de carte din exportul Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Importă semne de carte din exportul Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Importă semne de carte din exportul OneTab",
       "export_links_and_notes": "JSON include linkuri, notițe text, titluri, etichete și liste. HTML include doar linkuri, titluri și etichete.",
       "imported_bookmarks": "Semne de carte importate",
       "export_title": "Export",
@@ -493,10 +458,7 @@
       "api_keys": "Chei API",
       "new_api_key": "Cheie API nouă",
       "new_api_key_desc": "Dă cheii API un nume unic.",
-      "key_success": "Cheia a fost creată cu succes",
-      "key_success_please_copy": "Vă rugăm să copiați cheia și să o stocați într-un loc sigur. După ce închideți dialogul, nu o veți mai putea accesa.",
       "regenerate_api_key": "Regenerează cheia API",
-      "key_regenerated": "Cheia a fost regenerată cu succes",
       "key_regenerated_please_copy": "Păstreaz-o într-un loc sigur. Vechea cheie a fost revocată și nu mai funcționează.",
       "regenerate_warning": "Regenerezi „{{name}}”? Această acțiune nu poate fi anulată.",
       "regenerate_confirmation": "Această acțiune va revoca cheia actuală și va genera una nouă. Orice aplicație care utilizează cheia actuală va înceta să funcționeze.",
@@ -614,8 +576,6 @@
     "broken_links": {
       "broken_links": "Linkuri nefuncționale",
       "last_crawled_at": "Ultima verificare",
-      "crawling_status": "Stare scanare",
-      "crawling_failed": "Scanarea a eșuat",
       "description": "Revizuiește linkurile care nu au putut fi preluate, reîncearcă-le sau elimină semnele de carte vechi.",
       "category_all": "Necesită atenție",
       "category_blocked": "Acces blocat",
@@ -667,29 +627,12 @@
       "manage_assets": "Stocare",
       "no_assets": "Niciun atașament încă",
       "page_description": "Vezi ce ocupă spațiu și elimină ce nu îți trebuie.",
-      "asset_type": "Tip atașament",
-      "bookmark_link": "Link semn de carte",
-      "asset_link": "Link atașament",
       "delete_asset": "Șterge atașamentul",
       "delete_asset_title": "Ștergi atașamentul?",
       "delete_asset_confirmation": "Ștergi acest atașament? Această acțiune nu poate fi anulată.",
       "no_assets_description": "Capturile de ecran, paginile salvate și fișierele din semnele tale de carte apar aici.",
       "view_asset": "Vezi atașamentul",
       "view_bookmark": "Vezi semnul de carte",
-      "types": {
-        "screenshot": "Captură de ecran",
-        "pdf": "PDF",
-        "assetScreenshot": "Captură de ecran a atașamentului",
-        "fullPageArchive": "Pagină salvată",
-        "precrawledArchive": "Pagină salvată (încărcată)",
-        "bannerImage": "Imagine banner",
-        "video": "Video",
-        "bookmarkAsset": "Fișierul semnului de carte",
-        "linkHtmlContent": "Conținut HTML",
-        "userUploaded": "Fișier încărcat",
-        "avatar": "Avatar",
-        "unknown": "Necunoscut"
-      },
       "no_bookmark": "Niciun semn de carte",
       "asset_deleted": "Atașamentul a fost șters",
       "sort_label": "Sortează atașamentele",
@@ -791,9 +734,7 @@
       "excl_vat": "fără TVA",
       "yearly_savings": "Economisește {{percent}}%",
       "pro_feature_bookmarks": "50.000 de semne de carte",
-      "pro_feature_storage": "50 GB stocare",
-      "pro_feature_ai_tagging": "Etichetare asistată de AI",
-      "pro_feature_full_text_search": "Căutare în text integral"
+      "pro_feature_storage": "50 GB stocare"
     },
     "import_sessions": {
       "title": "Sesiuni de import",
@@ -1056,13 +997,11 @@
     "users_list": {
       "users_list": "Utilizatori",
       "create_user": "Utilizator nou",
-      "change_role": "Schimbă rolul",
       "reset_password": "Resetează parola",
       "delete_user": "Șterge utilizatorul",
       "delete_user_confirm_description": "Ștergi „{{name}}”? Această acțiune nu poate fi anulată.",
       "num_bookmarks": "Semne de carte",
       "asset_sizes": "Stocare",
-      "local_user": "Utilizator local",
       "confirm_password": "Confirmă parola",
       "unlimited": "Nelimitat",
       "edit_user": "Editează utilizatorul",
@@ -1072,10 +1011,8 @@
     "admin_tools": {
       "admin_tools": "Instrumente administrare",
       "bookmark_debugger": "Depanator semne de carte",
-      "bookmark_id": "ID semn de carte",
       "bookmark_id_placeholder": "ID semn de carte",
       "lookup": "Caută",
-      "debug_info": "Informații de depanare",
       "basic_info": "Informații de bază",
       "status": "Stare",
       "content": "Conținut",
@@ -1084,7 +1021,6 @@
       "url": "URL",
       "source_url": "URL sursă",
       "asset_type": "Tip atașament",
-      "file_name": "Nume fișier",
       "owner_user_id": "ID utilizator proprietar",
       "tagging_status": "Stare etichetare",
       "summarization_status": "Stare rezumare",
@@ -1097,7 +1033,6 @@
       "regenerate_embedding": "Regenerează încorporarea (embedding)",
       "retag": "Reetichetare",
       "resummarize": "Rezumă din nou",
-      "bookmark_not_found": "Semnul de carte nu a fost găsit",
       "action_success": "Acțiune finalizată cu succes",
       "action_failed": "Acțiune eșuată",
       "recrawl_queued": "Recolectarea a fost pusă în coadă",
@@ -1182,7 +1117,6 @@
       "collaborators": "Colaboratori",
       "enter_email": "Introdu adresa de e-mail",
       "please_enter_email": "Te rugăm să introduci o adresă de e-mail",
-      "added_successfully": "Colaborator adăugat cu succes",
       "invitation_sent": "Invitație trimisă cu succes",
       "add": "Adaugă colaborator",
       "current": "Colaboratori actuali",
@@ -1233,7 +1167,6 @@
     "items_count_one": "Un semn de carte",
     "items_count_few": "{{count}} semne de carte",
     "items_count_other": "{{count}} de semne de carte",
-    "list_name": "Numele listei",
     "builder": {
       "age": "Vechime",
       "any": "Oricare",
@@ -1383,7 +1316,6 @@
     "tags": "Etichete",
     "lists": "Liste",
     "feeds": "Fluxuri",
-    "no_suggestions": "Nicio sugestie",
     "mode_label": "Mod căutare",
     "mode_label_description": "Alege modul în care Karakeep găsește semne de carte potrivite.",
     "mode_keyword": "Cuvânt cheie",
@@ -1394,11 +1326,7 @@
     "mode_semantic_description": "Găsește semne de carte similare conceptual, chiar și fără cuvinte comune. Mai lent decât căutarea prin cuvinte cheie.",
     "short_placeholder": "Caută…",
     "query_language_help": "Ajutor pentru limbajul de interogare",
-    "not_configured_title": "Căutarea nu este configurată pe acest server",
-    "not_configured_description": "Căutarea în text integral necesită Meilisearch. Setează MEILI_ADDR în configurația serverului pentru a o activa.",
-    "not_configured_docs": "Citește documentația de configurare",
     "unavailable_title": "Căutarea nu este disponibilă pe acest server. Contactează administratorul.",
-    "unavailable_browse": "Poți totuși să navighezi prin etichetele și listele tale.",
     "keyword_placeholder": "Caută în titluri, text, URL-uri și etichete…",
     "hybrid_placeholder": "Caută după cuvinte sau înțeles…",
     "semantic_placeholder": "Descrie ce îți amintești…"
@@ -1406,7 +1334,6 @@
   "preview": {
     "view_original": "Vezi originalul",
     "open_on_host": "Deschide pe {{host}}",
-    "cached_content": "Conținut stocat în cache",
     "reader_view": "Vizualizare cititor",
     "page_overview": "Prezentare generală a paginii",
     "try_reader_view": "Încearcă vizualizarea cititor",
@@ -1453,11 +1380,9 @@
       "no_video": "Niciun videoclip încă — Salvează unul"
     },
     "reader_options": "Opțiuni cititor",
-    "lists_add": "Adaugă în listă",
     "lists_search": "Caută liste…",
     "lists_none_found": "Nu s-au găsit liste",
     "renderer_error": "Eroare de afișare",
-    "upload_file": "Încarcă fișier",
     "saved": "Salvat",
     "saving": "Se salvează…",
     "note_save_failed": "Nota nu a putut fi salvată",
@@ -1471,10 +1396,7 @@
     "published_on": "Publicat {{date}}",
     "by_author": "De {{author}}",
     "note_placeholder": "Adaugă o notă…",
-    "edit_note": "Editează nota",
     "note_title_label": "Titlu (opțional)",
-    "collapse_section": "Restrânge",
-    "expand_section": "Extinde",
     "attachments": {
       "add_banner": "Adaugă imagine banner",
       "upload_file": "Încarcă fișier",
@@ -1504,7 +1426,6 @@
     "multiple_urls_dialog_desc": "Datele introduse conțin mai multe URL-uri pe linii separate. Doriți să le importați ca semne de carte separate?",
     "import_as_text": "Importă ca semn de carte text",
     "import_as_separate_bookmarks": "Importă ca semne de carte separate",
-    "placeholder": "Lipește un link sau o imagine, scrie o notă sau trage o imagine aici…",
     "placeholder_v2": "Lipește un link, scrie o notă sau plasează o imagine…",
     "new_item": "Semn de carte nou",
     "disabled_submissions": "Trimiterile sunt dezactivate",
@@ -1515,17 +1436,11 @@
       "keep_editing": "Continuă editarea"
     },
     "text_toolbar": {
-      "undo": "Anulează",
-      "redo": "Refă",
       "bold": "Aldin",
       "italic": "Cursiv",
-      "underline": "Subliniat",
       "strikethrough": "Tăiat",
       "code": "Cod",
       "highlight": "Evidențiere",
-      "align_left": "Aliniere la stânga",
-      "align_center": "Aliniere centrală",
-      "align_right": "Aliniere la dreapta",
       "raw_markdown": "Markdown brut",
       "markdown_shortcuts": {
         "label": "Scurtături Markdown",
@@ -1606,14 +1521,12 @@
     "lists": {
       "created": "Lista a fost creată",
       "updated": "Lista a fost actualizată",
-      "merged": "Lista a fost fuzionată",
-      "deleted": "Lista a fost ștearsă"
+      "merged": "Lista a fost fuzionată"
     },
     "tags": {
       "created": "Eticheta a fost creată",
       "failed_to_create": "Crearea etichetei a eșuat",
-      "updated": "Eticheta a fost actualizată",
-      "failed_to_update": "Actualizarea etichetei a eșuat"
+      "updated": "Eticheta a fost actualizată"
     }
   },
   "dialogs": {
@@ -1701,7 +1614,6 @@
     "loading": "Îți adunăm anul…",
     "failed_to_load": "Wrapped {{year}} nu a putut fi încărcat. Încearcă din nou în câteva momente.",
     "retry": "Încearcă din nou",
-    "footer": "Creat cu Karakeep",
     "cover": {
       "title": "Anul tău, salvat.",
       "hint": "Atinge pentru a răsfoi."
@@ -1835,9 +1747,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Pagina nu a fost găsită",
-    "go_back": "Înapoi",
-    "go_home": "Mergi la pagina principală",
     "try_again": "Încearcă din nou"
   }
 }

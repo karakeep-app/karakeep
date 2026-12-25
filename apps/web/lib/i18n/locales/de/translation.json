@@ -4,7 +4,6 @@
     "name": "Name",
     "email": "E-Mail",
     "password": "Passwort",
-    "action": "Aktion",
     "actions": "Aktionen",
     "created_at": "Erstellt am",
     "key": "Schlüssel",
@@ -18,7 +17,6 @@
     "page_not_found_description": "Diese Seite wurde möglicherweise verschoben oder existiert nicht.",
     "untitled": "Ohne Titel",
     "lists": "Listen",
-    "experimental": "Experimentell",
     "search": "Suche",
     "tags": "Tags",
     "note": "Notiz",
@@ -30,27 +28,22 @@
     "highlights": "Textmarkierungen",
     "source": "Quelle",
     "bookmark_types": {
-      "title": "Lesezeichentyp",
       "link": "Link",
       "media": "Medien",
       "text": "Text"
     },
     "type": "Typ",
-    "size": "Größe",
     "updated_at": "Aktualisiert am",
     "title": "Titel",
     "description": "Beschreibung",
     "summary": "Zusammenfassung",
-    "quota": "Kontingent",
     "bookmarks": "Lesezeichen",
-    "storage": "Speicher",
     "actions_for": "Aktionen für {{name}}",
     "delete_named": "{{name}} löschen?",
     "optional_field": "{{label}} (optional)",
     "show_password": "Passwort anzeigen",
     "hide_password": "Passwort verbergen",
     "pdf": "Gespeichertes PDF",
-    "default": "Standard",
     "id": "ID",
     "last_used": "Zuletzt verwendet"
   },
@@ -88,7 +81,6 @@
     "drag_to_list": "In eine Liste ziehen",
     "go_back": "Zurück",
     "go_home": "Zur Startseite",
-    "change_layout": "Layout ändern",
     "archive": "Archivieren",
     "unarchive": "Wiederherstellen",
     "unarchive_hint": "Zurück auf die Startseite",
@@ -128,7 +120,6 @@
       "oldest_first": "Älteste zuerst",
       "relevant_first": "Relevanteste zuerst"
     },
-    "open_editor": "Editor öffnen",
     "toggle_show_archived": "Archivierte anzeigen",
     "confirm": "Bestätigen",
     "regenerate": "Regenerieren",
@@ -174,10 +165,8 @@
       "current_password": "Aktuelles Passwort",
       "new_password": "Neues Passwort",
       "confirm_new_password": "Neues Passwort bestätigen",
-      "options": "Optionen",
       "interface_lang": "Oberflächensprache",
       "user_settings": {
-        "user_settings_updated": "Einstellungen aktualisiert",
         "bookmark_click_action": {
           "open_bookmark_details": "Lesezeichen-Details öffnen",
           "title": "Aktion bei Lesezeichen-Klick",
@@ -191,7 +180,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Gerätespezifische Einstellungen aktiv",
-        "using_default": "Client-Standard verwenden",
         "clear_override_hint": "Geräteeinstellung zurücksetzen, um die globale Einstellung zu verwenden ({{value}}).",
         "font_size": "Schriftgröße",
         "font_family": "Schriftfamilie",
@@ -213,7 +201,6 @@
         "increase_line_height": "Zeilenhöhe erhöhen",
         "serif": "Serif",
         "preview": "Vorschau",
-        "not_set": "Nicht festgelegt",
         "clear_local_overrides": "Geräteeinstellungen löschen",
         "preview_text": "The quick brown fox jumps over the lazy dog. So wird der Text deiner Leseransicht aussehen.",
         "local_overrides_cleared": "Geräteeinstellungen zurückgesetzt",
@@ -224,11 +211,9 @@
         "save_hint": "Einstellungen nur für dieses Gerät speichern oder über alle Geräte synchronisieren.",
         "saved_everywhere_hint": "Auf all deinen Geräten gespeichert",
         "saved_with_device_hint": "Einige Einstellungen gelten nur für dieses Gerät.",
-        "save_as_default": "Als Standard speichern",
         "save_to_device": "Dieses Gerät",
         "sans": "Sans Serif",
-        "tooltip_preview_and_local": "Nicht gespeicherte Vorschaueinstellungen; Geräteeinstellungen weichen von den globalen Einstellungen ab",
-        "adjust_hint": "Passe die Einstellungen oben an, um eine Vorschau der Änderungen zu sehen"
+        "tooltip_preview_and_local": "Nicht gespeicherte Vorschaueinstellungen; Geräteeinstellungen weichen von den globalen Einstellungen ab"
       },
       "security": "Sicherheit",
       "password_hint_one": "Verwende mindestens {{count}} Zeichen.",
@@ -242,7 +227,6 @@
         "remove_confirm_title": "Avatar entfernen?",
         "updated": "Avatar aktualisiert",
         "removed": "Avatar entfernt",
-        "description": "Lade ein quadratisches Bild hoch, das du als Avatar verwenden möchtest.",
         "remove_confirm_description": "Dadurch wird dein aktuelles Profilfoto gelöscht.",
         "title": "Profilfoto",
         "remove": "Avatar entfernen"
@@ -280,8 +264,6 @@
       "no_preference": "Keine Präferenz",
       "curated_tags": "Kuratierte Tags",
       "curated_tags_description": "Beschränke die KI-Tag-Vergabe optional auf die Verwendung von Tags aus dieser Liste. Wenn keine Tags ausgewählt sind, generiert die KI Tags frei.",
-      "curated_tags_updated": "Kuratierte Tags aktualisiert",
-      "curated_tags_update_failed": "Ausgewählte Tags konnten nicht aktualisiert werden",
       "preferences_title": "KI-Einstellungen",
       "curated_tags_placeholder": "Kuratierte Tags auswählen",
       "applies_to": "Gilt für",
@@ -321,12 +303,6 @@
     "import": {
       "import_export": "Import / Export",
       "page_description": "Hole Lesezeichen aus anderen Diensten oder erstelle eine Kopie deiner eigenen.",
-      "import_export_bookmarks": "Lesezeichen importieren / exportieren",
-      "import_bookmarks_from_html_file": "Lesezeichen aus HTML-Datei importieren",
-      "import_bookmarks_from_pocket_export": "Lesezeichen aus Pocket-Export importieren",
-      "import_bookmarks_from_matter_export": "Lesezeichen aus Matter-Export importieren",
-      "import_bookmarks_from_omnivore_export": "Lesezeichen aus Omnivore-Export importieren",
-      "import_bookmarks_from_karakeep_export": "Lesezeichen aus Karakeep-Export importieren",
       "export_links_and_notes": "JSON enthält Links, Textnotizen, Titel, Tags und Listen. HTML enthält nur Links, Titel und Tags.",
       "imported_bookmarks": "Importierte Lesezeichen",
       "export_title": "Export",
@@ -344,13 +320,7 @@
       "invalid_file_expected": "Erwartetes Format: {{format}}",
       "invalid_file_help": "Zur Import-Anleitung",
       "quota_exceeded": "Import-Kontingent überschritten",
-      "progress": "{{done}} von {{total}} Lesezeichen verarbeitet",
-      "import_bookmarks_from_linkwarden_export": "Lesezeichen aus Linkwarden-Export importieren",
-      "import_bookmarks_from_tab_session_manager_export": "Lesezeichen aus Tab Session Manager importieren",
-      "import_bookmarks_from_mymind_export": "Lesezeichen aus mymind-Export importieren",
-      "import_bookmarks_from_instapaper_export": "Lesezeichen aus Instapaper-Export importieren",
-      "import_bookmarks_from_readwise_reader_export": "Lesezeichen aus Readwise-Reader-Export importieren",
-      "import_bookmarks_from_onetab_export": "Lesezeichen aus OneTab-Export importieren"
+      "progress": "{{done}} von {{total}} Lesezeichen verarbeitet"
     },
     "api_keys": {
       "delete_title": "API-Schlüssel löschen?",
@@ -358,10 +328,7 @@
       "api_keys": "API-Schlüssel",
       "new_api_key": "Neuer API-Schlüssel",
       "new_api_key_desc": "Gib deinem API-Schlüssel einen eindeutigen Namen.",
-      "key_success": "Schlüssel wurde erfolgreich erstellt",
-      "key_success_please_copy": "Bitte kopiere den Schlüssel und speichere ihn an einem sicheren Ort. Sobald du das Dialogfeld schließt, kannst du nicht mehr darauf zugreifen.",
       "regenerate_api_key": "API-Schlüssel neu generieren",
-      "key_regenerated": "Schlüssel wurde erfolgreich neu generiert",
       "key_regenerated_please_copy": "Bewahre ihn an einem sicheren Ort auf. Der alte Schlüssel wurde widerrufen und funktioniert nicht mehr.",
       "regenerate_warning": "„{{name}}“ neu generieren? Dies kann nicht rückgängig gemacht werden.",
       "regenerate_confirmation": "Dies widerruft den aktuellen Schlüssel und generiert einen neuen. Alle Anwendungen, die den aktuellen Schlüssel verwenden, funktionieren dann nicht mehr.",
@@ -479,8 +446,6 @@
     "broken_links": {
       "broken_links": "Defekte Links",
       "last_crawled_at": "Zuletzt geprüft",
-      "crawling_status": "Abrufstatus",
-      "crawling_failed": "Abrufen fehlgeschlagen",
       "description": "Überprüfe Links, die nicht abgerufen werden konnten, versuche sie erneut oder entferne alte Lesezeichen.",
       "category_all": "Erfordert Aufmerksamkeit",
       "category_blocked": "Zugriff blockiert",
@@ -525,7 +490,6 @@
       "delete_description": "Dadurch werden die ausgewählten Lesezeichen samt ihren Anhängen, Markierungen und Notizen dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
     },
     "webhooks": {
-      "webhook_url": "Webhook URL",
       "no_webhooks": "Noch keine Webhooks",
       "no_webhooks_description": "Füge eine URL hinzu und wähle die Ereignisse, bei denen sie aufgerufen werden soll: erstellt, bearbeitet oder abgerufen.",
       "webhook_created": "Webhook erstellt",
@@ -543,9 +507,6 @@
       "url_error": "Gib eine vollständige URL ein, z. B. https://example.com/webhook",
       "events": {
         "title": "Vorgänge",
-        "crawled": "Abgerufen",
-        "created": "erstellt",
-        "edited": "bearbeitet",
         "select": "Ereignisse auswählen",
         "search": "Ereignisse suchen",
         "none_found": "Keine Ereignisse gefunden",
@@ -566,20 +527,6 @@
       "no_assets_description": "Screenshots, gespeicherte Seiten und Dateien aus deinen Lesezeichen erscheinen hier.",
       "view_asset": "Anhang anzeigen",
       "view_bookmark": "Lesezeichen anzeigen",
-      "types": {
-        "screenshot": "Screenshot",
-        "pdf": "PDF",
-        "assetScreenshot": "Screenshot des Anhangs",
-        "fullPageArchive": "Gespeicherte Seite",
-        "precrawledArchive": "Gespeicherte Seite (hochgeladen)",
-        "bannerImage": "Bannerbild",
-        "video": "Video",
-        "bookmarkAsset": "Lesezeichen-Datei",
-        "linkHtmlContent": "HTML-Inhalt",
-        "userUploaded": "Hochgeladene Datei",
-        "avatar": "Avatar",
-        "unknown": "Unbekannt"
-      },
       "no_bookmark": "Kein Lesezeichen",
       "asset_deleted": "Anhang gelöscht",
       "sort_label": "Anhänge sortieren",
@@ -589,10 +536,7 @@
       "total_other": "{{count}} Anhänge · {{size}}",
       "manage_assets": "Speicher",
       "no_assets": "Noch keine Anhänge",
-      "page_description": "Sieh nach, was Speicherplatz belegt, und entferne, was du nicht brauchst.",
-      "asset_type": "Anhangstyp",
-      "bookmark_link": "Lesezeichen-Link",
-      "asset_link": "Anhang-Link"
+      "page_description": "Sieh nach, was Speicherplatz belegt, und entferne, was du nicht brauchst."
     },
     "rules": {
       "conditions_types": {
@@ -750,9 +694,7 @@
       "excl_vat": "zzgl. MwSt.",
       "yearly_savings": "Sparen Sie {{percent}}%",
       "pro_feature_bookmarks": "50.000 Lesezeichen",
-      "pro_feature_storage": "50 GB Speicherplatz",
-      "pro_feature_ai_tagging": "KI-gestützte Verschlagwortung",
-      "pro_feature_full_text_search": "Volltextsuche"
+      "pro_feature_storage": "50 GB Speicherplatz"
     },
     "import_sessions": {
       "title": "Import-Sitzungen",
@@ -1002,12 +944,10 @@
     "users_list": {
       "users_list": "Benutzer",
       "create_user": "Neuer Benutzer",
-      "change_role": "Rolle ändern",
       "reset_password": "Passwort zurücksetzen",
       "delete_user": "Benutzer löschen",
       "num_bookmarks": "Lesezeichen",
       "asset_sizes": "Speicher",
-      "local_user": "Lokaler Benutzer",
       "confirm_password": "Passwort bestätigen",
       "delete_user_confirm_description": "„{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
       "unlimited": "Unbegrenzt",
@@ -1031,10 +971,8 @@
     "admin_tools": {
       "admin_tools": "Admin-Tools",
       "bookmark_debugger": "Lesezeichen-Debugger",
-      "bookmark_id": "Bookmark-ID",
       "bookmark_id_placeholder": "Lesezeichen-ID",
       "lookup": "Nachschlagen",
-      "debug_info": "Debug-Informationen",
       "basic_info": "Basisinformationen",
       "status": "Status",
       "content": "Inhalt",
@@ -1043,7 +981,6 @@
       "url": "URL",
       "source_url": "Quell-URL",
       "asset_type": "Anhangstyp",
-      "file_name": "Dateiname",
       "owner_user_id": "Benutzer-ID des Eigentümers",
       "tagging_status": "Tagging-Status",
       "summarization_status": "Zusammenfassungsstatus",
@@ -1054,7 +991,6 @@
       "reindex": "Neu indizieren",
       "retag": "Neu verschlagworten",
       "resummarize": "Neu zusammenfassen",
-      "bookmark_not_found": "Lesezeichen nicht gefunden",
       "action_success": "Aktion erfolgreich abgeschlossen",
       "action_failed": "Aktion fehlgeschlagen",
       "recrawl_queued": "Erneutes Crawlen in die Warteschlange gestellt",
@@ -1137,7 +1073,6 @@
       "current": "Aktuelle Mitarbeiter",
       "enter_email": "E-Mail-Adresse eingeben",
       "please_enter_email": "Bitte gib eine E-Mail-Adresse ein",
-      "added_successfully": "Mitarbeiter erfolgreich hinzugefügt",
       "failed_to_add": "Mitarbeiter konnte nicht hinzugefügt werden",
       "removed": "Mitarbeiter entfernt",
       "failed_to_remove": "Mitarbeiter konnte nicht entfernt werden",
@@ -1189,7 +1124,6 @@
     "summary_bookmark_other": "{{count}} Lesezeichen",
     "items_count_one": "{{count}} Lesezeichen",
     "items_count_other": "{{count}} Lesezeichen",
-    "list_name": "Listenname",
     "builder": {
       "age": "Alter",
       "any": "Beliebig",
@@ -1288,7 +1222,6 @@
   "preview": {
     "view_original": "Original anzeigen",
     "open_on_host": "Auf {{host}} öffnen",
-    "cached_content": "Zwischengespeicherter Inhalt",
     "reader_view": "Leseansicht",
     "page_overview": "Seitenübersicht",
     "try_reader_view": "Leseansicht ausprobieren",
@@ -1327,11 +1260,9 @@
       "no_video": "Noch kein Video — Jetzt speichern"
     },
     "reader_options": "Leseoptionen",
-    "lists_add": "Zur Liste hinzufügen",
     "lists_search": "Listen durchsuchen…",
     "lists_none_found": "Keine Listen gefunden",
     "renderer_error": "Darstellungsfehler",
-    "upload_file": "Datei hochladen",
     "saved": "Gespeichert",
     "saving": "Wird gespeichert…",
     "note_save_failed": "Deine Notiz konnte nicht gespeichert werden",
@@ -1345,10 +1276,7 @@
     "published_on": "Veröffentlicht am {{date}}",
     "by_author": "Von {{author}}",
     "note_placeholder": "Notiz hinzufügen…",
-    "edit_note": "Notiz bearbeiten",
     "note_title_label": "Titel (optional)",
-    "collapse_section": "Einklappen",
-    "expand_section": "Ausklappen",
     "attachments": {
       "add_banner": "Bannerbild hinzufügen",
       "upload_file": "Datei hochladen",
@@ -1386,7 +1314,6 @@
     "multiple_urls_dialog_desc": "Die Eingabe enthält mehrere URLs in separaten Zeilen. Möchtest du sie als separate Lesezeichen importieren?",
     "import_as_text": "Als Text-Lesezeichen importieren",
     "import_as_separate_bookmarks": "Als separate Lesezeichen importieren",
-    "placeholder": "Füge einen Link oder ein Bild ein, schreibe eine Notiz oder ziehe ein Bild hierher …",
     "new_item": "Neues Lesezeichen",
     "disabled_submissions": "Einsendungen sind deaktiviert",
     "unsaved_changes": {
@@ -1396,15 +1323,11 @@
       "keep_editing": "Weiter bearbeiten"
     },
     "text_toolbar": {
-      "align_right": "Rechtsbündig",
       "raw_markdown": "Markdown-Quelltext",
       "italic": "Kursiv",
-      "underline": "Unterstrichen",
       "strikethrough": "Durchgestrichen",
       "code": "Quellcode",
       "highlight": "Hervorheben",
-      "align_left": "Linksbündig",
-      "align_center": "Zentriert",
       "markdown_shortcuts": {
         "label": "Markdown-Verknüpfungen",
         "inline_code": {
@@ -1440,8 +1363,6 @@
           "label": "Aufzählungsliste"
         }
       },
-      "undo": "Rückgängig",
-      "redo": "Wiederholen",
       "bold": "Fett"
     },
     "drop_files": "Bild, PDF oder Markdown-Datei hier ablegen",
@@ -1485,14 +1406,12 @@
     "lists": {
       "created": "Liste erstellt",
       "updated": "Liste aktualisiert",
-      "deleted": "Liste gelöscht",
       "merged": "Liste zusammengeführt"
     },
     "tags": {
       "created": "Tag erstellt",
       "failed_to_create": "Tag konnte nicht erstellt werden",
-      "updated": "Tag aktualisiert",
-      "failed_to_update": "Fehler beim Aktualisieren des Tags"
+      "updated": "Tag aktualisiert"
     }
   },
   "cleanups": {
@@ -1524,7 +1443,6 @@
     "not_found_description": "Die gesuchte Liste existiert nicht oder wurde möglicherweise entfernt."
   },
   "highlights": {
-    "no_highlights": "Du hast noch keine Highlights.",
     "empty_title": "Noch keine Markierungen",
     "empty_description": "Markiere Text in der Leseansicht eines Lesezeichens und wähle eine Farbe, um ihn hier zu speichern.",
     "clear_filter": "Filter zurücksetzen",
@@ -1606,7 +1524,6 @@
     "title_does_not_contain": "Titel enthält nicht",
     "is_broken_link": "Hat defekten Link",
     "tags": "Schlagwörter",
-    "no_suggestions": "Keine Vorschläge",
     "filters": "Filter",
     "is_not_broken_link": "Hat funktionierenden Link",
     "lists": "Listen",
@@ -1623,11 +1540,7 @@
     "mode_semantic_description": "Finden Sie konzeptionell ähnliche Lesezeichen, selbst ohne gemeinsame Wörter. Langsamer als die Stichwortsuche.",
     "short_placeholder": "Suchen…",
     "query_language_help": "Hilfe zur Suchsprache",
-    "not_configured_title": "Die Suche ist auf diesem Server nicht konfiguriert",
-    "not_configured_description": "Die Volltextsuche benötigt Meilisearch. Setze MEILI_ADDR in der Serverkonfiguration, um sie zu aktivieren.",
-    "not_configured_docs": "Konfigurationsdokumentation lesen",
     "unavailable_title": "Die Suche ist auf diesem Server nicht verfügbar. Wende dich an deinen Administrator.",
-    "unavailable_browse": "Du kannst deine Tags und Listen trotzdem durchstöbern.",
     "keyword_placeholder": "Suche in Titeln, Texten, URLs und Tags…",
     "hybrid_placeholder": "Suche nach Wörtern oder Bedeutung…",
     "semantic_placeholder": "Beschreiben Sie, woran Sie sich erinnern…"
@@ -1681,7 +1594,6 @@
     "loading": "Dein Jahr wird zusammengestellt…",
     "failed_to_load": "Dein Jahresrückblick {{year}} konnte nicht geladen werden. Versuch es gleich noch einmal.",
     "retry": "Erneut versuchen",
-    "footer": "Gemacht mit Karakeep",
     "cover": {
       "title": "Dein Jahr, gespeichert.",
       "hint": "Tippe, um durchzublättern."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Seite nicht gefunden",
-    "go_back": "Zurück",
-    "go_home": "Zur Startseite",
     "try_again": "Erneut versuchen"
   }
 }

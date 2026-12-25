@@ -306,20 +306,6 @@ export function EditWebhookDialog({
             >
               <FormField
                 control={form.control}
-                name="webhookId"
-                render={({ field }) => {
-                  return (
-                    <FormItem className="hidden">
-                      <FormControl>
-                        <Input type="hidden" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-              <FormField
-                control={form.control}
                 name="url"
                 render={({ field }) => {
                   return (
@@ -450,17 +436,6 @@ export function EditTokenDialog({
             className="flex flex-col gap-3"
             onSubmit={form.handleSubmit((value) => updateWebhook(value))}
           >
-            <FormField
-              control={form.control}
-              name="webhookId"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
             <FormField
               control={form.control}
               name="token"

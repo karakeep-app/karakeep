@@ -194,11 +194,7 @@ export function MergeListModal({
                   {t("actions.cancel")}
                 </Button>
               </DialogClose>
-              <ActionButton
-                type="submit"
-                onClick={onSubmit}
-                loading={isMerging}
-              >
+              <ActionButton type="submit" loading={isMerging}>
                 {t("actions.merge")}
               </ActionButton>
             </DialogFooter>

@@ -75,5 +75,4 @@ export const instagramRenderer: ContentRenderer = {
   icon: Instagram,
   canRender: canRenderInstagram,
   component: InstagramRendererComponent,
-  priority: 10,
 };

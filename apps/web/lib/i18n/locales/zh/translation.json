@@ -4,7 +4,6 @@
     "name": "名称",
     "email": "电子邮件",
     "password": "密码",
-    "action": "操作",
     "actions": "操作",
     "created_at": "创建于",
     "key": "键",
@@ -18,7 +17,6 @@
     "page_not_found_description": "此页面可能已移动，或者不存在。",
     "untitled": "无标题",
     "lists": "列表",
-    "experimental": "实验性",
     "search": "搜索",
     "tags": "标签",
     "note": "笔记",
@@ -30,27 +28,22 @@
     "highlights": "高亮",
     "source": "来源",
     "bookmark_types": {
-      "title": "书签类型",
       "link": "链接",
       "text": "文字",
       "media": "媒体"
     },
     "type": "类型",
-    "size": "大小",
     "updated_at": "更新于",
     "title": "标题",
     "description": "描述",
     "summary": "摘要",
-    "quota": "配额",
     "bookmarks": "书签",
-    "storage": "存储",
     "actions_for": "{{name}} 的操作",
     "delete_named": "删除 {{name}}？",
     "optional_field": "{{label}}（可选）",
     "show_password": "显示密码",
     "hide_password": "隐藏密码",
     "pdf": "已保存的 PDF",
-    "default": "默认",
     "id": "ID",
     "last_used": "上次使用"
   },
@@ -85,7 +78,6 @@
     "drag_to_list": "拖动到列表",
     "go_back": "返回",
     "go_home": "返回主页",
-    "change_layout": "更改布局",
     "archive": "归档",
     "unarchive": "恢复",
     "unarchive_hint": "移回主页",
@@ -125,7 +117,6 @@
       "oldest_first": "最早优先",
       "relevant_first": "最相关优先"
     },
-    "open_editor": "打开编辑器",
     "toggle_show_archived": "显示已归档",
     "confirm": "确认",
     "regenerate": "重新生成",
@@ -171,10 +162,8 @@
       "current_password": "当前密码",
       "new_password": "新密码",
       "confirm_new_password": "确认新密码",
-      "options": "选项",
       "interface_lang": "界面语言",
       "user_settings": {
-        "user_settings_updated": "设置已更新",
         "bookmark_click_action": {
           "title": "书签点击操作",
           "open_external_url": "打开原始 URL",
@@ -188,7 +177,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "设备特定的设置已激活",
-        "using_default": "正在使用客户端默认值",
         "clear_override_hint": "清除设备覆盖以使用全局设置（{{value}}）。",
         "font_size": "字体大小",
         "font_family": "字体系列",
@@ -210,7 +198,6 @@
         "increase_line_height": "增大行高",
         "serif": "衬线",
         "preview": "预览",
-        "not_set": "未设置",
         "clear_local_overrides": "清除设备设置",
         "preview_text": "敏捷的棕色狐狸跳过懒惰的狗。这是您的阅读器视图文本的显示方式。",
         "local_overrides_cleared": "设备设置已清除",
@@ -221,11 +208,9 @@
         "save_hint": "仅保存此设备的设置，或在所有设备间同步。",
         "saved_everywhere_hint": "已保存到您的所有设备",
         "saved_with_device_hint": "部分设置仅适用于此设备。",
-        "save_as_default": "保存为默认值",
         "save_to_device": "此设备",
         "sans": "无衬线",
-        "tooltip_preview_and_local": "未保存的预览更改；设备设置与全局设置不同",
-        "adjust_hint": "调整以上设置以预览更改"
+        "tooltip_preview_and_local": "未保存的预览更改；设备设置与全局设置不同"
       },
       "security": "安全",
       "password_hint_other": "请至少使用 {{count}} 个字符。",
@@ -238,7 +223,6 @@
         "remove_confirm_title": "移除虚拟形象？",
         "updated": "虚拟形象已更新",
         "removed": "虚拟形象已移除",
-        "description": "上传一张方形图片作为您的虚拟形象。",
         "remove_confirm_description": "这会清除您当前的头像照片。",
         "title": "头像照片",
         "remove": "移除虚拟形象"
@@ -276,8 +260,6 @@
       "no_preference": "无偏好",
       "curated_tags": "精选标签",
       "curated_tags_description": "（可选）将 AI 标签限制为仅使用此列表中的标签。如果未选择任何标签，AI 将随意生成标签。",
-      "curated_tags_updated": "精选标签已更新",
-      "curated_tags_update_failed": "更新精选标签失败",
       "preferences_title": "AI 偏好",
       "curated_tags_placeholder": "选择精选标签",
       "applies_to": "适用于",
@@ -317,12 +299,6 @@
     "import": {
       "import_export": "导入/导出",
       "page_description": "从其他服务导入书签，或导出一份您的书签副本。",
-      "import_export_bookmarks": "导入/导出书签",
-      "import_bookmarks_from_html_file": "从 HTML 文件导入书签",
-      "import_bookmarks_from_pocket_export": "从 Pocket 导出文件导入书签",
-      "import_bookmarks_from_matter_export": "从 Matter 导出文件导入书签",
-      "import_bookmarks_from_omnivore_export": "从 Omnivore 导出文件导入书签",
-      "import_bookmarks_from_karakeep_export": "从 Karakeep 导出文件导入书签",
       "export_links_and_notes": "JSON 包含链接、文本笔记、标题、标签和列表。HTML 仅包含链接、标题和标签。",
       "imported_bookmarks": "已导入的书签",
       "export_title": "导出",
@@ -340,13 +316,7 @@
       "invalid_file_expected": "预期格式：{{format}}",
       "invalid_file_help": "查看导入指南",
       "quota_exceeded": "已超出导入配额",
-      "progress": "已处理 {{done}} / {{total}} 个书签",
-      "import_bookmarks_from_linkwarden_export": "从 Linkwarden 导出文件导入书签",
-      "import_bookmarks_from_tab_session_manager_export": "从 Tab Session Manager 导入书签",
-      "import_bookmarks_from_mymind_export": "从 mymind 导出文件导入书签",
-      "import_bookmarks_from_instapaper_export": "从 Instapaper 导出文件导入书签",
-      "import_bookmarks_from_readwise_reader_export": "从 Readwise Reader 导出文件导入书签",
-      "import_bookmarks_from_onetab_export": "从 OneTab 导出文件导入书签"
+      "progress": "已处理 {{done}} / {{total}} 个书签"
     },
     "api_keys": {
       "delete_title": "删除 API 密钥？",
@@ -354,10 +324,7 @@
       "api_keys": "API 密钥",
       "new_api_key": "新建 API 密钥",
       "new_api_key_desc": "为您的 API 密钥起一个唯一的名称。",
-      "key_success": "密钥创建成功",
-      "key_success_please_copy": "请复制密钥并妥善保存。一旦关闭对话框，您将无法再次访问它。",
       "regenerate_api_key": "重新生成 API 密钥",
-      "key_regenerated": "密钥已成功重新生成",
       "key_regenerated_please_copy": "请将其保存在安全的地方。旧密钥已被撤销，将不再起作用。",
       "regenerate_warning": "重新生成“{{name}}”？此操作无法撤销。",
       "regenerate_confirmation": "这将撤销当前密钥并生成一个新密钥。任何使用当前密钥的应用程序都将停止工作。",
@@ -475,8 +442,6 @@
     "broken_links": {
       "broken_links": "失效链接",
       "last_crawled_at": "上次检查",
-      "crawling_status": "抓取状态",
-      "crawling_failed": "抓取失败",
       "description": "查看无法获取的链接，重试抓取或删除旧书签。",
       "category_all": "需要处理",
       "category_blocked": "访问被阻止",
@@ -518,7 +483,6 @@
     },
     "webhooks": {
       "edit_webhook": "编辑网络钩子",
-      "webhook_url": "网络钩子链接",
       "no_webhooks": "还没有网络钩子",
       "no_webhooks_description": "添加一个 URL 并选择触发它的事件：创建、编辑或抓取。",
       "webhook_created": "网络钩子已创建",
@@ -534,13 +498,10 @@
       "description": "将书签变更发送到您自己的服务。",
       "url_error": "请输入完整的 URL，例如 https://example.com/webhook",
       "events": {
-        "created": "创造了",
-        "edited": "已修改",
         "select": "选择事件",
         "search": "搜索事件",
         "none_found": "未找到事件",
         "select_at_least_one": "请至少选择一个事件",
-        "crawled": "已爬取",
         "title": "事件"
       },
       "auth_token": "认证 Token",
@@ -555,29 +516,12 @@
       "manage_assets": "存储",
       "no_assets": "还没有附件",
       "page_description": "查看哪些内容占用了空间，并删除不需要的内容。",
-      "asset_type": "附件类型",
-      "bookmark_link": "书签链接",
-      "asset_link": "附件链接",
       "delete_asset": "删除附件",
       "delete_asset_title": "删除附件？",
       "delete_asset_confirmation": "删除此附件？此操作无法撤销。",
       "no_assets_description": "书签中的截图、已保存的页面和文件会显示在这里。",
       "view_asset": "查看附件",
       "view_bookmark": "查看书签",
-      "types": {
-        "screenshot": "截图",
-        "pdf": "PDF",
-        "assetScreenshot": "附件截图",
-        "fullPageArchive": "已保存的页面",
-        "precrawledArchive": "已保存的页面（上传）",
-        "bannerImage": "横幅图片",
-        "video": "视频",
-        "bookmarkAsset": "书签文件",
-        "linkHtmlContent": "HTML 内容",
-        "userUploaded": "已上传的文件",
-        "avatar": "头像",
-        "unknown": "未知"
-      },
       "no_bookmark": "无书签",
       "asset_deleted": "附件已删除",
       "sort_label": "附件排序",
@@ -740,9 +684,7 @@
       "excl_vat": "不含增值税",
       "yearly_savings": "节省 {{percent}}%",
       "pro_feature_bookmarks": "50,000 个书签",
-      "pro_feature_storage": "50GB 存储空间",
-      "pro_feature_ai_tagging": "AI 驱动的标签功能",
-      "pro_feature_full_text_search": "全文检索"
+      "pro_feature_storage": "50GB 存储空间"
     },
     "import_sessions": {
       "title": "导入会话",
@@ -992,12 +934,10 @@
     "users_list": {
       "users_list": "用户",
       "create_user": "新建用户",
-      "change_role": "更改角色",
       "reset_password": "重置密码",
       "delete_user": "删除用户",
       "num_bookmarks": "书签",
       "asset_sizes": "存储",
-      "local_user": "本地用户",
       "confirm_password": "确认密码",
       "delete_user_confirm_description": "删除“{{name}}”？此操作无法撤销。",
       "unlimited": "无限制",
@@ -1021,10 +961,8 @@
     "admin_tools": {
       "admin_tools": "管理工具",
       "bookmark_debugger": "书签调试器",
-      "bookmark_id": "书签 ID",
       "bookmark_id_placeholder": "书签 ID",
       "lookup": "查找",
-      "debug_info": "调试信息",
       "basic_info": "基本信息",
       "status": "状态",
       "content": "内容",
@@ -1033,7 +971,6 @@
       "url": "URL",
       "source_url": "源 URL",
       "asset_type": "资源类型",
-      "file_name": "文件名",
       "owner_user_id": "所有者用户 ID",
       "tagging_status": "标记状态",
       "summarization_status": "摘要状态",
@@ -1044,7 +981,6 @@
       "reindex": "重新索引",
       "retag": "重新标记",
       "resummarize": "重新总结",
-      "bookmark_not_found": "找不到书签",
       "action_success": "操作成功完成",
       "action_failed": "操作失败",
       "recrawl_queued": "重新抓取已加入队列",
@@ -1127,7 +1063,6 @@
       "current": "当前协作者",
       "enter_email": "输入电子邮件地址",
       "please_enter_email": "请输入一个电子邮件地址",
-      "added_successfully": "已成功添加协作者",
       "failed_to_add": "添加协作者失败",
       "removed": "已移除协作者",
       "failed_to_remove": "移除协作者失败",
@@ -1179,7 +1114,6 @@
     "summary_bookmark_other": "{{count}} 书签",
     "items_count_one": "{{count}} 个项目",
     "items_count_other": "{{count}} 个书签",
-    "list_name": "列表名称",
     "builder": {
       "age": "时间",
       "any": "任意",
@@ -1277,7 +1211,6 @@
   "preview": {
     "view_original": "查看原文",
     "open_on_host": "在 {{host}} 上打开",
-    "cached_content": "缓存内容",
     "reader_view": "阅读器视图",
     "page_overview": "页面概览",
     "try_reader_view": "试试阅读器视图",
@@ -1316,11 +1249,9 @@
       "no_video": "还没有视频 — 保存一份"
     },
     "reader_options": "阅读器选项",
-    "lists_add": "添加到列表",
     "lists_search": "搜索列表…",
     "lists_none_found": "未找到列表",
     "renderer_error": "渲染器错误",
-    "upload_file": "上传文件",
     "saved": "已保存",
     "saving": "正在保存…",
     "note_save_failed": "无法保存您的笔记",
@@ -1334,10 +1265,7 @@
     "published_on": "发布于 {{date}}",
     "by_author": "作者：{{author}}",
     "note_placeholder": "添加笔记…",
-    "edit_note": "编辑笔记",
     "note_title_label": "标题（可选）",
-    "collapse_section": "折叠",
-    "expand_section": "展开",
     "attachments": {
       "add_banner": "添加横幅图片",
       "upload_file": "上传文件",
@@ -1375,7 +1303,6 @@
     "multiple_urls_dialog_desc": "输入包含多行上的多个URL。您要将它们作为单独的书签导入吗？",
     "import_as_text": "作为文本书签导入",
     "import_as_separate_bookmarks": "作为单独的书签导入",
-    "placeholder": "粘贴链接或图像，写笔记或将图像拖放到此处…",
     "new_item": "新建书签",
     "disabled_submissions": "提交已禁用",
     "unsaved_changes": {
@@ -1386,10 +1313,7 @@
     },
     "text_toolbar": {
       "bold": "粗体",
-      "underline": "下划线",
       "code": "代码",
-      "align_center": "居中对齐",
-      "align_right": "右对齐",
       "raw_markdown": "原始 Markdown",
       "markdown_shortcuts": {
         "label": "Markdown快捷键",
@@ -1428,10 +1352,7 @@
       },
       "italic": "斜体",
       "highlight": "高亮",
-      "strikethrough": "删除线",
-      "undo": "取消",
-      "redo": "重做",
-      "align_left": "左对齐"
+      "strikethrough": "删除线"
     },
     "drop_files": "拖放图片、PDF 或 Markdown 文件",
     "placeholder_v2": "粘贴链接、写笔记或拖放图片……"
@@ -1471,14 +1392,12 @@
     "lists": {
       "created": "列表已创建",
       "updated": "列表已更新",
-      "merged": "列表已合并",
-      "deleted": "列表已删除"
+      "merged": "列表已合并"
     },
     "tags": {
       "created": "标签已创建",
       "failed_to_create": "创建标签失败",
-      "updated": "标签已更新",
-      "failed_to_update": "更新标签失败"
+      "updated": "标签已更新"
     }
   },
   "cleanups": {
@@ -1554,7 +1473,6 @@
     "title_does_not_contain": "标题不包含",
     "is_broken_link": "链接已失效",
     "tags": "标签",
-    "no_suggestions": "没有建议",
     "filters": "筛选器",
     "is_not_broken_link": "链接可用",
     "lists": "列表",
@@ -1571,11 +1489,7 @@
     "mode_semantic_description": "即使没有共同的词汇，也能找到概念相似的书签。比关键词搜索慢。",
     "short_placeholder": "搜索…",
     "query_language_help": "搜索查询语言帮助",
-    "not_configured_title": "此服务器未配置搜索",
-    "not_configured_description": "全文搜索需要 Meilisearch。请在服务器配置中设置 MEILI_ADDR 以启用。",
-    "not_configured_docs": "阅读配置文档",
     "unavailable_title": "此服务器上的搜索不可用，请联系管理员。",
-    "unavailable_browse": "您仍然可以浏览标签和列表。",
     "keyword_placeholder": "搜索标题、文本、URL 和标签…",
     "hybrid_placeholder": "按词汇或含义搜索…",
     "semantic_placeholder": "描述你记忆中的内容…"
@@ -1598,7 +1512,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "你目前没有高亮的地方。",
     "empty_title": "还没有高亮",
     "empty_description": "在书签的阅读器视图中选择文本并选取一种颜色，即可将其保存在这里。",
     "clear_filter": "清除筛选",
@@ -1664,7 +1577,6 @@
     "loading": "正在整理你的这一年…",
     "failed_to_load": "无法加载你的 {{year}} 年度报告。请稍后重试。",
     "retry": "重试",
-    "footer": "用 Karakeep 制作",
     "cover": {
       "title": "你的这一年，已保存。",
       "hint": "点按即可翻看。"
@@ -1784,9 +1696,6 @@
     }
   },
   "errors": {
-    "page_not_found": "页面未找到",
-    "go_back": "返回",
-    "go_home": "返回主页",
     "try_again": "重试"
   }
 }

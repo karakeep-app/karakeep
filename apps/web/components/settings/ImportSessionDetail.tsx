@@ -418,13 +418,6 @@ export default function ImportSessionDetail({
             </div>
           )}
 
-          {/* Message */}
-          {stats.message && (
-            <div className="rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground dark:bg-muted/20">
-              {stats.message}
-            </div>
-          )}
-
           {/* Action buttons */}
           <div className="flex items-center justify-end">
             <div className="flex flex-wrap items-center justify-end gap-2">

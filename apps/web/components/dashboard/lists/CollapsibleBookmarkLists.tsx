@@ -21,7 +21,6 @@ type IsOpenFunc = (list: ZBookmarkListTreeNode) => boolean;
 const OPEN_LISTS_STORAGE_KEY = "karakeep-open-lists";
 
 function readOpenListIdsFromStorage(): Set<string> {
-  if (typeof window === "undefined") return new Set();
   try {
     const stored = localStorage.getItem(OPEN_LISTS_STORAGE_KEY);
     const parsed: unknown = stored ? JSON.parse(stored) : [];
@@ -33,7 +32,6 @@ function readOpenListIdsFromStorage(): Set<string> {
 }
 
 function writeOpenListIdsToStorage(ids: Set<string>): void {
-  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(OPEN_LISTS_STORAGE_KEY, JSON.stringify([...ids]));
   } catch {

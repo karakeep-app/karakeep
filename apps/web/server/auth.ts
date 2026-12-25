@@ -211,7 +211,6 @@ export interface AuthSession {
     image?: string | null;
     role: "admin" | "user";
   };
-  expires: string;
 }
 
 function normalizeSafeDisplayName(name: string | null | undefined): string {
@@ -807,7 +806,6 @@ async function fetchServerAuthSession(): Promise<AuthSession | null> {
       image: session.user.image,
       role: session.user.role === "admin" ? "admin" : "user",
     },
-    expires: session.session.expiresAt.toISOString(),
   };
 }
 

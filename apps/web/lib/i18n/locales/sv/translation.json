@@ -5,9 +5,7 @@
     "password": "Lösenord",
     "created_at": "Skapad den",
     "key": "Nyckel",
-    "action": "Åtgärd",
     "actions": "Åtgärder",
-    "experimental": "Experimentell",
     "attachments": "Bilagor",
     "screenshot": "Skärmdump",
     "roles": {
@@ -30,27 +28,22 @@
     "highlights": "Höjdpunkter",
     "source": "Källa",
     "bookmark_types": {
-      "title": "Bokmärkestyp",
       "link": "Länk",
       "text": "Text",
       "media": "Media"
     },
-    "size": "Storlek",
     "type": "Typ",
     "updated_at": "Uppdaterad",
     "title": "Titel",
     "description": "Beskrivning",
     "summary": "Sammanfattning",
-    "quota": "Kvot",
     "bookmarks": "Bokmärken",
-    "storage": "Lagring",
     "actions_for": "Åtgärder för {{name}}",
     "delete_named": "Radera {{name}}?",
     "optional_field": "{{label}} (valfritt)",
     "show_password": "Visa lösenord",
     "hide_password": "Dölj lösenord",
     "pdf": "Sparad PDF",
-    "default": "Standard",
     "id": "ID",
     "last_used": "Senast använd"
   },
@@ -112,7 +105,6 @@
     "favorite": "Favoritmarkera",
     "copy_link": "Kopiera länk",
     "create": "Skapa",
-    "change_layout": "Ändra layout",
     "edit_tags": "Redigera taggar",
     "summarize_with_ai": "Sammanfatta med AI",
     "save": "Spara",
@@ -128,7 +120,6 @@
     "close_bulk_edit": "Stäng massredigering",
     "bulk_edit": "Massredigera",
     "apply_all": "Tillämpa alla",
-    "open_editor": "Öppna redigeraren",
     "toggle_show_archived": "Visa arkiverade",
     "confirm": "Bekräfta",
     "regenerate": "Återskapa",
@@ -174,9 +165,7 @@
       "confirm_new_password": "Bekräfta nytt lösenord",
       "change_password": "Ändra lösenord",
       "new_password": "Nytt lösenord",
-      "options": "Alternativ",
       "user_settings": {
-        "user_settings_updated": "Inställningarna har uppdaterats",
         "bookmark_click_action": {
           "title": "Åtgärd vid klick på bokmärke",
           "open_external_url": "Öppna ursprunglig URL",
@@ -190,7 +179,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Enhetsspecifika inställningar aktiva",
-        "using_default": "Använder klientstandard",
         "clear_override_hint": "Rensa enhetsinställningen för att använda den globala inställningen ({{value}}).",
         "font_size": "Teckenstorlek",
         "font_family": "Typsnittsfamilj",
@@ -212,7 +200,6 @@
         "increase_line_height": "Öka radhöjd",
         "serif": "Serif",
         "preview": "Förhandsgranskning",
-        "not_set": "Ej inställt",
         "clear_local_overrides": "Rensa enhetsinställningar",
         "preview_text": "The quick brown fox jumps over the lazy dog. Så här kommer din läsarvytext att se ut.",
         "local_overrides_cleared": "Enhetsinställningarna har rensats",
@@ -223,11 +210,9 @@
         "save_hint": "Spara inställningarna endast för den här enheten eller synkronisera dem över alla enheter.",
         "saved_everywhere_hint": "Sparat på alla dina enheter",
         "saved_with_device_hint": "Vissa inställningar gäller endast den här enheten.",
-        "save_as_default": "Spara som standard",
         "save_to_device": "Den här enheten",
         "sans": "Sans serif",
-        "tooltip_preview_and_local": "Osparade ändringar i förhandsvisningen; enhetsinställningarna skiljer sig från de globala",
-        "adjust_hint": "Justera inställningarna ovan för att förhandsvisa ändringarna"
+        "tooltip_preview_and_local": "Osparade ändringar i förhandsvisningen; enhetsinställningarna skiljer sig från de globala"
       },
       "security": "Säkerhet",
       "password_hint_one": "Använd minst {{count}} tecken.",
@@ -241,7 +226,6 @@
         "remove_confirm_title": "Ta bort avatar?",
         "updated": "Avatar uppdaterad",
         "removed": "Avatar borttagen",
-        "description": "Ladda upp en kvadratisk bild för att använda som din avatar.",
         "remove_confirm_description": "Detta kommer att ta bort ditt nuvarande profilfoto.",
         "title": "Profilbild",
         "remove": "Ta bort avatar"
@@ -306,8 +290,6 @@
       "no_preference": "Ingen preferens",
       "curated_tags": "Kurerade taggar",
       "curated_tags_description": "Begränsa eventuellt AI-taggning till att endast använda taggar från den här listan. När inga taggar är valda genererar AI:n taggar fritt.",
-      "curated_tags_updated": "Kurerade taggar har uppdaterats",
-      "curated_tags_update_failed": "Det gick inte att uppdatera kurerade taggar",
       "preferences_title": "AI-inställningar",
       "curated_tags_placeholder": "Välj kurerade taggar",
       "applies_to": "Gäller för",
@@ -320,8 +302,6 @@
     "import": {
       "import_export": "Importera / exportera",
       "page_description": "Hämta in bokmärken från andra tjänster, eller ta en kopia av dina egna.",
-      "import_export_bookmarks": "Importera / exportera bokmärken",
-      "import_bookmarks_from_omnivore_export": "Importera bokmärken från Omnivore-export",
       "imported_bookmarks": "Importerade bokmärken",
       "export_title": "Exportera",
       "export_format": "Format",
@@ -339,17 +319,7 @@
       "invalid_file_help": "Se importguiden",
       "quota_exceeded": "Importkvoten har överskridits",
       "progress": "{{done}} av {{total}} bokmärken bearbetade",
-      "import_bookmarks_from_karakeep_export": "Importera bokmärken från Karakeep-export",
-      "import_bookmarks_from_html_file": "Importera bokmärken från HTML-fil",
-      "import_bookmarks_from_pocket_export": "Importera bokmärken från Pocket-export",
-      "import_bookmarks_from_matter_export": "Importera bokmärken från Matter-export",
-      "export_links_and_notes": "JSON innehåller länkar, textanteckningar, titlar, taggar och listor. HTML innehåller endast länkar, titlar och taggar.",
-      "import_bookmarks_from_linkwarden_export": "Importera bokmärken från Linkwarden-export",
-      "import_bookmarks_from_tab_session_manager_export": "Importera bokmärken från Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importera bokmärken från mymind-export",
-      "import_bookmarks_from_instapaper_export": "Importera bokmärken från Instapaper-export",
-      "import_bookmarks_from_readwise_reader_export": "Importera bokmärken från Readwise Reader-export",
-      "import_bookmarks_from_onetab_export": "Importera bokmärken från OneTab-export"
+      "export_links_and_notes": "JSON innehåller länkar, textanteckningar, titlar, taggar och listor. HTML innehåller endast länkar, titlar och taggar."
     },
     "api_keys": {
       "delete_title": "Radera API-nyckel?",
@@ -357,10 +327,7 @@
       "api_keys": "API-nycklar",
       "new_api_key": "Ny API-nyckel",
       "new_api_key_desc": "Ge din API-nyckel ett unikt namn.",
-      "key_success_please_copy": "Kopiera nyckeln och lagra den på en säker plats. När du stänger dialogrutan kommer du inte att kunna nå den igen.",
-      "key_success": "Nyckeln skapades utan problem",
       "regenerate_api_key": "Återskapa API-nyckel",
-      "key_regenerated": "Nyckeln har återskapats",
       "key_regenerated_please_copy": "Spara den på ett säkert ställe. Den gamla nyckeln har återkallats och fungerar inte längre.",
       "regenerate_warning": "Återskapa \"{{name}}\"? Detta kan inte ångras.",
       "regenerate_confirmation": "Detta kommer att återkalla den nuvarande nyckeln och skapa en ny. Alla applikationer som använder den nuvarande nyckeln kommer sluta fungera.",
@@ -477,7 +444,6 @@
     },
     "user_settings": "Inställningar",
     "webhooks": {
-      "webhook_url": "Webhook-URL",
       "no_webhooks": "Inga webhooks ännu",
       "no_webhooks_description": "Lägg till en URL och välj vilka händelser som ska anropa den: skapad, redigerad eller genomsökt.",
       "webhook_created": "Webhooken har skapats",
@@ -495,9 +461,6 @@
       "url_error": "Ange en fullständig URL, till exempel https://example.com/webhook",
       "events": {
         "title": "Händelser",
-        "crawled": "Genomsökt",
-        "created": "Skapad",
-        "edited": "Redigerad",
         "select": "Välj händelser",
         "search": "Sök händelser",
         "none_found": "Inga händelser hittades",
@@ -512,28 +475,12 @@
       "edit_webhook": "Redigera webhook"
     },
     "manage_assets": {
-      "bookmark_link": "Bokmärkeslänk",
-      "asset_link": "Bilagelänk",
       "delete_asset": "Radera bilaga",
       "delete_asset_title": "Radera bilaga?",
       "delete_asset_confirmation": "Radera den här bilagan? Detta kan inte ångras.",
       "no_assets_description": "Skärmdumpar, sparade sidor och filer från dina bokmärken visas här.",
       "view_asset": "Visa bilaga",
       "view_bookmark": "Visa bokmärke",
-      "types": {
-        "screenshot": "Skärmdump",
-        "pdf": "PDF",
-        "assetScreenshot": "Skärmdump av bilaga",
-        "fullPageArchive": "Sparad sida",
-        "precrawledArchive": "Sparad sida (uppladdad)",
-        "bannerImage": "Banderollbild",
-        "video": "Video",
-        "bookmarkAsset": "Bokmärkesfil",
-        "linkHtmlContent": "HTML-innehåll",
-        "userUploaded": "Uppladdad fil",
-        "avatar": "Avatar",
-        "unknown": "Okänd"
-      },
       "no_bookmark": "Inget bokmärke",
       "asset_deleted": "Bilagan har raderats",
       "sort_label": "Sortera bilagor",
@@ -543,12 +490,9 @@
       "total_other": "{{count}} bilagor · {{size}}",
       "manage_assets": "Lagring",
       "no_assets": "Inga bilagor ännu",
-      "page_description": "Se vad som tar upp utrymme och ta bort det du inte behöver.",
-      "asset_type": "Bilagetyp"
+      "page_description": "Se vad som tar upp utrymme och ta bort det du inte behöver."
     },
     "broken_links": {
-      "crawling_status": "Genomsökningsstatus",
-      "crawling_failed": "Genomsökning misslyckades",
       "description": "Granska länkar som inte kunde hämtas, försök igen eller ta bort gamla bokmärken.",
       "category_all": "Kräver uppmärksamhet",
       "category_blocked": "Åtkomst blockerad",
@@ -750,9 +694,7 @@
       "excl_vat": "exkl. moms",
       "yearly_savings": "Spara {{percent}}%",
       "pro_feature_bookmarks": "50 000 bokmärken",
-      "pro_feature_storage": "50 GB lagring",
-      "pro_feature_ai_tagging": "AI-driven taggning",
-      "pro_feature_full_text_search": "Fulltextsökning"
+      "pro_feature_storage": "50 GB lagring"
     },
     "import_sessions": {
       "title": "Importsessioner",
@@ -1003,10 +945,8 @@
       "reset_password": "Återställ lösenord",
       "delete_user": "Radera användare",
       "users_list": "Användare",
-      "local_user": "Lokal användare",
       "confirm_password": "Bekräfta lösenord",
       "create_user": "Ny användare",
-      "change_role": "Ändra roll",
       "num_bookmarks": "Bokmärken",
       "asset_sizes": "Lagring",
       "delete_user_confirm_description": "Radera \"{{name}}\"? Detta kan inte ångras.",
@@ -1031,10 +971,8 @@
     "admin_tools": {
       "admin_tools": "Adminverktyg",
       "bookmark_debugger": "Bokmärkesfelsökare",
-      "bookmark_id": "Bokmärkes-ID",
       "bookmark_id_placeholder": "Bokmärkes-ID",
       "lookup": "Slå upp",
-      "debug_info": "Felsökningsinformation",
       "basic_info": "Grundläggande information",
       "status": "Status",
       "content": "Innehåll",
@@ -1043,7 +981,6 @@
       "url": "URL",
       "source_url": "Käll-URL",
       "asset_type": "Tillgångstyp",
-      "file_name": "Filnamn",
       "owner_user_id": "Ägarens användar-ID",
       "tagging_status": "Taggningsstatus",
       "summarization_status": "Sammanfattningsstatus",
@@ -1054,7 +991,6 @@
       "reindex": "Indexera om",
       "retag": "Tagga om",
       "resummarize": "Sammanfatta igen",
-      "bookmark_not_found": "Bokmärket hittades inte",
       "action_success": "Åtgärden slutfördes",
       "action_failed": "Åtgärden misslyckades",
       "recrawl_queued": "Ny genomsökning har köats",
@@ -1137,7 +1073,6 @@
       "current": "Nuvarande medarbetare",
       "enter_email": "Ange e-postadress",
       "please_enter_email": "Vänligen ange en e-postadress",
-      "added_successfully": "Medarbetare tillagd",
       "failed_to_add": "Det gick inte att lägga till medarbetare",
       "removed": "Medarbetare borttagen",
       "failed_to_remove": "Det gick inte att ta bort medarbetare",
@@ -1189,7 +1124,6 @@
     "summary_bookmark_other": "{{count}} bokmärken",
     "items_count_one": "{{count}} bokmärke",
     "items_count_other": "{{count}} bokmärken",
-    "list_name": "Listnamn",
     "builder": {
       "age": "Ålder",
       "any": "Alla",
@@ -1288,7 +1222,6 @@
   "editor": {
     "import_as_separate_bookmarks": "Importera som separata bokmärken",
     "import_as_text": "Importera som textbokmärke",
-    "placeholder": "Klistra in en länk eller bild, skriv en anteckning eller dra och släpp en bild här…",
     "new_item": "Nytt bokmärke",
     "multiple_urls_dialog_title": "Importera URL:er som separata bokmärken?",
     "multiple_urls_dialog_desc": "Inmatningen innehåller flera URL:er på separata rader. Vill du importera dem som separata bokmärken?",
@@ -1329,16 +1262,10 @@
           "example": "1. Listobjekt"
         }
       },
-      "undo": "Ångra",
-      "redo": "Gör om",
       "bold": "Fet",
       "italic": "Kursiv",
-      "underline": "Understrykning",
       "strikethrough": "Genomstruken",
       "highlight": "Markera",
-      "align_left": "Vänsterjustera",
-      "align_center": "Centrera",
-      "align_right": "Högerjustera",
       "raw_markdown": "Rå Markdown"
     },
     "drop_files": "Släpp din bild, PDF eller Markdown-fil",
@@ -1389,14 +1316,12 @@
     "lists": {
       "created": "Listan har skapats",
       "updated": "Listan har uppdaterats",
-      "merged": "Listan har slagits samman",
-      "deleted": "Listan har raderats"
+      "merged": "Listan har slagits samman"
     },
     "tags": {
       "created": "Taggen har skapats",
       "failed_to_create": "Kunde inte skapa tagg",
-      "updated": "Taggen har uppdaterats",
-      "failed_to_update": "Misslyckades med att uppdatera taggen"
+      "updated": "Taggen har uppdaterats"
     }
   },
   "cleanups": {
@@ -1430,7 +1355,6 @@
   "preview": {
     "view_original": "Visa original",
     "open_on_host": "Öppna på {{host}}",
-    "cached_content": "Cachelagrat innehåll",
     "reader_view": "Läsarvy",
     "page_overview": "Sidöversikt",
     "try_reader_view": "Prova läsarvy",
@@ -1469,11 +1393,9 @@
       "no_video": "Ingen video ännu — Spara en"
     },
     "reader_options": "Läsaralternativ",
-    "lists_add": "Lägg till i lista",
     "lists_search": "Sök listor…",
     "lists_none_found": "Inga listor hittades",
     "renderer_error": "Renderingsfel",
-    "upload_file": "Ladda upp fil",
     "saved": "Sparat",
     "saving": "Sparar…",
     "note_save_failed": "Det gick inte att spara din anteckning",
@@ -1487,10 +1409,7 @@
     "published_on": "Publicerad {{date}}",
     "by_author": "Av {{author}}",
     "note_placeholder": "Lägg till en anteckning…",
-    "edit_note": "Redigera anteckning",
     "note_title_label": "Titel (valfritt)",
-    "collapse_section": "Fäll ihop",
-    "expand_section": "Expandera",
     "attachments": {
       "add_banner": "Lägg till banderollbild",
       "upload_file": "Ladda upp fil",
@@ -1588,7 +1507,6 @@
     "title_does_not_contain": "Titeln innehåller inte",
     "is_broken_link": "Har trasig länk",
     "tags": "Taggar",
-    "no_suggestions": "Inga förslag",
     "filters": "Filter",
     "is_not_broken_link": "Har fungerande länk",
     "lists": "Listor",
@@ -1605,17 +1523,12 @@
     "mode_semantic_description": "Hitta konceptuellt liknande bokmärken, även utan gemensamma ord. Långsammare än nyckelordssökning.",
     "short_placeholder": "Sök…",
     "query_language_help": "Hjälp om sökspråket",
-    "not_configured_title": "Sökning är inte konfigurerad på den här servern",
-    "not_configured_description": "Fulltextsökning kräver Meilisearch. Ange MEILI_ADDR i serverkonfigurationen för att aktivera den.",
-    "not_configured_docs": "Läs konfigurationsdokumentationen",
     "unavailable_title": "Sökning är inte tillgänglig på den här servern. Fråga din administratör.",
-    "unavailable_browse": "Du kan fortfarande bläddra bland dina taggar och listor.",
     "keyword_placeholder": "Sök i titlar, text, webbadresser och taggar…",
     "hybrid_placeholder": "Sök på ord eller betydelse…",
     "semantic_placeholder": "Beskriv vad du kommer ihåg…"
   },
   "highlights": {
-    "no_highlights": "Du har inga markeringar ännu.",
     "empty_title": "Inga höjdpunkter ännu",
     "empty_description": "Markera text i ett bokmärkes läsarvy och välj en färg för att spara den här.",
     "clear_filter": "Rensa filter",
@@ -1681,7 +1594,6 @@
     "loading": "Samlar ihop ditt år…",
     "failed_to_load": "Det gick inte att läsa in din sammanfattning för {{year}}. Försök igen om en stund.",
     "retry": "Försök igen",
-    "footer": "Gjord med Karakeep",
     "cover": {
       "title": "Ditt år, sparat.",
       "hint": "Tryck för att bläddra igenom."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Sidan hittades inte",
-    "go_back": "Gå tillbaka",
-    "go_home": "Gå till startsidan",
     "try_again": "Försök igen"
   }
 }

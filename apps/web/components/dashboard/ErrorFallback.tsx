@@ -39,7 +39,7 @@ export default function ErrorFallback() {
           <Link href="/" className="block">
             <Button variant="outline" className="w-full">
               <Home className="h-4 w-4" />
-              {t("errors.go_home")}
+              {t("actions.go_home")}
             </Button>
           </Link>
 

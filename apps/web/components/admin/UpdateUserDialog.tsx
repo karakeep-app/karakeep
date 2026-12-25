@@ -200,11 +200,7 @@ export default function UpdateUserDialog({
                     Close
                   </Button>
                 </DialogClose>
-                <ActionButton
-                  type="submit"
-                  loading={isPending}
-                  disabled={isPending}
-                >
+                <ActionButton type="submit" loading={isPending}>
                   Update
                 </ActionButton>
               </DialogFooter>

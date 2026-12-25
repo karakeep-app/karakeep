@@ -13,7 +13,6 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 import { AdminCard } from "./AdminCard";
 
 interface AdminNotice {
-  level: "info" | "warning" | "error";
   message: React.ReactNode;
   title: string;
 }
@@ -31,7 +30,6 @@ function useAdminNotices() {
   const numMisconfigurations = data.misconfigurations.length;
   if (numMisconfigurations > 0) {
     ret.push({
-      level: "warning",
       title: t("admin.misconfigurations.title"),
       message: (
         <p>

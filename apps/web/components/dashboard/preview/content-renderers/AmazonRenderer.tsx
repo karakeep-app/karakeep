@@ -55,7 +55,6 @@ function AmazonRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
   return (
     <div className="relative h-full w-full overflow-auto">
       <div className="mx-auto flex max-w-2xl flex-col items-center p-6">
-        {/* Product Image */}
         {imageUrl && (
           <div className="mb-6 w-full max-w-md">
             {/* oxlint-disable-next-line no-img-element */}
@@ -67,21 +66,17 @@ function AmazonRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
           </div>
         )}
 
-        {/* Product Info Card */}
         <div className="w-full rounded-lg border bg-card p-6 shadow-sm">
-          {/* Title */}
           {title && (
             <h2 className="mb-4 line-clamp-3 text-xl font-semibold">{title}</h2>
           )}
 
-          {/* Description */}
           {description && (
             <p className="mb-6 line-clamp-4 text-muted-foreground">
               {description}
             </p>
           )}
 
-          {/* Product Details */}
           <div className="mb-6 space-y-3">
             <div className="flex items-center gap-2 text-sm">
               <span className="font-medium">ASIN:</span>
@@ -97,7 +92,6 @@ function AmazonRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex gap-3">
             {/* oxlint-disable-next-line no-html-link-for-pages */}
             <a
@@ -120,7 +114,6 @@ function AmazonRendererComponent({ bookmark }: { bookmark: ZBookmark }) {
             </a>
           </div>
 
-          {/* Amazon Disclaimer */}
           <p className="mt-4 text-center text-xs text-muted-foreground">
             Product information from Amazon. Prices and availability may vary.
           </p>
@@ -136,5 +129,4 @@ export const amazonRenderer: ContentRenderer = {
   icon: ShoppingCart,
   canRender: canRenderAmazon,
   component: AmazonRendererComponent,
-  priority: 10,
 };

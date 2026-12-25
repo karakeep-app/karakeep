@@ -204,11 +204,7 @@ export default function AddUserDialog({
                     Close
                   </Button>
                 </DialogClose>
-                <ActionButton
-                  type="submit"
-                  loading={isPending}
-                  disabled={isPending}
-                >
+                <ActionButton type="submit" loading={isPending}>
                   Create
                 </ActionButton>
               </DialogFooter>

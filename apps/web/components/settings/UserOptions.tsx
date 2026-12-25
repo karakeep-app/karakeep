@@ -132,7 +132,6 @@ export default function UserOptions() {
     hide: t("settings.info.user_settings.archive_display_behaviour.hide"),
   };
 
-  // Get all supported timezones and format them nicely
   useEffect(() => {
     try {
       const supportedTimezones = Intl.supportedValuesOf("timeZone");
@@ -143,8 +142,6 @@ export default function UserOptions() {
       setTimezones(
         browserTimezones
           .map((tz) => {
-            // Create a more readable label by replacing underscores with spaces
-            // and showing the current time offset
             const now = new Date();
             const formatter = new Intl.DateTimeFormat("en", {
               timeZone: tz,
@@ -154,7 +151,6 @@ export default function UserOptions() {
             const timeZoneName =
               parts.find((part) => part.type === "timeZoneName")?.value || "";
 
-            // Format the timezone name for display
             const displayName = tz.replace(/_/g, " ").replace("/", " / ");
             const label = timeZoneName
               ? `${displayName} (${timeZoneName})`

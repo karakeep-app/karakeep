@@ -13,7 +13,7 @@ import {
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
-import { hostname } from "./SavedPageOverview";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
 const WORDS_READ_PER_MINUTE = 200;
 
@@ -115,7 +115,7 @@ export default function ArticleTitleBlock({
         title={t("preview.view_original")}
         className="inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:min-h-11"
       >
-        {hostname(sourceUrl)}
+        {getDisplayDomain(sourceUrl)}
         <ExternalLink className="size-4" />
       </a>
     ),

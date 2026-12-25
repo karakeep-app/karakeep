@@ -1,11 +1,9 @@
 {
   "common": {
-    "action": "Acción",
     "roles": {
       "user": "Usuario",
       "admin": "Administrador"
     },
-    "experimental": "Experimental",
     "search": "Buscar",
     "tags": "Etiquetas",
     "note": "Nota",
@@ -31,26 +29,21 @@
     "source": "Fonte",
     "bookmark_types": {
       "text": "Texto",
-      "title": "Tipo de marcador",
       "link": "Ligazón",
       "media": "Multimedia"
     },
     "type": "Escribe",
-    "size": "Tamaño",
     "updated_at": "Actualizado o",
     "title": "Título",
     "description": "Descrición",
     "summary": "Resumo",
-    "quota": "Cota",
     "bookmarks": "Marcadores",
-    "storage": "Almacenamento",
     "actions_for": "Accións para {{name}}",
     "delete_named": "Eliminar {{name}}?",
     "optional_field": "{{label}} (opcional)",
     "show_password": "Mostrar contrasinal",
     "hide_password": "Ocultar contrasinal",
     "pdf": "PDF gardado",
-    "default": "Predeterminado",
     "id": "ID",
     "last_used": "Último uso"
   },
@@ -114,7 +107,6 @@
     "cancel": "Cancelar",
     "apply_all": "Aplicar todo",
     "ignore": "Ignorar",
-    "change_layout": "Cambiar deseño",
     "archive": "Arquivar",
     "sort": {
       "oldest_first": "Primeiro os máis antigos",
@@ -122,7 +114,6 @@
       "newest_first": "Primeiro os máis novos",
       "relevant_first": "Primeiro os máis relevantes"
     },
-    "open_editor": "Abrir editor",
     "toggle_show_archived": "Mostrar os arquivados",
     "confirm": "Confirmar",
     "regenerate": "Rexenerar",
@@ -218,14 +209,12 @@
     "lists": {
       "updated": "Lista actualizada",
       "created": "Lista creada",
-      "merged": "Lista combinada",
-      "deleted": "Lista eliminada"
+      "merged": "Lista combinada"
     },
     "tags": {
       "created": "Etiqueta creada",
       "failed_to_create": "Non se puido crear a etiqueta",
-      "updated": "Etiqueta actualizada",
-      "failed_to_update": "Produciuse un erro ao actualizar a etiqueta"
+      "updated": "Etiqueta actualizada"
     }
   },
   "cleanups": {
@@ -266,13 +255,6 @@
     "import": {
       "import_export": "Importar / exportar",
       "page_description": "Trae marcadores doutros servizos ou fai unha copia dos teus.",
-      "import_export_bookmarks": "Importar / exportar marcadores",
-      "import_bookmarks_from_html_file": "Importar marcadores desde un ficheiro HTML",
-      "import_bookmarks_from_pocket_export": "Importar marcadores desde a exportación de Pocket",
-      "import_bookmarks_from_matter_export": "Importar marcadores desde a exportación de Matter",
-      "import_bookmarks_from_omnivore_export": "Importar marcadores desde a exportación de Omnivore",
-      "import_bookmarks_from_linkwarden_export": "Importar marcadores desde a exportación de Linkwarden",
-      "import_bookmarks_from_karakeep_export": "Importar marcadores desde a exportación de Karakeep",
       "export_links_and_notes": "JSON inclúe ligazóns, notas de texto, títulos, etiquetas e listas. HTML inclúe só ligazóns, títulos e etiquetas.",
       "imported_bookmarks": "Marcadores importados",
       "export_title": "Exportar",
@@ -290,12 +272,7 @@
       "invalid_file_expected": "Formato esperado: {{format}}",
       "invalid_file_help": "Consulta a guía de importación",
       "quota_exceeded": "Superouse a cota de importación",
-      "progress": "Procesáronse {{done}} de {{total}} marcadores",
-      "import_bookmarks_from_tab_session_manager_export": "Importar marcadores desde Tab Session Manager",
-      "import_bookmarks_from_mymind_export": "Importar marcadores desde a exportación de mymind",
-      "import_bookmarks_from_instapaper_export": "Importar marcadores desde a exportación de Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "Importar marcadores desde a exportación de Readwise Reader",
-      "import_bookmarks_from_onetab_export": "Importar marcadores desde a exportación de OneTab"
+      "progress": "Procesáronse {{done}} de {{total}} marcadores"
     },
     "back_to_app": "Volver á aplicación",
     "user_settings": "Axustes",
@@ -320,10 +297,8 @@
       "current_password": "Contrasinal actual",
       "new_password": "Novo contrasinal",
       "confirm_new_password": "Confirmar o novo contrasinal",
-      "options": "Axustes",
       "interface_lang": "Idioma da interface",
       "user_settings": {
-        "user_settings_updated": "Axustes actualizados",
         "bookmark_click_action": {
           "title": "Acción ao premer no marcador",
           "open_external_url": "Abrir o URL orixinal",
@@ -337,7 +312,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "Axustes específicos do dispositivo activos",
-        "using_default": "Usando o predeterminado do cliente",
         "clear_override_hint": "Limpa a anulación do dispositivo para usar a configuración global ({{value}}).",
         "font_size": "Tamaño da letra",
         "font_family": "Familia tipográfica",
@@ -359,7 +333,6 @@
         "increase_line_height": "Aumentar o alto de liña",
         "serif": "Con serifas",
         "preview": "Vista previa",
-        "not_set": "Sen axustar",
         "clear_local_overrides": "Eliminar axustes do dispositivo",
         "preview_text": "A raposa marrón rápida salta sobre o can preguiceiro. Así é como aparecerá o texto da vista do lector.",
         "local_overrides_cleared": "Elimináronse os axustes do dispositivo",
@@ -370,11 +343,9 @@
         "save_hint": "Garda os axustes só para este dispositivo ou sincronízaos en todos os dispositivos.",
         "saved_everywhere_hint": "Gardado en todos os teus dispositivos",
         "saved_with_device_hint": "Algúns axustes aplícanse só a este dispositivo.",
-        "save_as_default": "Gardar como predeterminado",
         "save_to_device": "Este dispositivo",
         "sans": "Sen serifas",
-        "tooltip_preview_and_local": "Cambios da vista previa sen gardar; os axustes do dispositivo difiren dos globais",
-        "adjust_hint": "Axusta os axustes de arriba para previsualizar os cambios"
+        "tooltip_preview_and_local": "Cambios da vista previa sen gardar; os axustes do dispositivo difiren dos globais"
       },
       "security": "Seguranza",
       "password_hint_one": "Usa polo menos {{count}} carácter.",
@@ -388,7 +359,6 @@
         "remove_confirm_title": "Queres eliminar o avatar?",
         "updated": "Avatar actualizado",
         "removed": "Avatar eliminado",
-        "description": "Sube unha imaxe cadrada para usar como avatar.",
         "remove_confirm_description": "Isto borrará a túa foto de perfil actual.",
         "title": "Foto de perfil",
         "remove": "Eliminar o avatar"
@@ -426,8 +396,6 @@
       "no_preference": "Sen preferencias",
       "curated_tags": "Etiquetas seleccionadas",
       "curated_tags_description": "De xeito opcional, restrinxe o etiquetado da IA para que só utilice etiquetas desta lista. Cando non hai etiquetas seleccionadas, a IA xera etiquetas libremente.",
-      "curated_tags_updated": "Etiquetas seleccionadas actualizadas",
-      "curated_tags_update_failed": "Non se puideron actualizar as etiquetas seleccionadas",
       "preferences_title": "Preferencias da IA",
       "curated_tags_placeholder": "Escolle etiquetas seleccionadas",
       "applies_to": "Aplícase a",
@@ -470,10 +438,7 @@
       "api_keys": "Chaves API",
       "new_api_key": "Nova chave API",
       "new_api_key_desc": "Dálle á túa chave API un nome único.",
-      "key_success": "Chave creada correctamente",
-      "key_success_please_copy": "Copia a chave e garda a nun lugar seguro. Unha vez cerres este mensaxe, non o poderás volver a ver.",
       "regenerate_api_key": "Rexenerar a chave API",
-      "key_regenerated": "A chave rexenerouse correctamente",
       "key_regenerated_please_copy": "Gárdaa nalgún lugar seguro. A chave antiga está revogada e xa non funciona.",
       "regenerate_warning": "Rexenerar \"{{name}}\"? Isto non se pode desfacer.",
       "regenerate_confirmation": "Isto revogará a clave actual e xerará unha nova. Calquera aplicación que use a clave actual deixará de funcionar.",
@@ -591,8 +556,6 @@
     "broken_links": {
       "broken_links": "Ligazóns rotas",
       "last_crawled_at": "Última comprobación",
-      "crawling_status": "Estado da indexación",
-      "crawling_failed": "Fallou a indexación",
       "description": "Revisa as ligazóns que non se puideron obter, volve tentalo ou elimina marcadores antigos.",
       "category_all": "Requiren atención",
       "category_blocked": "Acceso bloqueado",
@@ -641,7 +604,6 @@
       "delete_webhook_title": "Eliminar o webhook?",
       "delete_webhook_confirmation": "Eliminar este webhook? Isto non se pode desfacer.",
       "edit_webhook": "Editar webhook",
-      "webhook_url": "URL do webhook",
       "no_webhooks": "Aínda non hai webhooks",
       "no_webhooks_description": "Engade un URL e escolle os eventos que deben chamalo: creado, editado ou rastrexado.",
       "webhook_created": "Webhook creado",
@@ -658,9 +620,6 @@
       "url_error": "Introduce un URL completo, como https://example.com/webhook",
       "events": {
         "title": "Eventos",
-        "crawled": "Rastrexado",
-        "created": "Creado",
-        "edited": "Editado",
         "select": "Seleccionar eventos",
         "search": "Buscar eventos",
         "none_found": "Non se atoparon eventos",
@@ -672,27 +631,12 @@
       "webhooks": "Webhooks"
     },
     "manage_assets": {
-      "asset_link": "Ligazón do adxunto",
       "delete_asset": "Eliminar adxunto",
       "delete_asset_title": "Eliminar o adxunto?",
       "delete_asset_confirmation": "Eliminar este adxunto? Isto non se pode desfacer.",
       "no_assets_description": "As capturas de pantalla, páxinas gardadas e ficheiros dos teus marcadores aparecen aquí.",
       "view_asset": "Ver adxunto",
       "view_bookmark": "Ver marcador",
-      "types": {
-        "screenshot": "Captura de pantalla",
-        "pdf": "PDF",
-        "assetScreenshot": "Captura do adxunto",
-        "fullPageArchive": "Páxina gardada",
-        "precrawledArchive": "Páxina gardada (subida)",
-        "bannerImage": "Imaxe do banner",
-        "video": "Vídeo",
-        "bookmarkAsset": "Ficheiro do marcador",
-        "linkHtmlContent": "Contido HTML",
-        "userUploaded": "Ficheiro subido",
-        "avatar": "Avatar",
-        "unknown": "Descoñecido"
-      },
       "no_bookmark": "Sen marcador",
       "asset_deleted": "Adxunto eliminado",
       "sort_label": "Ordenar adxuntos",
@@ -702,9 +646,7 @@
       "total_other": "{{count}} adxuntos · {{size}}",
       "manage_assets": "Almacenamento",
       "no_assets": "Aínda non hai adxuntos",
-      "page_description": "Mira que ocupa espazo e elimina o que non necesites.",
-      "asset_type": "Tipo de adxunto",
-      "bookmark_link": "Ligazón do marcador"
+      "page_description": "Mira que ocupa espazo e elimina o que non necesites."
     },
     "rules": {
       "rules": "Regras",
@@ -862,9 +804,7 @@
       "excl_vat": "IVE non incluído",
       "yearly_savings": "Aforra un {{percent}}%",
       "pro_feature_bookmarks": "50.000 marcadores",
-      "pro_feature_storage": "50 GB de almacenamento",
-      "pro_feature_ai_tagging": "Etiquetado con IA",
-      "pro_feature_full_text_search": "Busca de texto completo"
+      "pro_feature_storage": "50 GB de almacenamento"
     },
     "import_sessions": {
       "title": "Sesións de importación",
@@ -1019,7 +959,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "Aínda non tes nada destacado.",
     "empty_title": "Aínda non hai destacados",
     "empty_description": "Selecciona texto na vista de lectura dun marcador e escolle unha cor para gardalo aquí.",
     "clear_filter": "Limpar filtro",
@@ -1132,10 +1071,8 @@
     "users_list": {
       "users_list": "Usuarios",
       "create_user": "Novo usuario",
-      "change_role": "Cambiar rol",
       "reset_password": "Restabelecer o contrasinal",
       "delete_user": "Eliminar usuario",
-      "local_user": "Usuario local",
       "confirm_password": "Confirmar contrasinal",
       "num_bookmarks": "Marcadores",
       "asset_sizes": "Almacenamento",
@@ -1161,10 +1098,8 @@
     "admin_tools": {
       "admin_tools": "Ferramentas de administración",
       "bookmark_debugger": "Depurador de marcadores",
-      "bookmark_id": "ID de marcador",
       "bookmark_id_placeholder": "ID do marcador",
       "lookup": "Buscar",
-      "debug_info": "Información de depuración",
       "basic_info": "Información básica",
       "status": "Estado",
       "content": "Contido",
@@ -1173,7 +1108,6 @@
       "url": "URL",
       "source_url": "URL fonte",
       "asset_type": "Tipo de recurso",
-      "file_name": "Nome do ficheiro",
       "owner_user_id": "ID do usuario propietario",
       "tagging_status": "Estado do etiquetado",
       "summarization_status": "Estado do resumo",
@@ -1184,7 +1118,6 @@
       "reindex": "Volver indexar",
       "retag": "Volver etiquetar",
       "resummarize": "Volver resumir",
-      "bookmark_not_found": "Marcador non atopado",
       "action_success": "A acción completouse correctamente",
       "action_failed": "A acción fallou",
       "recrawl_queued": "Novo rastrexo en cola",
@@ -1267,7 +1200,6 @@
       "current": "Colaboradores actuais",
       "enter_email": "Introduza o enderezo de correo electrónico",
       "please_enter_email": "Introduza un enderezo de correo electrónico",
-      "added_successfully": "Colaborador engadido correctamente",
       "failed_to_add": "Non se puido engadir o colaborador",
       "removed": "Colaborador eliminado",
       "failed_to_remove": "Non se puido eliminar o colaborador",
@@ -1319,7 +1251,6 @@
     "summary_bookmark_other": "{{count}} marcadores",
     "items_count_one": "{{count}} marcador",
     "items_count_other": "{{count}} marcadores",
-    "list_name": "Nome da lista",
     "builder": {
       "age": "Antigüidade",
       "any": "Calquera",
@@ -1382,7 +1313,6 @@
   "preview": {
     "view_original": "Ver orixinal",
     "open_on_host": "Abrir en {{host}}",
-    "cached_content": "Contido en caché",
     "reader_view": "Vista de lectura",
     "page_overview": "Resumo da páxina",
     "try_reader_view": "Probar a vista de lectura",
@@ -1421,11 +1351,9 @@
       "no_video": "Aínda non hai vídeo — Garda un"
     },
     "reader_options": "Opcións do lector",
-    "lists_add": "Engadir á lista",
     "lists_search": "Buscar listas…",
     "lists_none_found": "Non se atoparon listas",
     "renderer_error": "Erro do renderizador",
-    "upload_file": "Subir ficheiro",
     "saved": "Gardado",
     "saving": "Gardando…",
     "note_save_failed": "Non se puido gardar a túa nota",
@@ -1439,10 +1367,7 @@
     "published_on": "Publicado o {{date}}",
     "by_author": "Por {{author}}",
     "note_placeholder": "Engade unha nota…",
-    "edit_note": "Editar nota",
     "note_title_label": "Título (opcional)",
-    "collapse_section": "Contraer",
-    "expand_section": "Expandir",
     "attachments": {
       "add_banner": "Engadir imaxe de banner",
       "upload_file": "Subir ficheiro",
@@ -1480,7 +1405,6 @@
     "multiple_urls_dialog_desc": "A entrada contén varias URLs en liñas independentes. ¿Queres importalas como distintos marcadores?",
     "import_as_text": "Importar como marcador de texto",
     "import_as_separate_bookmarks": "Importar como marcadores separados",
-    "placeholder": "Pega unha ligazón ou unha imaxe, escribe unha nota ou arrastra unha imaxe aquí…",
     "new_item": "Novo marcador",
     "disabled_submissions": "Entradas deshabilitadas",
     "unsaved_changes": {
@@ -1490,17 +1414,11 @@
       "keep_editing": "Seguir editando"
     },
     "text_toolbar": {
-      "undo": "Desfacer",
-      "redo": "Refacer",
       "bold": "Grosa",
       "italic": "Cursiva",
-      "underline": "Subliñado",
       "strikethrough": "Tachado",
       "code": "Código",
       "highlight": "Destacar",
-      "align_left": "Aliñar á esquerda",
-      "align_center": "Aliñar ao centro",
-      "align_right": "Aliñar á dereita",
       "raw_markdown": "Markdown sen formato",
       "markdown_shortcuts": {
         "label": "Atallos de Markdown",
@@ -1588,7 +1506,6 @@
     "title_does_not_contain": "O título non contén",
     "is_broken_link": "Ten a ligazón rota",
     "tags": "Etiquetas",
-    "no_suggestions": "Sen suxestións",
     "filters": "Filtros",
     "is_not_broken_link": "Ten a ligazón operativa",
     "lists": "Listas",
@@ -1605,11 +1522,7 @@
     "mode_semantic_description": "Atope marcadores conceptualmente similares, mesmo sen palabras compartidas. Máis lenta que a busca por palabra clave.",
     "short_placeholder": "Buscar…",
     "query_language_help": "Axuda da linguaxe de consultas de busca",
-    "not_configured_title": "A busca non está configurada neste servidor",
-    "not_configured_description": "A busca de texto completo necesita Meilisearch. Define MEILI_ADDR na configuración do servidor para activala.",
-    "not_configured_docs": "Le a documentación de configuración",
     "unavailable_title": "A busca non está dispoñible neste servidor. Pregunta ao teu administrador.",
-    "unavailable_browse": "Aínda podes navegar polas túas etiquetas e listas.",
     "keyword_placeholder": "Buscar títulos, texto, enderezos URL e etiquetas…",
     "hybrid_placeholder": "Buscar por palabras ou significado…",
     "semantic_placeholder": "Describa o que lembra…"
@@ -1681,7 +1594,6 @@
     "loading": "Reunindo o teu ano…",
     "failed_to_load": "Non se puido cargar o teu resumo de {{year}}. Téntao de novo nun momento.",
     "retry": "Tentar de novo",
-    "footer": "Feito con Karakeep",
     "cover": {
       "title": "O teu ano, gardado.",
       "hint": "Toca para percorrelo."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "Non se atopou a páxina",
-    "go_back": "Volver",
-    "go_home": "Ir ao inicio",
     "try_again": "Tentar de novo"
   }
 }

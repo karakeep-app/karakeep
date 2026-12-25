@@ -83,7 +83,6 @@ export function EventSelector({ value, onChange }: EventSelectorProps) {
             </SelectContent>
           </Select>
 
-          {/* Additional fields based on event type */}
           {(value.type === "tagAdded" || value.type === "tagRemoved") && (
             <TagAutocomplete
               className="w-full"

@@ -6,12 +6,10 @@
     "password": "رمزعبور",
     "key": "کلید",
     "role": "نقش",
-    "size": "حجم",
     "roles": {
       "user": "کاربر",
       "admin": "مدیر"
     },
-    "action": "عملیات",
     "actions": "عملیات‌ها",
     "created_at": "تاریخ ایجاد",
     "updated_at": "تاریخ به‌روزرسانی",
@@ -21,7 +19,6 @@
     "page_not_found_description": "ممکن است این صفحه جابه‌جا شده باشد یا وجود نداشته باشد.",
     "untitled": "بدون عنوان",
     "lists": "فهرست‌ها",
-    "experimental": "آزمایشی",
     "search": "جستجو",
     "tags": "برچسب‌ها",
     "note": "یادداشت",
@@ -34,7 +31,6 @@
     "archive": "بایگانی",
     "title": "عنوان",
     "bookmarks": "نشانک‌ها",
-    "storage": "فضای ذخیره‌سازی",
     "actions_for": "عملیات برای {{name}}",
     "delete_named": "{{name}} حذف شود؟",
     "optional_field": "{{label}} (اختیاری)",
@@ -43,14 +39,11 @@
     "summary": "خلاصه",
     "description": "توضیحات",
     "bookmark_types": {
-      "title": "نوع نشانک",
       "link": "لینک",
       "text": "متن",
       "media": "رسانه"
     },
-    "quota": "سهمیه",
     "pdf": "پی‌دی‌اف ذخیره‌شده",
-    "default": "پیش‌فرض",
     "id": "شناسه",
     "last_used": "آخرین استفاده"
   },
@@ -88,7 +81,6 @@
     "drag_to_list": "به یک فهرست بکشید",
     "go_back": "بازگشت",
     "go_home": "رفتن به خانه",
-    "change_layout": "تغییر چیدمان",
     "add_to_list": "افزودن به فهرست",
     "select": "انتخاب",
     "delete": "حذف",
@@ -118,7 +110,6 @@
     "edit_note": "ویرایش یادداشت",
     "fetch_now": "دریافت اکنون",
     "add": "افزودن",
-    "open_editor": "باز کردن ویرایشگر",
     "sign_out": "خروج",
     "regenerate": "تولید مجدد",
     "merge": "ادغام",
@@ -235,12 +226,10 @@
       "basic_details": "جزئیات پایه",
       "current_password": "رمزعبور فعلی",
       "change_password": "تغییر رمزعبور",
-      "options": "گزینه‌ها",
       "new_password": "رمزعبور جدید",
       "confirm_new_password": "تأیید رمزعبور جدید",
       "interface_lang": "زبان رابط کاربری",
       "user_settings": {
-        "user_settings_updated": "تنظیمات به‌روزرسانی شد",
         "bookmark_click_action": {
           "title": "اقدام هنگام کلیک روی نشانک",
           "open_external_url": "باز کردن آدرس اصلی",
@@ -254,7 +243,6 @@
       },
       "reader_settings": {
         "local_overrides_title": "تنظیمات مختص دستگاه فعال هستند",
-        "using_default": "در حال استفاده از پیش‌فرض مشتری",
         "clear_override_hint": "برای استفاده از تنظیم سراسری ({{value}})، تنظیم اختصاصی دستگاه را پاک کنید.",
         "font_size": "اندازه فونت",
         "font_family": "خانواده فونت",
@@ -276,7 +264,6 @@
         "increase_line_height": "افزایش ارتفاع خط",
         "serif": "سری‌دار",
         "preview": "پیش‌نمایش",
-        "not_set": "تنظیم نشده",
         "clear_local_overrides": "پاک کردن تنظیمات دستگاه",
         "preview_text": "روباه قهوه‌ای زرنگ از روی سگ تنبل می‌پرد. متن بخش خواننده به این شکل نمایش داده می‌شود.",
         "local_overrides_cleared": "تنظیمات دستگاه پاک شد",
@@ -287,11 +274,9 @@
         "save_hint": "تنظیمات را فقط برای این دستگاه ذخیره کنید یا بین همهٔ دستگاه‌ها همگام‌سازی کنید.",
         "saved_everywhere_hint": "در همهٔ دستگاه‌های شما ذخیره شد",
         "saved_with_device_hint": "برخی تنظیمات فقط برای این دستگاه اعمال می‌شوند.",
-        "save_as_default": "ذخیره به عنوان پیش‌فرض",
         "save_to_device": "این دستگاه",
         "sans": "بدون سریف",
-        "tooltip_preview_and_local": "تغییرات پیش‌نمایش ذخیره نشده؛ تنظیمات دستگاه با تنظیمات سراسری متفاوت است",
-        "adjust_hint": "برای پیش نمایش تغییرات، تنظیمات بالا را تنظیم کنید"
+        "tooltip_preview_and_local": "تغییرات پیش‌نمایش ذخیره نشده؛ تنظیمات دستگاه با تنظیمات سراسری متفاوت است"
       },
       "security": "امنیت",
       "password_hint_one": "دست‌کم از {{count}} نویسه استفاده کنید.",
@@ -305,7 +290,6 @@
         "remove_confirm_title": "حذف آواتار؟",
         "updated": "آواتار به‌روز شد",
         "removed": "آواتار حذف شد",
-        "description": "یک عکس مربع بارگذاری کنید تا به عنوان آواتار شما استفاده شود.",
         "remove_confirm_description": "این کار عکس پروفایل فعلی شما را حذف می‌کند.",
         "title": "عکس پروفایل",
         "remove": "حذف آواتار"
@@ -344,8 +328,6 @@
       "no_preference": "بدون ترجیح",
       "curated_tags": "برچسب‌های انتخاب‌شده",
       "curated_tags_description": "به‌صورت اختیاری، برچسب‌گذاری هوش مصنوعی را محدود کنید تا فقط از برچسب‌های این فهرست استفاده کند. هنگامی که هیچ برچسبی انتخاب نشود، هوش مصنوعی برچسب‌ها را آزادانه تولید می‌کند.",
-      "curated_tags_updated": "برچسب‌های انتخاب‌شده به‌روز شدند",
-      "curated_tags_update_failed": "به‌روزرسانی برچسب‌های انتخاب‌شده با خطا مواجه شد",
       "preferences_title": "ترجیحات هوش مصنوعی",
       "curated_tags_placeholder": "برچسب‌های انتخاب‌شده را برگزینید",
       "applies_to": "اعمال برای",
@@ -385,13 +367,10 @@
     "webhooks": {
       "events": {
         "title": "رویدادها",
-        "crawled": "خزیده‌شده",
-        "edited": "ویرایش‌شده",
         "select": "انتخاب رویدادها",
         "search": "جستجوی رویدادها",
         "none_found": "رویدادی یافت نشد",
-        "select_at_least_one": "دست‌کم یک رویداد انتخاب کنید",
-        "created": "ایجادشده"
+        "select_at_least_one": "دست‌کم یک رویداد انتخاب کنید"
       },
       "delete_webhook_confirmation": "این وب‌هوک حذف شود؟ این عمل قابل بازگشت نیست.",
       "webhooks": "وب‌هوک‌ها",
@@ -404,7 +383,6 @@
       "delete_webhook": "حذف وب‌هوک",
       "delete_webhook_title": "وب‌هوک حذف شود؟",
       "edit_webhook": "ویرایش وب‌هوک",
-      "webhook_url": "آدرس وب‌هوک",
       "no_webhooks": "هنوز وب‌هوکی وجود ندارد",
       "no_webhooks_description": "یک آدرس اضافه کنید و رویدادهایی را که باید آن را فراخوانی کنند انتخاب کنید: ایجاد، ویرایش یا خزیدن.",
       "webhook_created": "وب‌هوک ایجاد شد",
@@ -420,15 +398,7 @@
     "import": {
       "import_export": "درون‌ریزی / برون‌بری",
       "page_description": "نشانک‌ها را از سرویس‌های دیگر بیاورید یا از نشانک‌های خود نسخه‌ای بگیرید.",
-      "import_bookmarks_from_html_file": "درون‌ریزی نشانک‌ها از فایل HTML",
-      "import_export_bookmarks": "درون‌ریزی / برون‌بری نشانک‌ها",
-      "import_bookmarks_from_pocket_export": "درون‌ریزی نشانک‌ها از خروجی Pocket",
-      "import_bookmarks_from_matter_export": "درون‌ریزی نشانک‌ها از خروجی Matter",
-      "import_bookmarks_from_omnivore_export": "درون‌ریزی نشانک‌ها از خروجی Omnivore",
-      "import_bookmarks_from_linkwarden_export": "درون‌ریزی نشانک‌ها از خروجی Linkwarden",
-      "import_bookmarks_from_tab_session_manager_export": "درون‌ریزی نشانک‌ها از Tab Session Manager",
       "export_links_and_notes": "JSON شامل لینک‌ها، یادداشت‌های متنی، عنوان‌ها، برچسب‌ها و فهرست‌ها است. HTML فقط لینک‌ها، عنوان‌ها و برچسب‌ها را شامل می‌شود.",
-      "import_bookmarks_from_karakeep_export": "درون‌ریزی نشانک‌ها از خروجی Karakeep",
       "imported_bookmarks": "نشانک‌های درون‌ریزی‌شده",
       "export_title": "برون‌بری",
       "export_format": "قالب",
@@ -445,23 +415,16 @@
       "invalid_file_expected": "قالب مورد انتظار: {{format}}",
       "invalid_file_help": "راهنمای درون‌ریزی را ببینید",
       "quota_exceeded": "از سهمیهٔ درون‌ریزی فراتر رفته‌اید",
-      "progress": "{{done}} از {{total}} نشانک پردازش شد",
-      "import_bookmarks_from_mymind_export": "درون‌ریزی نشانک‌ها از خروجی mymind",
-      "import_bookmarks_from_instapaper_export": "درون‌ریزی نشانک‌ها از خروجی Instapaper",
-      "import_bookmarks_from_readwise_reader_export": "درون‌ریزی نشانک‌ها از خروجی Readwise Reader",
-      "import_bookmarks_from_onetab_export": "درون‌ریزی نشانک‌ها از خروجی OneTab"
+      "progress": "{{done}} از {{total}} نشانک پردازش شد"
     },
     "api_keys": {
       "delete_title": "کلید API حذف شود؟",
       "delete_description": "«{{name}}» حذف شود؟ هر سرویسی که از این کلید استفاده می‌کند دسترسی خود را از دست می‌دهد. این عمل قابل بازگشت نیست.",
       "new_api_key": "کلید API جدید",
       "regenerate_api_key": "تولید مجدد کلید API",
-      "key_regenerated": "کلید با موفقیت بازتولید شد",
       "key_regenerated_please_copy": "آن را در جایی امن نگه دارید. کلید قبلی لغو شده و دیگر کار نمی‌کند.",
       "api_keys": "کلیدهای API",
       "new_api_key_desc": "برای کلید API یک نام یکتا بگذارید.",
-      "key_success": "کلید با موفقیت ایجاد شد",
-      "key_success_please_copy": "لطفاً کلید را کپی کرده و در جایی امن نگه‌داری کنید. پس از بستن این پنجره دیگر به آن دسترسی نخواهید داشت.",
       "regenerate_warning": "«{{name}}» دوباره تولید شود؟ این عمل قابل بازگشت نیست.",
       "regenerate_confirmation": "با این کار کلید فعلی لغو و کلید جدیدی تولید می‌شود. تمام برنامه‌هایی که از کلید فعلی استفاده می‌کنند از کار می‌افتند.",
       "scopes": {
@@ -576,10 +539,8 @@
       "your_key": "کلید API شما"
     },
     "broken_links": {
-      "crawling_status": "وضعیت خزیدن",
       "last_crawled_at": "آخرین بررسی",
       "broken_links": "لینک‌های خراب",
-      "crawling_failed": "خزیدن ناموفق بود",
       "description": "لینک‌هایی را که دریافت نشدند بررسی کنید، دوباره امتحان کنید یا نشانک‌های قدیمی را حذف کنید.",
       "category_all": "نیازمند توجه",
       "category_blocked": "دسترسی مسدود شده",
@@ -626,27 +587,12 @@
     "manage_assets": {
       "no_assets": "هنوز پیوستی وجود ندارد",
       "page_description": "ببینید چه چیزی فضا اشغال کرده و آنچه را لازم ندارید حذف کنید.",
-      "asset_type": "نوع پیوست",
       "delete_asset": "حذف پیوست",
       "delete_asset_title": "پیوست حذف شود؟",
       "delete_asset_confirmation": "این پیوست حذف شود؟ این عمل قابل بازگشت نیست.",
       "no_assets_description": "اسکرین‌شات‌ها، صفحه‌های ذخیره‌شده و فایل‌های نشانک‌هایتان اینجا نمایش داده می‌شوند.",
       "view_asset": "مشاهدهٔ پیوست",
       "view_bookmark": "مشاهدهٔ نشانک",
-      "types": {
-        "screenshot": "اسکرین‌شات",
-        "pdf": "PDF",
-        "assetScreenshot": "اسکرین‌شات پیوست",
-        "fullPageArchive": "صفحهٔ ذخیره‌شده",
-        "precrawledArchive": "صفحهٔ ذخیره‌شده (بارگذاری‌شده)",
-        "bannerImage": "تصویر بنر",
-        "video": "ویدئو",
-        "bookmarkAsset": "فایل نشانک",
-        "linkHtmlContent": "محتوای HTML",
-        "userUploaded": "فایل بارگذاری‌شده",
-        "avatar": "تصویر نمایه",
-        "unknown": "نامشخص"
-      },
       "no_bookmark": "بدون نشانک",
       "asset_deleted": "پیوست حذف شد",
       "sort_label": "مرتب‌سازی پیوست‌ها",
@@ -654,9 +600,7 @@
       "sort_newest": "جدیدترین‌ها ابتدا",
       "total_one": "{{count}} پیوست · {{size}}",
       "total_other": "{{count}} پیوست · {{size}}",
-      "manage_assets": "فضای ذخیره‌سازی",
-      "bookmark_link": "لینک نشانک",
-      "asset_link": "لینک پیوست"
+      "manage_assets": "فضای ذخیره‌سازی"
     },
     "rules": {
       "ceate_rule": "قاعدهٔ جدید",
@@ -750,9 +694,7 @@
       "excl_vat": "بدون احتساب مالیات بر ارزش افزوده",
       "yearly_savings": "ذخیره {{percent}}٪",
       "pro_feature_bookmarks": "۵۰,۰۰۰ نشانک",
-      "pro_feature_storage": "۵۰ گیگابایت فضای ذخیره‌سازی",
-      "pro_feature_ai_tagging": "برچسب‌گذاری مبتنی بر هوش مصنوعی",
-      "pro_feature_full_text_search": "جستجوی تمام‌متن"
+      "pro_feature_storage": "۵۰ گیگابایت فضای ذخیره‌سازی"
     },
     "import_sessions": {
       "title": "نشست‌های درون‌ریزی",
@@ -907,7 +849,6 @@
     }
   },
   "highlights": {
-    "no_highlights": "هنوز هیچ هایلایتی ندارید.",
     "empty_title": "هنوز هایلایتی وجود ندارد",
     "empty_description": "در نمای خوانندهٔ یک نشانک، متنی را انتخاب کنید و رنگی برگزینید تا اینجا ذخیره شود.",
     "clear_filter": "پاک کردن فیلتر",
@@ -1031,13 +972,11 @@
       "available_actions": "اقدامات موجود"
     },
     "users_list": {
-      "change_role": "تغییر نقش",
       "reset_password": "بازنشانی رمزعبور",
       "delete_user": "حذف کاربر",
       "delete_user_confirm_description": "«{{name}}» حذف شود؟ این عمل قابل بازگشت نیست.",
       "num_bookmarks": "نشانک‌ها",
       "asset_sizes": "فضای ذخیره‌سازی",
-      "local_user": "کاربر محلی",
       "confirm_password": "تأیید رمزعبور",
       "unlimited": "نامحدود",
       "edit_user": "ویرایش کاربر",
@@ -1049,10 +988,8 @@
     "admin_tools": {
       "admin_tools": "ابزارهای مدیر",
       "bookmark_debugger": "اشکال‌زدای نشانک",
-      "bookmark_id": "شناسه نشانک",
       "bookmark_id_placeholder": "شناسهٔ نشانک",
       "lookup": "جستجو",
-      "debug_info": "اطلاعات اشکال‌زدایی",
       "basic_info": "اطلاعات پایه",
       "status": "وضعیت",
       "content": "محتوا",
@@ -1061,7 +998,6 @@
       "url": "آدرس",
       "source_url": "آدرس منبع",
       "asset_type": "نوع دارایی",
-      "file_name": "نام فایل",
       "owner_user_id": "شناسهٔ کاربر مالک",
       "tagging_status": "وضعیت برچسب‌گذاری",
       "summarization_status": "وضعیت خلاصه‌سازی",
@@ -1072,7 +1008,6 @@
       "reindex": "نمایه‌سازی مجدد",
       "retag": "برچسب‌گذاری مجدد",
       "resummarize": "خلاصه‌سازی مجدد",
-      "bookmark_not_found": "نشانک پیدا نشد",
       "action_success": "عملیات با موفقیت به پایان رسید",
       "action_failed": "عملیات ناموفق بود",
       "recrawl_queued": "بازخزش در صف قرار گرفت",
@@ -1155,7 +1090,6 @@
       "current": "همکاران فعلی",
       "enter_email": "آدرس ایمیل را وارد کنید",
       "please_enter_email": "لطفاً یک آدرس ایمیل وارد کنید",
-      "added_successfully": "همکار با موفقیت اضافه شد",
       "failed_to_add": "اضافه کردن همکار با مشکل مواجه شد",
       "removed": "همکار حذف شد",
       "failed_to_remove": "حذف همکار با مشکل مواجه شد",
@@ -1207,7 +1141,6 @@
     "summary_bookmark_other": "{{count}} نشانک",
     "items_count_one": "{{count}} نشانک",
     "items_count_other": "{{count}} نشانک",
-    "list_name": "نام فهرست",
     "builder": {
       "age": "قدمت",
       "any": "هر کدام",
@@ -1350,7 +1283,6 @@
     "history": "جستجوهای اخیر",
     "is_broken_link": "لینک خراب دارد",
     "tags": "برچسب‌ها",
-    "no_suggestions": "بدون پیشنهاد‌ها",
     "filters": "فیلترها",
     "is_not_broken_link": "لینک درست دارد",
     "lists": "فهرست‌ها",
@@ -1367,11 +1299,7 @@
     "mode_semantic_description": "یافتن نشانک‌های مفهومی مشابه، حتی بدون کلمات مشترک. کندتر از جستجوی کلمه کلیدی.",
     "short_placeholder": "جستجو…",
     "query_language_help": "راهنمای زبان جستار جستجو",
-    "not_configured_title": "جستجو روی این سرور پیکربندی نشده است",
-    "not_configured_description": "جستجوی متن کامل به Meilisearch نیاز دارد. برای فعال کردن آن، MEILI_ADDR را در پیکربندی سرور تنظیم کنید.",
-    "not_configured_docs": "مستندات پیکربندی را بخوانید",
     "unavailable_title": "جستجو روی این سرور در دسترس نیست. از مدیر خود بپرسید.",
-    "unavailable_browse": "همچنان می‌توانید برچسب‌ها و فهرست‌های خود را مرور کنید.",
     "keyword_placeholder": "جستجو در عناوین، متون، نشانی‌ها و برچسب‌ها…",
     "hybrid_placeholder": "جستجو بر اساس کلمات یا معنا…",
     "semantic_placeholder": "آنچه را که به یاد دارید توصیف کنید…"
@@ -1379,7 +1307,6 @@
   "preview": {
     "view_original": "مشاهدهٔ نسخهٔ اصلی",
     "open_on_host": "باز کردن در {{host}}",
-    "cached_content": "محتوای ذخیره‌شده",
     "reader_view": "نمای خواننده",
     "page_overview": "نمای کلی صفحه",
     "try_reader_view": "نمای خواننده را امتحان کنید",
@@ -1418,11 +1345,9 @@
       "no_video": "هنوز ویدئویی ندارد — یکی ذخیره کنید"
     },
     "reader_options": "گزینه‌های خواننده",
-    "lists_add": "افزودن به فهرست",
     "lists_search": "جستجوی فهرست‌ها…",
     "lists_none_found": "فهرستی یافت نشد",
     "renderer_error": "خطای نمایشگر",
-    "upload_file": "بارگذاری فایل",
     "saved": "ذخیره شد",
     "saving": "در حال ذخیره…",
     "note_save_failed": "ذخیرهٔ یادداشت شما ممکن نشد",
@@ -1436,10 +1361,7 @@
     "published_on": "منتشرشده در {{date}}",
     "by_author": "نوشتهٔ {{author}}",
     "note_placeholder": "افزودن یادداشت…",
-    "edit_note": "ویرایش یادداشت",
     "note_title_label": "عنوان (اختیاری)",
-    "collapse_section": "جمع کردن",
-    "expand_section": "باز کردن",
     "attachments": {
       "add_banner": "افزودن تصویر بنر",
       "upload_file": "بارگذاری فایل",
@@ -1477,7 +1399,6 @@
     "multiple_urls_dialog_desc": "ورودی شامل چندین آدرس اینترنتی در خطوط جداگانه است. آیا می‌خواهید آن‌ها را به عنوان نشانک‌های جداگانه وارد کنید؟",
     "import_as_text": "درون‌ریزی به‌عنوان نشانک متنی",
     "import_as_separate_bookmarks": "درون‌ریزی به‌عنوان نشانک‌های جداگانه",
-    "placeholder": "یک پیوند یا تصویر را جای‌گذاری کنید، یک نکته بنویسید یا یک تصویر را در اینجا بکشید و رها کنید…",
     "placeholder_v2": "یک پیوند را جای‌گذاری کنید، یک یادداشت بنویسید یا یک تصویر را رها کنید…",
     "new_item": "نشانک جدید",
     "disabled_submissions": "ارسال غیرفعال است",
@@ -1488,17 +1409,11 @@
       "keep_editing": "ادامهٔ ویرایش"
     },
     "text_toolbar": {
-      "undo": "لغو",
-      "redo": "باز انجام",
       "bold": "درشت",
       "italic": "مورب",
-      "underline": "زیر خط",
       "strikethrough": "خط‌خورده",
       "code": "کد",
       "highlight": "برجسته کردن",
-      "align_left": "تراز چپ",
-      "align_center": "تراز وسط",
-      "align_right": "تراز راست",
       "raw_markdown": "Markdown خام",
       "markdown_shortcuts": {
         "label": "میانبرهای Markdown",
@@ -1594,14 +1509,12 @@
     "lists": {
       "created": "فهرست ایجاد شد",
       "updated": "فهرست به‌روز شد",
-      "merged": "فهرست ادغام شد",
-      "deleted": "فهرست حذف شد"
+      "merged": "فهرست ادغام شد"
     },
     "tags": {
       "created": "برچسب ایجاد شد",
       "failed_to_create": "ایجاد برچسب با مشکل مواجه شد",
-      "updated": "برچسب به‌روزرسانی شد",
-      "failed_to_update": "خطا در به‌روزرسانی برچسب"
+      "updated": "برچسب به‌روزرسانی شد"
     }
   },
   "banners": {
@@ -1681,7 +1594,6 @@
     "loading": "در حال گردآوری سال شما…",
     "failed_to_load": "رپ‌شده‌ی {{year}} شما بارگیری نشد. کمی بعد دوباره امتحان کنید.",
     "retry": "دوباره امتحان کنید",
-    "footer": "ساخته شده با Karakeep",
     "cover": {
       "title": "سال شما، ذخیره‌شده.",
       "hint": "برای ورق زدن ضربه بزنید."
@@ -1808,9 +1720,6 @@
     }
   },
   "errors": {
-    "page_not_found": "صفحه پیدا نشد",
-    "go_back": "بازگشت",
-    "go_home": "رفتن به خانه",
     "try_again": "تلاش دوباره"
   }
 }

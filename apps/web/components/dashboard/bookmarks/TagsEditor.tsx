@@ -148,10 +148,6 @@ export function TagsEditor({
           data.tags.map((t) => ({
             id: t.id,
             name: t.name,
-            attachedBy:
-              (t.numBookmarksByAttachedType.human ?? 0) > 0
-                ? ("human" as const)
-                : ("ai" as const),
           })),
         placeholderData: keepPreviousData,
         // A finite gcTime on the server schedules a timer that pins the
@@ -174,7 +170,6 @@ export function TagsEditor({
     id: string;
     name: string;
     label: string;
-    attachedBy: "human" | "ai";
     isCreateOption?: boolean;
   }
 
@@ -213,7 +208,6 @@ export function TagsEditor({
           id: "create-new",
           name: trimmedInputValue,
           label: t("tags.create_named", { name: trimmedInputValue }),
-          attachedBy: "human" as const,
           isCreateOption: true,
         },
       ];
