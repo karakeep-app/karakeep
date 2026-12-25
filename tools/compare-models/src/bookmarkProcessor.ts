@@ -4,26 +4,36 @@ import { buildTextPrompt } from "@karakeep/shared-server/prompts";
 import { inferTags } from "./inferenceClient";
 import type { Bookmark } from "./types";
 
-function extractBookmarkContent(bookmark: Bookmark): string {
-  const parts = [];
+export async function extractBookmarkContent(
+  bookmark: Bookmark,
+): Promise<string> {
+  if (bookmark.content.type === "link") {
+    const parts = [];
 
-  if (bookmark.content.url) {
-    parts.push(`URL: ${bookmark.content.url}`);
+    if (bookmark.content.url) {
+      parts.push(`URL: ${bookmark.content.url}`);
+    }
+
+    if (bookmark.title) {
+      parts.push(`Title: ${bookmark.title}`);
+    }
+
+    if (bookmark.content.description) {
+      parts.push(`Description: ${bookmark.content.description}`);
+    }
+
+    if (bookmark.content.htmlContent) {
+      parts.push(`Content: ${bookmark.content.htmlContent}`);
+    }
+
+    return parts.join("\n");
   }
 
-  if (bookmark.title) {
-    parts.push(`Title: ${bookmark.title}`);
+  if (bookmark.content.type === "text" && bookmark.content.text) {
+    return bookmark.content.text;
   }
 
-  if (bookmark.content.description) {
-    parts.push(`Description: ${bookmark.content.description}`);
-  }
-
-  if (bookmark.content.htmlContent) {
-    parts.push(`Content: ${bookmark.content.htmlContent}`);
-  }
-
-  return parts.join("\n");
+  return "";
 }
 
 export async function runTaggingForModel(
@@ -32,7 +42,7 @@ export async function runTaggingForModel(
   lang: string = "english",
   contextLength: number = 8000,
 ): Promise<string[]> {
-  const content = extractBookmarkContent(bookmark);
+  const content = await extractBookmarkContent(bookmark);
 
   if (!content) {
     return [];
