@@ -91,6 +91,7 @@ describe("Bookmark Routes", () => {
     expect(res.content.url).toEqual("https://google.com");
     expect(res.favourited).toEqual(false);
     expect(res.archived).toEqual(false);
+    expect(res.content.type).toEqual(BookmarkTypes.LINK);
   });
 
   test<CustomTestContext>("get readable bookmark content as markdown or text", async ({
@@ -1122,6 +1123,8 @@ describe("Bookmark Routes", () => {
       includeContent: false,
     });
     expect(bookmarkWithoutContent.id).toEqual(createdBookmark.id);
+    expect(bookmarkWithoutContent.content).toBeDefined(); // Content should still be present but might be partial
+    expect(bookmarkWithoutContent.content.type).toEqual(BookmarkTypes.LINK);
     assert(bookmarkWithoutContent.content.type == BookmarkTypes.LINK);
     expect(bookmarkWithoutContent.content.url).toEqual("https://example.com");
 
@@ -1131,6 +1134,8 @@ describe("Bookmark Routes", () => {
       includeContent: true,
     });
     expect(bookmarkWithContent.id).toEqual(createdBookmark.id);
+    expect(bookmarkWithContent.content).toBeDefined();
+    expect(bookmarkWithContent.content.type).toEqual(BookmarkTypes.LINK);
     assert(bookmarkWithContent.content.type == BookmarkTypes.LINK);
     expect(bookmarkWithContent.content.url).toEqual("https://example.com");
 

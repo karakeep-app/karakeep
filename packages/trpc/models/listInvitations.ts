@@ -301,6 +301,7 @@ export class ListInvitation {
             name: true,
             icon: true,
             description: true,
+            rssToken: false,
           },
           with: {
             user: {

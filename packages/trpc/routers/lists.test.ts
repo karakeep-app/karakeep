@@ -774,6 +774,7 @@ describe("recursive delete", () => {
     const bookmark = await apiCallers[0].bookmarks.getBookmark({
       bookmarkId,
     });
+    expect(bookmark).toBeDefined();
     expect(bookmark.id).toBe(bookmarkId);
   });
 

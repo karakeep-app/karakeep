@@ -389,4 +389,13 @@ export class Asset {
 
     return false;
   }
+
+  async ensureCanView() {
+    if (!(await this.canUserView())) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Asset not found",
+      });
+    }
+  }
 }

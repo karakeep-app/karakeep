@@ -44,6 +44,7 @@ describe("API Keys Routes", () => {
       const result = await api.create({ name: "Test Key" });
 
       expect(result.name).toBe("Test Key");
+      expect(result.id).toBeDefined();
       expect(result.key).toMatch(/^ak2_[a-f0-9]{20}_[a-f0-9]{32}$/);
       expect(result.createdAt).toBeInstanceOf(Date);
       expect(result.scopes).toEqual([API_KEY_FULL_ACCESS_SCOPE]);

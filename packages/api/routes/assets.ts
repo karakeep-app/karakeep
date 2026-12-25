@@ -65,6 +65,8 @@ const app = new Hono()
     const assetId = c.req.param("assetId");
 
     const asset = await Asset.fromId(c.var.ctx, assetId);
+    await asset.ensureCanView();
+
     return await serveAsset(c, asset.asset);
   });
 

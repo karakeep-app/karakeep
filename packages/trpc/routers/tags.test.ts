@@ -17,6 +17,7 @@ describe("Tags Routes", () => {
     const res = await api.get({ tagId: createdTag.id });
     expect(res.id).toEqual(createdTag.id);
     expect(res.name).toEqual("testTag");
+    expect(res.numBookmarks).toBeGreaterThanOrEqual(0);
   });
 
   test<CustomTestContext>("get tag returns bookmark stats", async ({

@@ -236,6 +236,8 @@ export class User {
   }
 
   async deleteAccount(password?: string): Promise<void> {
+    invariant(this.ctx.user.email, "A user always has an email specified");
+
     if (await this.isLocalUser()) {
       if (!password) {
         throw new TRPCError({
@@ -390,6 +392,10 @@ export class User {
         .set({ image: assetId })
         .where(eq(users.id, this.user.id))
         .run();
+
+      if (!previousImage || previousImage === assetId) {
+        return;
+      }
 
       if (previousAsset && !previousAsset.bookmarkId) {
         tx.delete(assets).where(eq(assets.id, previousAsset.id)).run();

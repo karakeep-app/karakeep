@@ -527,6 +527,10 @@ describe("User Routes", () => {
     expect(stats.bookmarkingActivity.thisWeek).toBe(3);
     expect(stats.bookmarkingActivity.thisMonth).toBe(3);
     expect(stats.bookmarkingActivity.thisYear).toBe(3);
+
+    // Verify hour/day arrays are properly structured
+    expect(stats.bookmarkingActivity.byHour).toHaveLength(24);
+    expect(stats.bookmarkingActivity.byDayOfWeek).toHaveLength(7);
   });
 
   test<CustomTestContext>("user stats - privacy isolation", async ({ db }) => {
@@ -653,6 +657,19 @@ describe("User Routes", () => {
     expect(stats.bookmarkingActivity.thisWeek).toBeGreaterThanOrEqual(2); // now + oneDayAgo
     expect(stats.bookmarkingActivity.thisMonth).toBeGreaterThanOrEqual(3); // now + oneDayAgo + oneWeekAgo
     expect(stats.bookmarkingActivity.thisYear).toBe(4); // All bookmarks
+
+    // Verify that hour and day arrays have proper structure
+    expect(
+      stats.bookmarkingActivity.byHour.every(
+        (h) => typeof h.hour === "number" && h.hour >= 0 && h.hour <= 23,
+      ),
+    ).toBe(true);
+
+    expect(
+      stats.bookmarkingActivity.byDayOfWeek.every(
+        (d) => typeof d.day === "number" && d.day >= 0 && d.day <= 6,
+      ),
+    ).toBe(true);
   });
 
   test<CustomTestContext>("user stats - activity in the user's timezone", async ({
