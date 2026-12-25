@@ -32,7 +32,6 @@
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "@types/html-to-text": "^9.0.4",
     "tsrs": "^7.1.0",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
   },
   "scripts": {

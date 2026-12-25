@@ -26,7 +26,6 @@ declare global {
   // Next.js can bundle this module into multiple server chunks. Keeping the
   // initialized logger state on globalThis lets instrumentation and routes share
   // the same logger instance.
-  // eslint-disable-next-line no-var
   var __karakeepEventLogger: EventLoggerState | undefined;
 }
 

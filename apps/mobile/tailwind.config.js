@@ -1,5 +1,3 @@
-const { hairlineWidth } = require("nativewind/theme");
-
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: "class",
@@ -46,9 +44,6 @@ module.exports = {
           DEFAULT: withOpacity("card"),
           foreground: withOpacity("card-foreground"),
         },
-      },
-      borderWidth: {
-        hairline: hairlineWidth(),
       },
     },
   },

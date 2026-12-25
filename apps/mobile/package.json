@@ -97,8 +97,6 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@karakeep/tailwind-config": "workspace:^0.1.0",
-    "@karakeep/tsconfig": "workspace:^0.1.0",
     "@tailwindcss/typography": "^0.5.10",
     "@types/react": "19.3.0",
     "ajv": "^8.20.0",

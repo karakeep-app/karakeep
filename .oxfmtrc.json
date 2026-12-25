@@ -7,27 +7,6 @@
       "cva"
     ]
   },
-  "importOrder": [
-    "<TYPES>",
-    "^(react/(.*)$)|^(react$)|^(react-native(.*)$)",
-    "^(next/(.*)$)|^(next$)",
-    "^(expo(.*)$)|^(expo$)",
-    "<THIRD_PARTY_MODULES>",
-    "",
-    "<TYPES>^@karakeep",
-    "^@karakeep/(.*)$",
-    "",
-    "<TYPES>^[.|..|~]",
-    "^~/",
-    "^[../]",
-    "^[./]"
-  ],
-  "importOrderParserPlugins": [
-    "typescript",
-    "jsx",
-    "decorators-legacy"
-  ],
-  "importOrderTypeScriptVersion": "4.4.0",
   "printWidth": 80,
   "sortPackageJson": false,
   "ignorePatterns": [

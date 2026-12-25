@@ -88,20 +88,6 @@ Then run:
 pnpm run
 ```
 
-### Using directly with node
-
-If you prefer to run the compiled JavaScript directly:
-
-```bash
-pnpm build
-export KARAKEEP_API_KEY=your_api_key
-export KARAKEEP_SERVER_ADDR=https://your-karakeep-instance.com
-export MODEL1_NAME=gpt-4o-mini
-export MODEL2_NAME=anthropic/claude-sonnet-5.5
-export OPENAI_API_KEY=your_openai_key
-node dist/index.js
-```
-
 ## Comparison Modes
 
 ### Model vs Model Mode
@@ -199,7 +185,7 @@ The tool currently tests only:
 This tool leverages Karakeep's shared infrastructure:
 - **API Client**: Uses `@karakeep/sdk` for type-safe API interactions with proper authentication
 - **Inference**: Reuses `@karakeep/shared-server/inference` for OpenAI client with structured output support
-- **Prompts**: Uses `@karakeep/shared/prompts` for consistent tagging prompt generation with token management
+- **Prompts**: Uses `@karakeep/shared-server/prompts` for consistent tagging prompt generation with token management
 - No code duplication - all core functionality is shared with the main Karakeep application
 
 
@@ -208,16 +194,6 @@ This tool leverages Karakeep's shared infrastructure:
 - If a model fails to generate tags for a bookmark, an error is shown and comparison continues
 - Errors are counted separately in final results
 - Missing required environment variables will cause the tool to exit with a clear error message
-
-## Build
-
-To build a standalone binary:
-
-```bash
-pnpm build
-```
-
-The built binary will be in `dist/index.js`.
 
 ## Notes
 

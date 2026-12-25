@@ -8,9 +8,6 @@
     "commonjs": true
   },
   "ignorePatterns": [
-    "**/*.config.js",
-    "**/*.config.cjs",
-    "**/.eslintrc.cjs",
     "dist"
   ]
 }

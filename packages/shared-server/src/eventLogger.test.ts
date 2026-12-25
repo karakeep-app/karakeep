@@ -137,7 +137,6 @@ describe("withEventLog", () => {
       withEventLog(
         "user.login",
         async () => {
-          // eslint-disable-next-line @typescript-eslint/only-throw-error
           throw "stringy";
         },
         { "user.id": "u1", "auth.provider": "credentials" },

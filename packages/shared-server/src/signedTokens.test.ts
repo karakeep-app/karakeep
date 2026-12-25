@@ -58,7 +58,6 @@ describe("signed tokens", () => {
 
   it("should return null for invalid signature", () => {
     const token = createSignedToken(testPayload, SECRET);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const decoded: SignedTokenPayload = JSON.parse(
       Buffer.from(token, "base64").toString(),
     );
@@ -70,7 +69,6 @@ describe("signed tokens", () => {
 
   it("should return null for a malformed signature", () => {
     const token = createSignedToken(testPayload, SECRET);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const decoded: SignedTokenPayload = JSON.parse(
       Buffer.from(token, "base64").toString(),
     );

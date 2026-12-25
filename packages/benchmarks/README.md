@@ -29,4 +29,4 @@ Control the run via environment variables:
 - `BENCH_NO_BUILD=1`: reuse existing docker images instead of rebuilding
 - `BENCH_KEEP_CONTAINERS=1`: leave the stack running after the run
 
-The stack uses the package-local `docker-compose.yml` and serves a tiny HTML fixture from `setup/html`.
+The stack uses the package-local `docker-compose.yml`.

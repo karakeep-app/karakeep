@@ -58,7 +58,6 @@ export default defineConfig({
     },
   ],
   vite: {
-    plugins: [(await import("vite-plugin-svgr")).default()],
     environments: {
       prerender: {
         // Bundle Astro's cookie version instead of resolving the workspace's older copy.

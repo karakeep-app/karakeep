@@ -65,9 +65,7 @@ export function installRecentErrorCapture() {
     record(() => stringify(event.reason), "unhandledrejection");
   });
 
-  // eslint-disable-next-line no-console
   const originalConsoleError = console.error;
-  // eslint-disable-next-line no-console
   console.error = (...args: unknown[]) => {
     record(() => args.map(stringify).join(" "), "console.error");
     originalConsoleError.apply(console, args);

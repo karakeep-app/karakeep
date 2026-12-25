@@ -26,8 +26,7 @@
     "@tsconfig/node22": "^22.0.0",
     "tsrs": "^7.1.0",
     "tsx": "^4.23.13",
-    "vite": "^8.3.0",
-    "vite-tsconfig-paths": "^6.1.1"
+    "vite": "^8.3.0"
   },
   "//": "`generate` runs openapi-typescript through pnpm dlx on TypeScript 6 because openapi-typescript doesn't support TypeScript 7 yet (https://github.com/openapi-ts/openapi-typescript/issues/2841). Once a release does, make it a devDependency again and run it directly.",
   "scripts": {

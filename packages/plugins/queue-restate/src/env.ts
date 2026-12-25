@@ -14,7 +14,6 @@ export const envConfig = z
       .string()
       .optional()
       .default("http://localhost:8080"),
-    RESTATE_ADMIN_ADDR: z.string().optional().default("http://localhost:9070"),
     RESTATE_PUB_KEY: z.string().optional(),
     RESTATE_EXPOSE_CORE_SERVICES: stringBool("true"),
     // Deployment mode configuration - allows running dispatchers and runners separately

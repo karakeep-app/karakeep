@@ -19,27 +19,10 @@ const config: Config = {
   tagline: "The bookmark everything app",
   favicon: "img/favicon.ico",
 
-  // Set the production url of your site here
   url: "https://docs.karakeep.com",
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: "/",
 
-  // GitHub pages deployment config.
-  // If you aren't using GitHub pages, you don't need these.
-  organizationName: "karakeep-app", // Usually your GitHub org/user name.
-  projectName: "karakeep", // Usually your repo name.
-
   onBrokenLinks: "warn",
-  onBrokenMarkdownLinks: "warn",
-
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
-  i18n: {
-    defaultLocale: "en",
-    locales: ["en"],
-  },
 
   presets: [
     [
@@ -74,7 +57,6 @@ const config: Config = {
     ],
   ],
   plugins: [
-    ["@docusaurus/plugin-client-redirects", {}],
     [
       // End-user help pages, for people using Karakeep (cloud or a
       // self-hosted server) rather than running it. They always describe the

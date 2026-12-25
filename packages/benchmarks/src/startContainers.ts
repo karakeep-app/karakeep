@@ -38,7 +38,7 @@ async function captureDockerLogs(composeDir: string): Promise<void> {
     // ignore
   }
 
-  const services = ["web", "meilisearch", "chrome", "nginx", "garage"];
+  const services = ["web", "meilisearch", "chrome"];
   for (const service of services) {
     try {
       execSync(

@@ -21,9 +21,7 @@
     }
   },
   "ignorePatterns": [
-    "**/*.config.js",
     "**/*.config.cjs",
-    "**/.eslintrc.cjs",
     "next-env.d.ts"
   ]
 }

@@ -10,7 +10,6 @@
     "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
     "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
-    "preview": "vite preview",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
@@ -40,7 +39,6 @@
     "@crxjs/vite-plugin": "3.0.0",
     "@karakeep/tailwind-config": "workspace:^0.1.0",
     "@karakeep/trpc": "workspace:^0.1.0",
-    "@karakeep/tsconfig": "workspace:^0.1.0",
     "@trpc/server": "^11.9.0",
     "@types/chrome": "^0.0.260",
     "@types/react": "19.3.0",

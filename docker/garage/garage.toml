@@ -1,4 +1,4 @@
-# Single-node storage for E2E tests and benchmarks only.
+# Single-node storage for E2E tests only.
 metadata_dir = "/data/meta"
 data_dir = "/data/blocks"
 db_engine = "sqlite"

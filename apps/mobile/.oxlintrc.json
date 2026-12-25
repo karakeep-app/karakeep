@@ -21,10 +21,6 @@
   },
   "ignorePatterns": [
     "**/*.config.js",
-    "**/*.config.cjs",
-    "**/.eslintrc.cjs",
-    "tailwind.config.ts",
-    "expo-plugins/**",
     "ios/**",
     "android/**",
     "plugins/**"

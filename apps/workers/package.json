@@ -52,7 +52,6 @@
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "@tsconfig/node22": "^22.0.0",
     "@types/archiver": "^7.0.0",
     "@types/jsdom": "^30.0.0",
     "@types/node-cron": "^3.0.11",

@@ -45,14 +45,6 @@ yarn-error.log*
 **/*.db
 data
 
-# PWA Files
-**/public/sw.js
-**/public/workbox-*.js
-**/public/worker-*.js
-**/public/sw.js.map
-**/public/workbox-*.js.map
-**/public/worker-*.js.map
-
 # Turbo
 .turbo
 
@@ -65,7 +57,6 @@ data
 
 # VS-Code
 .vscode
-auth_failures.log
 .claude/settings.local.json
 
 # Local directory for AI agent contexts

@@ -160,7 +160,6 @@ describe("limitConcurrency", () => {
     ).toBe(2);
     expect(
       resolveResults[2].status === "rejected" &&
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         resolveResults[2].reason.message,
     ).toBe("Test Error");
     expect(

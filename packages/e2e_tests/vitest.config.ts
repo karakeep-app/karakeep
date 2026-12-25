@@ -1,14 +1,7 @@
-/// <reference types="vitest" />
-
-import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 const sharedProject = {
-  plugins: [tsconfigPaths({ skip: (dir) => dir === ".claude" })],
   test: {
-    alias: {
-      "@/*": "./*",
-    },
     testTimeout: 60000,
     env: {
       NEXTAUTH_SECRET: "secret",

@@ -30,9 +30,6 @@
         ".next/**",
         "!.next/cache/**",
         "next-env.d.ts",
-        ".expo/**",
-        ".output/**",
-        ".vercel/output/**",
         "dist/**"
       ]
     },

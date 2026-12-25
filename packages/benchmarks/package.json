@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "oxlint": "^1.87.0",
     "tsrs": "^7.1.0",
     "tsx": "^4.23.13"
   }
