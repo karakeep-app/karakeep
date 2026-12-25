@@ -68,6 +68,13 @@ async function migrateBookmarkHtml(
 
   const contentSize = Buffer.byteLength(htmlContent, "utf8");
 
+  if (contentSize <= serverConfig.crawler.htmlContentSizeThreshold) {
+    logger.debug(
+      `[adminMaintenance:migrate_large_link_html][${jobId}] Bookmark ${bookmarkId} inline HTML (${contentSize} bytes) below threshold, skipping`,
+    );
+    return false;
+  }
+
   const { data: quotaApproved, error: quotaError } = await tryCatch(
     QuotaService.checkStorageQuota(db, userId, contentSize),
   );

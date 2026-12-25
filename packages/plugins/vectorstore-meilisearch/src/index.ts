@@ -135,6 +135,9 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   }
 
   async getHealth(): Promise<boolean> {
+    if (!this.client) {
+      return false;
+    }
     const health = await this.client.health();
     return health.status === "available";
   }

@@ -214,6 +214,9 @@ export class TurbopufferSearchProvider implements PluginProvider<SearchIndexClie
   }
 
   async getClient(): Promise<SearchIndexClient | null> {
+    if (!TurbopufferSearchProvider.isConfigured()) {
+      return null;
+    }
     this.indexClient ??= new TurbopufferSearchIndexClient(
       createTurbopufferClient(),
       {

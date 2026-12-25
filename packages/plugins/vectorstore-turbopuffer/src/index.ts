@@ -248,6 +248,9 @@ export class TurbopufferVectorProvider implements PluginProvider<VectorStoreClie
   }
 
   async getClient(): Promise<VectorStoreClient | null> {
+    if (!TurbopufferVectorProvider.isConfigured()) {
+      return null;
+    }
     this.vectorClient ??= new TurbopufferVectorClient(
       createTurbopufferClient(),
       {

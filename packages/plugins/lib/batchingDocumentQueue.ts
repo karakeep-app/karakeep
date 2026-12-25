@@ -150,6 +150,8 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   private async flushAddBatch(
     batch: Extract<PendingOperation<TDocument>, { type: "add" }>[],
   ): Promise<void> {
+    if (batch.length === 0) return;
+
     try {
       const documents = batch.map((p) => p.document);
       const task = await this.index.addDocuments(documents, {
@@ -165,6 +167,8 @@ export class BatchingDocumentQueue<TDocument extends MeiliDocument> {
   private async flushDeleteBatch(
     batch: Extract<PendingOperation<TDocument>, { type: "delete" }>[],
   ): Promise<void> {
+    if (batch.length === 0) return;
+
     try {
       const ids = batch.map((p) => p.id);
       const task = await this.index.deleteDocuments(ids);
