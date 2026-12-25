@@ -115,5 +115,3 @@ export const zMergeListSchema = z
     message: "Cannot merge a list into itself",
     path: ["targetId"],
   });
-
-export type ZMergeList = z.infer<typeof zMergeListSchema>;

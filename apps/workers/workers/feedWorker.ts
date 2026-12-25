@@ -33,13 +33,11 @@ const feedFetcher: FeedFetcher = serverConfig.sandbox.url
  * This ensures feeds are spread evenly across the hour based on their ID.
  */
 function getFeedMinuteOffset(feedId: string): number {
-  // Simple hash function: sum character codes
   let hash = 0;
   for (let i = 0; i < feedId.length; i++) {
     hash = (hash << 5) - hash + feedId.charCodeAt(i);
     hash = hash & hash; // Convert to 32-bit integer
   }
-  // Return a minute offset between 0 and 59
   return Math.abs(hash) % 60;
 }
 

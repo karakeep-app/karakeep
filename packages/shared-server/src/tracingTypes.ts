@@ -2,7 +2,6 @@ export type TracingAttributeKey =
   // User attributes
   | "user.id"
   | "user.role"
-  | "user.tier"
   // RPC attributes
   | "rpc.system"
   | "rpc.method"
@@ -11,15 +10,12 @@ export type TracingAttributeKey =
   | "job.id"
   | "job.priority"
   | "job.runNumber"
-  | "job.groupId"
   // Bookmark attributes
   | "bookmark.id"
   | "bookmark.url"
   | "bookmark.domain"
   | "bookmark.content.size"
-  | "bookmark.content.type"
   // Asset attributes
-  | "asset.id"
   | "asset.type"
   | "asset.size"
   // Crawler-specific attributes
@@ -43,13 +39,9 @@ export type TracingAttributeKey =
   | "db.statement"
   | "db.operation"
   // Inference-specific attributes
-  | "inference.tagging.numGeneratedTags"
   | "inference.tagging.style"
   | "inference.summary.size"
-  | "inference.lang"
   | "inference.prompt.size"
-  | "inference.prompt.customCount"
-  | "inference.totalTokens"
   | "inference.model"
   | "inference.type";
 

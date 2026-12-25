@@ -8,6 +8,3 @@ PluginManager.register({
   name: "In-Memory Rate Limiter",
   provider: new RateLimitProvider(),
 });
-
-// Export the provider and rate limiter class for advanced usage
-export { RateLimiter, RateLimitProvider } from "./src";

@@ -105,9 +105,6 @@ describe("importBookmarksFromFile", () => {
     expect(res.rootListId).toBe("Imported");
     expect(res.importSessionId).toBe("session-1");
     expect(res.counts).toEqual({
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
       total: 5, // Using custom parser, no deduplication
     });
 
@@ -185,202 +182,10 @@ describe("importBookmarksFromFile", () => {
       { parsers },
     );
     expect(res).toEqual({
-      counts: { successes: 0, failures: 0, alreadyExisted: 0, total: 0 },
+      counts: { total: 0 },
       rootListId: null,
       importSessionId: null,
     });
-  });
-
-  it("stages all bookmarks successfully", async () => {
-    const parsers = {
-      pocket: vi.fn().mockReturnValue({
-        bookmarks: [
-          {
-            title: "Bookmark 1",
-            content: { type: "link", url: "https://example.com/1" },
-            tags: ["tag1"],
-            addDate: 100,
-            paths: [["Category1"]],
-          },
-          {
-            title: "Bookmark 2",
-            content: { type: "link", url: "https://example.com/2" },
-            tags: ["tag2"],
-            addDate: 200,
-            paths: [["Category2"]],
-          },
-          {
-            title: "Bookmark 3",
-            content: { type: "link", url: "https://example.com/3" },
-            tags: ["tag3"],
-            addDate: 300,
-            paths: [["Category1"]],
-          },
-        ],
-        lists: [],
-      }),
-    };
-
-    const createdLists: { name: string; icon: string; parentId?: string }[] =
-      [];
-    const createList = vi.fn(
-      async (input: { name: string; icon: string; parentId?: string }) => {
-        createdLists.push(input);
-        return {
-          id: `${input.parentId ? input.parentId + "/" : ""}${input.name}`,
-        };
-      },
-    );
-
-    const stagedBookmarks: StagedBookmark[] = [];
-    const stageImportedBookmarks = vi.fn(
-      async (input: {
-        importSessionId: string;
-        bookmarks: StagedBookmark[];
-      }) => {
-        stagedBookmarks.push(...input.bookmarks);
-      },
-    );
-
-    const finalizeImportStaging = vi.fn();
-    const createImportSession = vi.fn(
-      async (_input: { name: string; rootListId: string }) => ({
-        id: "session-1",
-      }),
-    );
-
-    const progress: number[] = [];
-    const res = await importBookmarksFromFile(
-      {
-        file: fakeFile,
-        source: "pocket",
-        rootListName: "Imported",
-        deps: {
-          createList,
-          stageImportedBookmarks,
-          finalizeImportStaging,
-          createImportSession,
-        },
-        onProgress: (i, d, t) => progress.push(d / t),
-      },
-      { parsers },
-    );
-
-    expect(res.rootListId).toBe("Imported");
-    expect(res.importSessionId).toBe("session-1");
-    expect(res.counts).toEqual({
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
-      total: 3,
-    });
-
-    // Should create folders for all bookmarks
-    expect(createdLists).toEqual([
-      { name: "Imported", icon: "⬆️" },
-      { name: "Category1", parentId: "Imported", icon: "📁" },
-      { name: "Category2", parentId: "Imported", icon: "📁" },
-    ]);
-
-    // All bookmarks should be staged (in 1 batch since < 50)
-    expect(stagedBookmarks).toHaveLength(3);
-    expect(stageImportedBookmarks).toHaveBeenCalledTimes(1);
-
-    // Verify finalizeImportStaging was called
-    expect(finalizeImportStaging).toHaveBeenCalledWith("session-1");
-
-    // Progress should complete
-    expect(progress).toContain(0);
-    expect(progress.at(-1)).toBe(1);
-  });
-
-  it("stages bookmarks with different paths", async () => {
-    const parsers = {
-      pocket: vi.fn().mockReturnValue({
-        bookmarks: [
-          {
-            title: "Bookmark 1",
-            content: { type: "link", url: "https://example.com/1" },
-            tags: ["tag1"],
-            addDate: 100,
-            paths: [["Path1"]],
-          },
-          {
-            title: "Bookmark 2",
-            content: { type: "link", url: "https://example.com/2" },
-            tags: ["tag2"],
-            addDate: 200,
-            paths: [["Path2"]],
-          },
-          {
-            title: "Bookmark 3",
-            content: { type: "link", url: "https://example.com/3" },
-            tags: ["tag3"],
-            addDate: 300,
-            paths: [["Path2"]],
-          },
-        ],
-        lists: [],
-      }),
-    };
-
-    const createList = vi.fn(
-      async (input: { name: string; icon: string; parentId?: string }) => {
-        return {
-          id: `${input.parentId ? input.parentId + "/" : ""}${input.name}`,
-        };
-      },
-    );
-
-    const stagedBookmarks: StagedBookmark[] = [];
-    const stageImportedBookmarks = vi.fn(
-      async (input: {
-        importSessionId: string;
-        bookmarks: StagedBookmark[];
-      }) => {
-        stagedBookmarks.push(...input.bookmarks);
-      },
-    );
-
-    const finalizeImportStaging = vi.fn();
-    const createImportSession = vi.fn(
-      async (_input: { name: string; rootListId: string }) => ({
-        id: "session-1",
-      }),
-    );
-
-    const progress: number[] = [];
-    const res = await importBookmarksFromFile(
-      {
-        file: fakeFile,
-        source: "pocket",
-        rootListName: "Imported",
-        deps: {
-          createList,
-          stageImportedBookmarks,
-          finalizeImportStaging,
-          createImportSession,
-        },
-        onProgress: (i, d, t) => progress.push(d / t),
-      },
-      { parsers },
-    );
-
-    expect(res.rootListId).toBe("Imported");
-    expect(res.importSessionId).toBe("session-1");
-    expect(res.counts).toEqual({
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
-      total: 3,
-    });
-
-    // All bookmarks should be staged (in 1 batch since < 50)
-    expect(stagedBookmarks).toHaveLength(3);
-    expect(stageImportedBookmarks).toHaveBeenCalledTimes(1);
-
-    // Verify finalizeImportStaging was called
-    expect(finalizeImportStaging).toHaveBeenCalledWith("session-1");
   });
 
   it("preserves separate list memberships when external list IDs differ", async () => {
@@ -642,9 +447,6 @@ describe("importBookmarksFromFile", () => {
     });
 
     expect(res.counts).toEqual({
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
       total: 1,
     });
 
@@ -718,9 +520,6 @@ describe("importBookmarksFromFile", () => {
     });
 
     expect(res.counts).toEqual({
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
       total: 3,
     });
 

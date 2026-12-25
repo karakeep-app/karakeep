@@ -592,11 +592,6 @@ async function loadStoredProbeMetadata(
 
 /**
  * Downloads the asset from the URL and transforms the linkBookmark to an assetBookmark
- * @param url the url the user provided
- * @param assetType the type of the asset we're downloading
- * @param userId the id of the user
- * @param jobId the id of the job for logging
- * @param bookmarkId the id of the bookmark
  */
 const handleAsAssetBookmark = traced(
   "handleAsAssetBookmark",
@@ -1446,9 +1441,6 @@ const downloadAndStoreFile = traced(
           } else {
             callback(null, chunk); // pass data along unchanged
           }
-        },
-        flush(callback) {
-          callback();
         },
       });
 

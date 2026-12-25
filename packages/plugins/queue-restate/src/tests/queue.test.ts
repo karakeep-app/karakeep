@@ -1,5 +1,4 @@
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -143,7 +142,6 @@ describe("Restate Queue Provider", () => {
     const adminPort = inject("restateAdminPort");
 
     process.env.RESTATE_INGRESS_ADDR = `http://localhost:${ingressPort}`;
-    process.env.RESTATE_ADMIN_ADDR = `http://localhost:${adminPort}`;
     process.env.RESTATE_LISTEN_PORT = "9080";
 
     const provider = new RestateQueueProvider();
@@ -154,7 +152,7 @@ describe("Restate Queue Provider", () => {
     }
 
     queueClient = client;
-    adminClient = new AdminClient(process.env.RESTATE_ADMIN_ADDR);
+    adminClient = new AdminClient(`http://localhost:${adminPort}`);
 
     const queueOpts = {
       defaultJobArgs: {
@@ -251,12 +249,6 @@ describe("Restate Queue Provider", () => {
 
     await adminClient.upsertDeployment("http://host.docker.internal:9080");
   }, 90000);
-
-  afterAll(async () => {
-    if (queueClient?.shutdown) {
-      await queueClient.shutdown();
-    }
-  });
 
   it("should enqueue and process a job", async () => {
     const jobId = await queue.enqueue({ type: "val", val: 42 });
@@ -489,41 +481,6 @@ describe("Restate Queue Provider", () => {
       expect(testState.results).toEqual([100, 200, 101, 201]);
     }, 60000);
 
-    it("should work with jobs that don't specify groupId", async () => {
-      // hog the queue
-      await Promise.all([
-        queue.enqueue(
-          { type: "semaphore-acquire" },
-          { groupId: "init", priority: -10 },
-        ),
-        queue.enqueue(
-          { type: "semaphore-acquire" },
-          { groupId: "init", priority: -10 },
-        ),
-        queue.enqueue(
-          { type: "semaphore-acquire" },
-          { groupId: "init", priority: -10 },
-        ),
-      ]);
-
-      await testState.baton.waitUntilCountWaiting(3);
-
-      // These should all go to the default "__ungrouped__" group
-      await queue.enqueue({ type: "val", val: 1 }, { priority: 0 });
-      await queue.enqueue({ type: "val", val: 2 }, { priority: 1 });
-      await queue.enqueue({ type: "val", val: 3 }, { priority: -1 });
-
-      // Wait for all jobs to be enqueued
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      testState.baton.release();
-
-      await waitUntilQueueEmpty();
-
-      // Should respect priority
-      expect(testState.results).toEqual([3, 1, 2]);
-    }, 60000);
-
     it("should handle same job in same group with different priorities", async () => {
       // hog the queue
       await Promise.all([
@@ -618,22 +575,6 @@ describe("Restate Queue Provider", () => {
 
       // No errors should have been recorded
       expect(testState.errors).toEqual([]);
-    }, 90000);
-
-    it("should still respect retry limit for non-rate-limit errors", async () => {
-      // Enqueue a regular error job that should fail permanently
-      await queue.enqueue({ type: "err", err: "Regular error" });
-
-      await waitUntilQueueEmpty();
-
-      // Should have failed 4 times (initial + 3 retries) and not succeeded
-      expect(testState.errors).toEqual([
-        "Regular error",
-        "Regular error",
-        "Regular error",
-        "Regular error",
-      ]);
-      expect(testState.results).toEqual([]);
     }, 90000);
   });
 

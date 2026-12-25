@@ -423,16 +423,6 @@ function flattenAndsAndOrs(matcher: Matcher): Matcher {
   }
 }
 
-export function _parseAndPrintTokens(query: string) {
-  console.log(`PARSING: ${query}`);
-  let tok = LexerToken.from(query);
-  do {
-    console.log(tok?.kind, tok?.text);
-    tok = tok?.next;
-  } while (tok);
-  console.log("DONE");
-}
-
 function consumeTokenStream(token: Token<TokenType>) {
   let str = "";
   let tok: Token<TokenType> | undefined = token;
@@ -446,7 +436,6 @@ function consumeTokenStream(token: Token<TokenType>) {
 export function parseSearchQuery(
   query: string,
 ): TextAndMatcher & { result: "full" | "partial" | "invalid" } {
-  // _parseAndPrintTokens(query); // Uncomment to debug tokenization
   const parsed = EXP.parse(LexerToken.from(query.trim()));
   if (!parsed.successful || parsed.candidates.length != 1) {
     // If the query is not valid, return the whole query as pure text

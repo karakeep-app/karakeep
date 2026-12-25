@@ -1,19 +1,11 @@
-import type { Context, Span, Tracer } from "@opentelemetry/api";
-import {
-  context,
-  propagation,
-  SpanKind,
-  SpanStatusCode,
-  trace,
-} from "@opentelemetry/api";
+import type { Span, Tracer } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
 import type { TracingAttributes } from "./tracingTypes";
-
-export type { TracingAttributeKey, TracingAttributes } from "./tracingTypes";
 
 let tracerProvider: NodeTracerProvider | null = null;
 let isInitialized = false;
@@ -118,20 +110,6 @@ export function getTracer(name: string): Tracer {
 }
 
 /**
- * Get the currently active span, if any.
- */
-export function getActiveSpan(): Span | undefined {
-  return trace.getActiveSpan();
-}
-
-/**
- * Get the current trace context.
- */
-export function getActiveContext(): Context {
-  return context.active();
-}
-
-/**
  * Execute a function within a new span.
  * Automatically handles error recording and span status.
  */
@@ -172,110 +150,11 @@ export async function withSpan<T>(
 }
 
 /**
- * Execute a synchronous function within a new span.
- */
-export function withSpanSync<T>(
-  tracer: Tracer,
-  spanName: string,
-  options: {
-    kind?: SpanKind;
-    attributes?: TracingAttributes;
-  },
-  fn: (span: Span) => T,
-): T {
-  const span = tracer.startSpan(spanName, {
-    kind: options.kind ?? SpanKind.INTERNAL,
-    attributes: options.attributes,
-  });
-
-  try {
-    const result = context.with(trace.setSpan(context.active(), span), () =>
-      fn(span),
-    );
-    span.setStatus({ code: SpanStatusCode.OK });
-    return result;
-  } catch (error) {
-    span.setStatus({
-      code: SpanStatusCode.ERROR,
-      message: error instanceof Error ? error.message : String(error),
-    });
-    span.recordException(
-      error instanceof Error ? error : new Error(String(error)),
-    );
-    throw error;
-  } finally {
-    span.end();
-  }
-}
-
-/**
- * Add an event to the current active span.
- */
-export function addSpanEvent(
-  name: string,
-  attributes?: Record<string, string | number | boolean>,
-): void {
-  const span = getActiveSpan();
-  if (span) {
-    span.addEvent(name, attributes);
-  }
-}
-
-/**
  * Set attributes on the current active span.
  */
 export function setSpanAttributes(attributes: TracingAttributes): void {
-  const span = getActiveSpan();
+  const span = trace.getActiveSpan();
   if (span) {
     span.setAttributes(attributes);
   }
 }
-
-/**
- * Record an error on the current active span.
- */
-export function recordSpanError(error: Error): void {
-  const span = getActiveSpan();
-  if (span) {
-    span.recordException(error);
-    span.setStatus({
-      code: SpanStatusCode.ERROR,
-      message: error.message,
-    });
-  }
-}
-
-/**
- * Extract trace context from HTTP headers (for distributed tracing).
- */
-export function extractTraceContext(
-  headers: Record<string, string | string[] | undefined>,
-): Context {
-  const normalizedHeaders: Record<string, string> = {};
-  for (const [key, value] of Object.entries(headers)) {
-    if (value) {
-      normalizedHeaders[key] = Array.isArray(value) ? value[0] : value;
-    }
-  }
-  return propagation.extract(context.active(), normalizedHeaders);
-}
-
-/**
- * Inject trace context into HTTP headers (for distributed tracing).
- */
-export function injectTraceContext(
-  headers: Record<string, string>,
-): Record<string, string> {
-  propagation.inject(context.active(), headers);
-  return headers;
-}
-
-/**
- * Run a function within a specific context.
- */
-export function runWithContext<T>(ctx: Context, fn: () => T): T {
-  return context.with(ctx, fn);
-}
-
-// Re-export commonly used types and constants
-export { SpanKind, SpanStatusCode } from "@opentelemetry/api";

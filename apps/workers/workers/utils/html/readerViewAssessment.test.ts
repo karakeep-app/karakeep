@@ -241,13 +241,4 @@ describe("reader view assessment", () => {
     });
     expect(applyChallengePageAssessment(null, true)).toBeNull();
   });
-
-  test("represents a missing extraction separately", () => {
-    expect(unavailableReaderViewAssessment()).toEqual({
-      status: "unavailable",
-      score: 0,
-      reasons: ["no_extracted_content"],
-      classifierVersion: 6,
-    });
-  });
 });

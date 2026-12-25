@@ -152,7 +152,6 @@ export const zBookmarkedTextSchema = z.object({
   text: z.string(),
   sourceUrl: z.string().nullish(),
 });
-export type ZBookmarkedText = z.infer<typeof zBookmarkedTextSchema>;
 
 export const zBookmarkedAssetSchema = z.object({
   type: z.literal(BookmarkTypes.ASSET),
@@ -336,9 +335,6 @@ export const zUpdateBookmarksRequestSchema = z.object({
   // Asset specific fields (optional)
   assetContent: z.string().nullish(),
 });
-export type ZUpdateBookmarksRequest = z.infer<
-  typeof zUpdateBookmarksRequestSchema
->;
 
 // The schema that's used to for attachig/detaching tags
 export const zManipulatedTagSchema = z

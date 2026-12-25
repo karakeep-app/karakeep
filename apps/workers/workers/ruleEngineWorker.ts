@@ -11,10 +11,10 @@ import {
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
+import { buildImpersonatingAuthedContext } from "@karakeep/trpc/lib/impersonate";
 import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
 
 import { workerStatsCounter } from "../metrics";
-import { buildImpersonatingAuthedContext } from "../trpc";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 
 export class RuleEngineWorker {

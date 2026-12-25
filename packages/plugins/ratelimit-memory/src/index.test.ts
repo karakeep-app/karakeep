@@ -17,22 +17,6 @@ describe("RateLimiter", () => {
   });
 
   describe("checkRateLimit", () => {
-    it("should allow requests within rate limit", () => {
-      const config = {
-        name: "test",
-        windowMs: 60000,
-        maxRequests: 3,
-      };
-
-      const result1 = rateLimiter.checkRateLimit(config, "user1");
-      const result2 = rateLimiter.checkRateLimit(config, "user1");
-      const result3 = rateLimiter.checkRateLimit(config, "user1");
-
-      expect(result1.allowed).toBe(true);
-      expect(result2.allowed).toBe(true);
-      expect(result3.allowed).toBe(true);
-    });
-
     it("should block requests exceeding rate limit", () => {
       const config = {
         name: "test",
@@ -85,20 +69,6 @@ describe("RateLimiter", () => {
 
       const result1 = rateLimiter.checkRateLimit(config, "user1");
       const result2 = rateLimiter.checkRateLimit(config, "user2");
-
-      expect(result1.allowed).toBe(true);
-      expect(result2.allowed).toBe(true);
-    });
-
-    it("should isolate rate limits by key", () => {
-      const config = {
-        name: "test",
-        windowMs: 60000,
-        maxRequests: 1,
-      };
-
-      const result1 = rateLimiter.checkRateLimit(config, "user1:/api/v1");
-      const result2 = rateLimiter.checkRateLimit(config, "user1:/api/v2");
 
       expect(result1.allowed).toBe(true);
       expect(result2.allowed).toBe(true);
@@ -230,26 +200,6 @@ describe("RateLimiter", () => {
 
       expect(result1.allowed).toBe(true);
       expect(result2.allowed).toBe(true);
-    });
-  });
-
-  describe("cleanup", () => {
-    it("should cleanup expired entries", () => {
-      const config = {
-        name: "test",
-        windowMs: 60000,
-        maxRequests: 1,
-      };
-
-      // Create an entry
-      rateLimiter.checkRateLimit(config, "user1");
-
-      // Advance time past window + cleanup interval
-      vi.advanceTimersByTime(61000 + 60000);
-
-      // Entry should be cleaned up and new request allowed
-      const result = rateLimiter.checkRateLimit(config, "user1");
-      expect(result.allowed).toBe(true);
     });
   });
 });

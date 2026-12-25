@@ -17,8 +17,8 @@ import {
   IncludeContentSearchParamSchema,
   PaginatedBookmarksSchema,
   PaginationSchema,
-} from "./pagination";
-import { TagSchema } from "./types";
+  TagSchema,
+} from "./types";
 
 export const registry = new OpenAPIRegistry();
 

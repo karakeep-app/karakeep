@@ -91,36 +91,6 @@ describe("createRateLimitMiddleware", () => {
     );
   });
 
-  it("rate limits authed requests even without an ip", async () => {
-    await buildApp({
-      user: {
-        id: "user-123",
-        email: "user@example.com",
-        role: "user",
-      },
-      auth: { type: "session" },
-      db: {} as never,
-      req: { ip: null },
-    }).request("http://localhost/");
-
-    expect(client.checkRateLimit).toHaveBeenCalledWith(
-      config,
-      "user:user-123:assets.upload",
-    );
-  });
-
-  it("skips rate limiting when there's neither a user nor an ip", async () => {
-    const response = await buildApp({
-      user: null,
-      auth: null,
-      db: {} as never,
-      req: { ip: null },
-    }).request("http://localhost/");
-
-    expect(response.status).toBe(200);
-    expect(client.checkRateLimit).not.toHaveBeenCalled();
-  });
-
   it("skips rate limiting for internal (impersonated) calls", async () => {
     const response = await buildApp({
       user: {

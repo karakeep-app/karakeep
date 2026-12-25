@@ -92,7 +92,6 @@ class MeiliSearchVectorClient implements VectorStoreClient {
         id: hit.id,
         score: hit._rankingScore ?? 0,
       })),
-      processingTimeMs: result.processingTimeMs,
     };
   }
 
@@ -117,7 +116,6 @@ class MeiliSearchVectorClient implements VectorStoreClient {
         id: hit.id,
         score: hit._rankingScore ?? 0,
       })),
-      processingTimeMs: results.processingTimeMs,
     };
   }
 
@@ -137,9 +135,6 @@ class MeiliSearchVectorClient implements VectorStoreClient {
   }
 
   async getHealth(): Promise<boolean> {
-    if (!this.client) {
-      return false;
-    }
     const health = await this.client.health();
     return health.status === "available";
   }

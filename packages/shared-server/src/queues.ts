@@ -60,10 +60,6 @@ function createDeferredQueue<T>(name: string, options: QueueOptions): Queue<T> {
     async stats() {
       return (await ensureQueue()).stats();
     },
-    async cancelAllNonRunning() {
-      const q = await ensureQueue();
-      return q.cancelAllNonRunning?.() ?? 0;
-    },
   };
 }
 
@@ -256,7 +252,6 @@ export const zAdminMaintenanceTaskSchema = z.discriminatedUnion("type", [
 ]);
 
 export type ZAdminMaintenanceTask = z.infer<typeof zAdminMaintenanceTaskSchema>;
-export type ZAdminMaintenanceTaskType = ZAdminMaintenanceTask["type"];
 export type ZAdminMaintenanceTidyAssetsTask = Extract<
   ZAdminMaintenanceTask,
   { type: "tidy_assets" }

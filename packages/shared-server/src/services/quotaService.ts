@@ -118,7 +118,6 @@ export class QuotaService {
       );
     }
 
-    // Quota check passed - return approval token
     return QuotaApproved._create(userId, requestedSize);
   }
 

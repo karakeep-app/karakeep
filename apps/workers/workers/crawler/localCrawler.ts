@@ -640,7 +640,6 @@ async function setupPage(
   cleanupAbortListener: () => void;
 }> {
   const { jobId, abortSignal, log } = ctx;
-  // Create a new page in the context
   const nextPage = await context.newPage();
   const cdpSession = await installRedirectGuard(
     context,
@@ -649,7 +648,6 @@ async function setupPage(
     proxyConfig,
   );
 
-  // Apply ad blocking
   const globalBlocker = getGlobalBlocker();
   if (globalBlocker) {
     await globalBlocker.enableBlockingInPage(nextPage);
@@ -672,7 +670,6 @@ async function setupPage(
     const request = route.request();
     const resourceType = request.resourceType();
 
-    // Block audio/video resources
     if (
       resourceType === "media" ||
       request.headers()["content-type"]?.includes("video/") ||
@@ -700,7 +697,6 @@ async function setupPage(
       }
     }
 
-    // Continue with other requests
     await route.fallback();
   });
 
@@ -837,9 +833,8 @@ const closePageAndContext = traced(
     // Explicitly close the page first (with timeout) to release resources
     // even if context.close() later hangs.
     if (page) {
-      const pageToClose = page;
       const pageClosed = await raceWith<boolean>(
-        pageToClose
+        page
           .close()
           .then(() => true)
           .catch((e: unknown) => {

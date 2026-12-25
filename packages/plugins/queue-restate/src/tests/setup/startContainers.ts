@@ -69,7 +69,6 @@ export default async function ({ provide }: TestProject) {
   provide("restateAdminPort", adminPort);
 
   process.env.RESTATE_INGRESS_ADDR = `http://localhost:${ingressPort}`;
-  process.env.RESTATE_ADMIN_ADDR = `http://localhost:${adminPort}`;
   process.env.RESTATE_LISTEN_PORT = "9080";
 
   return async () => {

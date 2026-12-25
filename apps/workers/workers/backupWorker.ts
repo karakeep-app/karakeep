@@ -31,11 +31,11 @@ import {
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { AuthedContext } from "@karakeep/trpc";
+import { buildImpersonatingAuthedContext } from "@karakeep/trpc/lib/impersonate";
 import { Backup } from "@karakeep/trpc/models/backups";
 import { List } from "@karakeep/trpc/models/lists";
 
 import { workerStatsCounter } from "../metrics";
-import { buildImpersonatingAuthedContext } from "../trpc";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import { fetchBookmarksInBatches } from "./utils/fetchBookmarks";
 

@@ -14,7 +14,7 @@ import { parseArgs } from "node:util";
 /**
  * Adhoc crawl CLI — drives the REAL crawlPage() browser-fetch path without the
  * queue, DB job, or downstream (inference/search/archival) machinery. Meant for
- * manual debugging and for the crawler A/B test (021-crawler-stealth-ab-test).
+ * manual debugging and for the crawler A/B test.
  *
  * DB safety: crawlPage() does NOT read or write any app data (the per-user
  * browserCrawlingEnabled lookup happens in runCrawler and the
@@ -24,11 +24,6 @@ import { parseArgs } from "node:util";
  * DATA_DIR. To guarantee we never touch the real DB, this bootstrap repoints
  * DATA_DIR at a throwaway temp dir BEFORE any app module is imported. Set
  * KARAKEEP_ADHOC_USE_REAL_DB=1 to opt out and use the configured DB instead.
- *
- * The two anti-detection levers are controlled purely by env, so the test
- * driver can flip them per attempt:
- *   BROWSER_WEB_URL                      -> which Chrome container (flags arm)
- *   REBROWSER_PATCHES_RUNTIME_FIX_MODE   -> "0" disables the rebrowser patch
  *
  * Usage:
  *   BROWSER_WEB_URL=http://127.0.0.1:9222 \
@@ -123,7 +118,6 @@ async function main() {
 
   console.error(
     `[adhoc] arm=${values.arm} browser=${serverConfig.crawler.browserWebUrl ?? "(browserless)"} ` +
-      `rebrowserFix=${process.env.REBROWSER_PATCHES_RUNTIME_FIX_MODE === "0" ? "off" : "on"} ` +
       `db=${process.env.KARAKEEP_ADHOC_USE_REAL_DB === "1" ? "REAL" : "scratch"}`,
   );
 

@@ -27,7 +27,7 @@ import {
 class LitequeQueueWrapper<T> implements Queue<T> {
   constructor(
     private readonly _name: string,
-    private readonly lq: LQ<T>,
+    public readonly lq: LQ<T>,
     public readonly opts: QueueOptions,
   ) {}
 
@@ -50,15 +50,6 @@ class LitequeQueueWrapper<T> implements Queue<T> {
 
   async stats() {
     return this.lq.stats();
-  }
-
-  async cancelAllNonRunning(): Promise<number> {
-    return this.lq.cancelAllNonRunning();
-  }
-
-  // Internal accessor for runner
-  get _impl(): LQ<T> {
-    return this.lq;
   }
 }
 
@@ -121,7 +112,7 @@ class LitequeQueueClient implements QueueClient {
     };
 
     const runner = new LQRunner<T, R>(
-      wrapper._impl,
+      wrapper.lq,
       {
         run: wrappedRun,
         onComplete: funcs.onComplete,
@@ -138,12 +129,7 @@ class LitequeQueueClient implements QueueClient {
     return {
       run: () => runner.run(),
       stop: () => runner.stop(),
-      runUntilEmpty: () => runner.runUntilEmpty(),
     };
-  }
-
-  async shutdown(): Promise<void> {
-    // No-op for sqlite
   }
 }
 

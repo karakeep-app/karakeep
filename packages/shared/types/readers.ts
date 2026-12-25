@@ -14,13 +14,11 @@ export const READER_FONT_FAMILIES: Record<ZReaderFontFamily, string> = {
   mono: "ui-monospace, Menlo, Monaco, monospace",
 } as const;
 
-// Setting constraints for UI controls
 export const READER_SETTING_CONSTRAINTS = {
   fontSize: { min: 12, max: 24, step: 1 },
   lineHeight: { min: 1.2, max: 2.5, step: 0.1 },
 } as const;
 
-// Formatting functions for display
 export function formatFontSize(value: number): string {
   return `${value}px`;
 }

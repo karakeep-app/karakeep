@@ -21,9 +21,6 @@ export const parsePdfSubprocessOutputSchema = z.discriminatedUnion("ok", [
   }),
 ]);
 
-export type ParsePdfSubprocessInput = z.infer<
-  typeof parsePdfSubprocessInputSchema
->;
 export type ParsePdfSubprocessOutput = z.infer<
   typeof parsePdfSubprocessOutputSchema
 >;

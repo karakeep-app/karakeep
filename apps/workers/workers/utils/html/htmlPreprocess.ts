@@ -10,9 +10,7 @@ import {
   isValidImageSubtype,
 } from "./dataUriVault";
 
-export { DataUriVault } from "./dataUriVault";
-
-// Scripts kept by `stripHtmlElements`: data scripts (JSON-LD, JSON, math), plus
+// Scripts kept by `preprocessHtmlBuffer`: data scripts (JSON-LD, JSON, math), plus
 // the inline data that Defuddle's site extractors read. Those are kept on every
 // page, not only on the sites' own hosts, because some of the platforms run on
 // custom domains (Substack, Mastodon) and React streaming is used everywhere.
@@ -1121,67 +1119,5 @@ export async function preprocessHtmlFile(
     stripNonDataScripts: true,
     replaceDataUris: true,
     internDataImages: opts?.internDataImages ?? true,
-  });
-}
-
-/**
- * Linear-time, HTML-tokenizer-aware stripper for `<style>` and non-data
- * `<script>` elements.
- */
-export function stripHtmlElements(
-  html: string,
-  opts: { stripStyles: boolean; stripNonDataScripts: boolean },
-): string {
-  if ((!opts.stripStyles && !opts.stripNonDataScripts) || html.length === 0) {
-    return html;
-  }
-  return preprocessHtmlBuffer(Buffer.from(html, "utf8"), {
-    stripStyles: opts.stripStyles,
-    stripNonDataScripts: opts.stripNonDataScripts,
-    replaceDataUris: false,
-    internDataImages: false,
-  }).htmlContent;
-}
-
-/**
- * Prepares an in-memory copy of HTML for metadata and content extraction:
- * - Replaces embedded `data:audio/`, `data:video/`, and non-content `data:`
- *   URIs (from full-page archives) to avoid DOM memory amplification.
- * - Strips `<style>` blocks (including the adblocker's cosmetic filter sheet),
- *   `<iframe srcdoc>`, and non-data `<script>` blocks, while preserving
- *   JSON-LD, JSON data, math, and site-extractor scripts needed by the metadata
- *   rules and Defuddle.
- *
- * The original HTML file on disk remains untouched for full-page archival.
- */
-export function preprocessHtmlForMetadata(htmlContent: string): {
-  htmlContent: string;
-  replacedBytes: number;
-  replacementCount: number;
-} {
-  if (htmlContent.length === 0) {
-    return { htmlContent, replacedBytes: 0, replacementCount: 0 };
-  }
-  const result = preprocessHtmlBuffer(Buffer.from(htmlContent, "utf8"), {
-    stripStyles: true,
-    stripNonDataScripts: true,
-    replaceDataUris: true,
-    internDataImages: false,
-  });
-  return {
-    htmlContent: result.htmlContent,
-    replacedBytes: result.replacedBytes,
-    replacementCount: result.replacementCount,
-  };
-}
-
-/**
- * Strips `<style>` blocks and non-data `<script>` blocks before constructing a
- * DOM tree.
- */
-export function stripNonContentMarkupForDom(htmlContent: string): string {
-  return stripHtmlElements(htmlContent, {
-    stripStyles: true,
-    stripNonDataScripts: true,
   });
 }

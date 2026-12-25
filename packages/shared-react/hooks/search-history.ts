@@ -97,6 +97,5 @@ export function useSearchHistory(adapter: {
     history,
     addTerm,
     clearHistory,
-    refreshHistory: loadHistory,
   };
 }

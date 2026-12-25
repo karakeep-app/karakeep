@@ -29,14 +29,11 @@ export function getAlignedExpiry(
   const ms = now.getTime();
   const intervalMs = intervalSeconds * 1000;
 
-  // Find the next interval
   const nextIntervalTime =
     Math.floor(ms / intervalMs) * intervalMs + intervalMs;
 
-  // Time left until the next interval
   const timeLeft = nextIntervalTime - ms;
 
-  // Decide which interval to use
   const finalIntervalTime =
     timeLeft < gracePeriodSeconds * 1000
       ? nextIntervalTime + intervalMs
@@ -84,7 +81,6 @@ export function verifySignedToken<T>(
     );
     const { payload, signature } = tokenData;
 
-    // Verify signature
     const expectedSignature = crypto
       .createHmac("sha256", secret)
       .update(JSON.stringify(payload))
@@ -97,7 +93,6 @@ export function verifySignedToken<T>(
     ) {
       return null;
     }
-    // Check expiry
     if (Date.now() > payload.expiresAt) {
       return null;
     }

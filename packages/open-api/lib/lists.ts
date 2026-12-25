@@ -12,10 +12,10 @@ import { BearerAuth } from "./common";
 import { ErrorSchema, UnauthorizedResponse } from "./errors";
 import {
   IncludeContentSearchParamSchema,
+  ListSchema,
   PaginatedBookmarksSchema,
   PaginationSchema,
-} from "./pagination";
-import { ListSchema } from "./types";
+} from "./types";
 
 export const registry = new OpenAPIRegistry();
 
@@ -40,7 +40,6 @@ registry.registerPath({
   summary: "Get all lists",
   tags: ["Lists"],
   security: [{ [BearerAuth.name]: [] }],
-  request: {},
   responses: {
     200: {
       description: "All lists owned by or shared with the current user.",

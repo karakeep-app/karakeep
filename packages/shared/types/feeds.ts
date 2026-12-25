@@ -3,8 +3,6 @@ import { z } from "zod";
 const MAX_FEED_URL_LENGTH = 2000;
 const MAX_FEED_NAME_LENGTH = 100;
 
-export const zAppliesToEnumSchema = z.enum(["all", "text", "images"]);
-
 export const zFeedSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(MAX_FEED_NAME_LENGTH),

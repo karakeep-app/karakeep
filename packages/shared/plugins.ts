@@ -81,10 +81,6 @@ export class PluginManager {
     return await providers[providers.length - 1]!.provider.getClient();
   }
 
-  static isRegistered<T extends PluginType>(type: T): boolean {
-    return PluginManager.providersFor(type).length > 0;
-  }
-
   static getPluginName<T extends PluginType>(type: T): string | null {
     const providers = PluginManager.providersFor(type);
     if (providers.length === 0) {

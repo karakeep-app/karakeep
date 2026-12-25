@@ -40,7 +40,6 @@ export function buildServer(
     },
   );
   return {
-    _server: server,
     stop: () =>
       new Promise<void>((resolve, reject) => {
         server.close((err) => {
@@ -58,5 +57,3 @@ export function buildServer(
       }),
   };
 }
-
-export default app;

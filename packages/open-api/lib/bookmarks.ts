@@ -19,14 +19,15 @@ import {
 import { AssetIdSchema } from "./assets";
 import { BearerAuth } from "./common";
 import { ErrorSchema, UnauthorizedResponse } from "./errors";
+import { TagIdSchema } from "./tags";
 import {
   BookmarkSchema,
+  HighlightSchema,
   IncludeContentSearchParamSchema,
+  ListSchema,
   PaginatedBookmarksSchema,
   PaginationSchema,
-} from "./pagination";
-import { TagIdSchema } from "./tags";
-import { HighlightSchema, ListSchema } from "./types";
+} from "./types";
 
 export const registry = new OpenAPIRegistry();
 

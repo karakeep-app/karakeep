@@ -44,8 +44,6 @@ export const SUPPORTED_BOOKMARK_ASSET_TYPES: Set<string> = new Set<string>([
 // The assets that we support saving in the asset db
 export const SUPPORTED_ASSET_TYPES: Set<string> = new Set<string>([
   ...SUPPORTED_UPLOAD_ASSET_TYPES,
-  ASSET_TYPES.TEXT_HTML,
-  ASSET_TYPES.VIDEO_MP4,
   ASSET_TYPES.APPLICATION_ZIP,
 ]);
 

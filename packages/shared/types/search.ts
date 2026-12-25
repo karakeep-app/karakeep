@@ -129,33 +129,3 @@ export type Matcher =
   | NonRecursiveMatcher
   | { type: "and"; matchers: Matcher[] }
   | { type: "or"; matchers: Matcher[] };
-
-export const zMatcherSchema: z.ZodType<Matcher> = z.lazy(() => {
-  return z.discriminatedUnion("type", [
-    zTagNameMatcher,
-    zListNameMatcher,
-    zArchivedMatcher,
-    zUrlMatcher,
-    zTitleMatcher,
-    zFavouritedMatcher,
-    zDateAfterMatcher,
-    zDateBeforeMatcher,
-    zAgeMatcher,
-    zIsTaggedMatcher,
-    zIsInListMatcher,
-    zTypeMatcher,
-    zRssFeedNameMatcher,
-    zBrokenLinksMatcher,
-    zHasNotesMatcher,
-    zHasHighlightsMatcher,
-    zSourceMatcher,
-    z.object({
-      type: z.literal("and"),
-      matchers: z.array(zMatcherSchema),
-    }),
-    z.object({
-      type: z.literal("or"),
-      matchers: z.array(zMatcherSchema),
-    }),
-  ]);
-});

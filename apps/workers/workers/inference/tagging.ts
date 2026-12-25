@@ -219,7 +219,6 @@ async function fetchCustomPrompts(
 }
 
 async function inferTagsFromPDF(
-  _jobId: string,
   bookmark: NonNullable<Awaited<ReturnType<typeof fetchBookmark>>>,
   inferenceClient: InferenceClient,
   abortSignal: AbortSignal,
@@ -330,7 +329,6 @@ async function inferTags(
         break;
       case "pdf":
         response = await inferTagsFromPDF(
-          jobId,
           bookmark,
           inferenceClient,
           abortSignal,
@@ -698,6 +696,5 @@ export async function runTagging(
     );
   }
 
-  // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
 }

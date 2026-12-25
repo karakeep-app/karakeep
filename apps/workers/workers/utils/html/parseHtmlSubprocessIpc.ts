@@ -57,6 +57,5 @@ export const parseSubprocessErrorSchema = z.object({
   stack: z.string().optional(),
 });
 
-export type ParseSubprocessInput = z.infer<typeof parseSubprocessInputSchema>;
 export type ParseSubprocessOutput = z.infer<typeof parseSubprocessOutputSchema>;
 export type ParseSubprocessError = z.infer<typeof parseSubprocessErrorSchema>;

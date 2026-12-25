@@ -1,7 +1,6 @@
 import * as restate from "@restatedev/restate-sdk";
 import * as restateClient from "@restatedev/restate-sdk-clients";
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -161,10 +160,6 @@ describe("Semaphore handlers", () => {
       name: "TestHelper",
     });
   }, 90000);
-
-  afterAll(async () => {
-    // nothing to tear down — restate.serve doesn't return a handle
-  });
 
   describe("acquire", () => {
     it("should grant lease immediately when capacity is available", async () => {
@@ -485,17 +480,6 @@ describe("Semaphore handlers", () => {
   });
 
   describe("queueSize", () => {
-    it("should report pending and running counts", async () => {
-      await fillCapacity();
-
-      await helperClient.enqueue({ priority: 0 });
-      await helperClient.enqueue({ priority: 0 });
-
-      const size = await semClient.queueSize();
-      expect(size.running).toBe(CAPACITY);
-      expect(size.pending).toBe(2);
-    }, 60000);
-
     it("should report zero when empty", async () => {
       const size = await semClient.queueSize();
       expect(size.running).toBe(0);

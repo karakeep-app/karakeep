@@ -137,15 +137,12 @@ async function main() {
         providedContent,
         sourceHtml,
         url,
-        { alreadyPreprocessed: true },
       ));
     } else {
       logger.info(
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,
       );
-      const extracted = extractReadableContent(sourceHtml, url, {
-        alreadyPreprocessed: true,
-      });
+      const extracted = extractReadableContent(sourceHtml, url);
       ({ readableContent, readerViewAssessment } = extracted);
       // Defuddle also finds dates in the page's text. On anything but articles,
       // those tend to belong to something the page lists.

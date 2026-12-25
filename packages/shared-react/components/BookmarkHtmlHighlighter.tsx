@@ -46,7 +46,6 @@ const HighlightForm: React.FC<HighlightFormProps> = ({
   );
   const [noteText, setNoteText] = useState(selectedHighlight?.note || "");
 
-  // Update state when selectedHighlight changes
   useEffect(() => {
     setSelectedColor(selectedHighlight?.color || "yellow");
     setNoteText(selectedHighlight?.note || "");
@@ -368,7 +367,6 @@ const BookmarkHTMLHighlighter = forwardRef<
 ) {
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // Expose the content div ref to parent components
   useImperativeHandle(ref, () => contentRef.current!, []);
 
   const [menuPosition, setMenuPosition] = useState<{
@@ -577,7 +575,6 @@ const BookmarkHTMLHighlighter = forwardRef<
 
     const selection = window.getSelection();
 
-    // Check if we clicked on an existing highlight
     const target = (e.target as HTMLElement).closest<HTMLElement>(
       "[data-highlight]",
     );

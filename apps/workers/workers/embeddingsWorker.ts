@@ -256,7 +256,7 @@ function contentBudget(maxTextLength: number) {
 
 async function buildEmbeddingText(
   bookmark: NonNullable<Awaited<ReturnType<typeof fetchBookmark>>>,
-): Promise<string | null> {
+): Promise<string> {
   const parts: string[] = [];
 
   appendProfileField(parts, "Title", bookmark.title);
@@ -331,10 +331,6 @@ async function buildEmbeddingText(
         contentBudget(serverConfig.embedding.contextLength),
       )}`,
     );
-  }
-
-  if (parts.length === 0) {
-    return null;
   }
 
   const fullText = parts.join("\n\n");
@@ -468,16 +464,6 @@ async function runEmbed(
   }
 
   const embeddingText = await buildEmbeddingText(bookmark);
-  if (!embeddingText) {
-    logger.info(
-      `[embeddings][${jobId}] No content found for bookmark ${bookmarkId}, skipping embedding generation`,
-    );
-    if (shouldTag) {
-      await enqueueTagging(bookmarkId, bookmark.userId, job.priority);
-    }
-    return;
-  }
-
   addLogFields<"embeddingsWorker.run">({
     "embedding.text_size": embeddingText.length,
   });

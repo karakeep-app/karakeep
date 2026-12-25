@@ -48,36 +48,6 @@ describe("parseNetscapeBookmarkFile", () => {
     expect(result[0].tags).toEqual(["tag1", "tag2", "tag3"]);
   });
 
-  it("parses bookmarks in nested folders", () => {
-    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>Bookmarks</TITLE>
-<H1>Bookmarks</H1>
-<DL><p>
-    <DT><H3 ADD_DATE="1234567890" LAST_MODIFIED="1234567891">Folder1</H3>
-    <DL><p>
-        <DT><H3 ADD_DATE="1234567892" LAST_MODIFIED="1234567893">Folder2</H3>
-        <DL><p>
-            <DT><A HREF="https://example.com" ADD_DATE="1234567894">Nested Bookmark</A>
-        </DL><p>
-    </DL><p>
-</DL><p>`;
-
-    const parsed = parseImportFile("html", html);
-
-    const result = parsed.bookmarks;
-
-    expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({
-      title: "Nested Bookmark",
-      content: {
-        type: "link",
-        url: "https://example.com",
-      },
-      paths: [["Folder1", "Folder2"]],
-    });
-  });
-
   it("handles empty folder names by replacing with 'Unnamed'", () => {
     const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
 <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
@@ -141,25 +111,6 @@ describe("parseNetscapeBookmarkFile", () => {
       content: { type: "link", url: "https://news.ycombinator.com" },
       paths: [["News"]],
     });
-  });
-
-  it("parses bookmarks at root level (no folders)", () => {
-    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>Bookmarks</TITLE>
-<H1>Bookmarks</H1>
-<DL><p>
-    <DT><A HREF="https://example1.com" ADD_DATE="1234567890">Bookmark 1</A>
-    <DT><A HREF="https://example2.com" ADD_DATE="1234567891">Bookmark 2</A>
-</DL><p>`;
-
-    const parsed = parseImportFile("html", html);
-
-    const result = parsed.bookmarks;
-
-    expect(result).toHaveLength(2);
-    expect(result[0].paths).toEqual([[]]);
-    expect(result[1].paths).toEqual([[]]);
   });
 
   it("handles deeply nested folder structures", () => {

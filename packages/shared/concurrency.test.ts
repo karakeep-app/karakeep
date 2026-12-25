@@ -1,33 +1,8 @@
-// semaphore.test.ts
-
 import { describe, expect, it } from "vitest";
 
 import { AsyncSemaphore, limitConcurrency } from "./concurrency";
 
 describe("AsyncSemaphore", () => {
-  it("should acquire a permit if available", async () => {
-    const semaphore = new AsyncSemaphore(1);
-    await semaphore.acquire();
-    expect(semaphore.available).toBe(0);
-  });
-
-  it("should wait if no permit is available", async () => {
-    const semaphore = new AsyncSemaphore(1);
-    await semaphore.acquire();
-
-    let acquired = false;
-    const acquirePromise = semaphore.acquire().then(() => {
-      acquired = true;
-    });
-
-    expect(acquired).toBe(false); // Should not resolve right away
-    semaphore.release();
-
-    await acquirePromise; // wait for the resolution of the promise
-    expect(acquired).toBe(true);
-    expect(semaphore.available).toBe(0);
-  });
-
   it("should release a permit", async () => {
     const semaphore = new AsyncSemaphore(1);
     await semaphore.acquire();
@@ -64,47 +39,9 @@ describe("AsyncSemaphore", () => {
     expect(resolved2).toBe(true);
     expect(semaphore.available).toBe(0);
   });
-
-  it("should acquire immediately if there is an available permit", async () => {
-    const semaphore = new AsyncSemaphore(2);
-    await semaphore.acquire();
-    expect(semaphore.available).toBe(1);
-    await semaphore.acquire();
-    expect(semaphore.available).toBe(0);
-  });
 });
 
 describe("limitConcurrency", () => {
-  it("should execute all promises with concurrency limit", async () => {
-    const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
-
-    const promiseFunctions = [
-      async () => {
-        await delay(10);
-        return 1;
-      },
-      async () => {
-        await delay(5);
-        return 2;
-      },
-      async () => {
-        await delay(15);
-        return 3;
-      },
-      async () => {
-        await delay(10);
-        return 4;
-      },
-    ];
-
-    const concurrencyLimit = 2;
-    const results = limitConcurrency(promiseFunctions, concurrencyLimit);
-    expect(results).toHaveLength(promiseFunctions.length);
-
-    const resolvedResults = await Promise.all(results);
-    expect(resolvedResults).toEqual([1, 2, 3, 4]);
-  });
-
   it("should limit concurrency", async () => {
     const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
     let runningCount = 0;

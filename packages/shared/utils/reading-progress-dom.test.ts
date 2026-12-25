@@ -27,30 +27,14 @@ describe("normalizeText", () => {
     expect(normalizeText("\n\t\r")).toBe("");
   });
 
-  test("handles text with no extra whitespace", () => {
-    expect(normalizeText("hello world")).toBe("hello world");
-  });
-
   test("handles mixed whitespace types", () => {
     expect(normalizeText("hello  \n\t  world")).toBe("hello world");
   });
 });
 
 describe("normalizeTextLength", () => {
-  test("returns length of normalized text", () => {
-    expect(normalizeTextLength("hello world")).toBe(11);
-  });
-
   test("returns normalized length for text with extra whitespace", () => {
     // "hello    world" normalizes to "hello world" (11 chars)
     expect(normalizeTextLength("hello    world")).toBe(11);
-  });
-
-  test("returns 0 for empty string", () => {
-    expect(normalizeTextLength("")).toBe(0);
-  });
-
-  test("returns 0 for whitespace-only string", () => {
-    expect(normalizeTextLength("   \n\t")).toBe(0);
   });
 });

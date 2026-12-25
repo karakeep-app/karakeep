@@ -20,7 +20,6 @@ const DEFAULT_TEXT_MODEL = "gpt-6-luna";
 const DEFAULT_IMAGE_MODEL = "gpt-6-luna";
 
 const allEnv = z.object({
-  PORT: z.coerce.number().default(3000),
   WORKERS_HOST: z.string().default("127.0.0.1"),
   WORKERS_PORT: z.coerce.number().default(0),
   WORKERS_ENABLED_WORKERS: z
@@ -41,7 +40,6 @@ const allEnv = z.object({
         .map((w) => w.trim())
         .filter((w) => w),
     ),
-  API_URL: z.string().url().default("http://localhost:3000"),
   NEXTAUTH_URL: z
     .string()
     .url()
@@ -121,7 +119,6 @@ const allEnv = z.object({
     .transform((val) => val.split(",")),
   OCR_CONFIDENCE_THRESHOLD: z.coerce.number().default(50),
   OCR_USE_LLM: stringBool("false"),
-  CRAWLER_HEADLESS_BROWSER: stringBool("true"),
   BROWSER_WEB_URL: z.string().optional(),
   BROWSER_WEBSOCKET_URL: z.string().optional(),
   BROWSER_CONNECT_ONDEMAND: stringBool("false"),
@@ -400,14 +397,12 @@ const allEnv = z.object({
 
 const serverConfigSchema = allEnv.transform((val, ctx) => {
   const obj = {
-    port: val.PORT,
     workers: {
       host: val.WORKERS_HOST,
       port: val.WORKERS_PORT,
       enabledWorkers: val.WORKERS_ENABLED_WORKERS,
       disabledWorkers: val.WORKERS_DISABLED_WORKERS,
     },
-    apiUrl: val.API_URL,
     publicUrl: val.NEXTAUTH_URL,
     publicApiUrl: `${val.NEXTAUTH_URL}/api`,
     signingSecret: () => {
@@ -534,7 +529,6 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     crawler: {
       numWorkers: val.CRAWLER_NUM_WORKERS,
-      headlessBrowser: val.CRAWLER_HEADLESS_BROWSER,
       browserWebUrl: val.BROWSER_WEB_URL,
       browserWebSocketUrl: val.BROWSER_WEBSOCKET_URL,
       browserConnectOnDemand: val.BROWSER_CONNECT_ONDEMAND,
@@ -665,7 +659,6 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     stripe: {
       secretKey: val.STRIPE_SECRET_KEY,
-      publishableKey: val.STRIPE_PUBLISHABLE_KEY,
       webhookSecret: val.STRIPE_WEBHOOK_SECRET,
       priceId: val.STRIPE_PRICE_ID,
       yearlyPriceId: val.STRIPE_YEARLY_PRICE_ID,

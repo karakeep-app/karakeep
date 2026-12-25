@@ -122,10 +122,9 @@ export class TurbopufferVectorClient implements VectorStoreClient {
   }
 
   async search(options: VectorSearchOptions): Promise<VectorSearchResponse> {
-    const start = Date.now();
     const clauses = toFilters(options.filter);
     if (clauses === null) {
-      return { hits: [], processingTimeMs: Date.now() - start };
+      return { hits: [] };
     }
     const rows = await this.annQuery(
       this.namespaceFor(options.userId),
@@ -135,23 +134,21 @@ export class TurbopufferVectorClient implements VectorStoreClient {
     );
     return {
       hits: this.toHits(rows, options.rankingScoreThreshold),
-      processingTimeMs: Date.now() - start,
     };
   }
 
   async findSimilar(
     options: VectorSimilarSearchOptions,
   ): Promise<VectorSearchResponse> {
-    const start = Date.now();
     const clauses = toFilters(options.filter);
     if (clauses === null) {
-      return { hits: [], processingTimeMs: Date.now() - start };
+      return { hits: [] };
     }
     const namespace = this.namespaceFor(options.userId);
 
     const vector = await this.getVector(namespace, options.id);
     if (!vector) {
-      return { hits: [], processingTimeMs: Date.now() - start };
+      return { hits: [] };
     }
 
     const rows = await this.annQuery(
@@ -162,7 +159,6 @@ export class TurbopufferVectorClient implements VectorStoreClient {
     );
     return {
       hits: this.toHits(rows, FIND_SIMILAR_SCORE_THRESHOLD),
-      processingTimeMs: Date.now() - start,
     };
   }
 
@@ -252,9 +248,6 @@ export class TurbopufferVectorProvider implements PluginProvider<VectorStoreClie
   }
 
   async getClient(): Promise<VectorStoreClient | null> {
-    if (!TurbopufferVectorProvider.isConfigured()) {
-      return null;
-    }
     this.vectorClient ??= new TurbopufferVectorClient(
       createTurbopufferClient(),
       {

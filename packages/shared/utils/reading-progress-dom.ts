@@ -1,16 +1,5 @@
 /// <reference lib="dom" />
 
-/**
- * Reading Progress Utilities
- *
- * Functions for reading position tracking in web contexts.
- * Includes text normalization, position calculation, scroll restoration,
- * and Radix ScrollArea detection.
- */
-
-/**
- * Reading position data including offset, anchor text for verification, and percentage.
- */
 export interface ReadingPosition {
   offset: number;
   anchor: string;
@@ -57,10 +46,7 @@ interface ScrollInfo {
  * This ensures consistent character counting regardless of HTML formatting.
  */
 export function normalizeText(text: string): string {
-  return text
-    .replace(/[\n\r\t]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return text.replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -141,7 +127,7 @@ export function getReadingPosition(
 function getReadingPositionWithViewport(
   container: HTMLElement,
   viewportTop: number,
-  scrollInfo?: ScrollInfo,
+  scrollInfo: ScrollInfo,
 ): ReadingPosition | null {
   const paragraphs = Array.from(
     container.querySelectorAll(PARAGRAPH_SELECTOR_STRING),
@@ -152,23 +138,21 @@ function getReadingPositionWithViewport(
   const totalLength = normalizeTextLength(container.textContent ?? "");
 
   // Check if scrolled to bottom - return 100% immediately
-  if (scrollInfo) {
-    const { scrollTop, scrollHeight, clientHeight } = scrollInfo;
-    const isAtBottom =
-      scrollTop + clientHeight >= scrollHeight - SCROLL_BOTTOM_THRESHOLD;
+  const { scrollTop, scrollHeight, clientHeight } = scrollInfo;
+  const isAtBottom =
+    scrollTop + clientHeight >= scrollHeight - SCROLL_BOTTOM_THRESHOLD;
 
-    if (isAtBottom) {
-      // Find the last paragraph for anchor text
-      const lastParagraph = paragraphs[paragraphs.length - 1];
-      const anchor = lastParagraph
-        ? normalizeText(lastParagraph.textContent ?? "").slice(
-            0,
-            ANCHOR_TEXT_MAX_LENGTH,
-          )
-        : "";
+  if (isAtBottom) {
+    // Find the last paragraph for anchor text
+    const lastParagraph = paragraphs[paragraphs.length - 1];
+    const anchor = lastParagraph
+      ? normalizeText(lastParagraph.textContent ?? "").slice(
+          0,
+          ANCHOR_TEXT_MAX_LENGTH,
+        )
+      : "";
 
-      return { offset: totalLength, anchor, percent: 100 };
-    }
+    return { offset: totalLength, anchor, percent: 100 };
   }
 
   // Find the paragraph at the top of the viewport

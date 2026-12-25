@@ -215,7 +215,6 @@ describe("extractReadableContent", () => {
     const extracted = extractReadableContent(
       pre.htmlContent,
       "https://example.com/posts/archived",
-      { alreadyPreprocessed: true },
     );
     expect(extracted.readableContent).not.toBeNull();
     expect(extracted.readerViewAssessment.status).toBe("readable");

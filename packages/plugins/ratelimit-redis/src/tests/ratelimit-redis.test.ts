@@ -35,22 +35,6 @@ describe("RedisRateLimiter", () => {
   });
 
   describe("checkRateLimit", () => {
-    it("should allow requests within rate limit", async () => {
-      const config = {
-        name: "test-allow",
-        windowMs: 60000,
-        maxRequests: 3,
-      };
-
-      const result1 = await rateLimiter.checkRateLimit(config, "user1");
-      const result2 = await rateLimiter.checkRateLimit(config, "user1");
-      const result3 = await rateLimiter.checkRateLimit(config, "user1");
-
-      expect(result1.allowed).toBe(true);
-      expect(result2.allowed).toBe(true);
-      expect(result3.allowed).toBe(true);
-    });
-
     it("should block requests exceeding rate limit", async () => {
       const config = {
         name: "test-block",

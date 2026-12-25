@@ -25,6 +25,5 @@
     "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
     "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
     "test": "vitest"
-  },
-  "main": "index.ts"
+  }
 }

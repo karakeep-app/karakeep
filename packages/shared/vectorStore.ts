@@ -49,7 +49,6 @@ export interface VectorSimilarSearchOptions {
 
 export interface VectorSearchResponse {
   hits: VectorSearchResult[];
-  processingTimeMs: number;
 }
 
 export interface DeleteVectorsOptions {

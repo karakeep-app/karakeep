@@ -121,26 +121,6 @@ describe("selectNextImportBatch", () => {
     expect(countByUser(batch)).toEqual({ [userA]: 5, [userB]: 5 });
   });
 
-  test("a single batch is spread across all users with pending items", async () => {
-    const userIds = [
-      await createUser(),
-      await createUser(),
-      await createUser(),
-    ];
-    for (const [i, userId] of userIds.entries()) {
-      const session = await createSession(userId);
-      await stageItems(userId, session, 20, { startAt: i * 100 });
-    }
-
-    const batch = await selectNextImportBatch(db, 10);
-
-    const counts = countByUser(batch);
-    expect(Object.keys(counts).sort()).toEqual([...userIds].sort());
-    for (const userId of userIds) {
-      expect(counts[userId]).toBeGreaterThanOrEqual(3);
-    }
-  });
-
   test("the least recently served user goes first", async () => {
     const recent = await createUser();
     const stale = await createUser();

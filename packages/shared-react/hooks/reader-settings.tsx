@@ -206,19 +206,6 @@ export function useReaderSettings(options: UseReaderSettingsOptions) {
     [settings, saveServerSettings],
   );
 
-  // Clear a specific server default (set to null)
-  const clearDefault = useCallback(
-    (key: keyof ReaderSettings) => {
-      const serverKeyMap = {
-        fontSize: "readerFontSize",
-        lineHeight: "readerLineHeight",
-        fontFamily: "readerFontFamily",
-      } as const;
-      updateServerSettings({ [serverKeyMap[key]]: null });
-    },
-    [updateServerSettings],
-  );
-
   // Clear all server defaults
   const clearAllDefaults = useCallback(() => {
     updateServerSettings({
@@ -258,7 +245,6 @@ export function useReaderSettings(options: UseReaderSettingsOptions) {
     clearLocal,
     clearAllLocal,
     saveAsDefault,
-    clearDefault,
     clearAllDefaults,
   };
 }

@@ -275,7 +275,6 @@ export class ImportWorker {
   }
 
   private async updateGauges() {
-    // Update active sessions gauge by status
     const sessions = await db
       .select({
         status: importSessions.status,
@@ -292,12 +291,10 @@ export class ImportWorker {
       )
       .groupBy(importSessions.status);
 
-    // Reset all status gauges to 0 first
     for (const status of ["staging", "pending", "running", "paused"]) {
       importSessionsGauge.set({ status }, 0);
     }
 
-    // Set actual values
     for (const s of sessions) {
       importSessionsGauge.set({ status: s.status }, s.count);
     }
@@ -612,7 +609,6 @@ export class ImportWorker {
       `[import] ${completedItems.length} item(s) finished downstream processing (${succeededItems.length} succeeded, ${failedItems.length} failed)`,
     );
 
-    // Mark succeeded items as completed
     if (succeededItems.length > 0) {
       await db
         .update(importStagingBookmarks)
@@ -633,7 +629,6 @@ export class ImportWorker {
       );
     }
 
-    // Mark failed items as failed
     if (failedItems.length > 0) {
       for (const item of failedItems) {
         const reason =
@@ -655,7 +650,6 @@ export class ImportWorker {
       );
     }
 
-    // Check if any sessions are now complete
     const sessionIds = [
       ...new Set(completedItems.map((i) => i.importSessionId)),
     ];

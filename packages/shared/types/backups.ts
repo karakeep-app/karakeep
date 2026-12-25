@@ -10,5 +10,3 @@ export const zBackupSchema = z.object({
   status: z.enum(["pending", "success", "failure"]),
   errorMessage: z.string().nullable().optional(),
 });
-
-export type ZBackup = z.infer<typeof zBackupSchema>;

@@ -82,13 +82,11 @@ export interface Queue<T> {
     running: number;
     failed: number;
   }>;
-  cancelAllNonRunning?(): Promise<number>;
 }
 
 export interface Runner<_T> {
   run(): Promise<void>;
   stop(): void;
-  runUntilEmpty?(): Promise<void>;
 }
 
 export interface QueueClient {
@@ -100,7 +98,6 @@ export interface QueueClient {
     funcs: RunnerFuncs<T, R>,
     opts: RunnerOptions<T>,
   ): Runner<T>;
-  shutdown?(): Promise<void>;
 }
 
 export async function getQueueClient(): Promise<QueueClient> {

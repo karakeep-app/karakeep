@@ -51,4 +51,3 @@ export const zSubmitProblemReportSchema = z.object({
   description: z.string().trim().min(10).max(5000),
   diagnostics: zProblemReportClientDiagnosticsSchema.optional(),
 });
-export type ZSubmitProblemReport = z.infer<typeof zSubmitProblemReportSchema>;

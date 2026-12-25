@@ -17,8 +17,9 @@ import { queueOptionsEqual } from "@karakeep/shared/queueing";
 
 import { envConfig } from "./env";
 import { idProvider } from "./idProvider";
+import { buildDispatcherService } from "./dispatcher";
+import { buildRunnerService } from "./runner";
 import { semaphore } from "./semaphore";
-import { buildRestateServices } from "./service";
 
 class RestateQueueWrapper<T> implements Queue<T> {
   constructor(
@@ -88,10 +89,6 @@ class RestateQueueWrapper<T> implements Queue<T> {
       failed: 0,
     };
   }
-
-  async cancelAllNonRunning(): Promise<number> {
-    throw new Error("Method not implemented.");
-  }
 }
 
 class RestateRunnerWrapper<T> implements Runner<T> {
@@ -111,10 +108,6 @@ class RestateRunnerWrapper<T> implements Runner<T> {
 
   async stop(): Promise<void> {
     // No-op for restate
-  }
-
-  async runUntilEmpty(): Promise<void> {
-    throw new Error("Method not implemented.");
   }
 
   get dispatcherService(): restate.ServiceDefinition<string, unknown> {
@@ -204,16 +197,11 @@ export class RestateQueueClient implements QueueClient {
     if (wrapper) {
       throw new Error(`Queue ${name} already exists`);
     }
-    const services = buildRestateServices(queue, funcs, opts, queue.opts);
     const svc = new RestateRunnerWrapper<T>(
-      services.dispatcher,
-      services.runner,
+      buildDispatcherService<T, R>(queue, opts, queue.opts),
+      buildRunnerService<T, R>(queue.name(), funcs, opts),
     );
     this.services.set(name, svc);
     return svc;
-  }
-
-  async shutdown(): Promise<void> {
-    // No-op for sqlite
   }
 }

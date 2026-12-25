@@ -5,13 +5,6 @@ import {
 import { MAX_LIST_NAME_LENGTH } from "../types/lists";
 import { ImportSource, ParsedImportFile, parseImportFile } from "./parsers";
 
-export interface ImportCounts {
-  successes: number;
-  failures: number;
-  alreadyExisted: number;
-  total: number;
-}
-
 export interface StagedBookmark {
   type: "link" | "text" | "asset";
   url?: string;
@@ -45,14 +38,13 @@ export interface ImportDeps {
 }
 
 export interface ImportOptions {
-  concurrencyLimit?: number;
   parsers?: Partial<
     Record<ImportSource, (textContent: string) => ParsedImportFile>
   >;
 }
 
 export interface ImportResult {
-  counts: ImportCounts;
+  counts: { total: number };
   rootListId: string | null;
   importSessionId: string | null;
 }
@@ -83,7 +75,7 @@ export async function importBookmarksFromFile(
   const parsedLists = parsedImport.lists;
   if (parsedBookmarks.length === 0) {
     return {
-      counts: { successes: 0, failures: 0, alreadyExisted: 0, total: 0 },
+      counts: { total: 0 },
       rootListId: null,
       importSessionId: null,
     };
@@ -280,9 +272,6 @@ export async function importBookmarksFromFile(
 
   return {
     counts: {
-      successes: 0,
-      failures: 0,
-      alreadyExisted: 0,
       total: parsedBookmarks.length,
     },
     rootListId: rootList.id,

@@ -7,7 +7,6 @@ import DOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import { parseHTML } from "linkedom";
 
-import { stripNonContentMarkupForDom } from "./htmlPreprocess";
 import type { ReaderViewAssessment } from "./readerViewAssessment";
 import { getSiteAdapters } from "./sites";
 import {
@@ -277,17 +276,13 @@ function hasVisibleContent(root: HTMLElement): boolean {
 export function extractReadableContent(
   htmlContent: string,
   url: string,
-  opts?: { alreadyPreprocessed?: boolean },
 ): {
   readableContent: { content: string } | null;
   readerViewAssessment: ReaderViewAssessment;
   /** The publish date Defuddle found in the page, unparsed. */
   published: string | null;
 } {
-  const domHtml = opts?.alreadyPreprocessed
-    ? htmlContent
-    : stripNonContentMarkupForDom(htmlContent);
-  let sourceDocument: Document | null = parseSourceDocument(domHtml, url);
+  let sourceDocument: Document | null = parseSourceDocument(htmlContent, url);
   // Keep JSDOM for DOMPurify sanitization so mXSS defenses rely on a full
   // HTML5 parser (only the smaller extracted article HTML passes through it).
   let purifyWindow: InstanceType<typeof JSDOM>["window"] | undefined;
@@ -371,16 +366,12 @@ export function sanitizeProvidedContent(
   contentHtml: string,
   sourceHtml: string,
   url: string,
-  opts?: { alreadyPreprocessed?: boolean },
 ): {
   readableContent: { content: string };
   readerViewAssessment: ReaderViewAssessment;
 } {
-  const domHtml = opts?.alreadyPreprocessed
-    ? sourceHtml
-    : stripNonContentMarkupForDom(sourceHtml);
   const sourceSignals = extractSourceDocumentSignals(
-    parseSourceDocument(domHtml, url),
+    parseSourceDocument(sourceHtml, url),
   );
   const purifyWindow = new JSDOM("").window;
   try {

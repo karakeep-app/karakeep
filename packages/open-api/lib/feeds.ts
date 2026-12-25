@@ -48,7 +48,6 @@ registry.registerPath({
   summary: "Get all feeds",
   tags: ["Feeds"],
   security: [{ [BearerAuth.name]: [] }],
-  request: {},
   responses: {
     200: {
       description: "A list of all feeds.",

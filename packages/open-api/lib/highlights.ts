@@ -8,8 +8,11 @@ import {
 
 import { BearerAuth } from "./common";
 import { ErrorSchema, UnauthorizedResponse } from "./errors";
-import { PaginationSchema } from "./pagination";
-import { HighlightSchema, PaginatedHighlightsSchema } from "./types";
+import {
+  HighlightSchema,
+  PaginatedHighlightsSchema,
+  PaginationSchema,
+} from "./types";
 
 export const registry = new OpenAPIRegistry();
 
