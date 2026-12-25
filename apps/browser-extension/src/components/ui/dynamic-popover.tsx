@@ -43,16 +43,33 @@ function useDebounce<T>(value: T, delay: number): T {
  * Utility function to get available height
  */
 function getAvailableHeight(element: HTMLElement): number {
-  const cssValue = getComputedStyle(element).getPropertyValue(
-    "--radix-popover-content-available-height",
-  );
+  try {
+    const cssValue = getComputedStyle(element).getPropertyValue(
+      "--radix-popover-content-available-height",
+    );
 
-  const parsedValue = parseInt(cssValue, 10);
+    const parsedValue = parseInt(cssValue, 10);
 
-  // If CSS variable value cannot be obtained, fallback to 80% of viewport height
-  return !isNaN(parsedValue) && parsedValue > 0
-    ? parsedValue
-    : Math.floor(window.innerHeight * 0.8);
+    // If CSS variable value cannot be obtained, fallback to 80% of viewport height
+    return !isNaN(parsedValue) && parsedValue > 0
+      ? parsedValue
+      : Math.floor(window.innerHeight * 0.8);
+  } catch (error) {
+    console.warn("Failed to get available height from CSS variable:", error);
+    return Math.floor(window.innerHeight * 0.8);
+  }
+}
+
+/**
+ * Utility function to calculate content height
+ */
+function getContentHeight(element: HTMLElement): number {
+  try {
+    return element.scrollHeight;
+  } catch (error) {
+    console.warn("Failed to get content height:", error);
+    return 0;
+  }
 }
 
 const DynamicPopoverContent = React.forwardRef<
@@ -113,7 +130,7 @@ const DynamicPopoverContent = React.forwardRef<
 
       const element = contentRef.current;
       const availableHeight = getAvailableHeight(element);
-      const contentHeight = element.scrollHeight;
+      const contentHeight = getContentHeight(element);
 
       // Add some buffer to avoid edge cases
       const BUFFER = 10;

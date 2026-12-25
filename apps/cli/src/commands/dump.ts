@@ -43,10 +43,14 @@ function progressUpdate(
   const totalPart = total != null ? `/${total}` : "";
   const text = `${chalk.gray(prefix)} ${current}${totalPart}${suffix ? " " + chalk.gray(suffix) : ""}`;
   if (process.stdout.isTTY) {
-    process.stdout.clearLine(0);
-    process.stdout.cursorTo(0);
-    process.stdout.write(text);
-    return;
+    try {
+      process.stdout.clearLine(0);
+      process.stdout.cursorTo(0);
+      process.stdout.write(text);
+      return;
+    } catch {
+      // ignore failures
+    }
   }
   console.log(text);
 }
