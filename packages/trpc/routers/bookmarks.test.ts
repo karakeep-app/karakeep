@@ -854,6 +854,17 @@ describe("Bookmark Routes", () => {
     expect(second.alreadyExists).toEqual(true);
     expect(second.id).toEqual(first.id);
 
+    const bareHost = await api.createBookmark({
+      url: "https://example.com?utm_source=rss",
+      type: BookmarkTypes.LINK,
+    });
+    const bareHostAgain = await api.createBookmark({
+      url: "https://example.com",
+      type: BookmarkTypes.LINK,
+    });
+    expect(bareHostAgain.alreadyExists).toEqual(true);
+    expect(bareHostAgain.id).toEqual(bareHost.id);
+
     expect(
       (
         await api.checkUrl({

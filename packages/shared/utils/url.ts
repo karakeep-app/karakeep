@@ -96,25 +96,24 @@ function isTrackingParam(rawName: string): boolean {
 }
 
 /**
- * Removes click-tracking query params (utm_*, fbclid, ...) from a URL. The
- * remaining params are kept byte for byte, and a URL with nothing to strip (or
- * that can't be parsed) is returned unchanged.
+ * Removes click-tracking query params (utm_*, fbclid, ...) from a URL. Only the
+ * query string is rewritten: the rest of the URL and the remaining params are
+ * kept byte for byte, and a URL with nothing to strip is returned unchanged.
  */
 export function stripTrackingParams(url: string): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
+  const queryStart = url.indexOf("?");
+  const hashStart = url.indexOf("#");
+  if (queryStart === -1 || (hashStart !== -1 && hashStart < queryStart)) {
     return url;
   }
-  if (!parsed.search) {
-    return url;
-  }
-  const pairs = parsed.search.slice(1).split("&");
+  const queryEnd = hashStart === -1 ? url.length : hashStart;
+  const pairs = url.slice(queryStart + 1, queryEnd).split("&");
   const kept = pairs.filter((pair) => !isTrackingParam(pair.split("=")[0]));
   if (kept.length === pairs.length) {
     return url;
   }
-  parsed.search = kept.join("&");
-  return parsed.toString();
+  const query = kept.filter(Boolean).join("&");
+  return (
+    url.slice(0, queryStart) + (query ? `?${query}` : "") + url.slice(queryEnd)
+  );
 }

@@ -122,6 +122,20 @@ describe("stripTrackingParams", () => {
     ).toBe("https://example.com/search?q=a%20b+c&flag&x=%2F");
   });
 
+  it("leaves the rest of the URL as written", () => {
+    expect(stripTrackingParams("https://example.com?utm_source=rss")).toBe(
+      "https://example.com",
+    );
+    expect(
+      stripTrackingParams("HTTPS://Example.com:443/A?utm_source=rss&b=1"),
+    ).toBe("HTTPS://Example.com:443/A?b=1");
+  });
+
+  it("ignores a ? inside the fragment", () => {
+    const url = "https://example.com/#/route?utm_source=rss";
+    expect(stripTrackingParams(url)).toBe(url);
+  });
+
   it("returns URLs without tracking params unchanged", () => {
     for (const url of [
       "https://example.com",
