@@ -6,10 +6,10 @@
   "type": "module",
   "scripts": {
     "bench": "node --import tsx src/index.ts",
-    "lint": "oxlint --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' . --fix",
-    "format": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore --ignore-pattern='setup/docker-logs/**' . --fix",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {

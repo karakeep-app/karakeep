@@ -27,10 +27,10 @@
   "scripts": {
     "build": "vite build && node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
     "run": "node --import tsx src/index.ts",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
-    "format": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
     "test": "vitest",
     "typecheck": "tsrs --noEmit"
   },

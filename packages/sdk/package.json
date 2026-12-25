@@ -34,10 +34,10 @@
     "build": "vite build && tsrs -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/karakeep-api.d.ts', 'dist/karakeep-api.d.ts')\"",
     "generate": "pnpm dlx --package=typescript@6.0.3 --package=openapi-typescript@7.13.0 openapi-typescript ../open-api/karakeep-openapi-spec.json -o src/karakeep-api.d.ts && oxfmt src/karakeep-api.d.ts",
     "run": "node --import tsx src/index.ts",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
-    "format": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
     "typecheck": "tsrs --noEmit"
   },
   "repository": {

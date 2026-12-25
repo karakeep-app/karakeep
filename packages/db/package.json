@@ -10,10 +10,10 @@
     "migrate": "node --import tsx migrate.ts",
     "generate": "drizzle-kit generate",
     "studio": "drizzle-kit studio",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix"
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix"
   },
   "dependencies": {
     "@karakeep/shared": "workspace:*",
