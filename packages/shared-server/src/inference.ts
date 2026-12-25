@@ -38,6 +38,11 @@ function isNumberArray2D(value: unknown): value is number[][] {
   return Array.isArray(value) && value.every(isNumberArray);
 }
 
+// `EMBEDDING_DIMENSIONS` is a single global, not per task: an admin assigning
+// the embedding task to a model with a different native dimensionality gets
+// this thrown error on the first job, not a silently stored wrong-dimension
+// vector. A per-task dimension override is a documented follow-up, not done
+// here.
 function validateEmbeddingDimensions(embeddings: number[][]): void {
   const expectedDimensions = serverConfig.embedding.dimensions;
   for (const [index, embedding] of embeddings.entries()) {
@@ -201,14 +206,18 @@ export interface OpenAIInferenceConfig {
   outputSchema: "structured" | "json" | "plain";
 }
 
-export interface OpenAIEmbeddingConfig {
+interface OpenAIClientConnectionConfig {
   apiKey: string;
   baseURL?: string;
   proxyUrl?: string;
   timeoutSec?: number;
 }
 
-const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
+export interface OpenAIEmbeddingConfig extends OpenAIClientConnectionConfig {
+  model: string;
+}
+
+const buildOpenAIClient = (config: OpenAIClientConnectionConfig) =>
   new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
@@ -252,6 +261,9 @@ function buildInferenceClientFromProvider(
       baseUrl: provider.baseUrl ?? "",
       textModel: model,
       imageModel: model,
+      // Also set for the embedding task's case: generateEmbeddingFromText
+      // reads this field, not textModel/imageModel.
+      embeddingModel: model,
       contextLength: serverConfig.inference.contextLength,
       maxOutputTokens: serverConfig.inference.maxOutputTokens,
       keepAlive: serverConfig.inference.ollamaKeepAlive,
@@ -328,6 +340,7 @@ export class EmbeddingClientFactory {
         baseURL: assignment.provider.baseUrl ?? undefined,
         proxyUrl: serverConfig.inference.openAIProxyUrl,
         timeoutSec: serverConfig.inference.openAITimeoutSec,
+        model: assignment.model,
       });
     }
 
@@ -353,6 +366,7 @@ export class EmbeddingClientFactory {
           serverConfig.inference.openAIBaseUrl,
         proxyUrl: serverConfig.inference.openAIProxyUrl,
         timeoutSec: serverConfig.inference.openAITimeoutSec,
+        model: serverConfig.embedding.textModel,
       });
     }
 
@@ -362,16 +376,18 @@ export class EmbeddingClientFactory {
 
 export class OpenAIEmbeddingClient implements EmbeddingClient {
   private openAI: OpenAI;
+  private model: string;
 
   constructor(config: OpenAIEmbeddingConfig) {
     this.openAI = buildOpenAIClient(config);
+    this.model = config.model;
   }
 
   async generateEmbeddingFromText(
     inputs: string[],
   ): Promise<EmbeddingResponse> {
     const embedResponse = await this.openAI.embeddings.create({
-      model: serverConfig.embedding.textModel,
+      model: this.model,
       input: inputs,
       encoding_format: "float",
       ...(serverConfig.embedding.textModelDimensionOverride !== undefined
@@ -561,6 +577,11 @@ export interface OllamaInferenceConfig {
   maxOutputTokens: number;
   keepAlive?: string;
   outputSchema: "structured" | "json" | "plain";
+  // Separate from textModel/imageModel: those serve inferFromText/inferFromImage,
+  // which an admin can assign to a different provider/model than embeddings.
+  // Undefined on the env-var-only `fromConfig()` path, where
+  // EMBEDDING_TEXT_MODEL is read directly instead (see generateEmbeddingFromText).
+  embeddingModel?: string;
 }
 
 export class OllamaInferenceClient implements InferenceClient {
@@ -703,7 +724,7 @@ export class OllamaInferenceClient implements InferenceClient {
     inputs: string[],
   ): Promise<EmbeddingResponse> {
     const embedding = await this.ollama.embed({
-      model: serverConfig.embedding.textModel,
+      model: this.config.embeddingModel ?? serverConfig.embedding.textModel,
       input: inputs,
       // Truncate the input to fit into the model's max token limit,
       // in the future we want to add a way to split the input into multiple parts.
