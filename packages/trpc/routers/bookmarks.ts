@@ -157,6 +157,17 @@ export function createSemanticSearchRateLimitMiddleware<T>() {
   };
 }
 
+function safeUrlHost(url: string | undefined): string | undefined {
+  if (!url) {
+    return undefined;
+  }
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
 const highBookmarkCreationRateLimitConfig = {
   name: "bookmarks.createBookmark.highVolume",
   windowMs: 5 * 60 * 1000,
@@ -221,7 +232,7 @@ export const bookmarksAppRouter = router({
         ...(input.type === BookmarkTypes.LINK
           ? {
               "bookmark.url": input.url,
-              "bookmark.domain": new URL(input.url).hostname,
+              "bookmark.domain": safeUrlHost(input.url),
               "bookmark.has_precrawled": !!input.precrawledArchiveId,
             }
           : {}),

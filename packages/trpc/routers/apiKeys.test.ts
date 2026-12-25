@@ -1,16 +1,32 @@
+import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { apiKeys } from "@karakeep/db/schema";
+import { accounts, apiKeys } from "@karakeep/db/schema";
 import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
 
 import type { CustomTestContext } from "../testUtils";
+import { CREDENTIAL_PROVIDER_ID } from "../auth";
 import {
   createTestUser,
   defaultBeforeEach,
   getApiCaller,
   getApiKeyCallerForPlainKey,
 } from "../testUtils";
+
+vi.mock("@karakeep/shared/config", async (original) => {
+  const mod = (await original()) as typeof import("@karakeep/shared/config");
+  return {
+    ...mod,
+    default: {
+      ...mod.default,
+      auth: {
+        ...mod.default.auth,
+        disablePasswordAuth: false,
+      },
+    },
+  };
+});
 
 beforeEach<CustomTestContext>(defaultBeforeEach(false));
 
@@ -432,6 +448,25 @@ describe("API Keys Routes", () => {
       expect(dbKeys[0].name).toBe("Extension Key");
     });
 
+    test<CustomTestContext>("stores emails lowercased and matches them case-insensitively", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Test User",
+        email: "Mixed.Case@Test.com",
+        password: "password123",
+      });
+      expect(user.email).toBe("mixed.case@test.com");
+
+      const result = await unauthedAPICaller.apiKeys.exchange({
+        keyName: "Extension Key",
+        email: "MIXED.case@test.COM",
+        password: "password123",
+      });
+      expect(result.name).toBe("Extension Key");
+    });
+
     test<CustomTestContext>("exchanges credentials for API key with explicit scopes", async ({
       db,
       unauthedAPICaller,
@@ -486,6 +521,63 @@ describe("API Keys Routes", () => {
         unauthedAPICaller.apiKeys.exchange({
           keyName: "Extension Key",
           email: "nonexistent@test.com",
+          password: "password123",
+        }),
+      ).rejects.toThrow(/UNAUTHORIZED/);
+    });
+
+    test<CustomTestContext>("exchanges a legacy salted password", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      // Users created before the better-auth migration have their password
+      // stored as bcrypt(password + salt) in a `bcrypt-salted:` hash.
+      const user = await createTestUser(db, {
+        name: "Legacy User",
+        email: "legacy@test.com",
+      });
+      const salt = "legacy-salt";
+      await db.insert(accounts).values({
+        userId: user.id,
+        accountId: user.id,
+        providerId: CREDENTIAL_PROVIDER_ID,
+        password: `bcrypt-salted:${salt}:${await bcrypt.hash("password123" + salt, 10)}`,
+      });
+
+      await expect(() =>
+        unauthedAPICaller.apiKeys.exchange({
+          keyName: "Legacy Key",
+          email: "legacy@test.com",
+          password: "wrongpassword",
+        }),
+      ).rejects.toThrow(/UNAUTHORIZED/);
+
+      const result = await unauthedAPICaller.apiKeys.exchange({
+        keyName: "Legacy Key",
+        email: "legacy@test.com",
+        password: "password123",
+      });
+      expect(result.name).toBe("Legacy Key");
+
+      const validationResult = await unauthedAPICaller.apiKeys.validate({
+        apiKey: result.key,
+      });
+      expect(validationResult.success).toBe(true);
+    });
+
+    test<CustomTestContext>("rejects user without a credential account", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      await createTestUser(db, {
+        name: "OAuth User",
+        email: "oauth-exchange@test.com",
+      });
+
+      await expect(() =>
+        unauthedAPICaller.apiKeys.exchange({
+          keyName: "Extension Key",
+          email: "oauth-exchange@test.com",
           password: "password123",
         }),
       ).rejects.toThrow(/UNAUTHORIZED/);

@@ -1094,6 +1094,24 @@ describe("User Routes", () => {
 
       expect((await caller.users.whoami()).localUser).toBe(true);
     });
+
+    test<CustomTestContext>("whoami - credential account without password is not local", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Empty Credential",
+        email: "emptycredential@test.com",
+      });
+      await db.insert(accounts).values({
+        userId: user.id,
+        providerId: CREDENTIAL_PROVIDER_ID,
+        accountId: user.id,
+        password: null,
+      });
+      const caller = getApiCaller(db, user.id, user.email, user.role || "user");
+
+      expect((await caller.users.whoami()).localUser).toBe(false);
+    });
   });
 });
 
