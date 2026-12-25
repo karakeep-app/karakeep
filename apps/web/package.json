@@ -10,12 +10,12 @@
     "clean": "git clean -xdf .next .turbo node_modules",
     "build": "next build --experimental-build-mode compile",
     "start": "next start",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
     "test": "vitest",
     "typecheck": "next typegen && tsrs --noEmit",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore ."
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore ."
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.30",

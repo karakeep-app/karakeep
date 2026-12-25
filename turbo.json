@@ -1,8 +1,5 @@
 {
   "$schema": "https://turborepo.org/schema.json",
-  "globalDependencies": [
-    "**/.env"
-  ],
   "tasks": {
     "topo": {
       "dependsOn": [
@@ -23,6 +20,11 @@
       "dependsOn": [
         "^build",
         "^build:types"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        "$TURBO_ROOT$/.env"
       ],
       "outputs": [
         ".next/**",
