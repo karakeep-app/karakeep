@@ -940,10 +940,14 @@ const crawlAndParseUrl = traced(
         : null;
     readableContent = null;
     await db.transaction((txn) => {
-      if (discardBlockedContent) {
-        // On a recrawl that hits a block wall with no adapter content, keep
-        // previously extracted content/reader-view intact; on a first-time
-        // crawl, record the unavailable/challenge_page reader assessment.
+      if (
+        discardBlockedContent ||
+        htmlContentAssetInfo.result === "over_quota"
+      ) {
+        // On a recrawl that hits a block wall with no adapter content, or whose
+        // content doesn't fit in the user's storage quota, keep previously
+        // extracted content/reader-view intact; on a first-time crawl, record
+        // the reader assessment without any content.
         txn
           .update(bookmarkLinks)
           .set(
@@ -1592,7 +1596,8 @@ const archiveWebpage = traced(
 type StoreHtmlResult =
   | { result: "stored"; assetId: string; size: number }
   | { result: "store_inline" }
-  | { result: "not_stored" };
+  | { result: "not_stored" }
+  | { result: "over_quota" };
 
 const storeHtmlContent = traced(
   "storeHtmlContent",
@@ -1627,7 +1632,7 @@ const storeHtmlContent = traced(
       { contentType: ASSET_TYPES.TEXT_HTML, fileName: null },
     );
     if (!assetId) {
-      return { result: "not_stored" };
+      return { result: "over_quota" };
     }
     return { result: "stored", assetId, size: contentSize };
   },
