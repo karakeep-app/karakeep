@@ -707,6 +707,11 @@ describe("Bookmarks API", () => {
       );
       expect(precrawledAssets.length).toBe(2);
       expect(precrawledAssets.map((a) => a.id)).toContain(firstAssetId);
+      // The second asset id should be different
+      const secondAssetId = precrawledAssets.find(
+        (asset) => asset.id !== firstAssetId,
+      )?.id;
+      expect(secondAssetId).toBeDefined();
     });
 
     it("should support precrawling via singlefile with ifexists=append-recrawl", async () => {

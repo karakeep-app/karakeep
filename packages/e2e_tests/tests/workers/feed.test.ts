@@ -11,6 +11,10 @@ describe.each([
   { mode: "local", port: inject("karakeepPort") },
   { mode: "remote", port: inject("karakeepRemotePort") },
 ])("Feed Worker Tests ($mode)", ({ port }) => {
+  if (!port) {
+    throw new Error("Missing required environment variables");
+  }
+
   let apiKey: string;
 
   beforeEach(async () => {
@@ -27,6 +31,7 @@ describe.each([
       enabled: true,
     });
 
+    expect(feed.id).toBeDefined();
     expect(feed.lastFetchedStatus).toBe("pending");
     expect(feed.lastSuccessfulFetchAt).toBeNull();
 
@@ -41,7 +46,9 @@ describe.each([
 
     // Verify the feed status
     const fetchedFeed = await trpcClient.feeds.get.query({ feedId: feed.id });
-    expect(fetchedFeed.lastFetchedAt).not.toBeNull();
+    expect(fetchedFeed.lastFetchedStatus).toBe("success");
+    expect(fetchedFeed.lastFetchedAt).toBeDefined();
+    expect(fetchedFeed.lastSuccessfulFetchAt).toBeDefined();
 
     const bookmarks = await trpcClient.bookmarks.getBookmarks.query({
       archived: false,

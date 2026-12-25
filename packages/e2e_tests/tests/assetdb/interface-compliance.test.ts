@@ -468,6 +468,11 @@ describe.each([
       }
 
       for (const asset of assets) {
+        expect(asset).toHaveProperty("userId");
+        expect(asset).toHaveProperty("assetId");
+        expect(asset).toHaveProperty("contentType");
+        expect(asset).toHaveProperty("size");
+        expect(typeof asset.size).toBe("number");
         expect(asset.size).toBeGreaterThan(0);
       }
     });

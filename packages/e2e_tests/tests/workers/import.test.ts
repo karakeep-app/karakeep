@@ -264,6 +264,7 @@ describe("Import Worker Tests", () => {
       b.tags.some((t) => t.name === "tag1"),
     );
     assert(bookmarkWithTags, "Should find a bookmark with tag1");
+    expect(bookmarkWithTags.tags.map((t) => t.name)).toContain("tag1");
     expect(bookmarkWithTags.tags.map((t) => t.name)).toContain("tag2");
 
     // Verify "imported" tag is on multiple bookmarks (used in link and text)

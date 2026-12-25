@@ -37,8 +37,30 @@ describe("LocalFileSystemAssetStore - Filesystem-Specific Behaviors", () => {
       });
 
       const assetDir = path.join(tempDir, testData.userId, testData.assetId);
+      expect(
+        await fs.promises
+          .access(assetDir)
+          .then(() => true)
+          .catch(() => false),
+      ).toBe(true);
+
+      // Verify asset.bin file
       const assetFile = path.join(assetDir, "asset.bin");
+      expect(
+        await fs.promises
+          .access(assetFile)
+          .then(() => true)
+          .catch(() => false),
+      ).toBe(true);
+
+      // Verify metadata.json file
       const metadataFile = path.join(assetDir, "metadata.json");
+      expect(
+        await fs.promises
+          .access(metadataFile)
+          .then(() => true)
+          .catch(() => false),
+      ).toBe(true);
 
       // Verify file contents
       const savedContent = await fs.promises.readFile(assetFile);

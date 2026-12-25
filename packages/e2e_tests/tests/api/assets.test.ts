@@ -8,6 +8,10 @@ import { createTestPdfFile } from "../../utils/assets";
 describe("Assets API", () => {
   const port = inject("karakeepPort");
 
+  if (!port) {
+    throw new Error("Missing required environment variables");
+  }
+
   let client: ReturnType<typeof createKarakeepClient>;
   let apiKey: string;
 
