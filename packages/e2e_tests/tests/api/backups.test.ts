@@ -26,6 +26,13 @@ describe("Backups API", () => {
     });
   });
 
+  it("should return an empty list before any backup is created", async () => {
+    const { data: backupsData, response } = await client.GET("/backups");
+
+    expect(response.status).toBe(200);
+    expect(backupsData!.backups).toEqual([]);
+  });
+
   it("should trigger a backup and return the backup record", async () => {
     const { data: backup, response } = await client.POST("/backups");
 
