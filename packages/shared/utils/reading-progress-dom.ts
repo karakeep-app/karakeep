@@ -1,5 +1,16 @@
 /// <reference lib="dom" />
 
+/**
+ * Reading Progress Utilities
+ *
+ * Functions for reading position tracking in web contexts.
+ * Includes text normalization, position calculation, scroll restoration,
+ * and Radix ScrollArea detection.
+ */
+
+/**
+ * Reading position data including offset, anchor text for verification, and percentage.
+ */
 export interface ReadingPosition {
   offset: number;
   anchor: string;

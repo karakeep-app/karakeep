@@ -34,6 +34,11 @@ export class RedisRateLimiter implements RateLimitClient {
 
     try {
       // Use a Lua script to ensure atomicity
+      // This script:
+      // 1. Removes old entries outside the time window
+      // 2. Counts current entries
+      // 3. Adds new entry if under limit
+      // 4. Sets expiration on the key
       const luaScript = `
         local key = KEYS[1]
         local sequenceKey = KEYS[2]
@@ -183,6 +188,7 @@ export class RedisRateLimitProvider implements PluginProvider<RateLimitClient> {
       await redis.connect();
       await redis.ping();
 
+      this.nextRetryAt = 0;
       console.log("Redis rate limiter connected successfully");
       return new RedisRateLimiter(redis);
     } catch (error) {

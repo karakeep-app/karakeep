@@ -27,7 +27,7 @@ import {
 class LitequeQueueWrapper<T> implements Queue<T> {
   constructor(
     private readonly _name: string,
-    public readonly lq: LQ<T>,
+    private readonly lq: LQ<T>,
     public readonly opts: QueueOptions,
   ) {}
 
@@ -50,6 +50,11 @@ class LitequeQueueWrapper<T> implements Queue<T> {
 
   async stats() {
     return this.lq.stats();
+  }
+
+  // Internal accessor for runner
+  get _impl(): LQ<T> {
+    return this.lq;
   }
 }
 
@@ -112,7 +117,7 @@ class LitequeQueueClient implements QueueClient {
     };
 
     const runner = new LQRunner<T, R>(
-      wrapper.lq,
+      wrapper._impl,
       {
         run: wrappedRun,
         onComplete: funcs.onComplete,
