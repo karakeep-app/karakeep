@@ -29,12 +29,18 @@ export const parseSubprocessMetadataSchema = z.looseObject({
   publisher: z.string().nullish(),
   datePublished: z.string().nullish(),
   dateModified: z.string().nullish(),
+  // Fields known to have no value, rather than not found (see MetadataRule).
+  absent: z.array(z.string()).optional(),
 });
 
 export const parseSubprocessOutputSchema = z.object({
   metadata: parseSubprocessMetadataSchema,
   readableContent: z.object({ content: z.string() }).nullable(),
   contentProvidedByAdapter: z.boolean().optional(),
+  // The content is an adapter's stand-in (see SiteAdapter.provideFallbackContent)
+  // rather than recovered content. `contentProvidedByAdapter` then says whether
+  // the adapter read the page.
+  contentIsFallback: z.boolean().optional(),
   readerViewAssessment: z
     .object({
       status: zReaderViewStatusSchema,

@@ -1,5 +1,16 @@
 import type { MetadataRules } from "../extractMetadata";
 
+/** What `SiteAdapter.provideFallbackContent` stands in with. */
+export interface FallbackContent {
+  /** HTML, sanitized by the caller. */
+  html: string;
+  /**
+   * Whether the adapter did read the page, and this is just all there was. The
+   * page's metadata is then as good as it is with provided content.
+   */
+  pageWasRead: boolean;
+}
+
 /**
  * Everything the HTML parser knows about one site, in one place. The generic
  * pipeline stages call into the adapters that match the bookmark's URL.
@@ -20,8 +31,16 @@ export interface SiteAdapter {
   matches?(hostname: string): boolean;
 
   /**
+   * Environment variables the hooks below read, e.g. credentials for the
+   * site's API. The parse subprocess handles untrusted pages, so it doesn't
+   * inherit the worker's environment: it gets these for the site's pages only.
+   */
+  envVars?: string[];
+
+  /**
    * Metadata rules for the site, tried ahead of the generic ones. A field with
-   * no rules, or whose rules all come up empty, uses the generic rules.
+   * no rules, or whose rules all come up empty, uses the generic rules. A rule
+   * returns null to leave the field empty instead.
    */
   metadata?: () => MetadataRules | Promise<MetadataRules>;
 
@@ -31,6 +50,25 @@ export interface SiteAdapter {
    * extraction.
    */
   provideContent?(url: string): Promise<string | null>;
+
+  /**
+   * Stand-in content (e.g. just the page's title) for when `provideContent`
+   * found nothing and extraction would only scrape a wall, such as a consent
+   * banner. It is stored on a first crawl, but it is not recovered content: it
+   * never replaces content kept from an earlier crawl, and a blocked render
+   * still discards it unless the adapter read the page. Returns null when there
+   * is nothing to stand in.
+   */
+  provideFallbackContent?(url: string): Promise<FallbackContent | null>;
+
+  /**
+   * Whether `url`, the page the browser ended up on, is one of the site's
+   * login or verification walls. Recognised by the URL alone, never by page
+   * text, which the site's users can write. The parser treats such a page as
+   * blocked: nothing is read from its markup and its text is never content.
+   * Only asked of URLs on the adapter's hosts.
+   */
+  isWallUrl?(url: string): boolean;
 
   /**
    * DOM fixups before content extraction, e.g. removing site-specific hidden

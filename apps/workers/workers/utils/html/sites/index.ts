@@ -38,6 +38,22 @@ export function getSiteAdapters(url: string): SiteAdapter[] {
   return SITE_ADAPTERS.filter((adapter) => adapter.matches?.(hostname));
 }
 
+/** The environment variables that the adapters matching `url` read. */
+export function getSiteEnv(url: string): Record<string, string | undefined> {
+  const names = getSiteAdapters(url).flatMap(
+    (adapter) => adapter.envVars ?? [],
+  );
+  return Object.fromEntries(names.map((name) => [name, process.env[name]]));
+}
+
+/**
+ * Whether `url` is a login or verification wall of a known site (see
+ * `SiteAdapter.isWallUrl`).
+ */
+export function isSiteWallUrl(url: string): boolean {
+  return getSiteAdapters(url).some((adapter) => adapter.isWallUrl?.(url));
+}
+
 /** Every adapter's human-only interstitial titles, trimmed and lowercased. */
 export const SITE_HUMAN_ONLY_TITLES: readonly string[] = SITE_ADAPTERS.flatMap(
   (adapter) => adapter.humanOnlyInterstitials?.titles ?? [],

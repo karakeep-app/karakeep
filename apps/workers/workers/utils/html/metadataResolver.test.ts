@@ -36,6 +36,19 @@ describe("resolveMetadata", () => {
     expect(resolved.image).toBe("https://example.com/probe.png");
   });
 
+  it("doesn't fill a field that the preferred side knows the page doesn't have", () => {
+    const image = "https://example.com/some-icon.png";
+    const imageless = { ...meta({}), absent: ["image"] };
+
+    expect(resolveMetadata(imageless, meta({ image }), false).image).toBeNull();
+    expect(resolveMetadata(meta({ image }), imageless, true).image).toBeNull();
+    // It's only about gaps: an image that the preferred side has is kept.
+    expect(resolveMetadata(meta({ image }), imageless, false).image).toBe(
+      image,
+    );
+    expect(resolveMetadata(imageless, meta({ image }), true).image).toBe(image);
+  });
+
   it("prefers probe values and fills gaps from the render on a blocked render", () => {
     const resolved = resolveMetadata(
       meta({ title: "Just a moment...", author: "Render Author" }),

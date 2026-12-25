@@ -15,7 +15,8 @@ import {
   parseSubprocessIpcOutputSchema,
 } from "../workers/utils/html/parseHtmlSubprocessIpc";
 import type { ReaderViewAssessment } from "../workers/utils/html/readerViewAssessment";
-import { getSiteAdapters } from "../workers/utils/html/sites";
+import type { FallbackContent } from "../workers/utils/html/sites/types";
+import { getSiteAdapters, isSiteWallUrl } from "../workers/utils/html/sites";
 
 // Redirect all log output to stderr so it doesn't interfere with the JSON protocol on stdout.
 logger.clear();
@@ -77,7 +78,11 @@ async function main() {
     internedCount,
     internedBytes,
   } = preprocessed;
-  let htmlContent: string | null = preprocessed.htmlContent;
+  // The browser ended up on a login wall: its markup describes the wall, not
+  // the page that was asked for. Parse an empty page, so the generic rules
+  // can't read its title or text; the adapters still work from the URL.
+  const isWallPage = isSiteWallUrl(url);
+  let htmlContent: string | null = isWallPage ? "" : preprocessed.htmlContent;
   if (replacementCount > 0) {
     logger.info(
       `[Crawler][${jobId}] Replaced ${replacementCount} embedded audio/video data URIs (${replacedBytes} bytes) before parsing.`,
@@ -103,6 +108,7 @@ async function main() {
 
   let readableContent: { content: string } | null = null;
   let contentProvidedByAdapter = false;
+  let contentIsFallback = false;
   let readerViewAssessment: ReaderViewAssessment | null = null;
   if (!metadataOnly) {
     // Loaded on demand: linkedom, jsdom and Defuddle are slow to load, and
@@ -129,16 +135,46 @@ async function main() {
         break;
       }
     }
+    // With no real content, an adapter can still supply a stand-in (e.g. the
+    // post title) so extraction doesn't scrape the site's wall. Unless the
+    // adapter read the page, it doesn't count as provided content: a blocked
+    // render still discards it.
+    let fallbackContent: FallbackContent | null = null;
+    if (!providedContent) {
+      for (const adapter of siteAdapters) {
+        if (!adapter.provideFallbackContent) {
+          continue;
+        }
+        try {
+          fallbackContent = await adapter.provideFallbackContent(url);
+        } catch (e) {
+          logger.warn(
+            `[Crawler][${jobId}] The ${adapter.id} site adapter failed to provide fallback content, falling back to extraction: ${e}`,
+          );
+        }
+        if (fallbackContent) {
+          break;
+        }
+      }
+    }
     const sourceHtml = htmlContent;
     htmlContent = null;
-    if (providedContent) {
-      contentProvidedByAdapter = true;
+    if (providedContent || fallbackContent) {
+      contentProvidedByAdapter =
+        !!providedContent || !!fallbackContent?.pageWasRead;
+      contentIsFallback = !providedContent;
       ({ readableContent, readerViewAssessment } = sanitizeProvidedContent(
-        providedContent,
+        providedContent ?? fallbackContent?.html ?? "",
         sourceHtml,
         url,
         { alreadyPreprocessed: true },
       ));
+    } else if (isWallPage) {
+      // Never store a wall's text as the article; the crawler treats the
+      // render as blocked.
+      logger.info(
+        `[Crawler][${jobId}] The page is a login wall; not extracting readable content.`,
+      );
     } else {
       logger.info(
         `[Crawler][${jobId}] Will attempt to extract readable content ...`,
@@ -191,6 +227,7 @@ async function main() {
     readableContent,
     readableContentInFile: readableContentInFile || undefined,
     contentProvidedByAdapter,
+    contentIsFallback,
     readerViewAssessment,
   });
 
