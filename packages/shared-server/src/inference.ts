@@ -286,29 +286,25 @@ export class OpenAIEmbeddingClient implements EmbeddingClient {
   }
 }
 
+const messageContentPartSchema = z
+  .union([
+    z.string(),
+    z.object({
+      type: z.literal("text"),
+      text: z.string(),
+    }),
+  ])
+  .transform((part) => (typeof part === "string" ? part : part.text));
+
+const messageContentSchema = z
+  .union([z.string(), z.array(messageContentPartSchema.catch(""))])
+  .transform((content) =>
+    typeof content === "string" ? content : content.join(""),
+  )
+  .catch("");
+
 function normalizeMessageContent(content: unknown): string {
-  if (typeof content === "string") {
-    return content;
-  }
-  if (!Array.isArray(content)) {
-    return "";
-  }
-  const parts: string[] = [];
-  for (const part of content) {
-    if (typeof part === "string") {
-      parts.push(part);
-    } else if (
-      part &&
-      typeof part === "object" &&
-      "type" in part &&
-      part.type === "text" &&
-      "text" in part &&
-      typeof part.text === "string"
-    ) {
-      parts.push(part.text);
-    }
-  }
-  return parts.join("");
+  return messageContentSchema.parse(content);
 }
 
 function extractOpenAIMessageContent(
