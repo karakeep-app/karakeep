@@ -14,10 +14,6 @@ describe("Embeddings Worker Tests", () => {
   const karakeepPort = inject("karakeepPort");
   const meiliPort = inject("meiliPort");
 
-  if (!karakeepPort || !meiliPort) {
-    throw new Error("Missing required environment variables");
-  }
-
   let client: ReturnType<typeof createKarakeepClient>;
   let apiKey: string;
 

@@ -5,7 +5,6 @@ import type { SeedResult } from "./seed";
 import { logInfo, logStep, logSuccess } from "./log";
 import { formatMs, formatNumber } from "./utils";
 
-// Type guard for completed task results
 type CompletedTaskResult = Extract<TaskResult, { state: "completed" }>;
 
 export interface BenchmarkRow {
@@ -74,7 +73,6 @@ export async function runBenchmarks(
     });
   });
 
-  // Benchmark with cursor (without listId)
   {
     const firstPage = await seed.trpc.bookmarks.getBookmarks.query({
       limit: 50,
@@ -89,7 +87,6 @@ export async function runBenchmarks(
     });
   }
 
-  // Benchmark with cursor and listId
   if (sampleList) {
     const firstPage = await seed.trpc.bookmarks.getBookmarks.query({
       limit: 50,
@@ -106,7 +103,6 @@ export async function runBenchmarks(
     });
   }
 
-  // Benchmark with archived filter
   bench.add("bookmarks.getBookmarks (archived filter)", async () => {
     await seed.trpc.bookmarks.getBookmarks.query({
       limit: 50,
@@ -114,7 +110,6 @@ export async function runBenchmarks(
     });
   });
 
-  // Benchmark with favourited filter
   bench.add("bookmarks.getBookmarks (favourited filter)", async () => {
     await seed.trpc.bookmarks.getBookmarks.query({
       limit: 50,
@@ -122,7 +117,6 @@ export async function runBenchmarks(
     });
   });
 
-  // Benchmark with archived and list filter combined
   if (sampleList) {
     bench.add("bookmarks.getBookmarks (archived + list filter)", async () => {
       await seed.trpc.bookmarks.getBookmarks.query({
@@ -133,7 +127,6 @@ export async function runBenchmarks(
     });
   }
 
-  // Benchmark with favourited and list filter combined
   if (sampleList) {
     bench.add("bookmarks.getBookmarks (favourited + list filter)", async () => {
       await seed.trpc.bookmarks.getBookmarks.query({
@@ -152,14 +145,12 @@ export async function runBenchmarks(
     .map((task) => {
       const result = task.result;
 
-      // Check for errored state
       if ("error" in result) {
         console.error(`\n⚠️  Benchmark "${task.name}" failed with error:`);
         console.error(result.error);
         return null;
       }
 
-      // Check if task completed successfully
       if (result.state !== "completed") {
         console.warn(
           `\n⚠️  Benchmark "${task.name}" did not complete. State: ${result.state}`,
@@ -180,7 +171,6 @@ export async function runBenchmarks(
 }
 
 function toRow(name: string, result: CompletedTaskResult): BenchmarkRow {
-  // The statistics are now in result.latency and result.throughput
   const latency = result.latency;
   const throughput = result.throughput;
 

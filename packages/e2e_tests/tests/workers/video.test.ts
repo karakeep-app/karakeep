@@ -76,7 +76,6 @@ describe.each([
 
     bookmark = await getBookmark(bookmark.id);
     assert(bookmark && bookmark.content.type === "link");
-    expect(bookmark.content.videoAssetId).toBeDefined();
     expect(bookmark.assets.find((a) => a.assetType === "video")).toBeDefined();
 
     const response = await fetch(

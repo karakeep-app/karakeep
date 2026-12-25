@@ -26,7 +26,6 @@ describe("Tags API", () => {
   });
 
   it("should get, update and delete a tag", async () => {
-    // Create a tag by attaching it to the bookmark
     const { data: tag } = await client.POST("/tags", {
       body: {
         name: "Test Tag",

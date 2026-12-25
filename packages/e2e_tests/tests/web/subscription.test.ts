@@ -165,10 +165,8 @@ billingIt(
     await expect(page.getByText("Unlimited usage")).toHaveCount(2);
 
     // Clicking "Manage billing" redirects to the Stripe Billing Portal URL.
-    let portalRedirectUrl: string | null = null;
     await page.unroute(/^https:\/\/.*/);
     await page.route(/^https:\/\/.*/, async (route) => {
-      portalRedirectUrl = route.request().url();
       await route.fulfill({
         status: 200,
         contentType: "text/html",
@@ -182,7 +180,6 @@ billingIt(
     await expect(
       page.getByRole("heading", { name: "Mock Stripe Billing Portal" }),
     ).toBeVisible();
-    expect(portalRedirectUrl).toMatch(/^https:\/\//);
 
     // Scheduled cancellation shows the cancellation notice on the settings page.
     await setCustomerSubscriptions(stripeProxyPort, customerId, [

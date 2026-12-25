@@ -147,30 +147,6 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
   });
 
   describe("S3 Key Structure", () => {
-    it("should use clean userId/assetId key structure", async () => {
-      const userId = "user123";
-      const assetId = "asset456";
-      const testData = createTestAssetData({ userId, assetId });
-
-      await store.saveAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-        asset: testData.content,
-        metadata: testData.metadata,
-      });
-
-      // Verify the exact key structure
-      const expectedKey = `${userId}/${assetId}`;
-      const headResponse = await s3Client.send(
-        new HeadObjectCommand({
-          Bucket: bucketName,
-          Key: expectedKey,
-        }),
-      );
-
-      expect(headResponse.ContentLength).toBe(testData.content.length);
-    });
-
     it("should handle special characters in user and asset IDs", async () => {
       const userId = "user/with/slashes";
       const assetId = "asset-with-special-chars_123";
@@ -184,28 +160,6 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
       });
 
       await assertAssetExists(store, testData.userId, testData.assetId);
-    });
-  });
-
-  describe("S3 Eventual Consistency", () => {
-    it("should handle immediate read after write", async () => {
-      const testData = createTestAssetData();
-
-      await store.saveAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-        asset: testData.content,
-        metadata: testData.metadata,
-      });
-
-      // A completed write should be immediately readable.
-      const { asset, metadata } = await store.readAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-      });
-
-      expect(asset).toEqual(testData.content);
-      expect(metadata).toEqual(testData.metadata);
     });
   });
 

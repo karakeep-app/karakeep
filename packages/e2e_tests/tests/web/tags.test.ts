@@ -25,13 +25,11 @@ async function createTaggedBookmark(
     type: BookmarkTypes.TEXT,
     text,
   });
-  if (tagNames.length > 0) {
-    await trpc.bookmarks.updateTags.mutate({
-      bookmarkId: bookmark.id,
-      attach: tagNames.map((tagName) => ({ tagName })),
-      detach: [],
-    });
-  }
+  await trpc.bookmarks.updateTags.mutate({
+    bookmarkId: bookmark.id,
+    attach: tagNames.map((tagName) => ({ tagName })),
+    detach: [],
+  });
   return bookmark;
 }
 

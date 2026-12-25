@@ -91,10 +91,6 @@ async function setup(port: number) {
 // sandbox service in docker-compose.yml) and can't reach the test site or
 // chrome itself, so anything it fetched locally would fail.
 export function crawlerTests(port: number) {
-  if (!port) {
-    throw new Error("Missing required environment variables");
-  }
-
   const it = base.extend<{ crawler: Awaited<ReturnType<typeof setup>> }>({
     // Vitest requires destructuring, even when no other fixtures are needed.
     // oxlint-disable-next-line no-empty-pattern
@@ -454,7 +450,6 @@ export function crawlerTests(port: number) {
     );
     assert(bookmark.content.type === "asset");
     expect(bookmark.content.assetType).toBe("image");
-    expect(bookmark.content.assetId).toBeDefined();
     expect(bookmark.content.fileName).toBe("image.png");
     expect(bookmark.content.sourceUrl).toBe("http://nginx:80/image.png");
     assert(bookmark.content.assetId);

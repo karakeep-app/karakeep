@@ -29,7 +29,6 @@ export async function setup({ provide }: TestProject) {
   ]);
   provide("adminApiKey", adminApiKey);
   provide("billingAdminApiKey", billingAdminApiKey);
-  return () => ({});
 }
 
 declare module "vitest" {

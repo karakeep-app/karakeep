@@ -12,10 +12,6 @@ describe.each([
   { mode: "local", port: inject("karakeepPort") },
   { mode: "remote", port: inject("karakeepRemotePort") },
 ])("Asset Preprocessing Tests ($mode)", ({ port }) => {
-  if (!port) {
-    throw new Error("Missing required environment variables");
-  }
-
   let client: ReturnType<typeof createKarakeepClient>;
   let apiKey: string;
 

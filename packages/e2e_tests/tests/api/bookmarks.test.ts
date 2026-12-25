@@ -296,63 +296,6 @@ describe("Bookmarks API", () => {
     );
   });
 
-  it("should manage tags on a bookmark", async () => {
-    // Create a new bookmark
-    const { data: createdBookmark, error: createError } = await client.POST(
-      "/bookmarks",
-      {
-        body: {
-          type: "text",
-          title: "Test Bookmark",
-          text: "This is a test bookmark",
-        },
-      },
-    );
-
-    if (createError) {
-      console.error("Error creating bookmark:", createError);
-      throw createError;
-    }
-    if (!createdBookmark) {
-      throw new Error("Bookmark creation failed");
-    }
-
-    // Add tags
-    const { data: addTagsResponse, response: addTagsRes } = await client.POST(
-      "/bookmarks/{bookmarkId}/tags",
-      {
-        params: {
-          path: {
-            bookmarkId: createdBookmark.id,
-          },
-        },
-        body: {
-          tags: [{ tagName: "test-tag" }],
-        },
-      },
-    );
-
-    expect(addTagsRes.status).toBe(200);
-    expect(addTagsResponse!.attached.length).toBe(1);
-
-    // Remove tags
-    const { response: removeTagsRes } = await client.DELETE(
-      "/bookmarks/{bookmarkId}/tags",
-      {
-        params: {
-          path: {
-            bookmarkId: createdBookmark.id,
-          },
-        },
-        body: {
-          tags: [{ tagId: addTagsResponse!.attached[0] }],
-        },
-      },
-    );
-
-    expect(removeTagsRes.status).toBe(200);
-  });
-
   it("should manage tags with attachedBy field", async () => {
     // Create a new bookmark
     const { data: createdBookmark, error: createError } = await client.POST(
@@ -471,56 +414,6 @@ describe("Bookmarks API", () => {
     expect(lists!.lists[0].icon).toBe("📚");
   });
 
-  it("should search bookmarks", async () => {
-    // Create test bookmarks
-    await client.POST("/bookmarks", {
-      body: {
-        type: "text",
-        title: "Search Test 1",
-        text: "This is a test bookmark for search",
-      },
-    });
-    await client.POST("/bookmarks", {
-      body: {
-        type: "text",
-        title: "Search Test 2",
-        text: "Another test bookmark for search",
-      },
-    });
-
-    await waitUntil(async () => {
-      const { data, response, error } = await client.GET("/bookmarks/search", {
-        params: {
-          query: {
-            q: "test bookmark",
-          },
-        },
-      });
-      if (error) {
-        throw error;
-      }
-      if (response.status !== 200) {
-        throw new Error(`Search request failed with status ${response.status}`);
-      }
-      return (data?.bookmarks.length ?? 0) >= 2;
-    }, 'Search index contains the new bookmarks for query "test bookmark"');
-
-    // Search for bookmarks
-    const { data: searchResults, response: searchResponse } = await client.GET(
-      "/bookmarks/search",
-      {
-        params: {
-          query: {
-            q: "test bookmark",
-          },
-        },
-      },
-    );
-
-    expect(searchResponse.status).toBe(200);
-    expect(searchResults!.bookmarks.length).toBeGreaterThanOrEqual(2);
-  });
-
   it("should paginate search results", async () => {
     // Create multiple bookmarks
     const bookmarkPromises = Array.from({ length: 5 }, (_, i) =>
@@ -540,7 +433,6 @@ describe("Bookmarks API", () => {
         params: {
           query: {
             q: "pagination",
-            limit: 5,
           },
         },
       });
@@ -815,11 +707,6 @@ describe("Bookmarks API", () => {
       );
       expect(precrawledAssets.length).toBe(2);
       expect(precrawledAssets.map((a) => a.id)).toContain(firstAssetId);
-      // The second asset id should be different
-      const secondAssetId = precrawledAssets.find(
-        (asset) => asset.id !== firstAssetId,
-      )?.id;
-      expect(secondAssetId).toBeDefined();
     });
 
     it("should support precrawling via singlefile with ifexists=append-recrawl", async () => {

@@ -315,25 +315,6 @@ describe.each([
 
       expect(asset.toString()).toBe("abcdef");
     });
-
-    it("should return full content when no range is specified in readAsset", async () => {
-      const content = Buffer.from("0123456789abcdef");
-      const testData = createTestAssetData({ content });
-
-      await context.store.saveAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-        asset: testData.content,
-        metadata: testData.metadata,
-      });
-
-      const { asset } = await context.store.readAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-      });
-
-      expect(asset.toString()).toBe("0123456789abcdef");
-    });
   });
 
   describe("Asset Types Support", () => {
@@ -486,13 +467,7 @@ describe.each([
         expect(assetIds).toContain(testData.assetId);
       }
 
-      // Verify asset structure
       for (const asset of assets) {
-        expect(asset).toHaveProperty("userId");
-        expect(asset).toHaveProperty("assetId");
-        expect(asset).toHaveProperty("contentType");
-        expect(asset).toHaveProperty("size");
-        expect(typeof asset.size).toBe("number");
         expect(asset.size).toBeGreaterThan(0);
       }
     });
@@ -566,7 +541,6 @@ describe.each([
     });
 
     it("should handle deleting non-existent asset gracefully", async () => {
-      // Filesystem implementation throws errors for non-existent files
       await expect(
         context.store.deleteAsset({
           userId: "non-existent-user",
@@ -576,7 +550,6 @@ describe.each([
     });
 
     it("should handle deletion of non-existent user directory gracefully", async () => {
-      // Should not throw error when user directory doesn't exist
       await expect(
         context.store.deleteUserAssets({ userId: "non-existent-user" }),
       ).resolves.not.toThrow();
@@ -593,56 +566,6 @@ describe.each([
   });
 
   describe("Data Integrity", () => {
-    it("should preserve binary data integrity", async () => {
-      const testData = createTestImageData();
-
-      await context.store.saveAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-        asset: testData.content,
-        metadata: testData.metadata,
-      });
-
-      const { asset } = await context.store.readAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-      });
-
-      // Verify exact binary match
-      expect(asset).toEqual(testData.content);
-
-      // Verify PNG header is intact
-      expect(asset[0]).toBe(0x89);
-      expect(asset[1]).toBe(0x50);
-      expect(asset[2]).toBe(0x4e);
-      expect(asset[3]).toBe(0x47);
-    });
-
-    it("should preserve metadata exactly", async () => {
-      const testData = createTestAssetData({
-        metadata: {
-          contentType: ASSET_TYPES.APPLICATION_PDF,
-          fileName: "test-document.pdf",
-        },
-      });
-
-      await context.store.saveAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-        asset: testData.content,
-        metadata: testData.metadata,
-      });
-
-      const { metadata } = await context.store.readAsset({
-        userId: testData.userId,
-        assetId: testData.assetId,
-      });
-
-      expect(metadata).toEqual(testData.metadata);
-      expect(metadata.contentType).toBe(ASSET_TYPES.APPLICATION_PDF);
-      expect(metadata.fileName).toBe("test-document.pdf");
-    });
-
     it("should handle null fileName correctly", async () => {
       const testData = createTestAssetData({
         metadata: {

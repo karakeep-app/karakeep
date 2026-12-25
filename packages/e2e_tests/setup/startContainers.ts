@@ -100,15 +100,11 @@ export default async function ({ provide }: TestProject) {
   provide("karakeepPort", karakeepPort);
   provide("karakeepRemotePort", karakeepRemotePort);
   provide("karakeepBillingPort", karakeepBillingPort);
-  provide("aimockPort", aimockPort);
   provide("meiliPort", meiliPort);
   provide("stripeProxyPort", stripeProxyPort);
 
   process.env.KARAKEEP_PORT = karakeepPort.toString();
   process.env.KARAKEEP_BILLING_PORT = karakeepBillingPort.toString();
-  process.env.AIMOCK_PORT = aimockPort.toString();
-  process.env.MEILI_PORT = meiliPort.toString();
-  process.env.STRIPE_PROXY_PORT = stripeProxyPort.toString();
 
   return async () => {
     console.log("Capturing docker logs...");
@@ -151,7 +147,6 @@ export default async function ({ provide }: TestProject) {
       cwd: __dirname,
       stdio: "inherit",
     });
-    return Promise.resolve();
   };
 }
 
@@ -160,7 +155,6 @@ declare module "vitest" {
     karakeepPort: number;
     karakeepRemotePort: number;
     karakeepBillingPort: number;
-    aimockPort: number;
     meiliPort: number;
     stripeProxyPort: number;
   }

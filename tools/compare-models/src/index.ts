@@ -93,8 +93,6 @@ async function main() {
     total: bookmarks.length,
   };
 
-  const detailedResults: ComparisonResult[] = [];
-
   for (let i = 0; i < bookmarks.length; i++) {
     const bookmark = bookmarks[i];
 
@@ -123,14 +121,11 @@ async function main() {
       continue;
     }
 
-    // Get tags for model 2 or existing AI tags
     if (isExistingMode) {
-      // Use existing AI tags from the bookmark
       model2Tags = bookmark.tags
         .filter((t) => t.attachedBy === "ai")
         .map((t) => t.name);
     } else {
-      // Run inference with model 2
       try {
         const model2Client = createInferenceClient(config.MODEL2_NAME!);
         model2Tags = await runTaggingForModel(
@@ -188,25 +183,19 @@ async function main() {
     }
 
     if (normalizedAnswer === "1") {
-      comparison.winner = "modelA";
       if (shuffleResult.modelAIsModel1) {
         counters.model1Votes++;
       } else {
         counters.model2Votes++;
       }
-      detailedResults.push(comparison);
     } else if (normalizedAnswer === "2") {
-      comparison.winner = "modelB";
       if (shuffleResult.modelAIsModel1) {
         counters.model2Votes++;
       } else {
         counters.model1Votes++;
       }
-      detailedResults.push(comparison);
     } else {
-      comparison.winner = "skip";
       counters.skipped++;
-      detailedResults.push(comparison);
     }
   }
 

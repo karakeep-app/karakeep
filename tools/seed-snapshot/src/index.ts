@@ -412,7 +412,6 @@ async function startContainers(
 
   let stopped = false;
   return {
-    port,
     async stop(): Promise<void> {
       if (stopped) return;
       stopped = true;
@@ -1294,13 +1293,9 @@ async function main(): Promise<void> {
 
   const running = await startContainers(composeDir, dataDir, image, options);
 
-  const stopContainers = async () => {
-    await running.stop();
-  };
-
   const handleSignal = async (signal: NodeJS.Signals) => {
     logWarn(`Received ${signal}, shutting down...`);
-    await stopContainers();
+    await running.stop();
     process.exit(1);
   };
 
@@ -1309,13 +1304,13 @@ async function main(): Promise<void> {
 
   try {
     const { users, sharing } = await createUsersAndSeedData(repoRoot);
-    await stopContainers();
+    await running.stop();
     await writeSnapshot({ dataDir, repoRoot, image, options, users, sharing });
     logSuccess("Seed snapshot complete");
   } catch (error) {
     logWarn("Seed snapshot failed");
     console.error(error);
-    await stopContainers();
+    await running.stop();
     process.exitCode = 1;
   }
 }

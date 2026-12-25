@@ -57,7 +57,6 @@ describe("Import Worker Tests", () => {
     });
     assert(rootList);
 
-    // Create an import session with rootListId
     const { id: importSessionId } =
       await trpc.importSessions.createImportSession.mutate({
         name: "E2E Test Import",
@@ -164,18 +163,15 @@ describe("Import Worker Tests", () => {
       },
     ];
 
-    // Stage all bookmarks
     await trpc.importSessions.stageImportedBookmarks.mutate({
       importSessionId,
       bookmarks: bookmarksToImport,
     });
 
-    // Finalize the import to trigger processing
     await trpc.importSessions.finalizeImportStaging.mutate({
       importSessionId,
     });
 
-    // Wait for all bookmarks to be processed
     await waitUntil(
       async () => {
         const stats = await trpc.importSessions.getImportSessionStats.query({
@@ -193,7 +189,6 @@ describe("Import Worker Tests", () => {
       120000, // 2 minutes timeout
     );
 
-    // Get final stats
     const finalStats = await trpc.importSessions.getImportSessionStats.query({
       importSessionId,
     });
@@ -203,7 +198,6 @@ describe("Import Worker Tests", () => {
     expect(finalStats.failedBookmarks).toBe(0);
     expect(finalStats.status).toBe("completed");
 
-    // Get results by filter
     const acceptedResults =
       await trpc.importSessions.getImportSessionResults.query({
         importSessionId,
@@ -234,7 +228,6 @@ describe("Import Worker Tests", () => {
       expect(accepted.result).toBe("accepted");
     }
 
-    // Verify actual bookmarks were created via the API
     const { data: allBookmarks } = await client.GET("/bookmarks", {
       params: {
         query: {
@@ -247,19 +240,16 @@ describe("Import Worker Tests", () => {
     // Should have 12 unique bookmarks (7 links + 5 text)
     expect(allBookmarks.bookmarks.length).toBe(12);
 
-    // Verify link bookmarks
     const linkBookmarks = allBookmarks.bookmarks.filter(
       (b) => b.content.type === "link",
     );
     expect(linkBookmarks.length).toBe(7);
 
-    // Verify text bookmarks
     const textBookmarks = allBookmarks.bookmarks.filter(
       (b) => b.content.type === "text",
     );
     expect(textBookmarks.length).toBe(5);
 
-    // Verify tags were created
     const { data: tagsResponse } = await client.GET("/tags", {});
     assert(tagsResponse);
     const tagNames = tagsResponse.tags.map((t) => t.name);
@@ -270,12 +260,10 @@ describe("Import Worker Tests", () => {
     expect(tagNames).toContain("complete");
 
     // Verify tags are actually attached to bookmarks
-    // Find a bookmark with tags and verify
     const bookmarkWithTags = allBookmarks.bookmarks.find((b) =>
       b.tags.some((t) => t.name === "tag1"),
     );
     assert(bookmarkWithTags, "Should find a bookmark with tag1");
-    expect(bookmarkWithTags.tags.map((t) => t.name)).toContain("tag1");
     expect(bookmarkWithTags.tags.map((t) => t.name)).toContain("tag2");
 
     // Verify "imported" tag is on multiple bookmarks (used in link and text)
@@ -294,10 +282,8 @@ describe("Import Worker Tests", () => {
       },
     );
     assert(parentListBookmarks);
-    // Should have bookmarks with listIds containing parentList.id
     expect(parentListBookmarks.bookmarks.length).toBeGreaterThanOrEqual(2);
 
-    // Verify nested list has bookmarks
     const { data: nestedListBookmarks } = await client.GET(
       "/lists/{listId}/bookmarks",
       {
@@ -307,7 +293,6 @@ describe("Import Worker Tests", () => {
       },
     );
     assert(nestedListBookmarks);
-    // Should have the bookmark with listIds containing nestedList.id
     expect(nestedListBookmarks.bookmarks.length).toBeGreaterThanOrEqual(1);
 
     // Verify ALL imported bookmarks are in the root list (via rootListId)

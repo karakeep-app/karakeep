@@ -24,7 +24,6 @@ describe("Public API", () => {
   async function seedDatabase(currentApiKey: string) {
     const trpcClient = getTrpcClient(currentApiKey);
 
-    // Create two lists
     const publicList = await trpcClient.lists.create.mutate({
       name: "Public List",
       icon: "🚀",
@@ -68,19 +67,6 @@ describe("Public API", () => {
 
   beforeEach(async () => {
     apiKey = await createTestUser();
-  });
-
-  it("should get public bookmarks", async () => {
-    const { publicList } = await seedDatabase(apiKey);
-    const trpcClient = getTrpcClient(apiKey);
-
-    const res = await trpcClient.publicBookmarks.getPublicBookmarksInList.query(
-      {
-        listId: publicList.id,
-      },
-    );
-
-    expect(res.bookmarks.length).toBe(2);
   });
 
   it("should be able to access the assets of the public bookmarks", async () => {

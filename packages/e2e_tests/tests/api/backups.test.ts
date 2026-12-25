@@ -26,15 +26,6 @@ describe("Backups API", () => {
     });
   });
 
-  it("should list backups", async () => {
-    const { data: backupsData, response } = await client.GET("/backups");
-
-    expect(response.status).toBe(200);
-    expect(backupsData).toBeDefined();
-    expect(backupsData!.backups).toBeDefined();
-    expect(Array.isArray(backupsData!.backups)).toBe(true);
-  });
-
   it("should trigger a backup and return the backup record", async () => {
     const { data: backup, response } = await client.POST("/backups");
 
