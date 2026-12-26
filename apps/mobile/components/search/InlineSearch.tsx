@@ -3,10 +3,8 @@ import type { TextInputInstance } from "react-native";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookmarkSearchResults from "@/components/search/BookmarkSearchResults";
-import {
-  SearchModeSelector,
-  SEARCH_MODE_PLACEHOLDER_KEYS,
-} from "@/components/search/SearchModeSelector";
+import { SearchControls } from "@/components/search/SearchControls";
+import { SEARCH_MODE_PLACEHOLDER_KEYS } from "@/components/search/SearchModeSelector";
 import { useBookmarkSearchState } from "@/lib/useBookmarkSearchState";
 import { TailwindResolver } from "@/components/TailwindResolver";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -38,6 +36,16 @@ export default function InlineSearch({
     setSearch(term);
     state.commitTerm(term);
     inputRef.current?.blur();
+  };
+
+  const handleFilterSelect = (query: string) => {
+    setSearch(query);
+    if (!query.endsWith(" ")) {
+      // The filter still needs a value.
+      inputRef.current?.focus();
+    } else if (!isInputFocused) {
+      state.commitTerm(query);
+    }
   };
 
   return (
@@ -81,9 +89,10 @@ export default function InlineSearch({
           />
         </Pressable>
       </View>
-      <SearchModeSelector
-        value={state.searchMode}
-        onValueChange={state.setSearchMode}
+      <SearchControls
+        search={search}
+        onSearchChange={handleFilterSelect}
+        state={state}
       />
       <BookmarkSearchResults
         rawSearch={search}

@@ -2,10 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { Stack, useFocusEffect } from "expo-router";
 import type { SearchBarCommands } from "react-native-screens";
 import BookmarkSearchResults from "@/components/search/BookmarkSearchResults";
-import {
-  SearchModeSelector,
-  SEARCH_MODE_PLACEHOLDER_KEYS,
-} from "@/components/search/SearchModeSelector";
+import { SearchControls } from "@/components/search/SearchControls";
+import { SEARCH_MODE_PLACEHOLDER_KEYS } from "@/components/search/SearchModeSelector";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useBookmarkSearchState } from "@/lib/useBookmarkSearchState";
 
@@ -33,6 +31,17 @@ export default function SearchTab() {
       state.addTerm(term);
     }
     searchBarRef.current?.blur();
+  };
+
+  const handleFilterSelect = (query: string) => {
+    setSearch(query);
+    searchBarRef.current?.setText(query);
+    if (!query.endsWith(" ")) {
+      // The filter still needs a value.
+      searchBarRef.current?.focus();
+    } else if (!isSearchFocused) {
+      state.commitTerm(query);
+    }
   };
 
   return (
@@ -64,10 +73,10 @@ export default function SearchTab() {
         state={state}
         onSelectHistory={handleSearchSubmit}
         header={
-          <SearchModeSelector
-            value={state.searchMode}
-            onValueChange={state.setSearchMode}
-            className="px-4"
+          <SearchControls
+            search={search}
+            onSearchChange={handleFilterSelect}
+            state={state}
           />
         }
       />

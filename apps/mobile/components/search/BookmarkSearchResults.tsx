@@ -8,6 +8,8 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import { Search, SearchX } from "lucide-react-native";
 import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/responsive";
 
+import { getActiveSearchToken } from "@karakeep/shared/searchQueryAutocomplete";
+
 import type { BookmarkSearchState } from "@/lib/useBookmarkSearchState";
 
 interface BookmarkSearchResultsProps {
@@ -26,6 +28,7 @@ export default function BookmarkSearchResults({
 }: BookmarkSearchResultsProps) {
   const { t } = useTranslation();
   const {
+    searchText,
     history,
     filteredHistory,
     clearHistory,
@@ -61,7 +64,7 @@ export default function BookmarkSearchResults({
     </View>
   );
 
-  if (rawSearch.trim().length === 0) {
+  if (searchText.trim().length === 0) {
     return (
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
@@ -122,17 +125,34 @@ export default function BookmarkSearchResults({
   }
 
   if (!data) {
-    return <QueryPageState error={error} onRetry={() => refetch()} />;
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+      >
+        {header}
+        {/* Under the header, as the keyboard covers the middle of the page. */}
+        <QueryPageState error={error} onRetry={() => refetch()} />
+      </ScrollView>
+    );
   }
+
+  const isTypingFilter = /^-?(#|[a-z]+:)/i.test(
+    getActiveSearchToken(rawSearch).token,
+  );
 
   return (
     <BookmarkList
+      // Starts from the top again when the order changes, and when a filter is
+      // being typed, as its suggestions are in the header.
+      key={`${state.sortOrder}-${isTypingFilter}`}
       bookmarks={data.pages.flatMap((p) => p.bookmarks)}
       fetchNextPage={onEndReached}
       isFetchingNextPage={isFetchingNextPage}
       onRefresh={onRefresh}
       isRefreshing={isPending}
-      header={header}
+      // Undoes the list's margins, as the chips scroll from edge to edge.
+      header={header && <View className="-mx-4">{header}</View>}
       emptyState={{
         icon: SearchX,
         title: t("search.no_results_title"),
