@@ -424,6 +424,47 @@ describe("Bookmark Routes", () => {
     }
   });
 
+  test<CustomTestContext>("rssFeedId filter paginates past bookmarks imported more than once", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const feedId = await createTestFeed(
+      apiCallers[0],
+      "Test Feed",
+      "https://rss-feed.com",
+    );
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const bookmark = await api.createBookmark({
+        url: `https://rss-feed.com/${i}`,
+        type: BookmarkTypes.LINK,
+        createdAt: new Date(Date.UTC(2026, 0, 10 - i)),
+      });
+      ids.push(bookmark.id);
+    }
+    // The newest bookmark comes from two feed entries with the same link.
+    await db.insert(rssFeedImportsTable).values(
+      [ids[0], ...ids].map((bookmarkId, i) => ({
+        rssFeedId: feedId,
+        entryId: `entry-${i}`,
+        bookmarkId,
+      })),
+    );
+
+    const page1 = await api.getBookmarks({ rssFeedId: feedId, limit: 2 });
+    expect(page1.bookmarks.map((b) => b.id)).toEqual([ids[0], ids[1]]);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2 = await api.getBookmarks({
+      rssFeedId: feedId,
+      limit: 2,
+      cursor: page1.nextCursor,
+    });
+    expect(page2.bookmarks.map((b) => b.id)).toEqual([ids[2]]);
+    expect(page2.nextCursor).toBeNull();
+  });
+
   test<CustomTestContext>("update tags", async ({ apiCallers }) => {
     const api = apiCallers[0].bookmarks;
     const createdBookmark = await api.createBookmark({

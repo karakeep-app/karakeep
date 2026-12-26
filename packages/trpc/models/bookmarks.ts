@@ -676,6 +676,8 @@ export class Bookmark extends BareBookmark {
               buildCursorCondition(bookmarks.createdAt, bookmarks.id),
             ),
           )
+          // A bookmark can be imported by several entries of the same feed.
+          .groupBy(rssFeedImportsTable.bookmarkId)
           .limit(input.limit + 1)
           .orderBy(...buildOrderBy()),
       );
