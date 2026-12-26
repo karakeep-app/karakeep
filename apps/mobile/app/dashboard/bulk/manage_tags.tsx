@@ -72,19 +72,21 @@ export default function BulkManageTagsPage() {
   for (const { id, name } of bookmarks.flatMap((b) => b.tags)) {
     used.set(name, { id, name, count: (used.get(name)?.count ?? 0) + 1 });
   }
-  const newTags = [...changes.values()]
-    .map(({ row }) => row)
-    .filter((row) => !row.id && !used.has(row.name));
-  // They can exist by now, if saving only partly worked.
-  const listed = new Set([...used.keys(), ...newTags.map(({ name }) => name)]);
+  // Ones just created, or found by searching past the tags listed by default.
+  const stagedTags = [...changes.values()]
+    .map(({ row }) => ({ ...row, count: 0 }))
+    .filter(
+      ({ name }) =>
+        !used.has(name) && !allTags.some((tag) => tag.name === name),
+    );
   const needle = search.trim().toLowerCase();
   const rows = [
     ...[...used.values()].sort(
       (a, b) => b.count - a.count || a.name.localeCompare(b.name),
     ),
-    ...newTags,
+    ...stagedTags,
     ...allTags
-      .filter((tag) => !listed.has(tag.name))
+      .filter((tag) => !used.has(tag.name))
       .map(({ id, name }) => ({ id, name, count: 0 })),
   ].filter((row) => row.name.toLowerCase().includes(needle));
   const canCreate =
