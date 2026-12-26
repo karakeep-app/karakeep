@@ -400,13 +400,14 @@ export function EditTokenDialog({
     }
   }, [open]);
 
+  // An empty token would overwrite the saved one. Clearing it has its own
+  // button, which sends null.
   const updateSchema = zUpdateWebhookSchema
     .pick({
       webhookId: true,
-      token: true,
     })
-    .required({
-      token: true,
+    .extend({
+      token: zNewWebhookSchema.shape.token.unwrap().min(1),
     });
 
   const form = useForm<z.infer<typeof updateSchema>>({
