@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SymbolView } from "expo-symbols";
 import Animated, {
   useAnimatedStyle,
@@ -7,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import BookmarkAssetView from "@/components/bookmarks/BookmarkAssetView";
 import BookmarkLinkTypeSelector, {
   BookmarkLinkType,
@@ -55,6 +57,8 @@ export default function BookmarkView() {
   const { t } = useTranslation();
   const api = useTRPC();
 
+  const headerHeight = useHeaderHeight();
+  const [isEditingText, setIsEditingText] = useState(false);
   const [isChromeHidden, setIsChromeHidden] = useState(false);
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: withTiming(isChromeHidden ? 0 : 1, { duration: 200 }),
@@ -141,7 +145,13 @@ export default function BookmarkView() {
     case BookmarkTypes.TEXT:
       // An untitled note's first line is right there in the body.
       title = displayedBookmark.title?.trim() || t("bookmarks.note_title");
-      comp = <BookmarkTextView bookmark={displayedBookmark} />;
+      comp = (
+        <BookmarkTextView
+          bookmark={displayedBookmark}
+          isEditing={isEditingText}
+          setIsEditing={setIsEditingText}
+        />
+      );
       break;
     case BookmarkTypes.ASSET:
       title = displayedBookmark.title ?? displayedBookmark.content.fileName;
@@ -160,6 +170,9 @@ export default function BookmarkView() {
       // well leaves a visible gap below the toolbar on Android and legacy iOS.
       style={{ flex: 1 }}
       behavior="height"
+      // `automaticOffset` can measure this view before Android has placed the
+      // header, which leaves the end of the view behind the keyboard.
+      keyboardVerticalOffset={headerHeight}
     >
       {settings.keepScreenOnWhileReading && <KeepScreenOn />}
       <Stack.Screen
@@ -206,7 +219,8 @@ export default function BookmarkView() {
       <ReaderChromeContext.Provider value={setIsChromeHidden}>
         {comp}
       </ReaderChromeContext.Provider>
-      {shouldUseGlassPill && !hostsThirdPartyPage ? (
+      {/* The note editor has its own formatting toolbar. */}
+      {isEditingText ? null : shouldUseGlassPill && !hostsThirdPartyPage ? (
         <Animated.View
           style={[
             { position: "absolute", left: 0, right: 0, bottom: 0 },
