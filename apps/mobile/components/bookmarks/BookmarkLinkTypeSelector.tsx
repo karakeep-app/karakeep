@@ -2,7 +2,6 @@ import { Platform, Pressable } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Text } from "@/components/ui/Text";
 import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
-import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 import { MenuView } from "@react-native-menu/menu";
 import { ChevronDown } from "lucide-react-native";
@@ -52,18 +51,20 @@ interface BookmarkLinkTypeSelectorProps {
   type: BookmarkLinkType;
   onChange: (type: BookmarkLinkType) => void;
   bookmark: ZBookmark;
+  /** The colour of the header's other buttons. */
+  color: string;
 }
 
 export default function BookmarkLinkTypeSelector({
   type,
   onChange,
   bookmark,
+  color,
 }: BookmarkLinkTypeSelectorProps) {
   const availableTypes = getAvailableViewTypes(bookmark);
   const { t } = useTranslation();
   const { t: tShared } = useSharedTranslation();
   const { menuIconColor } = useMenuIconColors();
-  const { colors } = useColorScheme();
   const viewLabels: Record<BookmarkLinkType, string> = {
     overview: t("bookmarks.view_overview"),
     browser: t("bookmarks.view_browser"),
@@ -176,10 +177,10 @@ export default function BookmarkLinkTypeSelector({
         hitSlop={8}
         onPress={() => void Haptics.selectionAsync()}
       >
-        <Text variant="subhead" className="font-medium">
+        <Text variant="subhead" className="font-medium" style={{ color }}>
           {viewLabels[type]}
         </Text>
-        <ChevronDown size={16} color={colors.grey} strokeWidth={2.4} />
+        <ChevronDown size={16} color={color} opacity={0.6} strokeWidth={2.4} />
       </Pressable>
     </MenuView>
   );

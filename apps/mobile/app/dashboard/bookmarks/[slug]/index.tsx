@@ -7,6 +7,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused } from "expo-router/react-navigation";
+import { StatusBar } from "expo-status-bar";
 import BookmarkAssetView from "@/components/bookmarks/BookmarkAssetView";
 import BookmarkLinkTypeSelector, {
   BookmarkLinkType,
@@ -17,11 +19,12 @@ import BookmarkTextView from "@/components/bookmarks/BookmarkTextView";
 import BottomActions from "@/components/bookmarks/BottomActions";
 import QueryPageState from "@/components/QueryPageState";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { shouldUseGlassPill } from "@/lib/ios";
+import { isIOS26, shouldUseGlassPill } from "@/lib/ios";
 import {
   getOfflineLibraryScope,
   useOfflineArticle,
 } from "@/lib/offlineLibrary";
+import { useShowSidebar } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useQuery } from "@tanstack/react-query";
@@ -30,7 +33,11 @@ import { useColorScheme } from "nativewind";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
-import { getBookmarkRefreshInterval } from "@karakeep/shared/utils/bookmarkUtils";
+import {
+  getBookmarkLinkImageUrl,
+  getBookmarkRefreshInterval,
+  isBookmarkStillCrawling,
+} from "@karakeep/shared/utils/bookmarkUtils";
 
 function SymbolOrAa({ color }: { color: string }) {
   return Platform.OS === "ios" ? (
@@ -56,6 +63,10 @@ export default function BookmarkView() {
   const api = useTRPC();
 
   const [isChromeHidden, setIsChromeHidden] = useState(false);
+  const [isHeaderOverImage, setIsHeaderOverImage] = useState(false);
+  const [unusableImageUrl, setUnusableImageUrl] = useState<string | null>(null);
+  const isFocused = useIsFocused();
+  const showSidebar = useShowSidebar();
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: withTiming(isChromeHidden ? 0 : 1, { duration: 200 }),
     transform: [
@@ -154,6 +165,20 @@ export default function BookmarkView() {
     displayedBookmark.content.type === BookmarkTypes.LINK &&
     displayedBookmarkLinkType !== "reader";
 
+  // Known before the reader opens: making the header transparent later would
+  // resize the page, which loses its scroll position on Android.
+  const linkImage =
+    displayedBookmark.content.type === BookmarkTypes.LINK &&
+    displayedBookmarkLinkType === "reader" &&
+    !isBookmarkStillCrawling(displayedBookmark)
+      ? getBookmarkLinkImageUrl(displayedBookmark.content)
+      : null;
+  const readerImage = linkImage?.url === unusableImageUrl ? null : linkImage;
+
+  // Glass buttons bring their own background, so they keep their usual colour.
+  const headerTintColor =
+    isDark || (isHeaderOverImage && !isIOS26) ? "#fff" : "#000";
+
   return (
     <KeyboardAvoidingView
       // BottomActions owns the safe-area inset. Adding it to this wrapper as
@@ -162,6 +187,11 @@ export default function BookmarkView() {
       behavior="height"
     >
       {settings.keepScreenOnWhileReading && <KeepScreenOn />}
+      {/* iOS sets this per screen below. Doing that on Android would turn the
+          status bar light on every screen that doesn't set it. */}
+      {Platform.OS === "android" && isFocused && isHeaderOverImage && (
+        <StatusBar style="light" />
+      )}
       <Stack.Screen
         options={{
           // The reader shows the title itself once the article's heading scrolls away.
@@ -169,9 +199,21 @@ export default function BookmarkView() {
           displayedBookmarkLinkType === "reader"
             ? {}
             : { headerTitle: title ?? "" }),
-          headerTransparent: false,
+          headerTransparent: !!readerImage,
+          // Before iOS 26, the app's transparent headers blur what's below them.
+          headerBlurEffect: isIOS26 ? undefined : "none",
+          // A background colour set through headerStyle is see-through on iOS 26.
+          headerBackground:
+            readerImage && !isHeaderOverImage
+              ? () => <View className="flex-1 bg-background" />
+              : undefined,
+          ...(Platform.OS === "ios" && {
+            // A light sidebar shares the status bar with the image.
+            statusBarStyle:
+              isHeaderOverImage && !showSidebar ? "light" : "auto",
+          }),
           headerShown: true,
-          headerTintColor: isDark ? "#fff" : "#000",
+          headerTintColor,
           // Notes manage their own Edit/Save buttons.
           ...(displayedBookmark.content.type === BookmarkTypes.TEXT
             ? {}
@@ -190,20 +232,28 @@ export default function BookmarkView() {
                             router.push("/dashboard/settings/reader-settings")
                           }
                         >
-                          <SymbolOrAa color={isDark ? "#fff" : "#000"} />
+                          <SymbolOrAa color={headerTintColor} />
                         </Pressable>
                       )}
                       <BookmarkLinkTypeSelector
                         type={displayedBookmarkLinkType}
                         onChange={setPickedLinkType}
                         bookmark={displayedBookmark}
+                        color={headerTintColor}
                       />
                     </View>
                   ) : undefined,
               }),
         }}
       />
-      <ReaderChromeContext.Provider value={setIsChromeHidden}>
+      <ReaderChromeContext.Provider
+        value={{
+          image: readerImage,
+          onImageUnusable: () => setUnusableImageUrl(readerImage?.url ?? null),
+          setHeaderOverImage: setIsHeaderOverImage,
+          setToolbarHidden: setIsChromeHidden,
+        }}
+      >
         {comp}
       </ReaderChromeContext.Provider>
       {shouldUseGlassPill && !hostsThirdPartyPage ? (

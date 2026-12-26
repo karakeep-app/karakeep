@@ -4,7 +4,6 @@ import useAppSettings from "@/lib/settings";
 import { buildApiHeaders } from "@/lib/utils";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 import { useQuery } from "@tanstack/react-query";
-import { isAfter, subYears } from "date-fns";
 import type { ImageSource } from "expo-image";
 import { Image } from "expo-image";
 import type { Href } from "expo-router";
@@ -25,6 +24,7 @@ import {
   Star,
 } from "lucide-react-native";
 import {
+  formatSavedDate,
   getBookmarkDisplayTitle,
   getDisplayHost,
   getNoteBody,
@@ -41,7 +41,6 @@ import {
   isBookmarkStillTagging,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
-import { getIntlLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { Skeleton } from "../ui/Skeleton";
 import { useToast } from "../ui/Toast";
@@ -59,13 +58,7 @@ import { useBookmarkActions } from "./card/use-bookmark-actions";
 function BookmarkFooterMetadata({ ctx }: { ctx: BookmarkCardContext }) {
   const { colors } = useColorScheme();
   const { t } = useTranslation();
-  const oneYearAgo = subYears(new Date(), 1);
-  // Intl puts the day and month in each language's own order ("Nov 8", "8 lis").
-  const dateLabel = ctx.bookmark.createdAt.toLocaleDateString(getIntlLocale(), {
-    month: "short",
-    day: "numeric",
-    year: isAfter(ctx.bookmark.createdAt, oneYearAgo) ? undefined : "numeric",
-  });
+  const dateLabel = formatSavedDate(ctx.bookmark.createdAt);
 
   return (
     <View className="min-w-0 flex-row items-center gap-1">
