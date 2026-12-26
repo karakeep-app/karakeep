@@ -100,6 +100,9 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
         errors.push(e instanceof Error ? e.message : String(e));
       }
     }
+    if (saved.length > 0) {
+      markShareSheetTipSeen();
+    }
     if (saved.length === 0) {
       setMode({ type: "error", message: errors[0] });
     } else if (errors.length > 0) {
@@ -113,7 +116,6 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     } else if (saved.length === 1) {
       onSaved(saved[0]);
     } else {
-      markShareSheetTipSeen();
       setMode({ type: "success" });
     }
   };
