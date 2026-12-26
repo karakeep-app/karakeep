@@ -30,6 +30,7 @@ import { useDiscardGuard } from "@/components/ui/SheetHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { formatDay, parseDay } from "@/lib/dayInput";
 import { getIntlLocale } from "@/lib/i18n";
 import {
   useCommonActions,
@@ -42,7 +43,9 @@ import { useColorScheme } from "@/lib/useColorScheme";
 import {
   Archive,
   ArrowDownToLine,
+  ChevronDown,
   ChevronUp,
+  Pencil,
   PenLine,
   RefreshCw,
   ShareIcon,
@@ -61,7 +64,13 @@ import {
   useUpdateBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
-import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
+import {
+  BookmarkTypes,
+  ZBookmark,
+  ZBookmarkedLink,
+  zBookmarkUrlSchema,
+  ZUpdateBookmarksRequest,
+} from "@karakeep/shared/types/bookmarks";
 import { isBookmarkStillTagging } from "@karakeep/shared/utils/bookmarkUtils";
 
 // Date and time in the app language, e.g. "Nov 8, 2026" and "3:04 PM".
@@ -78,6 +87,27 @@ function formatTimestamp(date: Date) {
       minute: "2-digit",
     }),
   };
+}
+
+type EditableField =
+  | "title"
+  | "note"
+  | "url"
+  | "summary"
+  | "description"
+  | "author"
+  | "publisher"
+  | "datePublished"
+  | "createdAt";
+
+// What was typed into the fields that differ from the saved bookmark.
+type Edits = Partial<Record<EditableField, string>>;
+
+interface FieldProps {
+  value: string;
+  onChange: (text: string) => void;
+  isPending: boolean;
+  error?: string;
 }
 
 // --- Section Components ---
@@ -139,6 +169,180 @@ function NotesEditor({
         textAlignVertical="top"
         defaultValue={notes ?? ""}
         className="min-h-[100px] px-4 py-3 text-[17px] leading-6 text-foreground"
+      />
+    </GroupedSection>
+  );
+}
+
+function UrlEditor({ value, onChange, isPending, error }: FieldProps) {
+  const { t } = useTranslation();
+  const { colors } = useColorScheme();
+  return (
+    <View className="gap-1.5">
+      <GroupedSection header={t("bookmarks.url_section")}>
+        <TextInput
+          accessibilityLabel={t("bookmarks.url_section")}
+          editable={!isPending}
+          placeholder="https://example.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          // A single line opens scrolled to its end on Android, hiding the start.
+          multiline
+          submitBehavior="blurAndSubmit"
+          scrollEnabled={false}
+          placeholderTextColor={colors.grey}
+          selectionColor={Platform.OS === "ios" ? colors.primary : undefined}
+          onChangeText={onChange}
+          value={value}
+          className="px-4 py-3 text-[17px] leading-6 text-foreground"
+        />
+      </GroupedSection>
+      {error && (
+        <Text variant="footnote" className="px-4 text-destructive">
+          {error}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function DescriptionRow({ value, onChange, isPending }: FieldProps) {
+  const { t } = useTranslation();
+  const { colors } = useColorScheme();
+  return (
+    <View className="px-4 py-2.5">
+      <Text variant="footnote" color="tertiary">
+        {t("bookmarks.description")}
+      </Text>
+      <TextInput
+        accessibilityLabel={t("bookmarks.description")}
+        editable={!isPending}
+        multiline
+        scrollEnabled={false}
+        placeholder={t("bookmarks.add_description_placeholder")}
+        placeholderTextColor={colors.grey}
+        selectionColor={Platform.OS === "ios" ? colors.primary : undefined}
+        onChangeText={onChange}
+        textAlignVertical="top"
+        value={value}
+        className="px-0 py-1 text-[17px] leading-6 text-foreground"
+      />
+    </View>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  onChange,
+  isPending,
+  error,
+  ...props
+}: FieldProps & { label: string } & Pick<
+    React.ComponentProps<typeof TextInput>,
+    "placeholder" | "keyboardType" | "autoCapitalize"
+  >) {
+  const { colors } = useColorScheme();
+  return (
+    <View className="px-4 py-2.5">
+      <View className="flex-row items-center gap-3">
+        <Text>{label}</Text>
+        <TextInput
+          accessibilityLabel={label}
+          editable={!isPending}
+          autoCorrect={false}
+          // Wraps, so a long name isn't cut off.
+          multiline
+          submitBehavior="blurAndSubmit"
+          scrollEnabled={false}
+          placeholderTextColor={colors.grey}
+          selectionColor={Platform.OS === "ios" ? colors.primary : undefined}
+          onChangeText={onChange}
+          value={value}
+          className="flex-1 px-0 py-1 text-right text-[17px] text-foreground"
+          {...props}
+        />
+      </View>
+      {error && (
+        <Text variant="footnote" className="text-destructive">
+          {error}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+// Rarely edited, so collapsed until asked for. It never collapses again, so a
+// field that fails to save is always visible.
+function MoreDetailsSection({
+  link,
+  getFieldProps,
+}: {
+  link: ZBookmarkedLink | null;
+  getFieldProps: (field: EditableField) => FieldProps;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useColorScheme();
+  const [isExpanded, setIsExpanded] = React.useState(false);
+
+  if (!isExpanded) {
+    return (
+      <GroupedSection>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setIsExpanded(true)}
+          className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-2.5 active:opacity-70"
+        >
+          <Text>{t("bookmarks.more_details")}</Text>
+          <ChevronDown size={16} color={colors.grey} />
+        </Pressable>
+      </GroupedSection>
+    );
+  }
+
+  const dateProps = {
+    placeholder: "YYYY-MM-DD",
+    // Android has no number keyboard with a reliable "-" key.
+    keyboardType: "numbers-and-punctuation",
+  } as const;
+
+  return (
+    <GroupedSection header={t("bookmarks.more_details")}>
+      {link && (
+        <>
+          {/* Keyed for the same reason as the URL. */}
+          <DescriptionRow
+            key={link.description}
+            {...getFieldProps("description")}
+          />
+          <RowSeparator />
+          <DetailRow
+            label={t("bookmarks.author")}
+            placeholder={t("bookmarks.add_author_placeholder")}
+            autoCapitalize="words"
+            {...getFieldProps("author")}
+          />
+          <RowSeparator />
+          <DetailRow
+            label={t("bookmarks.publisher")}
+            placeholder={t("bookmarks.add_publisher_placeholder")}
+            autoCapitalize="words"
+            {...getFieldProps("publisher")}
+          />
+          <RowSeparator />
+          <DetailRow
+            label={t("bookmarks.date_published")}
+            {...dateProps}
+            {...getFieldProps("datePublished")}
+          />
+          <RowSeparator />
+        </>
+      )}
+      <DetailRow
+        label={t("bookmarks.date_created")}
+        {...dateProps}
+        {...getFieldProps("createdAt")}
       />
     </GroupedSection>
   );
@@ -219,14 +423,17 @@ function ManageListsRow({ bookmark }: { bookmark: ZBookmark }) {
 function AISummarySection({
   bookmark,
   readOnly,
+  fieldProps,
 }: {
   bookmark: ZBookmark;
   readOnly: boolean;
+  fieldProps: FieldProps;
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { colors } = useColorScheme();
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isEditing, setIsEditing] = React.useState(false);
 
   const { mutate: summarize, isPending: isSummarizing } = useSummarizeBookmark({
     onError: () => {
@@ -267,6 +474,27 @@ function AISummarySection({
     return null;
   }
 
+  // Regenerate and delete are out of reach while editing, so they can't
+  // clash with what's being typed.
+  if (isEditing) {
+    return (
+      <GroupedSection header={t("bookmarks.ai_summary")}>
+        <TextInput
+          accessibilityLabel={t("bookmarks.ai_summary")}
+          autoFocus
+          editable={!fieldProps.isPending}
+          multiline
+          scrollEnabled={false}
+          selectionColor={Platform.OS === "ios" ? colors.primary : undefined}
+          onChangeText={fieldProps.onChange}
+          textAlignVertical="top"
+          value={fieldProps.value}
+          className="px-4 py-3 text-[17px] leading-6 text-foreground"
+        />
+      </GroupedSection>
+    );
+  }
+
   if (bookmark.summary) {
     return (
       <GroupedSection header={t("bookmarks.ai_summary")}>
@@ -287,6 +515,15 @@ function AISummarySection({
           <>
             <RowSeparator />
             <View className="flex-row justify-end gap-1 px-2 py-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("bookmarks.edit_summary")}
+                onPress={() => setIsEditing(true)}
+                disabled={isResummarizing || isDeletingSummary}
+                className="rounded-full p-2.5 active:opacity-70"
+              >
+                <Pencil size={18} color={colors.grey} />
+              </Pressable>
               <Pressable
                 onPress={() => resummarize({ bookmarkId: bookmark.id })}
                 disabled={isResummarizing}
@@ -540,12 +777,10 @@ const ViewBookmarkPage = () => {
     throw new Error("Unexpected param type");
   }
 
-  const [editedBookmark, setEditedBookmark] = React.useState<{
-    title?: string | null;
-    note?: string;
-  }>({});
+  const [edits, setEdits] = React.useState<Edits>({});
+  const [errors, setErrors] = React.useState<Edits>({});
 
-  const hasChanges = Object.keys(editedBookmark).length > 0;
+  const hasChanges = Object.keys(edits).length > 0;
   const allowLeave = useDiscardGuard(hasChanges);
 
   const { mutate: editBookmark, isPending: isEditPending } = useUpdateBookmark({
@@ -597,11 +832,47 @@ const ViewBookmarkPage = () => {
       }
     };
 
-    if (hasChanges && bookmark) {
-      editBookmark({ bookmarkId: bookmark.id, ...editedBookmark });
-    } else {
+    if (!hasChanges || !bookmark) {
       dismiss();
+      return;
     }
+
+    const { url, summary, datePublished, createdAt, ...rest } = edits;
+    const newErrors: Edits = {};
+    const update: ZUpdateBookmarksRequest = {
+      bookmarkId: bookmark.id,
+      ...rest,
+    };
+    if (url !== undefined) {
+      update.url = url.trim();
+      if (!zBookmarkUrlSchema.safeParse(update.url).success) {
+        newErrors.url = t("bookmarks.invalid_url");
+      }
+    }
+    if (summary !== undefined) {
+      update.summary = summary.trim() ? summary : null;
+    }
+    if (datePublished !== undefined) {
+      update.datePublished = parseDay(datePublished);
+      if (datePublished.trim() && !update.datePublished) {
+        newErrors.datePublished = t("bookmarks.invalid_date");
+      }
+    }
+    if (createdAt !== undefined) {
+      update.createdAt = parseDay(createdAt) ?? undefined;
+      if (!update.createdAt) {
+        newErrors.createdAt = t("bookmarks.invalid_date");
+      }
+    }
+
+    setErrors(newErrors);
+    const [firstError] = Object.values(newErrors);
+    if (firstError) {
+      // The field may be scrolled out of view, and the keyboard hides toasts.
+      Alert.alert(t("bookmarks.save_changes_failed"), firstError);
+      return;
+    }
+    editBookmark(update);
   };
 
   if (!bookmark) {
@@ -636,6 +907,32 @@ const ViewBookmarkPage = () => {
       title = bookmark.title ?? bookmark.content.fileName ?? null;
       break;
   }
+
+  const link =
+    bookmark.content.type === BookmarkTypes.LINK ? bookmark.content : null;
+  const savedValues: Record<EditableField, string> = {
+    title: title ?? "",
+    note: bookmark.note ?? "",
+    summary: bookmark.summary ?? "",
+    url: link?.url ?? "",
+    description: link?.description ?? "",
+    author: link?.author ?? "",
+    publisher: link?.publisher ?? "",
+    datePublished: link?.datePublished ? formatDay(link.datePublished) : "",
+    createdAt: formatDay(bookmark.createdAt),
+  };
+  const setField = (field: EditableField, text: string) => {
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setEdits(({ [field]: _, ...others }) =>
+      text === savedValues[field] ? others : { ...others, [field]: text },
+    );
+  };
+  const getFieldProps = (field: EditableField): FieldProps => ({
+    value: edits[field] ?? savedValues[field],
+    onChange: (text) => setField(field, text),
+    isPending: isEditPending,
+    error: errors[field],
+  });
 
   return (
     <KeyboardGestureArea interpolator="ios">
@@ -676,22 +973,30 @@ const ViewBookmarkPage = () => {
       >
         <TitleEditor
           title={title}
-          setTitle={(newTitle) =>
-            setEditedBookmark((prev) => ({ ...prev, title: newTitle }))
-          }
+          setTitle={(newTitle) => setField("title", newTitle ?? "")}
           isPending={isEditPending}
           disabled={!isOwner}
         />
-        <AISummarySection bookmark={bookmark} readOnly={!isOwner} />
+        {/* Keyed, because iOS keeps a field's height when a shorter saved value
+            replaces the cached one. */}
+        {isOwner && link && (
+          <UrlEditor key={savedValues.url} {...getFieldProps("url")} />
+        )}
+        <AISummarySection
+          bookmark={bookmark}
+          readOnly={!isOwner}
+          fieldProps={getFieldProps("summary")}
+        />
         <TagList bookmark={bookmark} readOnly={!isOwner} />
         <NotesEditor
           notes={bookmark.note}
-          setNotes={(note) =>
-            setEditedBookmark((prev) => ({ ...prev, note: note ?? "" }))
-          }
+          setNotes={(note) => setField("note", note ?? "")}
           isPending={isEditPending}
           disabled={!isOwner}
         />
+        {isOwner && (
+          <MoreDetailsSection link={link} getFieldProps={getFieldProps} />
+        )}
         {isOwner && <BookmarkActionsSection bookmark={bookmark} />}
         <AttachmentBox bookmark={bookmark} />
         {isOwner && (

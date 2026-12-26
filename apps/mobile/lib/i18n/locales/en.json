@@ -280,7 +280,20 @@
     "tap_to_write_note": "Tap to write your note",
     "highlight_tip": "Tip: select any text to highlight it.",
     "screenshot_zoom_label": "Screenshot. Tap to zoom",
-    "tap_to_zoom": "Tap to zoom"
+    "tap_to_zoom": "Tap to zoom",
+    "url_section": "URL",
+    "invalid_url": "Enter a full URL starting with http:// or https://.",
+    "edit_summary": "Edit summary",
+    "description": "Description",
+    "add_description_placeholder": "Add a description",
+    "more_details": "More Details",
+    "author": "Author",
+    "add_author_placeholder": "Add an author",
+    "publisher": "Publisher",
+    "add_publisher_placeholder": "Add a publisher",
+    "date_published": "Date Published",
+    "date_created": "Date Created",
+    "invalid_date": "Enter the date as YYYY-MM-DD, no later than today."
   },
   "bookmark_actions": {
     "lists": "Lists",
