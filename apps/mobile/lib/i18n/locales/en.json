@@ -41,6 +41,7 @@
     "new_tag": "New Tag",
     "edit_list": "Edit List",
     "edit_tag": "Edit Tag",
+    "merge_tag": "Merge Tag",
     "manage_lists": "Manage Lists",
     "manage_tags": "Manage Tags",
     "highlights": "Highlights",
@@ -153,7 +154,18 @@
     "no_matching_subtitle": "Try a different search, or create this tag.",
     "no_tags_yet_title": "No Tags Yet",
     "no_tags_yet_subtitle": "Tags you add to bookmarks will appear here.",
-    "new_tag": "New tag"
+    "new_tag": "New tag",
+    "options": "Tag options",
+    "sort_usage": "Sort by Usage",
+    "sort_name": "Sort by Name",
+    "sort_relevance": "Sort by Relevance",
+    "delete_unused": "Delete Unused Tags",
+    "no_unused": "You don't have any unused tags",
+    "delete_unused_message_one": "This deletes {{count}} tag that isn't on any bookmark. This can't be undone.",
+    "delete_unused_message_other": "This deletes {{count}} tags that aren't on any bookmark. This can't be undone.",
+    "delete_unused_over_limit": "This deletes more than {{max}} tags that aren't on any bookmark. This can't be undone.",
+    "deleted_unused_one": "Deleted {{count}} unused tag",
+    "deleted_unused_other": "Deleted {{count}} unused tags"
   },
   "search": {
     "clear": "Clear",
@@ -406,7 +418,12 @@
     "rename_hint": "Renaming updates this tag on every bookmark that uses it.",
     "already_exists": "You already have a tag called “{{name}}”.",
     "something_went_wrong_try_again": "Something went wrong. Try again.",
-    "tag_actions": "Tag actions"
+    "tag_actions": "Tag actions",
+    "merge_into": "Merge Into…",
+    "merge_hint": "Pick the tag to merge “{{name}}” into.",
+    "merge_confirm_title": "Merge “{{name}}” into “{{into}}”?",
+    "merge_confirm_message": "Bookmarks tagged “{{name}}” will be tagged “{{into}}” instead, and “{{name}}” will be deleted. This can't be undone.",
+    "merged": "Tags merged"
   },
   "highlights": {
     "delete_title": "Delete highlight?",

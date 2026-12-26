@@ -51,6 +51,7 @@ const zSettingsSchema = z.object({
     .default("reader"),
   bookmarkLayout: z.enum(["card", "list"]).optional().default("list"),
   bookmarkSortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
+  tagSortOrder: z.enum(["usage", "name"]).optional().default("usage"),
   showNotes: z.boolean().optional().default(false),
   keepScreenOnWhileReading: z.boolean().optional().default(false),
   // Wide iOS windows show a sidebar instead of the tab bar unless this is off.
@@ -93,6 +94,7 @@ const useSettings = create<AppSettingsState>((set, get) => ({
       defaultBookmarkView: "reader",
       bookmarkLayout: "list",
       bookmarkSortOrder: "desc",
+      tagSortOrder: "usage",
       showNotes: false,
       keepScreenOnWhileReading: false,
       showSidebar: true,
