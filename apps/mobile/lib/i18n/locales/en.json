@@ -749,6 +749,7 @@
     "rss_regenerate_title": "Regenerate RSS link?",
     "rss_turn_off_title": "Turn off RSS feed?",
     "rss_link_stops_working": "The current link will stop working for anyone using it.",
+    "rss_link_works_while_public": "This list is public, so the current link will keep working until you turn off public access.",
     "turn_off": "Turn Off",
     "public_access": "Public access",
     "public_list": "Public list",

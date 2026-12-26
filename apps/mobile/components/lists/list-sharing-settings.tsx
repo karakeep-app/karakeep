@@ -257,7 +257,7 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
         </GroupedSection>
       )}
 
-      {isOwner && <ListRssSettings listId={list.id} />}
+      {isOwner && <ListRssSettings listId={list.id} isPublic={list.public} />}
 
       {isOwner && list.type === "manual" && (
         <GroupedSection header={t("list_sharing.invite_collaborator")}>

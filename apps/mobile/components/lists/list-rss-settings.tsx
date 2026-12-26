@@ -16,7 +16,13 @@ import { Rss } from "lucide-react-native";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 
 /** Only the list's owner may read or change its RSS link. */
-export function ListRssSettings({ listId }: { listId: string }) {
+export function ListRssSettings({
+  listId,
+  isPublic,
+}: {
+  listId: string;
+  isPublic: boolean;
+}) {
   const api = useTRPC();
   const queryClient = useQueryClient();
   const { colors } = useColorScheme();
@@ -25,9 +31,7 @@ export function ListRssSettings({ listId }: { listId: string }) {
   const { t: tShared } = useSharedTranslation();
   const actions = useCommonActions();
   const { data: config } = useQuery(api.config.clientConfig.queryOptions());
-  const { data, isError } = useQuery(
-    api.lists.getRssToken.queryOptions({ listId }),
-  );
+  const { data } = useQuery(api.lists.getRssToken.queryOptions({ listId }));
 
   const setToken = (token: string | null) =>
     queryClient.setQueryData(api.lists.getRssToken.queryKey({ listId }), {
@@ -52,20 +56,27 @@ export function ListRssSettings({ listId }: { listId: string }) {
     }),
   );
   const isUpdating = regenerate.isPending || clear.isPending;
-  const isDisabled = isUpdating || !data || !config || !!config.demoMode;
+  const isDisabled = isUpdating || !config || !!config.demoMode;
 
   // Without a known state, an "off" switch could be wrong.
-  if (isError && !data) return null;
+  if (!data) return null;
 
   const confirmDroppingLink = (
     title: string,
     action: string,
     onConfirm: () => void,
   ) =>
-    Alert.alert(title, t("list_sharing.rss_link_stops_working"), [
-      { text: actions.cancel, style: "cancel" },
-      { text: action, style: "destructive", onPress: onConfirm },
-    ]);
+    Alert.alert(
+      title,
+      // The server serves a public list's feed whatever the token.
+      isPublic
+        ? t("list_sharing.rss_link_works_while_public")
+        : t("list_sharing.rss_link_stops_working"),
+      [
+        { text: actions.cancel, style: "cancel" },
+        { text: action, style: "destructive", onPress: onConfirm },
+      ],
+    );
 
   return (
     <GroupedSection>
@@ -80,7 +91,7 @@ export function ListRssSettings({ listId }: { listId: string }) {
         {isUpdating ? <ActivityIndicator size="small" /> : null}
         <Switch
           accessibilityLabel={tShared("lists.rss.title")}
-          value={!!data?.token}
+          value={!!data.token}
           disabled={isDisabled}
           onValueChange={(value) => {
             if (value) {
@@ -95,7 +106,7 @@ export function ListRssSettings({ listId }: { listId: string }) {
           }}
         />
       </View>
-      {data?.token && config && (
+      {data.token && config && (
         <>
           <RowSeparator />
           <ShareableLink
