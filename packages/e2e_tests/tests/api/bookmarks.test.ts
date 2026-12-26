@@ -609,13 +609,17 @@ describe("Bookmarks API", () => {
   });
 
   describe("singlefile", () => {
-    async function uploadSinglefileAsset(ifexists?: string, key = apiKey) {
+    async function uploadSinglefileAsset(
+      ifexists?: string,
+      key = apiKey,
+      bookmarkUrl = "https://example.com",
+    ) {
       const file = new File(["<html>HELLO WORLD</html>"], "test.html", {
         type: "text/html",
       });
 
       const formData = new FormData();
-      formData.append("url", "https://example.com");
+      formData.append("url", bookmarkUrl);
       formData.append("file", file);
 
       const url = new URL(
@@ -645,6 +649,18 @@ describe("Bookmarks API", () => {
       const scopedApiKey = await createTestUser(["bookmarks:readwrite"]);
       const [, response] = await uploadSinglefileAsset(undefined, scopedApiKey);
       expect(response.status).toBe(403);
+    });
+
+    it("should not keep the upload when the bookmark can't be created", async () => {
+      const [, response] = await uploadSinglefileAsset(
+        undefined,
+        apiKey,
+        "not a url",
+      );
+      expect(response.status).toBe(400);
+
+      const { assets } = await getTrpcClient(apiKey).assets.list.query({});
+      expect(assets).toEqual([]);
     });
 
     it("should support precrawling via singlefile with ifexists=skip", async () => {

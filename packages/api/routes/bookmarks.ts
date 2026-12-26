@@ -160,12 +160,17 @@ const app = new Hono()
       if ("error" in up) {
         return c.json({ error: up.error }, up.status);
       }
-      const bookmark = await c.var.api.bookmarks.createBookmark({
-        type: BookmarkTypes.LINK,
-        url: form.url,
-        precrawledArchiveId: up.assetId,
-        source: "singlefile",
-      });
+      const bookmark = await c.var.api.bookmarks
+        .createBookmark({
+          type: BookmarkTypes.LINK,
+          url: form.url,
+          precrawledArchiveId: up.assetId,
+          source: "singlefile",
+        })
+        .catch(async (e) => {
+          await Asset.deleteUnusedUpload(c.var.ctx, up.assetId);
+          throw e;
+        });
       if (bookmark.alreadyExists) {
         const ifexists = c.req.valid("query").ifexists;
         switch (ifexists) {
