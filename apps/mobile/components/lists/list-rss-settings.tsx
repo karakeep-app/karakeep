@@ -33,10 +33,12 @@ export function ListRssSettings({
   const { data: config } = useQuery(api.config.clientConfig.queryOptions());
   const { data } = useQuery(api.lists.getRssToken.queryOptions({ listId }));
 
-  const setToken = (token: string | null) =>
-    queryClient.setQueryData(api.lists.getRssToken.queryKey({ listId }), {
-      token,
-    });
+  const setToken = async (token: string | null) => {
+    const queryKey = api.lists.getRssToken.queryKey({ listId });
+    // A read that started earlier could bring the old token back.
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData(queryKey, { token });
+  };
   const onError = (error: { message: string }) =>
     toast({
       message: error.message,
