@@ -2,7 +2,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { useTRPC } from "@karakeep/shared-react/trpc";
+import { useTRPC, useTRPCClient } from "@karakeep/shared-react/trpc";
 
 const FETCH_POLL_INTERVAL_MS = 2000;
 const FETCH_POLL_ATTEMPTS = 30;
@@ -13,6 +13,7 @@ const FETCH_POLL_ATTEMPTS = 30;
  */
 export function useFetchFeed() {
   const api = useTRPC();
+  const client = useTRPCClient();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -56,14 +57,10 @@ export function useFetchFeed() {
 
   return useMutation(
     api.feeds.fetchNow.mutationOptions({
-      // Ask the server, since the cached feed may predate an hourly fetch, which
-      // would then pass for this one.
-      onMutate: async ({ feedId }) => {
-        const feed = await queryClient.fetchQuery(
-          api.feeds.get.queryOptions({ feedId }, { staleTime: 0 }),
-        );
-        return feed.lastFetchedAt;
-      },
+      // The cached feed may predate an hourly fetch, which would then pass for
+      // this one. Not a query, since those wait while offline instead of failing.
+      onMutate: async ({ feedId }) =>
+        (await client.feeds.get.query({ feedId })).lastFetchedAt,
       onSuccess: (_, { feedId }, previousFetchAt) =>
         waitForFetch(feedId, previousFetchAt),
     }),
