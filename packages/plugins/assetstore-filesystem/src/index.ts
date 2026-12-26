@@ -180,7 +180,14 @@ export class LocalFileSystemAssetStore implements AssetStore {
     if (!(await this.isPathExists(assetDir))) {
       return;
     }
-    await fs.promises.rm(assetDir, { recursive: true });
+    await fs.promises.rm(assetDir, {
+      recursive: true,
+      // An NFS client renames a file that is still open to .nfs*, which leaves
+      // its directory non-empty until the reader closes it. fs.rm retries
+      // ENOTEMPTY, so give that a chance before giving up.
+      maxRetries: 3,
+      retryDelay: 100,
+    });
   }
 
   async deleteUserAssets({ userId }: { userId: string }) {
@@ -188,7 +195,13 @@ export class LocalFileSystemAssetStore implements AssetStore {
     if (!(await this.isPathExists(userDir))) {
       return;
     }
-    await fs.promises.rm(userDir, { recursive: true });
+    await fs.promises.rm(userDir, {
+      recursive: true,
+      // Same .nfs* window as deleteAsset: a reader of one of the user's files
+      // keeps its directory non-empty until it closes the file.
+      maxRetries: 3,
+      retryDelay: 100,
+    });
   }
 
   async *getAllAssets() {
