@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useNavigation } from "expo-router";
 import QueryPageState from "@/components/QueryPageState";
 import { AppIcon, SelectionIndicator } from "@/components/ui/AppIcon";
 import { GroupedSection, RowSeparator } from "@/components/ui/GroupedList";
@@ -9,12 +9,14 @@ import { Text } from "@/components/ui/Text";
 import { useBulkAction, useBulkSelection } from "@/lib/bulkSelection";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
+import { useQueries } from "@tanstack/react-query";
 import { CircleMinus, Plus } from "lucide-react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
 
 import { useUpdateBookmarkTags } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTagAutocomplete } from "@karakeep/shared-react/hooks/tags";
 import { useDebounce } from "@karakeep/shared-react/hooks/use-debounce";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 
 type TagChange = "attach" | "detach";
 
@@ -27,7 +29,9 @@ interface TagRow {
 }
 
 export default function BulkManageTagsPage() {
+  const api = useTRPC();
   const headerHeight = useHeaderHeight();
+  const navigation = useNavigation();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
   const { run, isRunning } = useBulkAction();
@@ -43,7 +47,13 @@ export default function BulkManageTagsPage() {
   });
 
   // The selection as it was on opening: saving clears it while this closes.
-  const [bookmarks] = useState(() => useBulkSelection.getState().bookmarks);
+  const [selection] = useState(() => useBulkSelection.getState().bookmarks);
+  // The cards' own queries, as the list's copy can miss recent tag changes.
+  const bookmarks = useQueries({
+    queries: selection.map(({ id }) =>
+      api.bookmarks.getBookmark.queryOptions({ bookmarkId: id }),
+    ),
+  }).map(({ data }, index) => data ?? selection[index]);
   const total = bookmarks.length;
   // By tag name, which is unique and also covers tags that don't exist yet.
   const [changes, setChanges] = useState(
@@ -59,14 +69,19 @@ export default function BulkManageTagsPage() {
   for (const { id, name } of bookmarks.flatMap((b) => b.tags)) {
     used.set(name, { id, name, count: (used.get(name)?.count ?? 0) + 1 });
   }
+  const newTags = [...changes.values()]
+    .map(({ row }) => row)
+    .filter((row) => !row.id && !used.has(row.name));
+  // They can exist by now, if saving only partly worked.
+  const listed = new Set([...used.keys(), ...newTags.map(({ name }) => name)]);
   const needle = search.trim().toLowerCase();
   const rows = [
     ...[...used.values()].sort(
       (a, b) => b.count - a.count || a.name.localeCompare(b.name),
     ),
-    ...[...changes.values()].map(({ row }) => row).filter((row) => !row.id),
+    ...newTags,
     ...allTags
-      .filter((tag) => !used.has(tag.name))
+      .filter((tag) => !listed.has(tag.name))
       .map(({ id, name }) => ({ id, name, count: 0 })),
   ].filter((row) => row.name.toLowerCase().includes(needle));
   const canCreate =
@@ -106,7 +121,8 @@ export default function BulkManageTagsPage() {
         }),
       t("bulk.updated", { count: targets.length }),
     );
-    if (isDone) {
+    // The sheet can be closed while this is still saving.
+    if (isDone && navigation.isFocused()) {
       allowLeave();
       router.back();
     }

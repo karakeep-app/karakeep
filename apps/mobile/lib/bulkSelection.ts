@@ -81,7 +81,7 @@ export function useBulkAction() {
     action: (bookmark: ZBookmark) => Promise<unknown>,
     successMessage: string,
   ) => {
-    const { screen, bookmarks: selected } = useBulkSelection.getState();
+    const { screen } = useBulkSelection.getState();
     setIsRunning(true);
     const results = await Promise.allSettled(
       limitConcurrency(
@@ -100,10 +100,10 @@ export function useBulkAction() {
     const retryable = new Set(
       failures.filter((f) => !GONE_CODES.includes(f.code)).map((f) => f.id),
     );
-    // What can be tried again stays selected, along with anything picked in the
-    // meantime.
+    // What can be tried again stays selected, along with anything this skipped or
+    // that was picked in the meantime.
     const done = new Set(
-      selected.map((b) => b.id).filter((id) => !retryable.has(id)),
+      targets.map((b) => b.id).filter((id) => !retryable.has(id)),
     );
     useBulkSelection.setState((state) => {
       if (state.screen !== screen) {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScrollView } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useNavigation } from "expo-router";
 import {
   byListPathName,
   ListPicker,
@@ -19,6 +19,7 @@ import {
 
 export default function BulkAddToListsPage() {
   const headerHeight = useHeaderHeight();
+  const navigation = useNavigation();
   const { t } = useTranslation();
   const { add } = useCommonActions();
   const { run, isRunning } = useBulkAction();
@@ -39,7 +40,8 @@ export default function BulkAddToListsPage() {
       },
       t("bulk.added_to_lists", { count: bookmarks.length }),
     );
-    if (isDone) {
+    // The sheet can be closed while this is still saving.
+    if (isDone && navigation.isFocused()) {
       allowLeave();
       router.back();
     }

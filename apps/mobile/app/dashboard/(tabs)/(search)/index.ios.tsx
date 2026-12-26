@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Stack, useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect, useRoute } from "expo-router";
 import type { SearchBarCommands } from "react-native-screens";
 import BookmarkSearchResults from "@/components/search/BookmarkSearchResults";
 import { SearchControls } from "@/components/search/SearchControls";
@@ -10,6 +10,7 @@ import { useBookmarkSearchState } from "@/lib/useBookmarkSearchState";
 
 export default function SearchTab() {
   const { t } = useTranslation();
+  const { key: screen } = useRoute();
   const [search, setSearch] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchBarRef = useRef<SearchBarCommands>(
@@ -20,12 +21,12 @@ export default function SearchTab() {
   useFocusEffect(
     useCallback(() => {
       // Coming back from a bulk action's sheet, the keyboard would cover the bar.
-      if (useBulkSelection.getState().screen) {
+      if (useBulkSelection.getState().screen === screen) {
         return;
       }
       const id = setTimeout(() => searchBarRef.current?.focus(), 0);
       return () => clearTimeout(id);
-    }, []),
+    }, [screen]),
   );
 
   const handleSearchSubmit = (searchTerm: string) => {
