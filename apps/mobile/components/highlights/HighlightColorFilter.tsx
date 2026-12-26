@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Text } from "@/components/ui/Text";
-import { useTranslation } from "@/lib/i18n/hooks";
+import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
 import type { ZHighlightColor } from "@karakeep/shared/types/highlights";
@@ -17,6 +17,7 @@ export default function HighlightColorFilter({
   onChange: (color: ZHighlightColor | undefined) => void;
 }) {
   const { t } = useTranslation();
+  const { t: tShared } = useSharedTranslation();
   return (
     <View className="flex-row flex-wrap gap-2">
       {SUPPORTED_HIGHLIGHT_COLORS.map((color) => {
@@ -46,7 +47,7 @@ export default function HighlightColorFilter({
               variant="footnote"
               className={cn("font-medium", selected && "text-primary")}
             >
-              {t(`highlights.color_names.${color}`)}
+              {tShared(`highlights.color_names.${color}`)}
             </Text>
           </Pressable>
         );

@@ -414,12 +414,6 @@
     "empty_subtitle_reader": "Select text in the reader to highlight it. Your highlights from every article collect here.",
     "search_placeholder": "Search highlights",
     "color_filter_hint": "Filters highlights by this color",
-    "color_names": {
-      "yellow": "Yellow",
-      "red": "Red",
-      "green": "Green",
-      "blue": "Blue"
-    },
     "no_matching_title": "No Matching Highlights",
     "no_matching_subtitle": "Try a different search or color.",
     "clear_filters": "Clear Filters",

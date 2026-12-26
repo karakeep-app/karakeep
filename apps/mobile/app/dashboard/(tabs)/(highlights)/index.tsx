@@ -41,6 +41,7 @@ export default function Highlights() {
       { text: searchText, color, limit: FILTERED_PAGE_SIZE },
       {
         enabled: !!searchText,
+        gcTime: 0,
         initialCursor: null,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
       },
