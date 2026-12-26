@@ -1,6 +1,7 @@
-import { experimental_trpcMiddleware } from "@trpc/server";
+import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { apiKeyScopesGrantScope } from "@karakeep/shared/types/apiKeys";
 import {
   zBookmarkListSchema,
   zEditBookmarkListSchemaWithValidation,
@@ -10,7 +11,7 @@ import {
 
 import { addLogFields, logEvent } from "@karakeep/shared-server";
 
-import type { AuthedContext } from "../index";
+import type { AuthedContext, RequestAuth } from "../index";
 import {
   createEventLogMiddleware,
   createRateLimitMiddleware,
@@ -22,6 +23,25 @@ import { List, SmartList } from "../models/lists";
 import { ensureBookmarkOwnership } from "../middlewares/bookmarkAuth";
 
 const listsProcedure = createScopedAuthedProcedure("lists");
+
+function ensureCanReadBookmarks(auth: RequestAuth) {
+  if (
+    auth?.type === "apiKey" &&
+    !apiKeyScopesGrantScope(auth.scopes, "bookmarks:read")
+  ) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "API key is missing required scope: bookmarks:read",
+    });
+  }
+}
+
+// For procedures that return bookmark data, or let others see the bookmarks in
+// a list. A lists scope alone must not be a way around the bookmarks scope.
+const listContentsProcedure = listsProcedure.use((opts) => {
+  ensureCanReadBookmarks(opts.ctx.auth);
+  return opts.next();
+});
 
 export const ensureListAtLeastViewer = experimental_trpcMiddleware<{
   ctx: AuthedContext;
@@ -79,6 +99,10 @@ export const listsAppRouter = router({
     .input(zNewBookmarkListSchema)
     .output(zBookmarkListSchema)
     .mutation(async ({ input, ctx }) => {
+      // The size of a smart list tells which bookmarks match its query.
+      if (input.query !== undefined) {
+        ensureCanReadBookmarks(ctx.auth);
+      }
       const list = await List.create(ctx, input);
       addLogFields<"list.create">({ "list.id": list.id });
       return list.asZBookmarkList();
@@ -89,6 +113,9 @@ export const listsAppRouter = router({
     .use(ensureListAtLeastViewer)
     .use(ensureListAtLeastOwner)
     .mutation(async ({ input, ctx }) => {
+      if (input.public || input.query !== undefined) {
+        ensureCanReadBookmarks(ctx.auth);
+      }
       await ctx.list.update(input);
       if (input.public !== undefined) {
         logEvent({
@@ -100,7 +127,7 @@ export const listsAppRouter = router({
       }
       return ctx.list.asZBookmarkList();
     }),
-  merge: listsProcedure
+  merge: listContentsProcedure
     .input(zMergeListSchema)
     .mutation(async ({ input, ctx }) => {
       const [sourceList, targetList] = await Promise.all([
@@ -197,7 +224,7 @@ export const listsAppRouter = router({
     .query(async ({ ctx }) => {
       return { stats: await List.getAllSizes(ctx) };
     }),
-  previewSmartQuery: listsProcedure
+  previewSmartQuery: listContentsProcedure
     .input(z.object({ query: z.string().min(1) }))
     .output(
       z.object({
@@ -212,7 +239,7 @@ export const listsAppRouter = router({
     }),
 
   // Rss endpoints
-  regenRssToken: listsProcedure
+  regenRssToken: listContentsProcedure
     .input(
       z.object({
         listId: z.string(),
@@ -240,7 +267,7 @@ export const listsAppRouter = router({
     .mutation(async ({ ctx }) => {
       await ctx.list.clearRssToken();
     }),
-  getRssToken: listsProcedure
+  getRssToken: listContentsProcedure
     .input(
       z.object({
         listId: z.string(),
@@ -258,7 +285,7 @@ export const listsAppRouter = router({
     }),
 
   // Collaboration endpoints
-  addCollaborator: listsProcedure
+  addCollaborator: listContentsProcedure
     .input(
       z.object({
         listId: z.string(),
