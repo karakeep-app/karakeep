@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
+  Text as RNText,
   View,
 } from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -14,7 +15,7 @@ import { Text } from "@/components/ui/Text";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { cn } from "@/lib/utils";
 import { MenuView } from "@react-native-menu/menu";
-import { Check, ChevronsUpDown } from "lucide-react-native";
+import { Check, ChevronsUpDown, ExternalLink } from "lucide-react-native";
 
 function SettingsScreen({
   children,
@@ -123,6 +124,33 @@ function SettingsNavigationRow({
         </Text>
       ) : null}
       <ChevronRight size={16} />
+    </Pressable>
+  );
+}
+
+function SettingsLinkRow({
+  accessibilityLabel,
+  children,
+  onPress,
+}: {
+  accessibilityLabel: string;
+  children: ReactNode;
+  onPress: () => void;
+}) {
+  const { colors } = useColorScheme();
+
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="link"
+      className="min-h-11 flex-row items-center px-4 py-2 active:bg-muted/10"
+      onPress={onPress}
+    >
+      {/* No line height: on iOS it moves the text but not icons inside it. */}
+      <RNText className="mr-3 flex-1 text-[17px] text-foreground">
+        {children}
+      </RNText>
+      <ExternalLink color={colors.grey} size={16} />
     </Pressable>
   );
 }
@@ -315,6 +343,7 @@ export {
   SettingsActionRow,
   SettingsChoiceRow,
   SettingsGroup,
+  SettingsLinkRow,
   SettingsMenuRow,
   SettingsNavigationRow,
   SettingsScreen,

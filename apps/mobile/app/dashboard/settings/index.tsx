@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Modal,
   Pressable,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Constants from "expo-constants";
@@ -12,6 +14,7 @@ import { useRouter } from "expo-router";
 import {
   SettingsActionRow,
   SettingsGroup,
+  SettingsLinkRow,
   SettingsNavigationRow,
   SettingsScreen,
   SettingsSeparator,
@@ -20,6 +23,7 @@ import {
 } from "@/components/settings/settings-list";
 import { UserProfileHeader } from "@/components/settings/UserProfileHeader";
 import { Text } from "@/components/ui/Text";
+import XLogo from "@/components/XLogo";
 import { useClientConfig } from "@/lib/client-config";
 import { useServerVersion } from "@/lib/hooks";
 import { getSystemLanguage } from "@/lib/i18n";
@@ -42,6 +46,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 
 export default function Settings() {
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const api = useTRPC();
   const { logout } = useSession();
   const { settings, isLoading } = useAppSettings();
@@ -70,6 +75,10 @@ export default function Settings() {
           language: langNameMappings[systemLanguage] ?? systemLanguage,
         })
       : (langNameMappings[settings.language] ?? settings.language);
+
+  // The "X" in the label is drawn as the logo, wherever the translation puts it.
+  const followUsLabel = actions.t("options.follow_us_on_x");
+  const [beforeLogo, afterLogo] = followUsLabel.split("X");
 
   const { mutate: deleteAccount, isPending: isDeleting } = useMutation(
     api.users.deleteAccount.mutationOptions({
@@ -260,6 +269,15 @@ export default function Settings() {
             />
           </>
         ) : null}
+        <SettingsSeparator />
+        <SettingsLinkRow
+          accessibilityLabel={followUsLabel}
+          onPress={() => void Linking.openURL("https://x.com/karakeep_app")}
+        >
+          {beforeLogo}
+          <XLogo size={14 * fontScale} />
+          {afterLogo}
+        </SettingsLinkRow>
       </SettingsGroup>
 
       <SettingsGroup>
