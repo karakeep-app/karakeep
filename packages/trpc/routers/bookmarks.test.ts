@@ -21,7 +21,16 @@ import * as sharedServer from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import type { InferenceClient } from "@karakeep/shared-server/inference";
 import { InferenceClientFactory } from "@karakeep/shared-server/inference";
-import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import {
+  BookmarkTypes,
+  MAX_BOOKMARK_ASSET_CONTENT_LENGTH,
+  MAX_BOOKMARK_AUTHOR_LENGTH,
+  MAX_BOOKMARK_DESCRIPTION_LENGTH,
+  MAX_BOOKMARK_FILE_NAME_LENGTH,
+  MAX_BOOKMARK_PUBLISHER_LENGTH,
+  MAX_BOOKMARK_URL_LENGTH,
+  MAX_BOOKMARK_SUMMARY_LENGTH,
+} from "@karakeep/shared/types/bookmarks";
 
 import { WebhooksService } from "../models/webhooks.service";
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -755,6 +764,94 @@ describe("Bookmark Routes", () => {
     const bookmark = await api.getBookmark({ bookmarkId: createdBookmark.id });
     assert(bookmark.content.type == BookmarkTypes.TEXT);
     expect(bookmark.content.text).toEqual("WORLD HELLO");
+  });
+
+  describe("field length limits", () => {
+    const tooLong = (max: number) => "a".repeat(max + 1);
+    const longUrl = `https://example.com/#${tooLong(MAX_BOOKMARK_URL_LENGTH)}`;
+
+    test<CustomTestContext>("create rejects oversized fields", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const text = { type: BookmarkTypes.TEXT, text: "text" } as const;
+      const asset = {
+        type: BookmarkTypes.ASSET,
+        assetType: "pdf",
+        assetId: "asset-id",
+      } as const;
+
+      for (const input of [
+        { type: BookmarkTypes.LINK, url: longUrl } as const,
+        { ...text, summary: tooLong(MAX_BOOKMARK_SUMMARY_LENGTH) },
+        { ...text, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
+        { ...asset, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
+        { ...asset, fileName: tooLong(MAX_BOOKMARK_FILE_NAME_LENGTH) },
+      ]) {
+        await expect(api.createBookmark(input)).rejects.toThrow(/too_big/);
+      }
+    });
+
+    test<CustomTestContext>("update rejects oversized fields and accepts the maximum", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const { id: bookmarkId } = await api.createBookmark({
+        type: BookmarkTypes.LINK,
+        url: "https://example.com",
+      });
+
+      for (const [field, max] of [
+        ["summary", MAX_BOOKMARK_SUMMARY_LENGTH],
+        ["description", MAX_BOOKMARK_DESCRIPTION_LENGTH],
+        ["author", MAX_BOOKMARK_AUTHOR_LENGTH],
+        ["publisher", MAX_BOOKMARK_PUBLISHER_LENGTH],
+      ] as const) {
+        await expect(
+          api.updateBookmark({ bookmarkId, [field]: tooLong(max) }),
+        ).rejects.toThrow(/too_big/);
+        await api.updateBookmark({ bookmarkId, [field]: "a".repeat(max) });
+      }
+      await expect(
+        api.updateBookmark({ bookmarkId, url: longUrl }),
+      ).rejects.toThrow(/too_big/);
+      await expect(
+        api.updateBookmark({
+          bookmarkId,
+          assetContent: tooLong(MAX_BOOKMARK_ASSET_CONTENT_LENGTH),
+        }),
+      ).rejects.toThrow(/too_big/);
+    });
+
+    test<CustomTestContext>("stored values over the limits stay readable and don't block other edits", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const { id: bookmarkId } = await api.createBookmark({
+        type: BookmarkTypes.LINK,
+        url: "https://example.com",
+      });
+      // Crawling and AI summaries aren't bound by the request limits.
+      const summary = tooLong(MAX_BOOKMARK_SUMMARY_LENGTH);
+      const description = tooLong(MAX_BOOKMARK_DESCRIPTION_LENGTH);
+      await db
+        .update(bookmarks)
+        .set({ summary })
+        .where(eq(bookmarks.id, bookmarkId));
+      await db
+        .update(bookmarkLinks)
+        .set({ description })
+        .where(eq(bookmarkLinks.id, bookmarkId));
+
+      await api.updateBookmark({ bookmarkId, title: "New title" });
+
+      expect(await api.getBookmark({ bookmarkId })).toMatchObject({
+        title: "New title",
+        summary,
+        content: { description },
+      });
+    });
   });
 
   test<CustomTestContext>("privacy", async ({ apiCallers }) => {

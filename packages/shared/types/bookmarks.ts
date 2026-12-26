@@ -7,6 +7,14 @@ import { zAttachedByEnumSchema, zBookmarkTagSchema } from "./tags";
 export const MAX_BOOKMARK_TITLE_LENGTH = 1000;
 export const MAX_BOOKMARK_TEXT_LENGTH = 100_000;
 export const MAX_BOOKMARK_NOTE_LENGTH = 50_000;
+export const MAX_BOOKMARK_SUMMARY_LENGTH = 50_000;
+export const MAX_BOOKMARK_DESCRIPTION_LENGTH = 50_000;
+export const MAX_BOOKMARK_AUTHOR_LENGTH = 1000;
+export const MAX_BOOKMARK_PUBLISHER_LENGTH = 1000;
+export const MAX_BOOKMARK_FILE_NAME_LENGTH = 1000;
+export const MAX_BOOKMARK_URL_LENGTH = 50_000;
+// The text extracted from a PDF, so it has to fit whole books.
+export const MAX_BOOKMARK_ASSET_CONTENT_LENGTH = 1_000_000;
 export const DEFAULT_READABLE_CONTENT_MAX_CHARS = 12_000;
 export const MAX_READABLE_CONTENT_MAX_CHARS = 50_000;
 
@@ -14,6 +22,7 @@ export const MAX_READABLE_CONTENT_MAX_CHARS = 50_000;
 // bookmark links to schemes that are safe to reflect in exports and feeds.
 export const zBookmarkUrlSchema = z
   .string()
+  .max(MAX_BOOKMARK_URL_LENGTH)
   .url()
   .refine(isAllowedBookmarkUrl, {
     message: "Only http and https URLs are allowed",
@@ -248,7 +257,7 @@ export const zNewBookmarkRequestSchema = z.intersection(
     archived: z.boolean().optional(),
     favourited: z.boolean().optional(),
     note: z.string().max(MAX_BOOKMARK_NOTE_LENGTH).optional(),
-    summary: z.string().optional(),
+    summary: z.string().max(MAX_BOOKMARK_SUMMARY_LENGTH).optional(),
     createdAt: z.coerce
       .date()
       .optional()
@@ -269,14 +278,14 @@ export const zNewBookmarkRequestSchema = z.intersection(
     z.object({
       type: z.literal(BookmarkTypes.TEXT),
       text: z.string().max(MAX_BOOKMARK_TEXT_LENGTH),
-      sourceUrl: z.string().optional(),
+      sourceUrl: z.string().max(MAX_BOOKMARK_URL_LENGTH).optional(),
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),
       assetType: z.enum(["image", "pdf"]),
       assetId: z.string(),
-      fileName: z.string().optional(),
-      sourceUrl: z.string().optional(),
+      fileName: z.string().max(MAX_BOOKMARK_FILE_NAME_LENGTH).optional(),
+      sourceUrl: z.string().max(MAX_BOOKMARK_URL_LENGTH).optional(),
     }),
   ]),
 );
@@ -315,7 +324,7 @@ export const zUpdateBookmarksRequestSchema = z.object({
   bookmarkId: z.string(),
   archived: z.boolean().optional(),
   favourited: z.boolean().optional(),
-  summary: z.string().nullish(),
+  summary: z.string().max(MAX_BOOKMARK_SUMMARY_LENGTH).nullish(),
   note: z.string().max(MAX_BOOKMARK_NOTE_LENGTH).optional(),
   title: z.string().max(MAX_BOOKMARK_TITLE_LENGTH).nullish(),
   createdAt: z.coerce
@@ -324,9 +333,9 @@ export const zUpdateBookmarksRequestSchema = z.object({
     .meta({ type: "string", format: "date-time" }),
   // Link specific fields (optional)
   url: zBookmarkUrlSchema.optional(),
-  description: z.string().nullish(),
-  author: z.string().nullish(),
-  publisher: z.string().nullish(),
+  description: z.string().max(MAX_BOOKMARK_DESCRIPTION_LENGTH).nullish(),
+  author: z.string().max(MAX_BOOKMARK_AUTHOR_LENGTH).nullish(),
+  publisher: z.string().max(MAX_BOOKMARK_PUBLISHER_LENGTH).nullish(),
   datePublished: z.coerce.date().nullish(),
   dateModified: z.coerce.date().nullish(),
 
@@ -334,7 +343,7 @@ export const zUpdateBookmarksRequestSchema = z.object({
   text: z.string().max(MAX_BOOKMARK_TEXT_LENGTH).nullish(),
 
   // Asset specific fields (optional)
-  assetContent: z.string().nullish(),
+  assetContent: z.string().max(MAX_BOOKMARK_ASSET_CONTENT_LENGTH).nullish(),
 });
 export type ZUpdateBookmarksRequest = z.infer<
   typeof zUpdateBookmarksRequestSchema

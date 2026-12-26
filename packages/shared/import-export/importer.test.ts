@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StagedBookmark } from ".";
 import { importBookmarksFromFile } from ".";
+import { MAX_LIST_ICON_LENGTH } from "../types/lists";
 
 const fakeFile = {
   text: vi.fn().mockResolvedValue("fake file content"),
@@ -580,6 +581,56 @@ describe("importBookmarksFromFile", () => {
       icon: "⭐",
       description: "Manual list description",
     });
+  });
+
+  it("truncates oversized list icons", async () => {
+    const createList = vi.fn(async (input: { name: string; icon: string }) => ({
+      id: input.name,
+    }));
+
+    await importBookmarksFromFile(
+      {
+        file: fakeFile,
+        source: "karakeep",
+        rootListName: "Imported",
+        deps: {
+          createList,
+          stageImportedBookmarks: vi.fn(async () => undefined),
+          finalizeImportStaging: vi.fn(),
+          createImportSession: vi.fn(async () => ({ id: "session-1" })),
+        },
+      },
+      {
+        parsers: {
+          karakeep: vi.fn().mockReturnValue({
+            bookmarks: [
+              {
+                title: "Bookmark",
+                content: { type: "link", url: "https://example.com" },
+                tags: [],
+                paths: [],
+              },
+            ],
+            lists: [
+              {
+                externalId: "list-id",
+                name: "List",
+                icon: "a".repeat(MAX_LIST_ICON_LENGTH + 1),
+                parentExternalId: null,
+                type: "manual",
+              },
+            ],
+          }),
+        },
+      },
+    );
+
+    expect(createList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "List",
+        icon: "a".repeat(MAX_LIST_ICON_LENGTH),
+      }),
+    );
   });
 
   it("handles HTML bookmarks with empty folder names", async () => {

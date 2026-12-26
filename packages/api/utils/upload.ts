@@ -15,6 +15,7 @@ import {
   SUPPORTED_UPLOAD_ASSET_TYPES,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
+import { MAX_BOOKMARK_FILE_NAME_LENGTH } from "@karakeep/shared/types/bookmarks";
 import { AuthedContext } from "@karakeep/trpc";
 
 const MAX_UPLOAD_SIZE_BYTES = serverConfig.maxAssetSizeMb * 1024 * 1024;
@@ -76,7 +77,9 @@ export async function uploadAsset(
     detectedType?.mime ?? fallbackType ?? "application/octet-stream";
 
   // Replace all non-ascii characters with underscores
-  const fileName = data.name.replace(/[^\x20-\x7E]/g, "_");
+  const fileName = data.name
+    .substring(0, MAX_BOOKMARK_FILE_NAME_LENGTH)
+    .replace(/[^\x20-\x7E]/g, "_");
   if (!SUPPORTED_UPLOAD_ASSET_TYPES.has(contentType)) {
     return { error: "Unsupported asset type", status: 400 };
   }
