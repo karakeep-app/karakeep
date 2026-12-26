@@ -56,9 +56,14 @@ export function useFetchFeed() {
 
   return useMutation(
     api.feeds.fetchNow.mutationOptions({
-      onMutate: ({ feedId }) =>
-        queryClient.getQueryData(api.feeds.get.queryKey({ feedId }))
-          ?.lastFetchedAt,
+      // Ask the server, since the cached feed may predate an hourly fetch, which
+      // would then pass for this one.
+      onMutate: async ({ feedId }) => {
+        const feed = await queryClient.fetchQuery(
+          api.feeds.get.queryOptions({ feedId }, { staleTime: 0 }),
+        );
+        return feed.lastFetchedAt;
+      },
       onSuccess: (_, { feedId }, previousFetchAt) =>
         waitForFetch(feedId, previousFetchAt),
     }),
