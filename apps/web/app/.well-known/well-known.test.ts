@@ -25,7 +25,9 @@ describe("well-known routes", () => {
     const response = getChangePassword();
 
     expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe("/settings/info#security");
+    expect(response.headers.get("Location")).toBe(
+      "/signin?redirectUrl=%2Fsettings%2Finfo%23security",
+    );
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
