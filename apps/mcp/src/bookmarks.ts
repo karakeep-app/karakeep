@@ -4,7 +4,6 @@ import { z } from "zod";
 import { karakeepClient, registerTool, turndownService } from "./shared";
 import { compactBookmark, compactList, toMcpToolError } from "./utils";
 
-// Tools
 export const searchBookmarksInputSchema = {
   query: z.string().describe(`
     By default, this will do a full-text search, but you can also use qualifiers to filter the results.
@@ -27,7 +26,6 @@ is:archived and (list:reading or #work)
 machine learning is:fav`),
   limit: z
     .number()
-    .optional()
     .describe(`The number of results to return in a single query.`)
     .default(10),
   nextCursor: z
@@ -42,7 +40,6 @@ machine learning is:fav`),
     .describe(`Sort by relevance or creation date. Defaults to relevance.`),
   searchMode: z
     .enum(["fts", "semantic", "hybrid"])
-    .optional()
     .describe(
       `Search strategy. 'fts' uses full-text search, 'semantic' uses embeddings, and 'hybrid' combines both. Semantic and hybrid modes only support relevance sorting. Defaults to 'fts'.`,
     )

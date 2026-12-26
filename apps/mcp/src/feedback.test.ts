@@ -1,4 +1,3 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockClient, mockTool } = vi.hoisted(() => ({
@@ -14,14 +13,7 @@ vi.mock("./shared", () => ({
 }));
 
 import { submitFeedbackHandler } from "./feedback";
-
-const textOf = (result: CallToolResult): string => {
-  const first = result.content[0];
-  if (!first || first.type !== "text") {
-    throw new Error(`expected text content, got ${JSON.stringify(first)}`);
-  }
-  return first.text;
-};
+import { textOf } from "./testUtils";
 
 describe("submit-feedback", () => {
   beforeEach(() => {

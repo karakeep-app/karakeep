@@ -3,11 +3,6 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { z } from "zod";
 
-export interface CliConfig {
-  apiKey?: string;
-  serverAddr?: string;
-}
-
 export const DEFAULT_SERVER_ADDR = "https://cloud.karakeep.com";
 
 export const zCliConfigFileSchema = z
@@ -18,13 +13,6 @@ export const zCliConfigFileSchema = z
   .passthrough();
 
 export type CliConfigFile = z.infer<typeof zCliConfigFileSchema>;
-
-export function normalizeConfig(config: CliConfigFile): CliConfig {
-  return {
-    apiKey: config.apiKey,
-    serverAddr: config.serverAddr,
-  };
-}
 
 export function getConfigPath() {
   const configHome =
@@ -40,8 +28,4 @@ export function loadConfigFile(): CliConfigFile {
 
   const parsed = JSON.parse(fs.readFileSync(configPath, "utf-8")) as unknown;
   return zCliConfigFileSchema.parse(parsed);
-}
-
-export function loadConfig(): CliConfig {
-  return normalizeConfig(loadConfigFile());
 }

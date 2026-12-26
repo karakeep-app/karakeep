@@ -10,12 +10,16 @@ import { skillCmd } from "@/commands/skill";
 import { tagsCmd } from "@/commands/tags";
 import { whoamiCmd } from "@/commands/whoami";
 import { wipeCmd } from "@/commands/wipe";
-import { DEFAULT_SERVER_ADDR, getConfigPath, loadConfig } from "@/lib/config";
-import type { RawGlobalOptions } from "@/lib/globals";
+import {
+  DEFAULT_SERVER_ADDR,
+  getConfigPath,
+  loadConfigFile,
+} from "@/lib/config";
+import type { GlobalOptions } from "@/lib/globals";
 import { setGlobalOptions } from "@/lib/globals";
 import { Command, Option } from "@commander-js/extra-typings";
 
-function resolveGlobalOptions(opts: RawGlobalOptions) {
+function resolveGlobalOptions(opts: Partial<GlobalOptions>) {
   if (opts.apiKey && opts.serverAddr) {
     return {
       apiKey: opts.apiKey,
@@ -24,7 +28,7 @@ function resolveGlobalOptions(opts: RawGlobalOptions) {
     };
   }
 
-  const config = loadConfig();
+  const config = loadConfigFile();
   const apiKey = opts.apiKey ?? config.apiKey;
   const serverAddr =
     opts.serverAddr ?? config.serverAddr ?? DEFAULT_SERVER_ADDR;
