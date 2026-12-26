@@ -58,7 +58,7 @@ export default function ReaderHeading({
   contentStyle,
   isDark,
   headerInset,
-  headerScrimColor,
+  headerScrim,
   loadImage,
   onImageUnusable,
   onTitlePositionChange,
@@ -70,7 +70,7 @@ export default function ReaderHeading({
   isDark: boolean;
   /** Height of the native header floating over the top of the page. */
   headerInset: number;
-  headerScrimColor: string;
+  headerScrim: string;
   loadImage?: () => Promise<string | null>;
   onImageUnusable?: () => void;
   onTitlePositionChange?: (position: ReaderTitlePosition) => void;
@@ -316,7 +316,7 @@ export default function ReaderHeading({
                 position: "absolute",
                 inset: "0 0 auto",
                 height: headerInset + 24,
-                background: `linear-gradient(${headerScrimColor}99, ${headerScrimColor}00)`,
+                background: headerScrim,
               }}
             />
             {/* Sits behind the text itself, so however long that gets, it's

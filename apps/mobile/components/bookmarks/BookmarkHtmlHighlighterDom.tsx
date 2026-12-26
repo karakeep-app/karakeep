@@ -41,7 +41,7 @@ export default function BookmarkHtmlHighlighterDom({
   dockLabels,
   heading,
   headerInset = 0,
-  headerScrimColor = "#000000",
+  headerScrim = "none",
   loadHeadingImage,
   onHeadingImageUnusable,
   onTitlePositionChange,
@@ -81,8 +81,8 @@ export default function BookmarkHtmlHighlighterDom({
   heading?: ReaderHeadingContent;
   /** Height of a transparent native header floating over the page. */
   headerInset?: number;
-  /** Hex colour the image fades to under the status bar and header. */
-  headerScrimColor?: string;
+  /** CSS gradient over the image, under the status bar and header. */
+  headerScrim?: string;
   /** Resolves to a data URI, as the web view can't authenticate to the server. */
   loadHeadingImage?: () => Promise<string | null>;
   onHeadingImageUnusable?: () => void;
@@ -238,7 +238,7 @@ export default function BookmarkHtmlHighlighterDom({
           contentStyle={contentStyle}
           isDark={isDark}
           headerInset={headerInset}
-          headerScrimColor={headerScrimColor}
+          headerScrim={headerScrim}
           loadImage={loadHeadingImage}
           onImageUnusable={onHeadingImageUnusable}
           onTitlePositionChange={onTitlePositionChange}

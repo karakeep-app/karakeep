@@ -40,7 +40,7 @@ import {
 import { loadImageDataUri } from "@/lib/imageDataUri";
 import { buildApiHeaders, cn } from "@/lib/utils";
 import { useAssetUrl } from "@/lib/hooks";
-import { shouldUseGlassPill } from "@/lib/ios";
+import { isIOS26, shouldUseGlassPill } from "@/lib/ios";
 import {
   getOfflineLibraryScope,
   useOfflineArticleContent,
@@ -338,6 +338,12 @@ export function BookmarkLinkReaderPreview({
 
   // Same as the screen behind it, so short articles don't end in a seam.
   const readerBackground = isDark ? "#000000" : "#f2f2f7";
+  const scrimColor = showSidebar && !isDark ? readerBackground : "#000000";
+  // Glass buttons bring their own background. Others need the scrim to stay
+  // strong for the whole header, to be readable on a bright image.
+  const headerScrim = isIOS26
+    ? `linear-gradient(${scrimColor}99, ${scrimColor}00)`
+    : `linear-gradient(${scrimColor}99, ${scrimColor}80 calc(100% - 24px), ${scrimColor}00)`;
   const contentStyle: React.CSSProperties = {
     fontFamily: WEBVIEW_FONT_FAMILIES[readerSettings.fontFamily],
     fontSize: `${readerSettings.fontSize}px`,
@@ -419,7 +425,7 @@ export function BookmarkLinkReaderPreview({
           imageUrl: image?.url ?? null,
         }}
         headerInset={headerInset}
-        headerScrimColor={showSidebar && !isDark ? readerBackground : "#000000"}
+        headerScrim={headerScrim}
         loadHeadingImage={async () =>
           image &&
           (await loadImageDataUri(

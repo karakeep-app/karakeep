@@ -17,6 +17,7 @@ import { ReaderChromeContext } from "@/components/bookmarks/BookmarkLinkPreview"
 import BookmarkLinkView from "@/components/bookmarks/BookmarkLinkView";
 import BookmarkTextView from "@/components/bookmarks/BookmarkTextView";
 import BottomActions from "@/components/bookmarks/BottomActions";
+import { SidebarToggleButton } from "@/components/navigation/SidebarToggleButton";
 import QueryPageState from "@/components/QueryPageState";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { isIOS26, shouldUseGlassPill } from "@/lib/ios";
@@ -24,7 +25,7 @@ import {
   getOfflineLibraryScope,
   useOfflineArticle,
 } from "@/lib/offlineLibrary";
-import { useShowSidebar } from "@/lib/responsive";
+import { useShowSidebar, useSidebarHidden } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +68,7 @@ export default function BookmarkView() {
   const [unusableImageUrl, setUnusableImageUrl] = useState<string | null>(null);
   const isFocused = useIsFocused();
   const showSidebar = useShowSidebar();
+  const sidebarHidden = useSidebarHidden();
   const toolbarStyle = useAnimatedStyle(() => ({
     opacity: withTiming(isChromeHidden ? 0 : 1, { duration: 200 }),
     transform: [
@@ -219,6 +221,10 @@ export default function BookmarkView() {
           ...(displayedBookmark.content.type === BookmarkTypes.TEXT
             ? {}
             : {
+                // The dashboard's own button doesn't follow the header's colour.
+                headerLeft: sidebarHidden
+                  ? () => <SidebarToggleButton color={headerTintColor} />
+                  : undefined,
                 headerRight: () =>
                   displayedBookmark.content.type === BookmarkTypes.LINK ? (
                     <View
