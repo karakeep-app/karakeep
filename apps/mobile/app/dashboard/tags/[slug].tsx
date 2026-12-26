@@ -108,6 +108,13 @@ function TagActionsMenu({
     });
   };
 
+  const handleMerge = () => {
+    router.push({
+      pathname: "/dashboard/tags/[slug]/merge",
+      params: { slug: tagId },
+    });
+  };
+
   return (
     <MenuView
       actions={[
@@ -116,6 +123,12 @@ function TagActionsMenu({
             id: "edit",
             title: t("tags.edit_tag"),
             image: Platform.select({ ios: "square.and.pencil" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+          {
+            id: "merge",
+            title: t("tags.merge_into"),
+            image: Platform.select({ ios: "arrow.triangle.merge" }),
             imageColor: Platform.select({ ios: menuIconColor }),
           },
         ]),
@@ -141,6 +154,8 @@ function TagActionsMenu({
           handleDelete();
         } else if (nativeEvent.event === "edit") {
           handleEdit();
+        } else if (nativeEvent.event === "merge") {
+          handleMerge();
         }
       }}
       shouldOpenOnLongPress={false}

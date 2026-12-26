@@ -270,6 +270,21 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="tags/[slug]/merge"
+            options={{
+              ...formSheetSurfaceOptions,
+              headerTitle: t("headers.merge_tag"),
+              headerLargeTitle: false,
+              headerTransparent: false,
+              presentation: Platform.select({
+                ios: "formSheet" as const,
+                default: "modal" as const,
+              }),
+              sheetGrabberVisible: true,
+              sheetExpandsWhenScrolledToEdge: false,
+            }}
+          />
+          <Stack.Screen
             name="pending"
             options={{ headerTitle: t("pending_bookmarks.list_title") }}
           />
