@@ -382,7 +382,7 @@ export function BookmarkLinkReaderPreview({
           // The header floats over the page, so clear it.
           style={hasImage && { top: headerHeight + 8 }}
         >
-          <BookOpen size={16} className="text-muted-foreground" />
+          <BookOpen size={16} color={colors.foreground} />
           <Text className="flex-1 text-sm text-muted-foreground">
             {bannerPercent && bannerPercent > 0
               ? t("bookmarks.reader_continue_from", { percent: bannerPercent })
@@ -397,7 +397,7 @@ export function BookmarkLinkReaderPreview({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={onDismiss} className="p-1">
-            <X size={14} className="text-muted-foreground" />
+            <X size={14} color={colors.foreground} />
           </TouchableOpacity>
         </View>
       )}
