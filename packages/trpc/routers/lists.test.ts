@@ -14,7 +14,10 @@ import {
 } from "@karakeep/db/schema";
 import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
-import { zNewBookmarkListSchema } from "@karakeep/shared/types/lists";
+import {
+  MAX_LIST_ICON_LENGTH,
+  zNewBookmarkListSchema,
+} from "@karakeep/shared/types/lists";
 
 import type { APICallerType, CustomTestContext } from "../testUtils";
 import { defaultBeforeEach, getApiKeyCallerForPlainKey } from "../testUtils";
@@ -73,6 +76,21 @@ describe("Lists Routes", () => {
     const listFromList = lists.lists.find((l) => l.id === createdList.id);
     expect(listFromList).toBeDefined();
     expect(listFromList?.name).toEqual(newListInput.name);
+  });
+
+  test<CustomTestContext>("rejects an oversized icon", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].lists;
+    const icon = "a".repeat(MAX_LIST_ICON_LENGTH + 1);
+
+    await expect(api.create({ name: "Test List", icon })).rejects.toThrow(
+      /too_big/,
+    );
+    const list = await api.create({ name: "Test List", icon: "📋" });
+    await expect(api.edit({ listId: list.id, icon })).rejects.toThrow(
+      /too_big/,
+    );
   });
 
   test<CustomTestContext>("edit list", async ({ apiCallers }) => {
