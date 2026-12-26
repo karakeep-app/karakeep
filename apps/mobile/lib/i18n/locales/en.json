@@ -535,7 +535,6 @@
     "delete_invalid_password": "Invalid password. Please try again.",
     "delete_failed": "Failed to delete account. Please try again.",
     "delete_account": "Delete Account",
-    "follow_us_on_x": "Follow us on X",
     "enter_password": "Enter Password",
     "enter_password_hint": "Enter your password to confirm account deletion.",
     "language": "Language",

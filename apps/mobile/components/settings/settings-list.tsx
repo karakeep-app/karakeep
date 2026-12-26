@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
+  Text as RNText,
   View,
 } from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -145,9 +146,10 @@ function SettingsLinkRow({
       className="min-h-11 flex-row items-center px-4 py-2 active:bg-muted/10"
       onPress={onPress}
     >
-      <View className="mr-3 flex-1 flex-row items-center gap-1.5">
+      {/* No line height: on iOS it moves the text but not icons inside it. */}
+      <RNText className="mr-3 flex-1 text-[17px] text-foreground">
         {children}
-      </View>
+      </RNText>
       <ExternalLink color={colors.grey} size={16} />
     </Pressable>
   );

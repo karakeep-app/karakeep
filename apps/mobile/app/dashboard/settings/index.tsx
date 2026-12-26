@@ -6,6 +6,7 @@ import {
   Modal,
   Pressable,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Constants from "expo-constants";
@@ -45,6 +46,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 
 export default function Settings() {
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const api = useTRPC();
   const { logout } = useSession();
   const { settings, isLoading } = useAppSettings();
@@ -75,7 +77,7 @@ export default function Settings() {
       : (langNameMappings[settings.language] ?? settings.language);
 
   // The "X" in the label is drawn as the logo, wherever the translation puts it.
-  const followUsLabel = t("settings.follow_us_on_x");
+  const followUsLabel = actions.t("options.follow_us_on_x");
   const [beforeLogo, afterLogo] = followUsLabel.split("X");
 
   const { mutate: deleteAccount, isPending: isDeleting } = useMutation(
@@ -272,9 +274,9 @@ export default function Settings() {
           accessibilityLabel={followUsLabel}
           onPress={() => void Linking.openURL("https://x.com/karakeep_app")}
         >
-          {beforeLogo ? <Text>{beforeLogo.trim()}</Text> : null}
-          <XLogo size={14} />
-          {afterLogo ? <Text>{afterLogo.trim()}</Text> : null}
+          {beforeLogo}
+          <XLogo size={14 * fontScale} />
+          {afterLogo}
         </SettingsLinkRow>
       </SettingsGroup>
 
