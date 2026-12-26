@@ -4,6 +4,7 @@ import { getClientIp } from "@/server/clientIp";
 import { createId } from "@paralleldrive/cuid2";
 import { count } from "drizzle-orm";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { cimd } from "@better-auth/cimd";
@@ -50,6 +51,7 @@ import {
 } from "@karakeep/shared/utils/userName";
 import { logEvent } from "@karakeep/shared-server";
 import {
+  deletePasswordResetTokens,
   hashPassword,
   hasPassword,
   verifyPasswordHash,
@@ -595,16 +597,24 @@ export const auth = betterAuth({
             return;
           }
           const resetUrl = `${serverConfig.publicUrl}/reset-password?token=${encodeURIComponent(token)}`;
-          // Deliberately not awaited. Delivery latency is only incurred for
-          // real accounts, so awaiting it would make the endpoint a timing
+          // Deliberately done after the response. This work is only done for
+          // real accounts, so doing it earlier would make the endpoint a timing
           // oracle for which emails are registered.
-          void sendPasswordResetEmail(user.email, user.name, resetUrl).catch(
-            (error) => {
+          after(async () => {
+            try {
+              // Only the latest link should work.
+              await deletePasswordResetTokens(db, user.id, token);
+              await sendPasswordResetEmail(user.email, user.name, resetUrl);
+            } catch (error) {
               console.error("Failed to send password reset email:", error);
-            },
-          );
+            }
+          });
         }
       : undefined,
+    // better-auth only consumes the link that was used.
+    onPasswordReset: async ({ user }) => {
+      await deletePasswordResetTokens(db, user.id);
+    },
   },
   emailVerification: {
     sendOnSignUp: serverConfig.auth.emailVerificationRequired,
@@ -745,6 +755,9 @@ export const auth = betterAuth({
       logSignInFailure(ctx.path, ctx.body, returned);
       if (ctx.path === "/change-password" && !isAPIError(returned)) {
         logEvent({ "event.name": "user.password_change" });
+        if (ctx.context.session) {
+          await deletePasswordResetTokens(db, ctx.context.session.user.id);
+        }
       }
       // Successful OAuth callbacks redirect via `APIError("FOUND")` while
       // populating `ctx.context.newSession`, so check `newSession` rather than

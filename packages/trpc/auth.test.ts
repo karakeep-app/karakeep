@@ -2,12 +2,13 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 
-import { accounts, users } from "@karakeep/db/schema";
+import { accounts, users, verificationTokens } from "@karakeep/db/schema";
 import serverConfig from "@karakeep/shared/config";
 
 import type { CustomTestContext } from "./testUtils";
 import {
   CREDENTIAL_PROVIDER_ID,
+  deletePasswordResetTokens,
   hashPassword,
   hasPassword,
   setUserPassword,
@@ -302,5 +303,41 @@ describe("validatePassword", () => {
     } finally {
       serverConfig.auth.disablePasswordAuth = originalValue;
     }
+  });
+});
+
+describe("deletePasswordResetTokens", () => {
+  test<CustomTestContext>("can keep a link and the ones issued after it", async ({
+    db,
+  }) => {
+    const createdAt = new Date();
+    const token = (name: string, value: string) => ({
+      identifier: `reset-password:${name}`,
+      value,
+      createdAt,
+      expiresAt: new Date(createdAt.getTime() + 60 * 60 * 1000),
+    });
+    await db
+      .insert(verificationTokens)
+      .values([
+        token("oldest", "user"),
+        token("middle", "user"),
+        token("newest", "user"),
+        token("other-user", "other"),
+      ]);
+    const remaining = async () =>
+      (await db.select().from(verificationTokens))
+        .map((t) => t.identifier)
+        .sort();
+
+    await deletePasswordResetTokens(db, "user", "middle");
+    expect(await remaining()).toEqual([
+      "reset-password:middle",
+      "reset-password:newest",
+      "reset-password:other-user",
+    ]);
+
+    await deletePasswordResetTokens(db, "user");
+    expect(await remaining()).toEqual(["reset-password:other-user"]);
   });
 });

@@ -1,0 +1,1 @@
+CREATE INDEX `verificationTokens_value_idx` ON `verificationToken` (`value`);
