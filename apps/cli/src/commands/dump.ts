@@ -3,7 +3,10 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { getGlobalOptions } from "@/lib/globals";
-import { printErrorMessageWithReason, printStatusMessage } from "@/lib/output";
+import {
+  printErrorMessageWithReasonAndExit,
+  printStatusMessage,
+} from "@/lib/output";
 import { getAPIClient } from "@/lib/trpc";
 import { Command } from "@commander-js/extra-typings";
 import chalk from "chalk";
@@ -334,7 +337,7 @@ export const dumpCmd = new Command()
               downloaded++;
               progressUpdate("Assets", downloaded, totalAssets);
             } catch (e) {
-              printErrorMessageWithReason(
+              printErrorMessageWithReasonAndExit(
                 `Failed to download asset "${a.id}"`,
                 e as object,
               );
@@ -364,7 +367,7 @@ export const dumpCmd = new Command()
       printStatusMessage(true, `Dump completed. File: ${outFile}`);
     } catch (error) {
       stepEndFail();
-      printErrorMessageWithReason("Dump failed", error as object);
+      printErrorMessageWithReasonAndExit("Dump failed", error as object);
       throw error;
     } finally {
       // Best-effort cleanup of temp directory

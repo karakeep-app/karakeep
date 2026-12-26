@@ -1,7 +1,7 @@
 import { getGlobalOptions } from "@/lib/globals";
 import {
   printError,
-  printErrorMessageWithReason,
+  printErrorMessageWithReasonAndExit,
   printObject,
   printSuccess,
 } from "@/lib/output";
@@ -51,7 +51,10 @@ listsCmd
         );
       }
     } catch (error) {
-      printErrorMessageWithReason("Failed to list all lists", error as object);
+      printErrorMessageWithReasonAndExit(
+        "Failed to list all lists",
+        error as object,
+      );
     }
   });
 
@@ -141,7 +144,10 @@ listsCmd
         console.log();
       }
     } catch (error) {
-      printErrorMessageWithReason("Failed to get the list", error as object);
+      printErrorMessageWithReasonAndExit(
+        "Failed to get the list",
+        error as object,
+      );
     }
   });
 
