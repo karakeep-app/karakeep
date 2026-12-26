@@ -23,7 +23,8 @@ import {
   WebViewSourceUri,
 } from "react-native-webview/lib/WebViewTypes";
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
 import QueryPageState from "@/components/QueryPageState";
 import { AppIcon } from "@/components/ui/AppIcon";
@@ -31,16 +32,21 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getBookmarkDisplayTitle, getDisplayHost } from "@/lib/bookmarkDisplay";
-import { buildApiHeaders } from "@/lib/utils";
+import {
+  formatSavedDate,
+  getBookmarkDisplayTitle,
+  getDisplayHost,
+} from "@/lib/bookmarkDisplay";
+import { loadImageDataUri } from "@/lib/imageDataUri";
+import { buildApiHeaders, cn } from "@/lib/utils";
 import { useAssetUrl } from "@/lib/hooks";
-import { shouldUseGlassPill } from "@/lib/ios";
+import { isIOS26, shouldUseGlassPill } from "@/lib/ios";
 import {
   getOfflineLibraryScope,
   useOfflineArticleContent,
 } from "@/lib/offlineLibrary";
 import { useReaderSettings, WEBVIEW_FONT_FAMILIES } from "@/lib/readerSettings";
-import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/responsive";
+import { READABLE_CONTENT_MAX_WIDTH, useShowSidebar } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import {
   useCommonActions,
@@ -57,19 +63,32 @@ import {
   useUpdateHighlight,
 } from "@karakeep/shared-react/hooks/highlights";
 import { useReadingProgress } from "@karakeep/shared-react/hooks/reading-progress";
+import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkLinkImageUrl } from "@karakeep/shared/utils/bookmarkUtils";
 import type { ReadingPosition } from "@karakeep/shared/utils/reading-progress-dom";
 
 import type { BookmarkLinkType } from "./BookmarkLinkTypeSelector";
+import type { ReaderTitlePosition } from "./ReaderHeading";
 import BookmarkHtmlHighlighterDom from "./BookmarkHtmlHighlighterDom";
 import { PDFViewer } from "./PDFViewer";
 
-/** Lets the reader hide the floating toolbar while someone is reading. */
-export const ReaderChromeContext = createContext<(hidden: boolean) => void>(
-  () => undefined,
-);
+/** What the reader and the screen around it tell each other. */
+export const ReaderChromeContext = createContext<{
+  /** Shown behind the title, with the header floating over it. */
+  image: ReturnType<typeof getBookmarkLinkImageUrl>;
+  onImageUnusable: () => void;
+  /** Whether the header is on top of the image, rather than scrolled past it. */
+  setHeaderOverImage: (isOverImage: boolean) => void;
+  /** Hides the floating toolbar while someone is reading. */
+  setToolbarHidden: (hidden: boolean) => void;
+}>({
+  image: null,
+  onImageUnusable: () => undefined,
+  setHeaderOverImage: () => undefined,
+  setToolbarHidden: () => undefined,
+});
 
 const HIGHLIGHT_HINT_KEY = "reader-highlight-hint-seen";
 
@@ -280,8 +299,21 @@ export function BookmarkLinkReaderPreview({
     });
   }, []);
 
-  const [isTitleScrolledAway, setIsTitleScrolledAway] = useState(false);
-  const setReaderChromeHidden = useContext(ReaderChromeContext);
+  const { image, onImageUnusable, setHeaderOverImage, setToolbarHidden } =
+    useContext(ReaderChromeContext);
+  const [titlePosition, setTitlePosition] =
+    useState<ReaderTitlePosition | null>(null);
+  const headerHeight = useHeaderHeight();
+  const showSidebar = useShowSidebar();
+  const router = useRouter();
+  const { data: currentUser } = useWhoAmI();
+
+  const hasImage = !!image;
+  useEffect(() => {
+    setHeaderOverImage(hasImage && titlePosition === "visible");
+    return () => setHeaderOverImage(false);
+  }, [hasImage, titlePosition, setHeaderOverImage]);
+
   const lastOffsetForDirection = useRef(0);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
 
@@ -301,14 +333,23 @@ export function BookmarkLinkReaderPreview({
     throw new Error("Wrong content type rendered");
   }
 
+  const link = displayedBookmarkWithContent.content;
+  const headerInset = hasImage ? headerHeight : 0;
+
   // Same as the screen behind it, so short articles don't end in a seam.
   const readerBackground = isDark ? "#000000" : "#f2f2f7";
+  const scrimColor = showSidebar && !isDark ? readerBackground : "#000000";
+  // Glass buttons bring their own background. Others need the scrim to stay
+  // strong for the whole header, to be readable on a bright image.
+  const headerScrim = isIOS26
+    ? `linear-gradient(${scrimColor}99, ${scrimColor}00)`
+    : `linear-gradient(${scrimColor}99, ${scrimColor}80 calc(100% - 24px), ${scrimColor}00)`;
   const contentStyle: React.CSSProperties = {
     fontFamily: WEBVIEW_FONT_FAMILIES[readerSettings.fontFamily],
     fontSize: `${readerSettings.fontSize}px`,
     lineHeight: String(readerSettings.lineHeight),
     color: isDark ? "#e5e7eb" : "#374151",
-    padding: "16px",
+    padding: "20px 24px",
     background: readerBackground,
     // Keep lines at a readable length on tablets.
     maxWidth: `${READABLE_CONTENT_MAX_WIDTH}px`,
@@ -319,9 +360,8 @@ export function BookmarkLinkReaderPreview({
     <View className="flex-1 bg-background">
       <Stack.Screen
         options={{
-          headerTitle: isTitleScrolledAway
-            ? getBookmarkDisplayTitle(bookmark)
-            : "",
+          headerTitle:
+            titlePosition === "away" ? getBookmarkDisplayTitle(bookmark) : "",
         }}
       />
       <ImageView
@@ -332,7 +372,16 @@ export function BookmarkLinkReaderPreview({
         images={viewingImage ? [{ uri: viewingImage }] : []}
       />
       {showBanner && !highlightId && (
-        <View className="flex-row items-center gap-2 border-b border-border bg-background px-4 py-2">
+        <View
+          className={cn(
+            "flex-row items-center gap-2 px-4 py-2",
+            hasImage
+              ? "absolute left-4 right-4 z-10 rounded-2xl bg-card shadow-lg shadow-black/20"
+              : "border-b border-border bg-background",
+          )}
+          // The header floats over the page, so clear it.
+          style={hasImage && { top: headerHeight + 8 }}
+        >
           <BookOpen size={16} className="text-muted-foreground" />
           <Text className="flex-1 text-sm text-muted-foreground">
             {bannerPercent && bannerPercent > 0
@@ -364,22 +413,43 @@ export function BookmarkLinkReaderPreview({
         focusHighlightId={highlightId}
         progressColor={colors.primary}
         fadeBottom={shouldUseGlassPill}
-        onPageTap={() => setReaderChromeHidden(false)}
-        articleTitle={getBookmarkDisplayTitle(bookmark)}
-        articleSource={getDisplayHost(displayedBookmarkWithContent.content.url)}
+        onPageTap={() => setToolbarHidden(false)}
+        heading={{
+          title: getBookmarkDisplayTitle(bookmark),
+          host: getDisplayHost(link.url),
+          favicon: link.favicon ?? null,
+          date: formatSavedDate(bookmark.createdAt),
+          tags: bookmark.tags.map(({ id, name }) => ({ id, name })),
+          canOpenTags: currentUser?.id === bookmark.userId,
+          description: link.description ?? null,
+          imageUrl: image?.url ?? null,
+        }}
+        headerInset={headerInset}
+        headerScrim={headerScrim}
+        loadHeadingImage={async () =>
+          image &&
+          (await loadImageDataUri(
+            image.localAsset ? `${settings.address}${image.url}` : image.url,
+            image.localAsset
+              ? buildApiHeaders(settings.apiKey, settings.customHeaders)
+              : undefined,
+          ))
+        }
+        onHeadingImageUnusable={onImageUnusable}
+        onTitlePositionChange={setTitlePosition}
+        onTagPress={(tagId) => router.push(`/dashboard/tags/${tagId}`)}
         // Clears the floating reader toolbar, which overlays the content.
         dockFormAt={shouldUseGlassPill ? insets.bottom + 68 : 12}
         dockLabels={dockLabels}
         onSavePosition={onSavePosition}
         onScrollPositionChange={(position) => {
           lastPosition.current = position;
-          setIsTitleScrolledAway(position.percent > 2);
           const previousOffset = lastOffsetForDirection.current;
           lastOffsetForDirection.current = position.offset;
           if (position.percent >= 98 || position.percent <= 1) {
-            setReaderChromeHidden(false);
+            setToolbarHidden(false);
           } else if (Math.abs(position.offset - previousOffset) >= 8) {
-            setReaderChromeHidden(position.offset > previousOffset);
+            setToolbarHidden(position.offset > previousOffset);
           }
           onScrollPositionChange(position);
         }}
@@ -420,6 +490,8 @@ export function BookmarkLinkReaderPreview({
         }
         dom={{
           scrollEnabled: true,
+          // The page makes room for the header itself, to run under it.
+          contentInsetAdjustmentBehavior: "never",
           style: { backgroundColor: readerBackground },
         }}
       />
