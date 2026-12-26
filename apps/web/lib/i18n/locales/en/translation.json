@@ -534,7 +534,7 @@
           },
           "lists": {
             "label": "Lists",
-            "description": "Manage lists and list membership."
+            "description": "Manage lists and list membership. Sharing and smart lists also need read access to bookmarks."
           },
           "prompts": {
             "label": "Prompts",
