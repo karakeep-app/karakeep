@@ -120,19 +120,23 @@ export default function ReaderHeading({
     if (!element) {
       return;
     }
-    const observer = new IntersectionObserver(
-      ([{ boundingClientRect: rect }]) =>
-        callbacks.current.onTitlePositionChange?.(
-          rect.bottom <= headerInset
-            ? "away"
-            : rect.top < headerInset
-              ? "under-header"
-              : "visible",
-        ),
-      { rootMargin: `-${headerInset}px 0px 0px 0px`, threshold: [0, 1] },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
+    let lastPosition: ReaderTitlePosition | null = null;
+    const updatePosition = () => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const position =
+        bottom <= headerInset
+          ? "away"
+          : top < headerInset
+            ? "under-header"
+            : "visible";
+      if (position !== lastPosition) {
+        lastPosition = position;
+        callbacks.current.onTitlePositionChange?.(position);
+      }
+    };
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, { passive: true });
+    return () => window.removeEventListener("scroll", updatePosition);
   }, [headerInset]);
 
   const shownDescription = useMemo(

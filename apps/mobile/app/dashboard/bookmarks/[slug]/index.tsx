@@ -175,9 +175,12 @@ export default function BookmarkView() {
       : null;
   const readerImage = linkImage?.url === unusableImageUrl ? null : linkImage;
 
+  // A light sidebar shares the status bar with the image, so next to one the
+  // image fades to light instead of dark.
+  const isHeaderOverDark = isHeaderOverImage && !showSidebar;
   // Glass buttons bring their own background, so they keep their usual colour.
   const headerTintColor =
-    isDark || (isHeaderOverImage && !isIOS26) ? "#fff" : "#000";
+    isDark || (isHeaderOverDark && !isIOS26) ? "#fff" : "#000";
 
   return (
     <KeyboardAvoidingView
@@ -189,7 +192,7 @@ export default function BookmarkView() {
       {settings.keepScreenOnWhileReading && <KeepScreenOn />}
       {/* iOS sets this per screen below. Doing that on Android would turn the
           status bar light on every screen that doesn't set it. */}
-      {Platform.OS === "android" && isFocused && isHeaderOverImage && (
+      {Platform.OS === "android" && isFocused && isHeaderOverDark && (
         <StatusBar style="light" />
       )}
       <Stack.Screen
@@ -208,9 +211,7 @@ export default function BookmarkView() {
               ? () => <View className="flex-1 bg-background" />
               : undefined,
           ...(Platform.OS === "ios" && {
-            // A light sidebar shares the status bar with the image.
-            statusBarStyle:
-              isHeaderOverImage && !showSidebar ? "light" : "auto",
+            statusBarStyle: isHeaderOverDark ? "light" : "auto",
           }),
           headerShown: true,
           headerTintColor,
