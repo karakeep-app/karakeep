@@ -147,8 +147,11 @@ function ListActionsMenu({
   const { t } = useTranslation();
   const actions = useCommonActions();
   const { menuIconColor, destructiveMenuIconColor } = useMenuIconColors();
-  const { layoutActions, handleLayoutAction } =
-    useBookmarkListLayoutMenu(archivedToggle);
+  const { layoutActions, handleLayoutAction } = useBookmarkListLayoutMenu(
+    archivedToggle,
+    // Everything here belongs to someone else otherwise.
+    { canSelect: role === "owner" || role === "editor" },
+  );
   const { settings } = useAppSettings();
   const { toast } = useToast();
   const offlineScope = getOfflineLibraryScope(settings);

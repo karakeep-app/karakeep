@@ -20,6 +20,7 @@ import {
   queuePendingBookmark,
 } from "@/lib/pendingBookmarks";
 import { pickFile, pickPhoto } from "@/lib/pickUpload";
+import { useIsSelecting } from "@/lib/bulkSelection";
 import useAppSettings from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
 import type { UploadFile } from "@/lib/upload";
@@ -199,6 +200,7 @@ export default function Home() {
   const { t } = useTranslation();
   const { colors } = useColorScheme();
   const [searchActive, setSearchActive] = useState(false);
+  const isSelecting = useIsSelecting();
   const { onPressAction, actions } = useNewBookmarkActions(() =>
     router.push("/dashboard/bookmarks/new"),
   );
@@ -258,7 +260,7 @@ export default function Home() {
             ),
           }}
         />
-      ) : (
+      ) : isSelecting ? null : (
         <FAB>
           <MenuView
             onPressAction={onPressAction}

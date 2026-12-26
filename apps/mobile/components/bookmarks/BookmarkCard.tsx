@@ -1,5 +1,10 @@
-import { AppIcon } from "@/components/ui/AppIcon";
+import { AppIcon, SelectionIndicator } from "@/components/ui/AppIcon";
 import { Text } from "@/components/ui/Text";
+import {
+  toggleSelected,
+  useBulkSelection,
+  useIsSelecting,
+} from "@/lib/bulkSelection";
 import useAppSettings from "@/lib/settings";
 import { buildApiHeaders } from "@/lib/utils";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
@@ -559,6 +564,63 @@ function CardGestures({
   );
 }
 
+/** While selecting, the whole card is one checkbox. */
+function SelectableCard({
+  label,
+  isSelected,
+  disabled,
+  onToggle,
+  children,
+}: {
+  label?: string;
+  isSelected: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  const { colors } = useColorScheme();
+  // A swipe that ends on the card still counts as a press.
+  const pressStartX = useRef(0);
+  return (
+    <BookmarkCardContainer.Root>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: isSelected, disabled }}
+        disabled={disabled}
+        className={disabled ? "opacity-50" : undefined}
+        onPressIn={(e) => {
+          pressStartX.current = e.nativeEvent.pageX;
+        }}
+        onPress={(e) => {
+          const distance = Math.abs(e.nativeEvent.pageX - pressStartX.current);
+          if (distance < SWIPE_ACTIVATION_OFFSET) {
+            void Haptics.selectionAsync();
+            onToggle();
+          }
+        }}
+      >
+        <View pointerEvents="none">{children}</View>
+        {!disabled && (
+          <View className="absolute bottom-3 right-3">
+            <SelectionIndicator
+              selected={isSelected}
+              selectedColor={colors.primary}
+              color={colors.grey}
+            />
+          </View>
+        )}
+        {isSelected && (
+          <View
+            className="absolute inset-0 rounded-xl border-2 border-primary"
+            style={{ borderCurve: "continuous" }}
+          />
+        )}
+      </Pressable>
+    </BookmarkCardContainer.Root>
+  );
+}
+
 export default function BookmarkCard({
   bookmark: initialData,
 }: {
@@ -614,6 +676,33 @@ export default function BookmarkCard({
   const Layout = settings.bookmarkLayout === "list" ? ListLayout : CardLayout;
   const isOwner = currentUser?.id === bookmark.userId;
   const actions = useBookmarkActions(bookmark, isOwner);
+  const isSelecting = useIsSelecting();
+  const isSelected = useBulkSelection((state) =>
+    state.bookmarks.some((b) => b.id === bookmark.id),
+  );
+  const content = (
+    <Layout
+      ctx={{
+        ...ctx,
+        isOwner,
+        actions,
+        bookmark,
+      }}
+    />
+  );
+
+  if (isSelecting) {
+    return (
+      <SelectableCard
+        label={ctx?.title}
+        isSelected={isSelected}
+        disabled={!actions.canSelect}
+        onToggle={() => toggleSelected(bookmark)}
+      >
+        {content}
+      </SelectableCard>
+    );
+  }
 
   return (
     <CardGestures
@@ -635,14 +724,7 @@ export default function BookmarkCard({
         />
       }
     >
-      <Layout
-        ctx={{
-          ...ctx,
-          isOwner,
-          actions,
-          bookmark,
-        }}
-      />
+      {content}
     </CardGestures>
   );
 }
