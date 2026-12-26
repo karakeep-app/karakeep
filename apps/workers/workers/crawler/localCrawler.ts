@@ -417,7 +417,6 @@ export const crawlPage = traced(
 
     trackContext(jobId, context);
     let page: Page | undefined;
-    let cleanupAbortListener: (() => void) | undefined;
     try {
       const globalCookies = getGlobalCookies();
       if (globalCookies.length > 0) {
@@ -427,7 +426,6 @@ export const crawlPage = traced(
 
       const setup = await setupPage(ctx, context, proxyConfig);
       page = setup.page;
-      cleanupAbortListener = setup.cleanupAbortListener;
 
       // page is guaranteed to be assigned here; alias to a const for
       // TypeScript narrowing so the rest of the try block sees `Page`.
@@ -517,7 +515,6 @@ export const crawlPage = traced(
         url: activePage.url(),
       };
     } finally {
-      cleanupAbortListener?.();
       await closePageAndContext(ctx, page, context, browser);
     }
   },
@@ -676,7 +673,7 @@ async function renderPrecrawledArchiveScreenshot(
 
 /**
  * Creates and configures the page: redirect guard, adblocking, dialog
- * auto-dismissal, media/SSRF request blocking, and abort wiring.
+ * auto-dismissal and media/SSRF request blocking.
  */
 async function setupPage(
   ctx: CrawlContext,
@@ -685,7 +682,6 @@ async function setupPage(
 ): Promise<{
   page: Page;
   autoconsent: AutoconsentState | undefined;
-  cleanupAbortListener: () => void;
 }> {
   const { jobId, abortSignal, log } = ctx;
   // Create a new page in the context
@@ -713,6 +709,8 @@ async function setupPage(
 
   // Block audio/video resources and disallowed sub-requests
   await nextPage.route("**/*", async (route) => {
+    // The page keeps running until it's closed, so keep blocking its requests
+    // after an abort instead of removing this route.
     if (abortSignal.aborted) {
       await route.abort("aborted");
       return;
@@ -757,25 +755,7 @@ async function setupPage(
   // enabled and the bundle loaded.
   const autoconsent = await installAutoconsent(nextPage, cdpSession, jobId);
 
-  // On abort, immediately stop intercepting requests so that
-  // in-flight route handlers don't block page/context closure.
-  const onAbort = () => {
-    cdpSession?.detach().catch(() => {
-      // Ignore errors — the session may already be detached.
-    });
-    nextPage.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {
-      // Ignore errors — the page may already be closed.
-    });
-  };
-  abortSignal.addEventListener("abort", onAbort, { once: true });
-
-  return {
-    page: nextPage,
-    autoconsent,
-    cleanupAbortListener: () => {
-      abortSignal.removeEventListener("abort", onAbort);
-    },
-  };
+  return { page: nextPage, autoconsent };
 }
 
 /**
