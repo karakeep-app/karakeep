@@ -11,9 +11,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/ui/Text";
+import { useColorScheme } from "@/lib/useColorScheme";
 import { Archive } from "lucide-react-native";
 
 export default function LoadingAnimation() {
+  const { colors } = useColorScheme();
   const scale = useSharedValue(1);
   const rotation = useSharedValue(0);
   const opacity = useSharedValue(0.6);
@@ -97,7 +99,7 @@ export default function LoadingAnimation() {
         style={iconStyle}
         className="h-24 w-24 items-center justify-center rounded-full bg-primary/10"
       >
-        <Archive size={48} className="text-primary" strokeWidth={1.5} />
+        <Archive size={48} color={colors.primary} strokeWidth={1.5} />
       </Animated.View>
       <View className="flex-row items-baseline">
         <Text variant="title1" className="font-semibold text-foreground">
