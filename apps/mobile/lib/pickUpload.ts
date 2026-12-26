@@ -5,6 +5,12 @@ import { i18n } from "./i18n";
 import { getUploadableImageFile } from "./upload";
 import type { UploadFile } from "./upload";
 
+const PICKED_FILES = new Directory(Paths.cache, "picked-files");
+// Only needed until they're uploaded.
+if (PICKED_FILES.exists) {
+  PICKED_FILES.delete();
+}
+
 /** Resolves with nothing if the picker is dismissed. */
 export async function pickPhoto(
   quality: number,
@@ -35,13 +41,10 @@ export async function pickFile(
   }
   try {
     // Android's content:// URIs don't carry the file's name, and the uploader
-    // can't read all of them. A copy has a name and a path. Only the last one
-    // is kept.
-    const directory = new Directory(Paths.cache, "picked-file");
-    if (directory.exists) {
-      directory.delete();
-    }
-    directory.create();
+    // can't read all of them. A copy has a name and a path. Each gets its own
+    // directory, as an earlier one may still be copying or uploading.
+    const directory = new Directory(PICKED_FILES, Date.now().toString());
+    directory.create({ intermediates: true });
     await picked.result.copy(directory);
     const [file] = directory.list();
     if (!(file instanceof File)) {
