@@ -208,6 +208,7 @@ export const verificationTokens = sqliteTable(
       verification.value,
     ),
     index("verificationTokens_identifier_idx").on(verification.identifier),
+    index("verificationTokens_value_idx").on(verification.value),
   ],
 );
 

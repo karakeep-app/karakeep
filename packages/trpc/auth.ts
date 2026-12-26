@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like, lt } from "drizzle-orm";
 
-import { accounts, apiKeys } from "@karakeep/db/schema";
+import { accounts, apiKeys, verificationTokens } from "@karakeep/db/schema";
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
 import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
 import serverConfig from "@karakeep/shared/config";
@@ -251,6 +251,42 @@ export async function setUserPassword(
       target: [accounts.providerId, accounts.accountId],
       set: { password: hash, updatedAt: new Date() },
     });
+}
+
+// better-auth stores a password reset link as a verification row with this
+// prefix + the token as the identifier, and the user's id as the value.
+const PASSWORD_RESET_IDENTIFIER_PREFIX = "reset-password:";
+
+// Invalidates the user's password reset links, or only the ones issued before
+// `olderThanToken` when it's set.
+export async function deletePasswordResetTokens(
+  database: Context["db"],
+  userId: string,
+  olderThanToken?: string,
+) {
+  await database.delete(verificationTokens).where(
+    and(
+      eq(verificationTokens.value, userId),
+      like(
+        verificationTokens.identifier,
+        `${PASSWORD_RESET_IDENTIFIER_PREFIX}%`,
+      ),
+      olderThanToken === undefined
+        ? undefined
+        : lt(
+            verificationTokens.createdAt,
+            database
+              .select({ createdAt: verificationTokens.createdAt })
+              .from(verificationTokens)
+              .where(
+                eq(
+                  verificationTokens.identifier,
+                  `${PASSWORD_RESET_IDENTIFIER_PREFIX}${olderThanToken}`,
+                ),
+              ),
+          ),
+    ),
+  );
 }
 
 export async function validatePassword(

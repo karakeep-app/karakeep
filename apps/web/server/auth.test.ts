@@ -17,6 +17,7 @@ import {
   sessions,
   subscriptions,
   users,
+  verificationTokens,
 } from "@karakeep/db/schema";
 import { REFERRAL_COOKIE_NAME } from "@karakeep/shared/types/referrals";
 
@@ -61,6 +62,11 @@ async function setup(env: Record<string, string> = {}) {
     },
   }));
 
+  const afterTasks: (() => Promise<void>)[] = [];
+  vi.doMock("next/server", () => ({
+    after: (task: () => Promise<void>) => afterTasks.push(task),
+  }));
+
   const { auth } = await import("./auth");
 
   async function call(
@@ -88,6 +94,9 @@ async function setup(env: Record<string, string> = {}) {
     const json: unknown = text ? JSON.parse(text) : null;
     const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
     const setCookies = res.headers.getSetCookie();
+    for (const task of afterTasks.splice(0)) {
+      await task();
+    }
     return { status: res.status, json, cookie, setCookies };
   }
 
@@ -121,6 +130,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@karakeep/db");
   vi.doUnmock("@karakeep/trpc/email");
+  vi.doUnmock("next/server");
 });
 
 describe("better-auth configuration", () => {
@@ -382,6 +392,103 @@ describe("with email verification required", () => {
       body: { token, newPassword: "another-password" },
     });
     expect(errorCode(reused.json)).toBe("INVALID_TOKEN");
+  });
+
+  describe("outstanding password reset links", () => {
+    async function setupWithResetLinks() {
+      const ctx = await setup(env);
+      const { call, db, sent, signUp } = ctx;
+
+      async function requestReset(email: string) {
+        await call("/request-password-reset", { body: { email } });
+        const resetEmail = sent.at(-1);
+        expect(resetEmail).toMatchObject({ type: "reset", email });
+        return tokenFromUrl(resetEmail?.url ?? "");
+      }
+      async function reset(token: string) {
+        return await call("/reset-password", {
+          body: { token, newPassword: "reset-password" },
+        });
+      }
+
+      await signUp("user@example.com");
+      await signUp("other@example.com");
+      await db.update(users).set({ emailVerified: true });
+      const user = await db.query.users.findFirst({
+        where: eq(users.email, "user@example.com"),
+      });
+      // Not a reset link, even though it belongs to the same user.
+      await db.insert(verificationTokens).values({
+        identifier: "something-else:token",
+        value: user?.id ?? "",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+      const otherToken = await requestReset("other@example.com");
+
+      async function expectUnrelatedTokensToWork() {
+        expect(
+          await db.query.verificationTokens.findFirst({
+            where: eq(verificationTokens.identifier, "something-else:token"),
+          }),
+        ).toBeDefined();
+        expect((await reset(otherToken)).status).toBe(200);
+      }
+
+      return { ...ctx, requestReset, reset, expectUnrelatedTokensToWork };
+    }
+
+    test("are invalidated by a newer link", async () => {
+      const { db, requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const older = await requestReset("user@example.com");
+      // Both requests could otherwise land in the same millisecond.
+      await db
+        .update(verificationTokens)
+        .set({ createdAt: new Date(Date.now() - 1000) })
+        .where(eq(verificationTokens.identifier, `reset-password:${older}`));
+      const newer = await requestReset("user@example.com");
+
+      expect(errorCode((await reset(older)).json)).toBe("INVALID_TOKEN");
+      expect((await reset(newer)).status).toBe(200);
+      await expectUnrelatedTokensToWork();
+    });
+
+    test("are invalidated by a password reset", async () => {
+      const { db, requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const token = await requestReset("user@example.com");
+      const user = await db.query.users.findFirst({
+        where: eq(users.email, "user@example.com"),
+      });
+      // An older link that wasn't invalidated when the newer one was issued.
+      await db.insert(verificationTokens).values({
+        identifier: "reset-password:leftover",
+        value: user?.id ?? "",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+
+      expect((await reset(token)).status).toBe(200);
+      expect(errorCode((await reset("leftover")).json)).toBe("INVALID_TOKEN");
+      await expectUnrelatedTokensToWork();
+    });
+
+    test("are invalidated by a password change", async () => {
+      const { call, signIn, requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const { cookie } = await signIn("user@example.com");
+      const token = await requestReset("user@example.com");
+
+      const changed = await call("/change-password", {
+        cookie,
+        body: {
+          currentPassword: "password123",
+          newPassword: "changed-password",
+        },
+      });
+      expect(changed.status).toBe(200);
+      expect(errorCode((await reset(token)).json)).toBe("INVALID_TOKEN");
+      await expectUnrelatedTokensToWork();
+    });
   });
 
   test("password reset emails are only sent to users with a password", async () => {

@@ -16,6 +16,7 @@ import {
   bookmarks,
   sessions,
   users,
+  verificationTokens,
 } from "@karakeep/db/schema";
 import { QueuePriority } from "@karakeep/shared-server";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -529,6 +530,12 @@ describe("Admin Routes", () => {
       await createSession(db, target.id, "target-session-1");
       await createSession(db, target.id, "target-session-2");
       await createSession(db, admin.id, "admin-session");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      await db.insert(verificationTokens).values([
+        { identifier: "reset-password:target", value: target.id, expiresAt },
+        { identifier: "reset-password:admin", value: admin.id, expiresAt },
+        { identifier: "something-else:target", value: target.id, expiresAt },
+      ]);
 
       await adminApi.admin.resetPassword({
         userId: target.id,
@@ -558,6 +565,13 @@ describe("Admin Routes", () => {
         .from(sessions)
         .where(eq(sessions.userId, admin.id));
       expect(adminSessions.map((s) => s.token)).toEqual(["admin-session"]);
+
+      // Only the target's password reset links are invalidated
+      const tokens = await db.select().from(verificationTokens);
+      expect(tokens.map((t) => t.identifier).sort()).toEqual([
+        "reset-password:admin",
+        "something-else:target",
+      ]);
     });
 
     test<CustomTestContext>("resetPassword gives a password to a user without one", async ({
