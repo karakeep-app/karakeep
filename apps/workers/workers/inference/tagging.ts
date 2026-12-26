@@ -410,7 +410,14 @@ async function connectTags(
               eq(bookmarkTags.userId, userId),
               inArray(
                 bookmarkTags.normalizedName,
-                normalizedInferredTags.map((t) => t.normalizedTag),
+                normalizedInferredTags.flatMap((t) => [
+                  t.normalizedTag,
+                  // SQLite's lower() only changes ASCII letters, so the column
+                  // keeps the case of any other letter ("Über" -> "Über").
+                  t.originalTag
+                    .replace(/[ \-_]/g, "")
+                    .replace(/[A-Z]/g, (c) => c.toLowerCase()),
+                ]),
               ),
             ),
           })
