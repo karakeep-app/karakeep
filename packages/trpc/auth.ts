@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq, like, lt } from "drizzle-orm";
+import { and, eq, like, lt, sql } from "drizzle-orm";
 
 import { accounts, apiKeys, verificationTokens } from "@karakeep/db/schema";
 import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
@@ -264,6 +264,8 @@ export async function deletePasswordResetTokens(
   userId: string,
   olderThanToken?: string,
 ) {
+  // Follows the insertion order, unlike createdAt which can have ties.
+  const rowid = sql<number>`${verificationTokens}.rowid`;
   await database.delete(verificationTokens).where(
     and(
       eq(verificationTokens.value, userId),
@@ -274,9 +276,9 @@ export async function deletePasswordResetTokens(
       olderThanToken === undefined
         ? undefined
         : lt(
-            verificationTokens.createdAt,
+            rowid,
             database
-              .select({ createdAt: verificationTokens.createdAt })
+              .select({ rowid })
               .from(verificationTokens)
               .where(
                 eq(

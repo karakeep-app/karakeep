@@ -438,14 +438,9 @@ describe("with email verification required", () => {
     }
 
     test("are invalidated by a newer link", async () => {
-      const { db, requestReset, reset, expectUnrelatedTokensToWork } =
+      const { requestReset, reset, expectUnrelatedTokensToWork } =
         await setupWithResetLinks();
       const older = await requestReset("user@example.com");
-      // Both requests could otherwise land in the same millisecond.
-      await db
-        .update(verificationTokens)
-        .set({ createdAt: new Date(Date.now() - 1000) })
-        .where(eq(verificationTokens.identifier, `reset-password:${older}`));
       const newer = await requestReset("user@example.com");
 
       expect(errorCode((await reset(older)).json)).toBe("INVALID_TOKEN");

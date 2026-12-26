@@ -310,19 +310,20 @@ describe("deletePasswordResetTokens", () => {
   test<CustomTestContext>("can keep a link and the ones issued after it", async ({
     db,
   }) => {
-    const token = (name: string, value: string, ageMs: number) => ({
+    const createdAt = new Date();
+    const token = (name: string, value: string) => ({
       identifier: `reset-password:${name}`,
       value,
-      createdAt: new Date(Date.now() - ageMs),
-      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      createdAt,
+      expiresAt: new Date(createdAt.getTime() + 60 * 60 * 1000),
     });
     await db
       .insert(verificationTokens)
       .values([
-        token("oldest", "user", 3000),
-        token("middle", "user", 2000),
-        token("newest", "user", 1000),
-        token("other-user", "other", 3000),
+        token("oldest", "user"),
+        token("middle", "user"),
+        token("newest", "user"),
+        token("other-user", "other"),
       ]);
     const remaining = async () =>
       (await db.select().from(verificationTokens))
