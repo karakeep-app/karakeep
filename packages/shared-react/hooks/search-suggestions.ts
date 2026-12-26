@@ -66,22 +66,28 @@ export function useSearchSuggestions(query: string): SearchSuggestion[] {
   return useMemo(() => {
     const sign = negated ? "-" : "";
 
-    const suggestNames = (items: { id: string; name: string }[]) =>
-      items
-        .flatMap(({ id, name }) => {
-          const value = formatSearchValue(name);
-          return filter && value !== null
-            ? {
-                type: filter.type,
-                id: `${filter.type}-${id}`,
-                name,
-                negated,
-                insertText: `${sign}${filter.prefix}${value}`,
-                appendSpace: true,
-              }
-            : [];
-        })
-        .slice(0, MAX_SUGGESTIONS);
+    const suggestNames = (items: { id: string; name: string }[]) => {
+      const valid: SearchSuggestion[] = [];
+      for (const { id, name } of items) {
+        const value = formatSearchValue(name);
+        if (!filter || value === null) {
+          continue;
+        }
+        valid.push({
+          type: filter.type,
+          id: `${filter.type}-${id}`,
+          name,
+          negated,
+          insertText: `${sign}${filter.prefix}${value}`,
+          appendSpace: true,
+        });
+        // Checking a name isn't free, so don't go through all of them.
+        if (valid.length === MAX_SUGGESTIONS) {
+          break;
+        }
+      }
+      return valid;
+    };
     const matchesTyped = ({ name }: { name: string }) =>
       name.toLowerCase().includes(typedName.toLowerCase());
 
