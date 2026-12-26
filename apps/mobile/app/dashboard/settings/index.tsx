@@ -201,6 +201,11 @@ export default function Settings() {
         />
         <SettingsSeparator />
         <SettingsNavigationRow
+          label={t("headers.rss_feeds")}
+          onPress={() => router.push("/dashboard/settings/feeds")}
+        />
+        <SettingsSeparator />
+        <SettingsNavigationRow
           label={t("settings.statistics")}
           onPress={() => router.push("/dashboard/settings/usage")}
         />

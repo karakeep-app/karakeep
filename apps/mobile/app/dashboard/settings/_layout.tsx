@@ -88,6 +88,9 @@ export default function SettingsLayout() {
         options={{ title: t("headers.tagging_rules") }}
       />
       <Stack.Screen name="ai-rule" />
+      <Stack.Screen name="feeds" options={{ title: t("headers.rss_feeds") }} />
+      <Stack.Screen name="feed" options={{ title: "" }} />
+      <Stack.Screen name="feed-editor" options={{ title: "" }} />
       <Stack.Screen
         name="share-sheet"
         options={{ title: t("share_sheet.title") }}
