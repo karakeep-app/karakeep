@@ -1,3 +1,4 @@
+import type { ImagePickerAsset } from "expo-image-picker";
 import ReactNativeBlobUtil from "react-native-blob-util";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -23,6 +24,61 @@ function getUploadErrorMessage(status: number, body: string): string {
     // Not JSON
   }
   return `Upload failed (HTTP ${status})`;
+}
+
+interface UploadFile {
+  type: string;
+  name: string;
+  uri: string;
+}
+
+/**
+ * The picker can re-encode a HEIC original to JPEG while still describing it by
+ * the original's name and type, so trust the extension of the file it produced.
+ */
+export function getUploadableImageFile(asset: ImagePickerAsset): UploadFile {
+  const extension = asset.uri.split(".").pop()?.toLowerCase();
+  const type =
+    extension === "jpg" || extension === "jpeg"
+      ? "image/jpeg"
+      : extension === "png"
+        ? "image/png"
+        : (asset.mimeType ?? "image/jpeg");
+  const baseName = (asset.fileName ?? "photo").replace(/\.[^.]+$/, "");
+  return { type, name: `${baseName}.${type.split("/")[1]}`, uri: asset.uri };
+}
+
+/** Uploads a file without attaching it to anything. */
+export async function uploadAssetFile(settings: Settings, file: UploadFile) {
+  // There's a bug in the native FormData implementation (https://github.com/facebook/react-native/issues/44737)
+  // that will only get fixed in react native 0.77. Using the BlobUtil implementation for now.
+  const resp = await ReactNativeBlobUtil.fetch(
+    "POST",
+    `${settings.address}/api/assets`,
+    {
+      ...buildApiHeaders(settings.apiKey, settings.customHeaders),
+      "Content-Type": "multipart/form-data",
+    },
+    [
+      {
+        name: "file",
+        filename: file.name,
+        type: file.type,
+        data: ReactNativeBlobUtil.wrap(file.uri.replace("file://", "")),
+      },
+    ],
+  );
+  const status = resp.info().status;
+  const body: string = await resp.text();
+  if (status < 200 || status >= 300) {
+    throw new Error(getUploadErrorMessage(status, body));
+  }
+  try {
+    return zUploadResponseSchema.parse(JSON.parse(body));
+  } catch {
+    // e.g. a proxy or captive portal answering with an HTML page
+    throw new Error(`Unexpected server response (HTTP ${status})`);
+  }
 }
 
 export function useUploadAsset(
@@ -52,37 +108,7 @@ export function useUploadAsset(
   );
 
   const { mutate: uploadAsset, isPending: isUploading } = useMutation({
-    mutationFn: async (file: { type: string; name: string; uri: string }) => {
-      // There's a bug in the native FormData implementation (https://github.com/facebook/react-native/issues/44737)
-      // that will only get fixed in react native 0.77. Using the BlobUtil implementation for now.
-      const resp = await ReactNativeBlobUtil.fetch(
-        "POST",
-        `${settings.address}/api/assets`,
-        {
-          ...buildApiHeaders(settings.apiKey, settings.customHeaders),
-          "Content-Type": "multipart/form-data",
-        },
-        [
-          {
-            name: "file",
-            filename: file.name,
-            type: file.type,
-            data: ReactNativeBlobUtil.wrap(file.uri.replace("file://", "")),
-          },
-        ],
-      );
-      const status = resp.info().status;
-      const body: string = await resp.text();
-      if (status < 200 || status >= 300) {
-        throw new Error(getUploadErrorMessage(status, body));
-      }
-      try {
-        return zUploadResponseSchema.parse(JSON.parse(body));
-      } catch {
-        // e.g. a proxy or captive portal answering with an HTML page
-        throw new Error(`Unexpected server response (HTTP ${status})`);
-      }
-    },
+    mutationFn: (file: UploadFile) => uploadAssetFile(settings, file),
     onSuccess: (resp) => {
       const assetId = resp.assetId;
       const assetType =

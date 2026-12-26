@@ -21,7 +21,7 @@ import {
   queuePendingBookmark,
 } from "@/lib/pendingBookmarks";
 import useAppSettings from "@/lib/settings";
-import { useUploadAsset } from "@/lib/upload";
+import { getUploadableImageFile, useUploadAsset } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
@@ -34,22 +34,6 @@ import {
   useDeleteBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
-
-/**
- * The picker can re-encode a HEIC original to JPEG while still describing it by
- * the original's name and type, so trust the extension of the file it produced.
- */
-function getUploadableImageFile(asset: ImagePicker.ImagePickerAsset) {
-  const extension = asset.uri.split(".").pop()?.toLowerCase();
-  const type =
-    extension === "jpg" || extension === "jpeg"
-      ? "image/jpeg"
-      : extension === "png"
-        ? "image/png"
-        : (asset.mimeType ?? "image/jpeg");
-  const baseName = (asset.fileName ?? "photo").replace(/\.[^.]+$/, "");
-  return { type, name: `${baseName}.${type.split("/")[1]}` };
-}
 
 function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { settings } = useAppSettings();
@@ -107,10 +91,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           uploadToastIdRef.current = sonnerToast.loading(
             t("home.uploading_photo"),
           );
-          uploadAsset({
-            ...getUploadableImageFile(asset),
-            uri: asset.uri,
-          });
+          uploadAsset(getUploadableImageFile(asset));
         }
       } catch {
         if (uploadToastIdRef.current !== null) {

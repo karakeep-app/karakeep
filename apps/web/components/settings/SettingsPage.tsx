@@ -59,7 +59,8 @@ export function SettingsSection({
   children?: React.ReactNode;
 }) {
   return (
-    <Card id={id}>
+    // Links to a section land below the sticky header and mobile bar.
+    <Card id={id} className="scroll-mt-32">
       {(title || description || action) && (
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
