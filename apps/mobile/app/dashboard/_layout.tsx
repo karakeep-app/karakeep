@@ -147,6 +147,36 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="bulk/manage_tags"
+            options={{
+              ...formSheetSurfaceOptions,
+              headerTitle: t("headers.manage_tags"),
+              headerTransparent: false,
+              headerLargeTitle: false,
+              presentation: Platform.select({
+                ios: "formSheet" as const,
+                default: "modal" as const,
+              }),
+              sheetGrabberVisible: true,
+              sheetExpandsWhenScrolledToEdge: false,
+            }}
+          />
+          <Stack.Screen
+            name="bulk/add_to_lists"
+            options={{
+              ...formSheetSurfaceOptions,
+              headerTitle: t("headers.add_to_lists"),
+              headerTransparent: false,
+              headerLargeTitle: false,
+              presentation: Platform.select({
+                ios: "formSheet" as const,
+                default: "modal" as const,
+              }),
+              sheetGrabberVisible: true,
+              sheetExpandsWhenScrolledToEdge: false,
+            }}
+          />
+          <Stack.Screen
             name="bookmarks/[slug]/info"
             options={{
               ...formSheetSurfaceOptions,

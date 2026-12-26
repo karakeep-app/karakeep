@@ -4,6 +4,7 @@ import type { SearchBarCommands } from "react-native-screens";
 import BookmarkSearchResults from "@/components/search/BookmarkSearchResults";
 import { SearchControls } from "@/components/search/SearchControls";
 import { SEARCH_MODE_PLACEHOLDER_KEYS } from "@/components/search/SearchModeSelector";
+import { useBulkSelection } from "@/lib/bulkSelection";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useBookmarkSearchState } from "@/lib/useBookmarkSearchState";
 
@@ -18,6 +19,10 @@ export default function SearchTab() {
 
   useFocusEffect(
     useCallback(() => {
+      // Coming back from a bulk action's sheet, the keyboard would cover the bar.
+      if (useBulkSelection.getState().screen) {
+        return;
+      }
       const id = setTimeout(() => searchBarRef.current?.focus(), 0);
       return () => clearTimeout(id);
     }, []),
