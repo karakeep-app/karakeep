@@ -3,12 +3,14 @@ import { View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SheetHeader, useDiscardGuard } from "@/components/ui/SheetHeader";
 import { Text } from "@/components/ui/Text";
 import { showOrganizeToast } from "@/components/ui/Toast";
 
-import { useTranslation } from "@/lib/i18n/hooks";
+import { useBookmarkLimitError } from "@/lib/bookmarkLimit";
+import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import {
   isKnownUnreachable,
   isUnreachableError,
@@ -43,8 +45,11 @@ const NoteEditorPage = () => {
 
   const [text, setText] = useState("");
   const [error, setError] = useState<string | undefined>();
+  const [canUpgrade, setCanUpgrade] = useState(false);
+  const getBookmarkLimitError = useBookmarkLimitError();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
+  const { t: tShared } = useSharedTranslation();
   const { settings } = useAppSettings();
   const connectionStatus = useConnectionStatus();
 
@@ -66,7 +71,7 @@ const NoteEditorPage = () => {
       allowLeave();
       dismiss();
     },
-    onError: (e, variables) => {
+    onError: async (e, variables) => {
       if (isUnreachableError(e)) {
         if (variables.type === BookmarkTypes.LINK) {
           queue({ type: "link", url: variables.url });
@@ -77,12 +82,16 @@ const NoteEditorPage = () => {
           return;
         }
       }
+      const limit = await getBookmarkLimitError(e);
+      setCanUpgrade(!!limit?.canUpgrade);
       setError(
-        e.data?.zodError
-          ? t("bookmarks.save_invalid")
-          : e.data?.code
-            ? t("bookmarks.save_failed", { error: e.message })
-            : t("bookmarks.save_unreachable"),
+        limit
+          ? limit.message
+          : e.data?.zodError
+            ? t("bookmarks.save_invalid")
+            : e.data?.code
+              ? t("bookmarks.save_failed", { error: e.message })
+              : t("bookmarks.save_unreachable"),
       );
     },
   });
@@ -152,9 +161,20 @@ const NoteEditorPage = () => {
           textAlignVertical="top"
         />
         {error ? (
-          <Text variant="footnote" className="px-4 text-destructive">
-            {error}
-          </Text>
+          <View className="flex-row items-center justify-between gap-3 px-4">
+            <Text variant="footnote" className="flex-1 text-destructive">
+              {error}
+            </Text>
+            {canUpgrade && (
+              <Button
+                size="sm"
+                // On top of this sheet, which keeps what they've typed.
+                onPress={() => router.push("/dashboard/settings/subscription")}
+              >
+                <Text>{tShared("bookmark_limit.upgrade")}</Text>
+              </Button>
+            )}
+          </View>
         ) : trimmed ? (
           <View className="flex-row items-center gap-1.5 px-4">
             <HintIcon size={13} color={colors.grey} />
