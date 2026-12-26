@@ -15,6 +15,7 @@ import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
 import BookmarkSavedToast from "@/components/utils/BookmarkSavedToast";
 import { useClientConfig } from "@/lib/clientConfig";
+import { useBookmarkSaveErrorToast } from "@/lib/hooks/useBookmarkSaveErrorToast";
 import { useTranslation } from "@/lib/i18n/client";
 import {
   useBookmarkLayout,
@@ -74,6 +75,7 @@ export default function EditorCard({
     { preventDefault: true },
   );
 
+  const showSaveError = useBookmarkSaveErrorToast();
   const { mutate, isPending } = useCreateBookmarkWithPostHook({
     onSuccess: (resp) => {
       if (resp.alreadyExists) {
@@ -89,9 +91,7 @@ export default function EditorCard({
         inputRef.current.style.height = "auto";
       }
     },
-    onError: (e) => {
-      toast({ description: e.message, variant: "destructive" });
-    },
+    onError: (e) => showSaveError(e, e.message),
   });
 
   const uploadAsset = useUploadAsset();

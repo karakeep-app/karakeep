@@ -17,6 +17,13 @@ export class StorageQuotaError extends Error {
   }
 }
 
+export class BookmarkQuotaError extends Error {
+  constructor(public readonly quota: number) {
+    super(`Bookmark quota exceeded. You can only have ${quota} bookmarks.`);
+    this.name = "BookmarkQuotaError";
+  }
+}
+
 // TODO: Change the API of this class to either return a boolean
 // or throw an exception on lack of quota because now, it's inconsistent.
 export class QuotaService {
@@ -83,7 +90,7 @@ export class QuotaService {
     if (currentBookmarkCount >= bookmarkQuota) {
       return {
         result: false,
-        error: `Bookmark quota exceeded. You can only have ${bookmarkQuota} bookmarks.`,
+        error: new BookmarkQuotaError(bookmarkQuota),
       } as const;
     }
     return {

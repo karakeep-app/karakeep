@@ -1,3 +1,5 @@
+import type { TRPCError } from "@trpc/server";
+import { getErrorShape } from "@trpc/server/unstable-core-do-not-import";
 import { eq } from "drizzle-orm";
 import {
   afterEach,
@@ -1661,6 +1663,44 @@ describe("Bookmark Routes", () => {
       ).rejects.toThrow(
         /Bookmark quota exceeded. You can only have 2 bookmarks./,
       );
+    });
+
+    test<CustomTestContext>("tells clients which quota they ran into", async ({
+      apiCallers,
+      db,
+    }) => {
+      // Importing the router up front would load it before the queue mocks.
+      const { appRouter } = await import("./_app");
+      const api = apiCallers[0].bookmarks;
+      const errorShapeOf = async (request: Promise<unknown>) => {
+        const error = await request.then(
+          () => assert.fail("Expected the request to fail"),
+          (e: TRPCError) => e,
+        );
+        return getErrorShape({
+          config: appRouter._def._config,
+          error,
+          type: "mutation",
+          path: "bookmarks.createBookmark",
+          input: undefined,
+          ctx: undefined,
+        });
+      };
+
+      await db.update(users).set({ bookmarkQuota: 0 });
+      // The message and the code are what older clients rely on.
+      expect(
+        await errorShapeOf(
+          api.createBookmark({ type: BookmarkTypes.TEXT, text: "note" }),
+        ),
+      ).toMatchObject({
+        message: "Bookmark quota exceeded. You can only have 0 bookmarks.",
+        data: { code: "FORBIDDEN", httpStatus: 403, bookmarkQuota: 0 },
+      });
+
+      expect(
+        await errorShapeOf(api.getBookmark({ bookmarkId: "missing" })),
+      ).toMatchObject({ data: { code: "NOT_FOUND", bookmarkQuota: null } });
     });
 
     test<CustomTestContext>("create bookmark with quota limit - different types", async ({
