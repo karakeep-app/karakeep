@@ -125,7 +125,7 @@ export default function BulkActionBar({
   const { key: screen } = useRoute();
   const list = useBookmarkListContext();
   const { data: currentUser } = useWhoAmI();
-  const { run, isRunning } = useBulkAction();
+  const { run: runAction, isRunning } = useBulkAction();
   const { mutateAsync: updateBookmark } = useUpdateBookmark();
   const { mutateAsync: deleteBookmark } = useDeleteBookmark();
   const { mutateAsync: recrawlBookmark } = useRecrawlBookmark();
@@ -162,6 +162,13 @@ export default function BulkActionBar({
   const links = selected.filter((b) => b.content.type === BookmarkTypes.LINK);
   const allFavourited = count > 0 && selected.every((b) => b.favourited);
   const allArchived = count > 0 && selected.every((b) => b.archived);
+
+  // Hiding archived bookmarks can leave some selected out of sight. Drop them, or
+  // they'd keep the bar open with nothing to show for it.
+  const run: typeof runAction = (...args) => {
+    setSelected(selected);
+    return runAction(...args);
+  };
 
   const update = (change: { favourited: boolean } | { archived: boolean }) =>
     run(
