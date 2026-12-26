@@ -27,7 +27,8 @@ export default function BulkAddToListsPage() {
   const { mutateAsync: addToList } = useAddBookmarkToList();
   const [search, setSearch] = useState("");
   const [listIds, setListIds] = useState<string[]>([]);
-  const allowLeave = useDiscardGuard(listIds.length > 0);
+  // Closing doesn't stop a save, so there's nothing to discard while it runs.
+  const allowLeave = useDiscardGuard(listIds.length > 0 && !isRunning);
 
   const save = async () => {
     const { bookmarks } = useBulkSelection.getState();

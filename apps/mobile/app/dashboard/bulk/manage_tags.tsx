@@ -59,7 +59,8 @@ export default function BulkManageTagsPage() {
   const [changes, setChanges] = useState(
     new Map<string, { row: TagRow; change: TagChange }>(),
   );
-  const allowLeave = useDiscardGuard(changes.size > 0);
+  // Closing doesn't stop a save, so there's nothing to discard while it runs.
+  const allowLeave = useDiscardGuard(changes.size > 0 && !isRunning);
 
   if (!allTags) {
     return <QueryPageState error={error} onRetry={() => refetch()} />;
