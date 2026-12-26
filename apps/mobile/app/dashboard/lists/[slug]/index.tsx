@@ -54,6 +54,7 @@ export default function ListView() {
               listId={slug}
               name={list?.name}
               canAdd={canAddBookmarks(list)}
+              canMerge={list?.type === "manual" && list.userRole === "owner"}
               role={list?.userRole ?? "viewer"}
               isLoaded={!!list}
             />
@@ -124,12 +125,14 @@ function ListActionsMenu({
   listId,
   name,
   canAdd,
+  canMerge,
   role,
   isLoaded,
 }: {
   listId: string;
   name?: string;
   canAdd: boolean;
+  canMerge: boolean;
   role: ZBookmarkList["userRole"];
   isLoaded: boolean;
 }) {
@@ -254,6 +257,13 @@ function ListActionsMenu({
             image: Platform.select({ ios: "person.2" }),
             imageColor: Platform.select({ ios: menuIconColor }),
           },
+          {
+            id: "merge",
+            title: t("lists.merge_list"),
+            attributes: { hidden: !canMerge },
+            image: Platform.select({ ios: "arrow.triangle.merge" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
         ]),
         // The menu library drops a third level of nesting, so these submenus
         // can't sit in an inline group. Group their neighbours instead.
@@ -310,6 +320,8 @@ function ListActionsMenu({
           handleLeave();
         } else if (nativeEvent.event === "sharing") {
           router.push(`/dashboard/lists/${listId}/sharing`);
+        } else if (nativeEvent.event === "merge") {
+          router.push(`/dashboard/lists/${listId}/merge`);
         } else if (nativeEvent.event === "edit") {
           handleEdit();
         }

@@ -2,28 +2,20 @@ import { Fragment, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   Pressable,
-  Share,
   Switch,
   View,
 } from "react-native";
-import * as Clipboard from "expo-clipboard";
 import { MenuView } from "@react-native-menu/menu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronDown,
-  Copy,
-  Globe,
-  Share2,
-  Trash2,
-  UserPlus,
-} from "lucide-react-native";
+import { ChevronDown, Globe, Trash2, UserPlus } from "lucide-react-native";
 
 import { useEditBookmarkList } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import type { ZBookmarkList } from "@karakeep/shared/types/lists";
 
+import { ListRssSettings } from "@/components/lists/list-rss-settings";
+import { ShareableLink } from "@/components/lists/shareable-link";
 import { Button } from "@/components/ui/Button";
 import { GroupedSection, RowSeparator } from "@/components/ui/GroupedList";
 import { Input } from "@/components/ui/Input";
@@ -228,28 +220,6 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
     invite.mutate({ listId: list.id, email: trimmedEmail, role });
   };
 
-  const sharePublicLink = async (copy: boolean) => {
-    try {
-      if (copy) {
-        await Clipboard.setStringAsync(publicUrl);
-        toast({
-          message: t("list_sharing.public_link_copied"),
-          showProgress: false,
-        });
-      } else {
-        await Share.share(
-          Platform.OS === "ios" ? { url: publicUrl } : { message: publicUrl },
-        );
-      }
-    } catch {
-      toast({
-        message: t("list_sharing.share_link_failed"),
-        variant: "destructive",
-        showProgress: false,
-      });
-    }
-  };
-
   return (
     <View className="gap-5">
       <Text variant="title3" className="px-1 font-semibold">
@@ -278,37 +248,16 @@ export function ListSharingSettings({ list }: { list: ZBookmarkList }) {
           {list.public && (
             <>
               <RowSeparator />
-              <View className="gap-2 px-4 py-3">
-                <Text variant="footnote" color="tertiary" selectable>
-                  {publicUrl}
-                </Text>
-                <View className="flex-row gap-3">
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void sharePublicLink(true)}
-                    className="min-h-11 flex-row items-center gap-2 pr-3 active:opacity-70"
-                  >
-                    <Copy size={18} color={colors.primary} />
-                    <Text className="text-primary">
-                      {t("list_sharing.copy_link")}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void sharePublicLink(false)}
-                    className="min-h-11 flex-row items-center gap-2 px-3 active:opacity-70"
-                  >
-                    <Share2 size={18} color={colors.primary} />
-                    <Text className="text-primary">
-                      {t("list_sharing.share_link")}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
+              <ShareableLink
+                url={publicUrl}
+                copiedMessage={t("list_sharing.public_link_copied")}
+              />
             </>
           )}
         </GroupedSection>
       )}
+
+      {isOwner && <ListRssSettings listId={list.id} />}
 
       {isOwner && list.type === "manual" && (
         <GroupedSection header={t("list_sharing.invite_collaborator")}>
