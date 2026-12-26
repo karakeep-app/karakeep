@@ -738,6 +738,7 @@
     "saved_subtitle": "Saved to your collection",
     "manage": "Manage",
     "error_title": "Oops!",
+    "some_files_failed": "{{failed}} of {{total}} files couldn't be saved",
     "queued_title": "Saved offline",
     "queued_subtitle": "It'll be added to your collection once your server is reachable"
   },

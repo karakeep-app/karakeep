@@ -17,16 +17,21 @@ import {
 import type { PendingBookmarkInput } from "@/lib/pendingBookmarks";
 import useAppSettings, { useSettings } from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
+import type { UploadFile } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
-import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
+import {
+  BookmarkTypes,
+  ZBookmark,
+  zBookmarkUrlSchema,
+} from "@karakeep/shared/types/bookmarks";
 
 type Mode =
   | { type: "idle" }
-  | { type: "success"; bookmarkId: string }
+  // There's no single bookmark to manage after sharing several files.
+  | { type: "success"; bookmarkId?: string }
   | { type: "alreadyExists"; bookmarkId: string }
   // Kept on the device until the server can be reached.
   | { type: "queued" }
@@ -35,6 +40,7 @@ type Mode =
 function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const api = useTRPC();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
 
   // They've found the share sheet, so the home tip has nothing left to say.
   // A slow save can finish after people have moved on and changed settings or
@@ -82,12 +88,35 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
       mutate({ type: BookmarkTypes.TEXT, text: input.text, source: "mobile" });
     }
   };
-  const { uploadAsset } = useUploadAsset(settings, {
-    onSuccess: onSaved,
-    onError: (message) => {
-      setMode({ type: "error", message });
-    },
-  });
+  const { uploadAssetAsync } = useUploadAsset(settings);
+  // Saves every file it can, then reports on all of them at once.
+  const saveFiles = async (files: UploadFile[]) => {
+    const saved: (ZBookmark & { alreadyExists: boolean })[] = [];
+    const errors: string[] = [];
+    for (const file of files) {
+      try {
+        saved.push(await uploadAssetAsync(file));
+      } catch (e) {
+        errors.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+    if (saved.length === 0) {
+      setMode({ type: "error", message: errors[0] });
+    } else if (errors.length > 0) {
+      setMode({
+        type: "error",
+        message: t("sharing.some_files_failed", {
+          failed: errors.length,
+          total: files.length,
+        }),
+      });
+    } else if (saved.length === 1) {
+      onSaved(saved[0]);
+    } else {
+      markShareSheetTipSeen();
+      setMode({ type: "success" });
+    }
+  };
 
   useEffect(() => {
     if (isLoading) {
@@ -96,19 +125,21 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     if (!isPending && shareIntent.webUrl) {
       save({ type: "link", url: shareIntent.webUrl });
     } else if (!isPending && shareIntent?.text) {
-      const val = z.string().url();
-      // This is a URL, else treated as text
+      // Only web links are saved as links. Text like "TODO: buy milk" also
+      // parses as a URL.
       save(
-        val.safeParse(shareIntent.text).success
+        zBookmarkUrlSchema.safeParse(shareIntent.text).success
           ? { type: "link", url: shareIntent.text }
           : { type: "text", text: shareIntent.text },
       );
-    } else if (!isPending && shareIntent?.files) {
-      uploadAsset({
-        type: shareIntent.files[0].mimeType,
-        name: shareIntent.files[0].fileName ?? "",
-        uri: shareIntent.files[0].path,
-      });
+    } else if (!isPending && shareIntent?.files?.length) {
+      void saveFiles(
+        shareIntent.files.map((file) => ({
+          type: file.mimeType,
+          name: file.fileName ?? "",
+          uri: file.path,
+        })),
+      );
     }
     if (hasShareIntent) {
       resetShareIntent();
@@ -184,7 +215,10 @@ export default function Sharing() {
   }, [mode.type]);
 
   const handleManage = () => {
-    if (mode.type === "success" || mode.type === "alreadyExists") {
+    if (
+      (mode.type === "success" || mode.type === "alreadyExists") &&
+      mode.bookmarkId
+    ) {
       router.replace(`/dashboard/bookmarks/${mode.bookmarkId}/info`);
       if (autoCloseTimeoutId.current) {
         clearTimeout(autoCloseTimeoutId.current);
@@ -264,7 +298,7 @@ export default function Sharing() {
             entering={FadeIn.delay(600).duration(300)}
             className="items-center gap-3 pt-2"
           >
-            {mode.type !== "queued" && (
+            {mode.type !== "queued" && mode.bookmarkId && (
               <Button onPress={handleManage} variant="primary" size="lg">
                 <Text className="font-medium text-primary-foreground">
                   {t("sharing.manage")}
