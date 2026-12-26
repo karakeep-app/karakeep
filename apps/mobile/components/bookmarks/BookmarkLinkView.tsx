@@ -7,6 +7,7 @@ import {
   BookmarkLinkReaderPreview,
   BookmarkLinkScreenshotPreview,
 } from "@/components/bookmarks/BookmarkLinkPreview";
+import BookmarkLinkVideoPreview from "@/components/bookmarks/BookmarkLinkVideoPreview";
 
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { isBookmarkStillCrawling } from "@karakeep/shared/utils/bookmarkUtils";
@@ -52,5 +53,7 @@ export default function BookmarkLinkView({
       return <BookmarkLinkArchivePreview bookmark={bookmark} />;
     case "pdf":
       return <BookmarkLinkPdfPreview bookmark={bookmark} />;
+    case "video":
+      return <BookmarkLinkVideoPreview bookmark={bookmark} />;
   }
 }

@@ -17,7 +17,13 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 import * as Haptics from "expo-haptics";
 import type { MenuAction } from "@react-native-menu/menu";
 import type { LucideIcon } from "lucide-react-native";
-import { Archive, ArrowDownToLine, Globe, Star } from "lucide-react-native";
+import {
+  Archive,
+  ArrowDownToLine,
+  FileText,
+  Globe,
+  Star,
+} from "lucide-react-native";
 import {
   getBookmarkDisplayTitle,
   getDisplayHost,
@@ -116,11 +122,11 @@ function ExpandedLinkImage({ source }: { source: ImageSource }) {
   );
 }
 
-function LinkPlaceholder({ iconSize }: { iconSize: number }) {
+function ImagePlaceholder({ icon }: { icon: LucideIcon }) {
   const { colors } = useColorScheme();
   return (
     <View className="h-full w-full items-center justify-center bg-background dark:bg-muted/20">
-      <AppIcon icon={Globe} size={iconSize} color={colors.grey} />
+      <AppIcon icon={icon} size={24} color={colors.grey} />
     </View>
   );
 }
@@ -170,7 +176,7 @@ function useLinkCardContext({
         ) : isCrawling ? (
           <Skeleton className="h-full w-full rounded-none" />
         ) : (
-          <LinkPlaceholder iconSize={24} />
+          <ImagePlaceholder icon={Globe} />
         )}
       </View>
     ),
@@ -221,17 +227,31 @@ function useAssetCardContext({
   if (bookmark.content.type !== BookmarkTypes.ASSET) {
     return undefined;
   }
+  // A PDF has no image until its screenshot is ready. Loading the PDF itself as
+  // one can run Android out of memory.
   const assetImage =
     bookmark.assets.find((r) => r.assetType == "assetScreenshot")?.id ??
-    bookmark.content.assetId;
+    (bookmark.content.assetType === "image"
+      ? bookmark.content.assetId
+      : undefined);
 
   return {
-    media: <BookmarkAssetImage assetId={assetImage} className="h-44 w-full" />,
-    compactMedia: (
+    media: assetImage ? (
+      <BookmarkAssetImage assetId={assetImage} className="h-44 w-full" />
+    ) : (
+      <View className="h-44 w-full">
+        <ImagePlaceholder icon={FileText} />
+      </View>
+    ),
+    compactMedia: assetImage ? (
       <BookmarkAssetImage
         assetId={assetImage}
         className="h-[72px] w-[72px] overflow-hidden rounded-lg bg-background dark:bg-muted/20"
       />
+    ) : (
+      <View className="h-[72px] w-[72px] overflow-hidden rounded-lg">
+        <ImagePlaceholder icon={FileText} />
+      </View>
     ),
     title: getBookmarkDisplayTitle(bookmark),
   };

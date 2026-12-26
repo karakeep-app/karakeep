@@ -998,7 +998,7 @@ const ViewBookmarkPage = () => {
           <MoreDetailsSection link={link} getFieldProps={getFieldProps} />
         )}
         {isOwner && <BookmarkActionsSection bookmark={bookmark} />}
-        <AttachmentBox bookmark={bookmark} />
+        <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
         {isOwner && (
           <GroupedSection>
             <Pressable
