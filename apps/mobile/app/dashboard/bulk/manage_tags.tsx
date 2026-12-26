@@ -46,8 +46,10 @@ export default function BulkManageTagsPage() {
     select: (data) => data.tags,
   });
 
-  // The selection as it was on opening: saving clears it while this closes.
-  const [selection] = useState(() => useBulkSelection.getState().bookmarks);
+  // A copy, as saving clears the real one while this closes.
+  const [selection, setSelection] = useState(
+    () => useBulkSelection.getState().bookmarks,
+  );
   // The cards' own queries, as the list's copy can miss recent tag changes.
   const bookmarks = useQueries({
     queries: selection.map(({ id }) =>
@@ -90,6 +92,10 @@ export default function BulkManageTagsPage() {
 
   // A tag that only some have goes to all of them, then to none, then back.
   const toggle = (row: TagRow) => {
+    // A running save wouldn't include it.
+    if (isRunning) {
+      return;
+    }
     const isPartial = row.count > 0 && row.count < total;
     const current = changes.get(row.name)?.change;
     const next = new Map(changes);
@@ -107,21 +113,24 @@ export default function BulkManageTagsPage() {
   };
 
   const save = async () => {
-    const targets = useBulkSelection.getState().bookmarks;
     const pick = (change: TagChange) =>
       [...changes.values()]
         .filter((c) => c.change === change)
         .map(({ row }) => ({ tagId: row.id, tagName: row.name }));
     const isDone = await run(
-      targets,
+      selection,
       (b) =>
         updateTags({
           bookmarkId: b.id,
           attach: pick("attach"),
           detach: pick("detach"),
         }),
-      t("bulk.updated", { count: targets.length }),
+      t("bulk.updated", { count: selection.length }),
     );
+    if (!isDone) {
+      // Only what failed is left to try again.
+      setSelection(useBulkSelection.getState().bookmarks);
+    }
     // The sheet can be closed while this is still saving.
     if (isDone && navigation.isFocused()) {
       allowLeave();

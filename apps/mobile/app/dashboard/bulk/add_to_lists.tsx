@@ -97,11 +97,15 @@ export default function BulkAddToListsPage() {
       >
         <ListPicker
           options={options}
-          onSelect={(id) =>
+          onSelect={(id) => {
+            // A running save wouldn't include it.
+            if (isRunning) {
+              return;
+            }
             setListIds((prev) =>
               prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id],
-            )
-          }
+            );
+          }}
           emptyMessage={
             needle ? t("manage_lists.no_matching") : t("manage_lists.no_lists")
           }
