@@ -8,7 +8,10 @@ import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 
-function useBookmarkListLayoutMenu(): {
+function useBookmarkListLayoutMenu(archivedToggle?: {
+  showArchived: boolean;
+  toggleShowArchived: () => void;
+}): {
   layoutActions: MenuAction[];
   handleLayoutAction: (event: string) => boolean;
   menuIconColor: string;
@@ -50,6 +53,19 @@ function useBookmarkListLayoutMenu(): {
       subactions: layoutModeActions,
     },
     showNotesAction,
+    ...(archivedToggle
+      ? [
+          {
+            id: "show_archived",
+            title: t("bookmarks.show_archived"),
+            state: archivedToggle.showArchived
+              ? ("on" as const)
+              : ("off" as const),
+            image: Platform.select({ ios: "archivebox" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+        ]
+      : []),
     {
       id: "sort",
       title: t("bookmarks.sort_menu"),
@@ -88,6 +104,11 @@ function useBookmarkListLayoutMenu(): {
         ...settings,
         showNotes: !settings.showNotes,
       });
+      return true;
+    }
+
+    if (event === "show_archived") {
+      archivedToggle?.toggleShowArchived();
       return true;
     }
 

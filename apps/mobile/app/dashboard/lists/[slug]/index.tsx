@@ -8,7 +8,7 @@ import { useCommonActions, useTranslation } from "@/lib/i18n/hooks";
 import QueryPageState from "@/components/QueryPageState";
 import FullPageSpinner from "@/components/ui/FullPageSpinner";
 import { useToast } from "@/components/ui/Toast";
-import { useArchiveFilter } from "@/lib/hooks";
+import { useShowArchived } from "@/lib/hooks";
 import {
   setListKeptOffline,
   useOfflineDownloadPrefs,
@@ -25,7 +25,6 @@ import { Ellipsis, FolderOpen, ListFilter } from "lucide-react-native";
 import { BookmarkListContextProvider } from "@karakeep/shared-react/hooks/bookmark-list-context";
 import { useDeleteBookmarkList } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
-import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
 
 export default function ListView() {
@@ -40,7 +39,11 @@ export default function ListView() {
     error,
     refetch,
   } = useQuery(api.lists.get.queryOptions({ listId: slug }));
-  const { archived, isLoading: isSettingsLoading } = useArchiveFilter();
+  const {
+    archived,
+    isLoading: isSettingsLoading,
+    ...archivedToggle
+  } = useShowArchived(list?.query);
 
   return (
     <>
@@ -56,6 +59,7 @@ export default function ListView() {
               canAdd={canAddBookmarks(list)}
               role={list?.userRole ?? "viewer"}
               isLoaded={!!list}
+              archivedToggle={archivedToggle}
             />
           ),
         }}
@@ -68,7 +72,7 @@ export default function ListView() {
           <UpdatingBookmarkList
             query={{
               listId: list.id,
-              archived: isArchiveOnlyQuery(list.query) ? undefined : archived,
+              archived,
             }}
             emptyState={
               list.type === "smart"
@@ -126,19 +130,22 @@ function ListActionsMenu({
   canAdd,
   role,
   isLoaded,
+  archivedToggle,
 }: {
   listId: string;
   name?: string;
   canAdd: boolean;
   role: ZBookmarkList["userRole"];
   isLoaded: boolean;
+  archivedToggle: Parameters<typeof useBookmarkListLayoutMenu>[0];
 }) {
   const api = useTRPC();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
   const actions = useCommonActions();
   const { menuIconColor, destructiveMenuIconColor } = useMenuIconColors();
-  const { layoutActions, handleLayoutAction } = useBookmarkListLayoutMenu();
+  const { layoutActions, handleLayoutAction } =
+    useBookmarkListLayoutMenu(archivedToggle);
   const { settings } = useAppSettings();
   const { toast } = useToast();
   const offlineScope = getOfflineLibraryScope(settings);

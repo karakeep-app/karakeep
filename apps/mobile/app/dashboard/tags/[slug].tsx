@@ -8,7 +8,7 @@ import QueryPageState from "@/components/QueryPageState";
 import FullPageSpinner from "@/components/ui/FullPageSpinner";
 import { useToast } from "@/components/ui/Toast";
 import { useCommonActions, useTranslation } from "@/lib/i18n/hooks";
-import { useArchiveFilter } from "@/lib/hooks";
+import { useShowArchived } from "@/lib/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { inlineMenuGroup } from "@/lib/menuGroups";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
@@ -32,7 +32,11 @@ export default function TagView() {
     error,
     refetch,
   } = useQuery(api.tags.get.queryOptions({ tagId: slug }));
-  const { archived, isLoading: isSettingsLoading } = useArchiveFilter();
+  const {
+    archived,
+    isLoading: isSettingsLoading,
+    ...archivedToggle
+  } = useShowArchived();
 
   return (
     <>
@@ -41,7 +45,13 @@ export default function TagView() {
           headerTitle: tag?.name ?? "",
           headerBackTitle: t("app.back"),
           headerRight: () =>
-            tag ? <TagActionsMenu tagId={tag.id} tagName={tag.name} /> : null,
+            tag ? (
+              <TagActionsMenu
+                tagId={tag.id}
+                tagName={tag.name}
+                archivedToggle={archivedToggle}
+              />
+            ) : null,
         }}
       />
       {!tag ? (
@@ -63,13 +73,16 @@ export default function TagView() {
 function TagActionsMenu({
   tagId,
   tagName,
+  archivedToggle,
 }: {
   tagId: string;
   tagName: string;
+  archivedToggle: Parameters<typeof useBookmarkListLayoutMenu>[0];
 }) {
   const { colors } = useColorScheme();
   const { menuIconColor, destructiveMenuIconColor } = useMenuIconColors();
-  const { layoutActions, handleLayoutAction } = useBookmarkListLayoutMenu();
+  const { layoutActions, handleLayoutAction } =
+    useBookmarkListLayoutMenu(archivedToggle);
   const { toast } = useToast();
   const { t } = useTranslation();
   const actions = useCommonActions();

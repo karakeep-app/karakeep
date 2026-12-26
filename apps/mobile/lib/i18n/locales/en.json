@@ -185,6 +185,7 @@
     "untitled_fallback": "Untitled bookmark",
     "layout_menu": "Layout",
     "show_notes": "Show Notes",
+    "show_archived": "Show Archived",
     "sort_menu": "Sort",
     "sort_newest": "Newest First",
     "sort_oldest": "Oldest First",
@@ -431,6 +432,7 @@
   },
   "settings": {
     "preferences": "Preferences",
+    "show_archived": "Show Archived in Tags and Lists",
     "theme": "Theme",
     "theme_dark": "Dark Mode",
     "theme_light": "Light Mode",
@@ -720,7 +722,10 @@
   },
   "profile": {
     "open_settings": "Open profile settings",
-    "your_account": "Your Account"
+    "your_account": "Your Account",
+    "name_hint": "Your name is shown to people you share lists with.",
+    "change_password_hint": "Opens your server in the browser. You may need to sign in there first.",
+    "server_too_old": "Update your Karakeep server to change this."
   },
   "offline_library": {
     "incomplete_copy": "The article does not contain a complete offline copy.",
