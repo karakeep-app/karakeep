@@ -22,6 +22,8 @@ describe("getActiveSearchToken", () => {
     ['#"a (b', '#"a (b'],
     // A quote inside a word doesn't start a quoted value.
     ['#5"screen is:f', "is:f"],
+    ['foo-"bar is:f', "is:f"],
+    ['list:foo:"bar is:f', "is:f"],
   ])("%s", (text, token) => {
     expect(getActiveSearchToken(text)).toEqual({
       token,

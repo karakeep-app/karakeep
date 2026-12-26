@@ -27,9 +27,10 @@ export type SearchSuggestion = {
   id: string;
   insertText: string;
   appendSpace: boolean;
+  negated: boolean;
 } & (
   | { type: (typeof NAME_FILTERS)[number]["type"]; name: string }
-  | { type: "qualifier"; qualifier: SearchQualifier; negated: boolean }
+  | { type: "qualifier"; qualifier: SearchQualifier }
 );
 
 /**
@@ -48,33 +49,39 @@ export function useSearchSuggestions(query: string): SearchSuggestion[] {
     ? word.slice(filter.prefix.length).replace(/^"|"$/g, "")
     : "";
 
-  const enabled = token.length > 0;
   const { data: tags } = useTagAutocomplete({
     nameContains: useDebounce(filter?.type === "tag" ? typedName : "", 200),
     select: (data) => data.tags,
-    enabled,
+    enabled: filter?.type === "tag",
   });
-  const { data: lists } = useBookmarkLists(undefined, { enabled });
+  const { data: lists } = useBookmarkLists(undefined, {
+    enabled: filter?.type === "list",
+  });
   const { data: feeds } = useQuery(
-    api.feeds.list.queryOptions(undefined, { enabled }),
+    api.feeds.list.queryOptions(undefined, {
+      enabled: filter?.type === "feed",
+    }),
   );
 
   return useMemo(() => {
     const sign = negated ? "-" : "";
 
     const suggestNames = (items: { id: string; name: string }[]) =>
-      items.slice(0, MAX_SUGGESTIONS).flatMap(({ id, name }) => {
-        const value = formatSearchValue(name);
-        return filter && value !== null
-          ? {
-              type: filter.type,
-              id: `${filter.type}-${id}`,
-              name,
-              insertText: `${sign}${filter.prefix}${value}`,
-              appendSpace: true,
-            }
-          : [];
-      });
+      items
+        .flatMap(({ id, name }) => {
+          const value = formatSearchValue(name);
+          return filter && value !== null
+            ? {
+                type: filter.type,
+                id: `${filter.type}-${id}`,
+                name,
+                negated,
+                insertText: `${sign}${filter.prefix}${value}`,
+                appendSpace: true,
+              }
+            : [];
+        })
+        .slice(0, MAX_SUGGESTIONS);
     const matchesTyped = ({ name }: { name: string }) =>
       name.toLowerCase().includes(typedName.toLowerCase());
 

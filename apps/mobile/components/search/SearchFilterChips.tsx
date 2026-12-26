@@ -29,9 +29,7 @@ export function SearchFilterChips({
       label:
         suggestion.type === "qualifier"
           ? suggestion.insertText
-          : suggestion.type === "tag"
-            ? `#${suggestion.name}`
-            : suggestion.name,
+          : `${suggestion.negated ? "-" : ""}${suggestion.type === "tag" ? "#" : ""}${suggestion.name}`,
       result: applySearchSuggestion(search, suggestion).query,
     }));
 
