@@ -28,7 +28,7 @@ import {
   MAX_BOOKMARK_DESCRIPTION_LENGTH,
   MAX_BOOKMARK_FILE_NAME_LENGTH,
   MAX_BOOKMARK_PUBLISHER_LENGTH,
-  MAX_BOOKMARK_SOURCE_URL_LENGTH,
+  MAX_BOOKMARK_URL_LENGTH,
   MAX_BOOKMARK_SUMMARY_LENGTH,
 } from "@karakeep/shared/types/bookmarks";
 
@@ -768,6 +768,7 @@ describe("Bookmark Routes", () => {
 
   describe("field length limits", () => {
     const tooLong = (max: number) => "a".repeat(max + 1);
+    const longUrl = `https://example.com/#${tooLong(MAX_BOOKMARK_URL_LENGTH)}`;
 
     test<CustomTestContext>("create rejects oversized fields", async ({
       apiCallers,
@@ -781,9 +782,10 @@ describe("Bookmark Routes", () => {
       } as const;
 
       for (const input of [
+        { type: BookmarkTypes.LINK, url: longUrl } as const,
         { ...text, summary: tooLong(MAX_BOOKMARK_SUMMARY_LENGTH) },
-        { ...text, sourceUrl: tooLong(MAX_BOOKMARK_SOURCE_URL_LENGTH) },
-        { ...asset, sourceUrl: tooLong(MAX_BOOKMARK_SOURCE_URL_LENGTH) },
+        { ...text, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
+        { ...asset, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
         { ...asset, fileName: tooLong(MAX_BOOKMARK_FILE_NAME_LENGTH) },
       ]) {
         await expect(api.createBookmark(input)).rejects.toThrow(/too_big/);
@@ -810,6 +812,9 @@ describe("Bookmark Routes", () => {
         ).rejects.toThrow(/too_big/);
         await api.updateBookmark({ bookmarkId, [field]: "a".repeat(max) });
       }
+      await expect(
+        api.updateBookmark({ bookmarkId, url: longUrl }),
+      ).rejects.toThrow(/too_big/);
       await expect(
         api.updateBookmark({
           bookmarkId,

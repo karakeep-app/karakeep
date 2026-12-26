@@ -12,7 +12,7 @@ export const MAX_BOOKMARK_DESCRIPTION_LENGTH = 50_000;
 export const MAX_BOOKMARK_AUTHOR_LENGTH = 1000;
 export const MAX_BOOKMARK_PUBLISHER_LENGTH = 1000;
 export const MAX_BOOKMARK_FILE_NAME_LENGTH = 1000;
-export const MAX_BOOKMARK_SOURCE_URL_LENGTH = 50_000;
+export const MAX_BOOKMARK_URL_LENGTH = 50_000;
 // The text extracted from a PDF, so it has to fit whole books.
 export const MAX_BOOKMARK_ASSET_CONTENT_LENGTH = 1_000_000;
 export const DEFAULT_READABLE_CONTENT_MAX_CHARS = 12_000;
@@ -22,6 +22,7 @@ export const MAX_READABLE_CONTENT_MAX_CHARS = 50_000;
 // bookmark links to schemes that are safe to reflect in exports and feeds.
 export const zBookmarkUrlSchema = z
   .string()
+  .max(MAX_BOOKMARK_URL_LENGTH)
   .url()
   .refine(isAllowedBookmarkUrl, {
     message: "Only http and https URLs are allowed",
@@ -277,14 +278,14 @@ export const zNewBookmarkRequestSchema = z.intersection(
     z.object({
       type: z.literal(BookmarkTypes.TEXT),
       text: z.string().max(MAX_BOOKMARK_TEXT_LENGTH),
-      sourceUrl: z.string().max(MAX_BOOKMARK_SOURCE_URL_LENGTH).optional(),
+      sourceUrl: z.string().max(MAX_BOOKMARK_URL_LENGTH).optional(),
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),
       assetType: z.enum(["image", "pdf"]),
       assetId: z.string(),
       fileName: z.string().max(MAX_BOOKMARK_FILE_NAME_LENGTH).optional(),
-      sourceUrl: z.string().max(MAX_BOOKMARK_SOURCE_URL_LENGTH).optional(),
+      sourceUrl: z.string().max(MAX_BOOKMARK_URL_LENGTH).optional(),
     }),
   ]),
 );
