@@ -215,7 +215,7 @@ function ProfileEditor({ user }: { user: WhoAmI }) {
               label={tShared("settings.info.change_password")}
               onPress={() =>
                 void Linking.openURL(
-                  `${settings.address}/settings/info#security`,
+                  `${settings.address}/.well-known/change-password`,
                 ).catch(() => showError())
               }
               tone="primary"
