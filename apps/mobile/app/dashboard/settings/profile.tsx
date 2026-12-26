@@ -214,9 +214,9 @@ function ProfileEditor({ user }: { user: WhoAmI }) {
             <SettingsActionRow
               label={tShared("settings.info.change_password")}
               onPress={() =>
-                void Linking.openURL(`${settings.address}/settings/info`).catch(
-                  () => showError(),
-                )
+                void Linking.openURL(
+                  `${settings.address}/settings/info#security`,
+                ).catch(() => showError())
               }
               tone="primary"
             />
