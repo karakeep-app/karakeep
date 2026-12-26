@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import {
   assets,
+  AssetTypes,
   bookmarkAssets,
   bookmarkLinks,
   bookmarks,
@@ -338,6 +339,27 @@ export class Asset {
     await deleteAsset({ userId: ctx.user.id, assetId: input.assetId }).catch(
       () => ({}),
     );
+  }
+
+  /**
+   * Deletes an asset the user uploaded that ended up not being used for
+   * anything. Assets that are in use are left alone.
+   */
+  static async deleteUnusedUpload(ctx: AuthedContext, assetId: string) {
+    const deleted = await ctx.db
+      .delete(assets)
+      .where(
+        and(
+          eq(assets.id, assetId),
+          eq(assets.userId, ctx.user.id),
+          eq(assets.assetType, AssetTypes.UNKNOWN),
+          isNull(assets.bookmarkId),
+        ),
+      )
+      .returning({ id: assets.id });
+    if (deleted.length > 0) {
+      await deleteAsset({ userId: ctx.user.id, assetId }).catch(() => ({}));
+    }
   }
 
   private static async ensureBookmarkOwnership(

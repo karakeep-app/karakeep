@@ -4,6 +4,7 @@ import { createKarakeepClient } from "@karakeep/sdk";
 
 import { createTestUser } from "../../utils/api";
 import { waitUntil } from "../../utils/general";
+import { getTrpcClient } from "../../utils/trpc";
 
 describe("Bookmarks API", () => {
   const port = inject("karakeepPort");
@@ -684,6 +685,10 @@ describe("Bookmarks API", () => {
         .filter((a) => a.assetType === "precrawledArchive")
         .map((a) => a.id);
       expect(assetIds2).toEqual([firstAssetId]); // same asset
+
+      // The skipped upload isn't left behind without a bookmark
+      const { assets } = await getTrpcClient(apiKey).assets.list.query({});
+      expect(assets.filter((a) => a.bookmarkId === null)).toEqual([]);
     });
 
     it("should support precrawling via singlefile with ifexists=overwrite", async () => {

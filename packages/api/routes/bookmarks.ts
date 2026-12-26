@@ -12,6 +12,7 @@ import {
   zNewBookmarkRequestSchema,
   zUpdateBookmarksRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
+import { Asset } from "@karakeep/trpc/models/assets";
 
 import { apiKeyScopeMiddleware } from "../middlewares/apiKeyScopes";
 import { authMiddleware } from "../middlewares/auth";
@@ -169,6 +170,7 @@ const app = new Hono()
         const ifexists = c.req.valid("query").ifexists;
         switch (ifexists) {
           case "skip":
+            await Asset.deleteUnusedUpload(c.var.ctx, up.assetId);
             break;
           case "overwrite-recrawl":
           case "overwrite": {
