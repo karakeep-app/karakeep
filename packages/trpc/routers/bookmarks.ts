@@ -64,6 +64,7 @@ import {
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
+import { stripTrackingParams } from "@karakeep/shared/utils/url";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
@@ -96,14 +97,19 @@ const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
  */
 const SEMANTIC_SCORE_THRESHOLD = 0.6;
 
+// Also looks up the URL as given, to match links saved with their tracking
+// params before those were stripped on save.
 async function attemptToDedupLink(ctx: AuthedContext, url: string) {
+  const urls = [...new Set([stripTrackingParams(url), url])];
   const result = await ctx.db
     .select({
       id: bookmarkLinks.id,
     })
     .from(bookmarkLinks)
     .leftJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
-    .where(and(eq(bookmarkLinks.url, url), eq(bookmarks.userId, ctx.user.id)));
+    .where(
+      and(inArray(bookmarkLinks.url, urls), eq(bookmarks.userId, ctx.user.id)),
+    );
 
   if (result.length == 0) {
     return null;
@@ -358,7 +364,7 @@ export const bookmarksAppRouter = router({
                 .insert(bookmarkLinks)
                 .values({
                   id: bookmark.id,
-                  url: input.url.trim(),
+                  url: stripTrackingParams(input.url.trim()),
                 })
                 .returning()
                 .all()[0];
@@ -1224,13 +1230,20 @@ export const bookmarksAppRouter = router({
       }
 
       // Strip hash before querying so the prefix range can match
-      const normalizedInput = normalizeUrl(input.url);
+      const normalizedInput = normalizeUrl(stripTrackingParams(input.url));
+      // Also search from the URL as given, so links saved with their tracking
+      // params before those were stripped on save stay in range.
+      const prefixes = [...new Set([normalizedInput, normalizeUrl(input.url)])];
       // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
       // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
-      const prefixEnd =
-        normalizedInput.slice(0, -1) +
-        String.fromCharCode(
-          normalizedInput.charCodeAt(normalizedInput.length - 1) + 1,
+      const prefixRange = (prefix: string) =>
+        and(
+          gte(bookmarkLinks.url, prefix),
+          lt(
+            bookmarkLinks.url,
+            prefix.slice(0, -1) +
+              String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1),
+          ),
         );
 
       const results = await ctx.db
@@ -1240,8 +1253,7 @@ export const bookmarksAppRouter = router({
         .where(
           and(
             eq(bookmarks.userId, ctx.user.id),
-            gte(bookmarkLinks.url, normalizedInput),
-            lt(bookmarkLinks.url, prefixEnd),
+            or(...prefixes.map(prefixRange)),
           ),
         );
 
@@ -1250,7 +1262,8 @@ export const bookmarksAppRouter = router({
       }
 
       const exactMatch = results.find(
-        (r) => r.url && normalizeUrl(r.url) === normalizedInput,
+        (r) =>
+          r.url && normalizeUrl(stripTrackingParams(r.url)) === normalizedInput,
       );
 
       return { bookmarkId: exactMatch?.id ?? null };

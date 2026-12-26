@@ -836,6 +836,67 @@ describe("Bookmark Routes", () => {
     expect(bookmark3User1.alreadyExists).toEqual(false);
   });
 
+  test<CustomTestContext>("strips tracking params from links and dedups on the clean URL", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const first = await api.createBookmark({
+      url: "https://example.com/post?id=1&utm_source=newsletter",
+      type: BookmarkTypes.LINK,
+    });
+    assert(first.content.type === BookmarkTypes.LINK);
+    expect(first.content.url).toEqual("https://example.com/post?id=1");
+
+    const second = await api.createBookmark({
+      url: "https://example.com/post?fbclid=abc&id=1",
+      type: BookmarkTypes.LINK,
+    });
+    expect(second.alreadyExists).toEqual(true);
+    expect(second.id).toEqual(first.id);
+
+    const bareHost = await api.createBookmark({
+      url: "https://example.com?utm_source=rss",
+      type: BookmarkTypes.LINK,
+    });
+    const bareHostAgain = await api.createBookmark({
+      url: "https://example.com",
+      type: BookmarkTypes.LINK,
+    });
+    expect(bareHostAgain.alreadyExists).toEqual(true);
+    expect(bareHostAgain.id).toEqual(bareHost.id);
+
+    expect(
+      (
+        await api.checkUrl({
+          url: "https://example.com/post?id=1&gclid=xyz",
+        })
+      ).bookmarkId,
+    ).toEqual(first.id);
+  });
+
+  test<CustomTestContext>("dedups against links saved with tracking params before they were stripped", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const legacyUrl = "https://example.com/post?utm_source=rss&id=1";
+    const legacy = await api.createBookmark({
+      url: "https://example.com/post?id=1",
+      type: BookmarkTypes.LINK,
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ url: legacyUrl })
+      .where(eq(bookmarkLinks.id, legacy.id));
+
+    const resaved = await api.createBookmark({
+      url: legacyUrl,
+      type: BookmarkTypes.LINK,
+    });
+    expect(resaved.alreadyExists).toEqual(true);
+    expect(resaved.id).toEqual(legacy.id);
+  });
+
   test<CustomTestContext>("re-saving a link restores and refreshes the existing bookmark", async ({
     apiCallers,
     db,
@@ -2077,6 +2138,41 @@ describe("Bookmark Routes", () => {
         url: "https://example.com/page#section",
       });
       expect(result.bookmarkId).toEqual(bookmark.id);
+    });
+
+    test<CustomTestContext>("matches links saved with tracking params", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://example.com/page",
+        type: BookmarkTypes.LINK,
+      });
+      // Links saved before tracking params were stripped still carry them.
+      await db
+        .update(bookmarkLinks)
+        .set({ url: "https://example.com/page?utm_source=rss" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+
+      const result = await api.checkUrl({
+        url: "https://example.com/page?utm_source=rss",
+      });
+      expect(result.bookmarkId).toEqual(bookmark.id);
+
+      // Tracking params before the real ones, so the cleaned URL isn't a
+      // prefix of the stored one.
+      await db
+        .update(bookmarkLinks)
+        .set({ url: "https://example.com/page?utm_source=rss&id=1" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+      expect(
+        (
+          await api.checkUrl({
+            url: "https://example.com/page?utm_source=rss&id=1",
+          })
+        ).bookmarkId,
+      ).toEqual(bookmark.id);
     });
 
     test<CustomTestContext>("does not match different URLs on same domain", async ({

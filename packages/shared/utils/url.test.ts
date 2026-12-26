@@ -4,6 +4,7 @@ import {
   getDisplayDomain,
   isAllowedBookmarkUrl,
   setUrlHostnameFromResolvedAddress,
+  stripTrackingParams,
 } from "./url";
 
 describe("setUrlHostnameFromResolvedAddress", () => {
@@ -95,5 +96,54 @@ describe("getDisplayDomain", () => {
 
   it("falls back to the original string for invalid URLs", () => {
     expect(getDisplayDomain("not-a-url")).toBe("not-a-url");
+  });
+});
+
+describe("stripTrackingParams", () => {
+  it("removes tracking params and keeps the rest", () => {
+    expect(
+      stripTrackingParams(
+        "https://example.com/post?id=42&utm_source=newsletter&UTM_Medium=email&fbclid=abc#section",
+      ),
+    ).toBe("https://example.com/post?id=42#section");
+  });
+
+  it("drops the query string when only tracking params were present", () => {
+    expect(
+      stripTrackingParams("https://example.com/a?gclid=1&mc_cid=2&mc_eid=3"),
+    ).toBe("https://example.com/a");
+  });
+
+  it("keeps the remaining params byte for byte", () => {
+    expect(
+      stripTrackingParams(
+        "https://example.com/search?q=a%20b+c&flag&utm_campaign=x&x=%2F",
+      ),
+    ).toBe("https://example.com/search?q=a%20b+c&flag&x=%2F");
+  });
+
+  it("leaves the rest of the URL as written", () => {
+    expect(stripTrackingParams("https://example.com?utm_source=rss")).toBe(
+      "https://example.com",
+    );
+    expect(
+      stripTrackingParams("HTTPS://Example.com:443/A?utm_source=rss&b=1"),
+    ).toBe("HTTPS://Example.com:443/A?b=1");
+  });
+
+  it("ignores a ? inside the fragment", () => {
+    const url = "https://example.com/#/route?utm_source=rss";
+    expect(stripTrackingParams(url)).toBe(url);
+  });
+
+  it("returns URLs without tracking params unchanged", () => {
+    for (const url of [
+      "https://example.com",
+      "https://example.com/path/?ref=home&source=rss&id=1",
+      "https://example.com/?utm=1&gclid_like=2",
+      "not a url",
+    ]) {
+      expect(stripTrackingParams(url)).toBe(url);
+    }
   });
 });
