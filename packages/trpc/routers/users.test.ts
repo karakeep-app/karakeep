@@ -33,6 +33,7 @@ import {
   createTestUser,
   defaultBeforeEach,
   getApiCaller,
+  getApiKeyCallerForPlainKey,
   getTestQueueMocks,
 } from "../testUtils";
 
@@ -920,6 +921,96 @@ describe("User Routes", () => {
         .from(users)
         .where(eq(users.id, oauthUser.id));
       expect(deletedUser).toHaveLength(0);
+    });
+
+    test.for([
+      { account: "OAuth", password: undefined },
+      { account: "local", password: "pass1234" },
+    ])(
+      "deleteAccount - limited API key can't delete $account account",
+      async ({ password }, context) => {
+        const { db } = context as unknown as CustomTestContext;
+        const user = await createTestUser(db, {
+          name: "Limited Key User",
+          email: "limitedkeydelete@test.com",
+          password,
+        });
+        const { key } = await getApiCaller(
+          db,
+          user.id,
+          user.email,
+        ).apiKeys.create({
+          name: "limited",
+          scopes: ["users:readwrite", "admin:users:readwrite"],
+        });
+        const caller = await getApiKeyCallerForPlainKey(db, key);
+
+        // The key still works for the other user endpoints
+        await expect(caller.users.whoami()).resolves.toMatchObject({
+          id: user.id,
+        });
+        await expect(
+          caller.users.deleteAccount({ password }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+        expect(
+          await db.select().from(users).where(eq(users.id, user.id)),
+        ).toHaveLength(1);
+      },
+    );
+
+    // Released mobile apps delete accounts with a key they got from
+    // apiKeys.exchange without asking for scopes.
+    test<CustomTestContext>("deleteAccount - API key from the mobile sign in", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Mobile User",
+        email: "mobiledelete@test.com",
+        password: "pass1234",
+      });
+      await db
+        .update(users)
+        .set({ emailVerified: true })
+        .where(eq(users.id, user.id));
+      const { key } = await unauthedAPICaller.apiKeys.exchange({
+        keyName: "Mobile App",
+        email: user.email,
+        password: "pass1234",
+      });
+      const caller = await getApiKeyCallerForPlainKey(db, key);
+
+      // The password is still required
+      await expect(caller.users.deleteAccount({})).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      await caller.users.deleteAccount({ password: "pass1234" });
+
+      expect(
+        await db.select().from(users).where(eq(users.id, user.id)),
+      ).toHaveLength(0);
+    });
+
+    test<CustomTestContext>("deleteAccount - full access API key of an OAuth user", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "OAuth User",
+        email: "oauthfullkeydelete@test.com",
+      });
+      const { key } = await getApiCaller(
+        db,
+        user.id,
+        user.email,
+      ).apiKeys.create({ name: "full" });
+      const caller = await getApiKeyCallerForPlainKey(db, key);
+
+      await caller.users.deleteAccount({});
+
+      expect(
+        await db.select().from(users).where(eq(users.id, user.id)),
+      ).toHaveLength(0);
     });
   });
 
