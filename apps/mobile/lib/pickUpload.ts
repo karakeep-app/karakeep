@@ -6,7 +6,7 @@ import { getUploadableImageFile } from "./upload";
 import type { UploadFile } from "./upload";
 
 const PICKED_FILES = new Directory(Paths.cache, "picked-files");
-// Only needed until they're uploaded.
+// Left behind if the app was closed during an upload.
 if (PICKED_FILES.exists) {
   PICKED_FILES.delete();
 }
@@ -55,6 +55,7 @@ export async function pickFile(
       name: file.name,
       // The uploader takes a path, which isn't percent-encoded.
       uri: decodeURIComponent(file.uri),
+      cleanUp: () => directory.delete(),
     };
   } catch {
     throw new Error(i18n.t("attachments.failed_open_file"));

@@ -31,6 +31,8 @@ export interface UploadFile {
   type: string;
   name: string;
   uri: string;
+  /** Called once the upload finishes or fails. */
+  cleanUp?: () => void;
 }
 
 /**
@@ -69,9 +71,11 @@ export async function uploadAssetFile(settings: Settings, file: UploadFile) {
         data: ReactNativeBlobUtil.wrap(file.uri.replace("file://", "")),
       },
     ],
-  ).catch(() => {
-    throw new Error(i18n.t("attachments.upload_interrupted"));
-  });
+  )
+    .catch(() => {
+      throw new Error(i18n.t("attachments.upload_interrupted"));
+    })
+    .finally(() => file.cleanUp?.());
   const status = resp.info().status;
   const body: string = await resp.text();
   if (status < 200 || status >= 300) {
