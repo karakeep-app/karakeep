@@ -47,15 +47,21 @@ export function printSuccess(message: string) {
  */
 export function printError(message: string) {
   return (error: object) => {
-    printErrorMessageWithReason(message, error);
+    printErrorMessageWithReasonAndExit(message, error);
   };
 }
 
 /**
+ * Prints an error message and sets a non-zero exit code so the process exits with failure.
+ *
  * @param message The message that will be printed as an error message
  * @param error an error object with the reason for the error
  */
-export function printErrorMessageWithReason(message: string, error: object) {
+export function printErrorMessageWithReasonAndExit(
+  message: string,
+  error: object,
+) {
   const errorMessage = "message" in error ? error.message : error;
   printStatusMessage(false, `${message}. Reason: ${errorMessage}`);
+  process.exitCode = 1;
 }

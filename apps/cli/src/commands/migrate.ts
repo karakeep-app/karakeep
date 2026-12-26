@@ -1,7 +1,10 @@
 import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
-import { printErrorMessageWithReason, printStatusMessage } from "@/lib/output";
+import {
+  printErrorMessageWithReasonAndExit,
+  printStatusMessage,
+} from "@/lib/output";
 import { getAPIClient, getAPIClientFor } from "@/lib/trpc";
 import { Command } from "@commander-js/extra-typings";
 import chalk from "chalk";
@@ -288,7 +291,7 @@ export const migrateCmd = new Command()
       printStatusMessage(true, "Migration completed successfully");
     } catch (error) {
       stepEndFail();
-      printErrorMessageWithReason("Migration failed", error as object);
+      printErrorMessageWithReasonAndExit("Migration failed", error as object);
     }
   });
 
@@ -300,7 +303,7 @@ async function migrateUserSettings(
     const settings = await src.users.settings.query();
     await dest.users.updateSettings.mutate(settings);
   } catch (error) {
-    printErrorMessageWithReason(
+    printErrorMessageWithReasonAndExit(
       "Failed migrating user settings",
       error as object,
     );
@@ -402,7 +405,10 @@ async function migrateLists(
 
     return { lists, listIdMap: created, createdCount };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating lists", error as object);
+    printErrorMessageWithReasonAndExit(
+      "Failed migrating lists",
+      error as object,
+    );
     throw error;
   }
 }
@@ -428,7 +434,10 @@ async function migrateFeeds(
     }
     return { idMap, count: feeds.length };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating feeds", error as object);
+    printErrorMessageWithReasonAndExit(
+      "Failed migrating feeds",
+      error as object,
+    );
     throw error;
   }
 }
@@ -458,7 +467,10 @@ async function migratePrompts(
     // keep output concise; step wrapper prints totals
     return created;
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating AI prompts", error as object);
+    printErrorMessageWithReasonAndExit(
+      "Failed migrating AI prompts",
+      error as object,
+    );
     throw error;
   }
 }
@@ -479,7 +491,10 @@ async function migrateWebhooks(
     }
     return created;
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating webhooks", error as object);
+    printErrorMessageWithReasonAndExit(
+      "Failed migrating webhooks",
+      error as object,
+    );
     throw error;
   }
 }
@@ -515,7 +530,10 @@ async function migrateTags(
     });
     return { idMap, count: srcTags.length };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating tags", error as object);
+    printErrorMessageWithReasonAndExit(
+      "Failed migrating tags",
+      error as object,
+    );
     throw error;
   }
 }
@@ -542,7 +560,7 @@ async function migrateRules(
         migrated++;
         onProgress?.(migrated, rules.length);
       } catch (e) {
-        printErrorMessageWithReason(
+        printErrorMessageWithReasonAndExit(
           `Failed migrating rule "${r.id}"`,
           e as object,
         );
@@ -550,7 +568,7 @@ async function migrateRules(
     }
     return migrated;
   } catch (error) {
-    printErrorMessageWithReason(
+    printErrorMessageWithReasonAndExit(
       "Failed migrating rule engine rules",
       error as object,
     );
@@ -777,7 +795,7 @@ async function migrateBookmarks(
               skippedAssets++;
               // Continue with next bookmark after reporting error
               // Optional: print concise error per asset
-              // printErrorMessageWithReason(`Failed migrating asset for bookmark "${b.id}"`, e as object);
+              // printErrorMessageWithReasonAndExit(`Failed migrating asset for bookmark "${b.id}"`, e as object);
               continue;
             }
           }
@@ -814,7 +832,7 @@ async function migrateBookmarks(
         migrated++;
         opts.onProgress?.(migrated, skippedAssets, opts.total);
       } catch (error) {
-        printErrorMessageWithReason(
+        printErrorMessageWithReasonAndExit(
           `Failed migrating bookmark "${b.id}"`,
           error as object,
         );
