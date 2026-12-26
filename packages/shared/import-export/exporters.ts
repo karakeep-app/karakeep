@@ -126,7 +126,7 @@ export function toNetscapeFormat(bookmarks: ZBookmark[]): string {
       const tagNames = bookmark.tags.map((t) => t.name).join(",");
       const tags = tagNames.length > 0 ? `TAGS="${escapeHtml(tagNames)}"` : "";
 
-      const encodedUrl = escapeHtml(encodeURI(bookmark.content.url));
+      const encodedUrl = escapeHtml(bookmark.content.url);
       const displayTitle = bookmark.title ?? bookmark.content.url;
       const encodedTitle = escapeHtml(displayTitle);
 
