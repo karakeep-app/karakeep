@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { addLogFields } from "@karakeep/shared-server";
 import { zAdminUserSchema } from "@karakeep/shared/types/admin";
+import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
 import {
   zUpdateUserProfileSchema,
   zUpdateUserSettingsSchema,
@@ -58,7 +59,22 @@ export const usersAppRouter = router({
       });
       await User.deleteAsAdmin(ctx, input.userId);
     }),
+  // Only sessions and full access API keys can delete the account. The mobile
+  // app does it with the full access key it gets on sign in.
   deleteAccount: usersProcedure
+    .use(({ ctx, next }) => {
+      const allowed =
+        ctx.auth?.type === "session" ||
+        (ctx.auth?.type === "apiKey" &&
+          ctx.auth.scopes.includes(API_KEY_FULL_ACCESS_SCOPE));
+      if (!allowed) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Deleting the account requires an API key with full access",
+        });
+      }
+      return next();
+    })
     .use(createEventLogMiddleware("user.delete"))
     .input(
       z.object({
