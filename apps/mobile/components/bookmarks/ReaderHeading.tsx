@@ -13,7 +13,8 @@ export interface ReaderHeadingContent {
   tags: { id: string; name: string }[];
   canOpenTags: boolean;
   description: string | null;
-  hasImage: boolean;
+  /** Only tells images apart. The page can't load it, so see loadImage. */
+  imageUrl: string | null;
 }
 
 // Images smaller than this are icons or tracking pixels, not pictures.
@@ -75,7 +76,8 @@ export default function ReaderHeading({
   onTitlePositionChange?: (position: ReaderTitlePosition) => void;
   onTagPress?: (tagId: string) => void;
 }) {
-  const { title, host, favicon, date, tags, hasImage, description } = heading;
+  const { title, host, favicon, date, tags, imageUrl, description } = heading;
+  const hasImage = !!imageUrl;
   const [image, setImage] = useState<string | null>(null);
   const [isImageShown, setIsImageShown] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
@@ -91,7 +93,7 @@ export default function ReaderHeading({
   callbacks.current = { loadImage, onImageUnusable, onTitlePositionChange };
 
   useEffect(() => {
-    if (!hasImage) {
+    if (!imageUrl) {
       return;
     }
     let cancelled = false;
@@ -111,7 +113,7 @@ export default function ReaderHeading({
     return () => {
       cancelled = true;
     };
-  }, [hasImage]);
+  }, [imageUrl]);
 
   useEffect(() => {
     const element = titleRef.current;

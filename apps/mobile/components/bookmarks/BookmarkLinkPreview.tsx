@@ -416,7 +416,7 @@ export function BookmarkLinkReaderPreview({
           tags: bookmark.tags.map(({ id, name }) => ({ id, name })),
           canOpenTags: currentUser?.id === bookmark.userId,
           description: link.description ?? null,
-          hasImage,
+          imageUrl: image?.url ?? null,
         }}
         headerInset={headerInset}
         headerScrimColor={showSidebar && !isDark ? readerBackground : "#000000"}

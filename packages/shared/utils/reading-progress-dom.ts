@@ -126,10 +126,15 @@ export function getReadingPosition(
       : scrollParent.clientHeight,
   };
 
+  // scrollIntoView stops short of anything the scroll padding makes room for,
+  // so start from the same line. It's "auto" when unset.
+  const scrollPadding =
+    parseFloat(getComputedStyle(scrollParent).scrollPaddingTop) || 0;
+
   // For window-level scrolling, viewport top is 0; for container scrolling, use container's top
-  const viewportTop = isWindowScroll
-    ? 0
-    : scrollParent.getBoundingClientRect().top;
+  const viewportTop =
+    (isWindowScroll ? 0 : scrollParent.getBoundingClientRect().top) +
+    scrollPadding;
 
   return getReadingPositionWithViewport(container, viewportTop, scrollInfo);
 }
