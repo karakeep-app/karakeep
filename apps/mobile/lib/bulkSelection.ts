@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Alert } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 import { useToast } from "@/components/ui/Toast";
@@ -24,11 +23,19 @@ interface BulkSelectionState {
   /** Route key of the screen being selected on. Lists on other screens ignore it. */
   screen: string | null;
   bookmarks: ZBookmark[];
+  /**
+   * Outlasts the selection: closing it doesn't stop the calls, and finishing
+   * them would clear a newer selection from under an open sheet.
+   */
+  isRunning: boolean;
 }
 
-const NOTHING: BulkSelectionState = { screen: null, bookmarks: [] };
+const NOTHING = { screen: null, bookmarks: [] };
 
-export const useBulkSelection = create<BulkSelectionState>(() => NOTHING);
+export const useBulkSelection = create<BulkSelectionState>(() => ({
+  ...NOTHING,
+  isRunning: false,
+}));
 
 export function startSelecting(screen: string, bookmarks: ZBookmark[] = []) {
   // The search keyboard would cover the action bar. React Native's own dismiss
@@ -73,7 +80,7 @@ export function canRemoveFromList(list?: ZBookmarkList) {
 export function useBulkAction() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [isRunning, setIsRunning] = useState(false);
+  const isRunning = useBulkSelection((state) => state.isRunning);
 
   /** Resolves to whether nothing is left to try again. */
   const run = async (
@@ -82,14 +89,14 @@ export function useBulkAction() {
     successMessage: string,
   ) => {
     const { screen } = useBulkSelection.getState();
-    setIsRunning(true);
+    useBulkSelection.setState({ isRunning: true });
     const results = await Promise.allSettled(
       limitConcurrency(
         targets.map((bookmark) => () => action(bookmark)),
         MAX_CONCURRENT_CALLS,
       ),
     );
-    setIsRunning(false);
+    useBulkSelection.setState({ isRunning: false });
 
     const failures = targets.flatMap(({ id }, index) => {
       const result = results[index];
