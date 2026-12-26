@@ -9,6 +9,7 @@ import {
   zUploadResponseSchema,
 } from "@karakeep/shared/types/uploads";
 
+import { i18n } from "./i18n";
 import type { Settings } from "./settings";
 import { buildApiHeaders } from "./utils";
 
@@ -26,7 +27,7 @@ function getUploadErrorMessage(status: number, body: string): string {
   return `Upload failed (HTTP ${status})`;
 }
 
-interface UploadFile {
+export interface UploadFile {
   type: string;
   name: string;
   uri: string;
@@ -62,12 +63,15 @@ export async function uploadAssetFile(settings: Settings, file: UploadFile) {
     [
       {
         name: "file",
-        filename: file.name,
+        // The name goes into a quoted header as is.
+        filename: file.name.replaceAll('"', "%22"),
         type: file.type,
         data: ReactNativeBlobUtil.wrap(file.uri.replace("file://", "")),
       },
     ],
-  );
+  ).catch(() => {
+    throw new Error(i18n.t("attachments.upload_interrupted"));
+  });
   const status = resp.info().status;
   const body: string = await resp.text();
   if (status < 200 || status >= 300) {
@@ -81,52 +85,45 @@ export async function uploadAssetFile(settings: Settings, file: UploadFile) {
   }
 }
 
+/** Uploads a file and saves it as a bookmark. */
 export function useUploadAsset(
   settings: Settings,
   options: {
     onSuccess?: (bookmark: ZBookmark & { alreadyExists: boolean }) => void;
     onError?: (e: string) => void;
-  },
+  } = {},
 ) {
   const api = useTRPC();
   const queryClient = useQueryClient();
 
-  const { mutate: createBookmark, isPending: isCreatingBookmark } = useMutation(
+  const { mutateAsync: createBookmark } = useMutation(
     api.bookmarks.createBookmark.mutationOptions({
-      onSuccess: (d) => {
+      onSuccess: () => {
         queryClient.invalidateQueries(api.bookmarks.getBookmarks.pathFilter());
-        if (options.onSuccess) {
-          options.onSuccess(d);
-        }
-      },
-      onError: (e) => {
-        if (options.onError) {
-          options.onError(e.message);
-        }
       },
     }),
   );
 
-  const { mutate: uploadAsset, isPending: isUploading } = useMutation({
-    mutationFn: (file: UploadFile) => uploadAssetFile(settings, file),
-    onSuccess: (resp) => {
-      const assetId = resp.assetId;
-      const assetType =
-        resp.contentType === "application/pdf" ? "pdf" : "image";
-      createBookmark({
+  const {
+    mutate: uploadAsset,
+    mutateAsync: uploadAssetAsync,
+    isPending,
+  } = useMutation({
+    mutationFn: async (file: UploadFile) => {
+      const { assetId, contentType } = await uploadAssetFile(settings, file);
+      const isPdf = contentType === "application/pdf";
+      return await createBookmark({
         type: BookmarkTypes.ASSET,
         assetId,
-        assetType,
+        assetType: isPdf ? "pdf" : "image",
+        // Without a name, it's titled "Photo".
+        fileName: isPdf ? file.name : undefined,
         source: "mobile",
       });
     },
-    onError: (e) => {
-      options.onError?.(e.message);
-    },
+    onSuccess: (bookmark) => options.onSuccess?.(bookmark),
+    onError: (e) => options.onError?.(e.message),
   });
 
-  return {
-    uploadAsset,
-    isPending: isUploading || isCreatingBookmark,
-  };
+  return { uploadAsset, uploadAssetAsync, isPending };
 }

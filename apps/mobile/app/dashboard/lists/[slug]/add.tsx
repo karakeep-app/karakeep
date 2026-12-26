@@ -18,7 +18,7 @@ import useAppSettings from "@/lib/settings";
 import { buildApiHeaders } from "@/lib/utils";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { Globe, NotepadText, SearchX } from "lucide-react-native";
+import { FileText, Globe, NotepadText, SearchX } from "lucide-react-native";
 
 import {
   useAddBookmarkToList,
@@ -47,7 +47,8 @@ function PickerThumbnail({ bookmark }: { bookmark: ZBookmark }) {
   const image =
     bookmark.content.type === BookmarkTypes.LINK
       ? getBookmarkLinkImageUrl(bookmark.content)
-      : bookmark.content.type === BookmarkTypes.ASSET
+      : bookmark.content.type === BookmarkTypes.ASSET &&
+          bookmark.content.assetType === "image"
         ? { url: `/api/assets/${bookmark.content.assetId}`, localAsset: true }
         : null;
 
@@ -60,7 +61,11 @@ function PickerThumbnail({ bookmark }: { bookmark: ZBookmark }) {
         <View className="h-full w-full items-center justify-center">
           <AppIcon
             icon={
-              bookmark.content.type === BookmarkTypes.TEXT ? NotepadText : Globe
+              bookmark.content.type === BookmarkTypes.TEXT
+                ? NotepadText
+                : bookmark.content.type === BookmarkTypes.ASSET
+                  ? FileText
+                  : Globe
             }
             size={17}
             color={colors.grey}

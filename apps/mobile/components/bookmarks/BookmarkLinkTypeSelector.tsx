@@ -1,7 +1,7 @@
 import { Platform, Pressable } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Text } from "@/components/ui/Text";
-import { useTranslation } from "@/lib/i18n/hooks";
+import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 import { MenuView } from "@react-native-menu/menu";
@@ -15,7 +15,8 @@ export type BookmarkLinkType =
   | "reader"
   | "screenshot"
   | "archive"
-  | "pdf";
+  | "pdf"
+  | "video";
 
 function getAvailableViewTypes(bookmark: ZBookmark): BookmarkLinkType[] {
   if (bookmark.content.type !== BookmarkTypes.LINK) {
@@ -40,6 +41,9 @@ function getAvailableViewTypes(bookmark: ZBookmark): BookmarkLinkType[] {
   if (bookmark.assets.some((asset) => asset.assetType === "pdf")) {
     availableTypes.push("pdf");
   }
+  if (bookmark.assets.some((asset) => asset.assetType === "video")) {
+    availableTypes.push("video");
+  }
 
   return availableTypes;
 }
@@ -57,6 +61,7 @@ export default function BookmarkLinkTypeSelector({
 }: BookmarkLinkTypeSelectorProps) {
   const availableTypes = getAvailableViewTypes(bookmark);
   const { t } = useTranslation();
+  const { t: tShared } = useSharedTranslation();
   const { menuIconColor } = useMenuIconColors();
   const { colors } = useColorScheme();
   const viewLabels: Record<BookmarkLinkType, string> = {
@@ -66,6 +71,7 @@ export default function BookmarkLinkTypeSelector({
     screenshot: t("bookmarks.view_screenshot"),
     archive: t("bookmarks.view_archive"),
     pdf: t("bookmarks.view_pdf"),
+    video: tShared("common.video"),
   };
 
   const viewActions = [
@@ -130,6 +136,17 @@ export default function BookmarkLinkTypeSelector({
       state: type === "pdf" ? ("on" as const) : undefined,
       image: Platform.select({
         ios: "doc",
+      }),
+      imageColor: Platform.select({
+        ios: menuIconColor,
+      }),
+    },
+    {
+      id: "video" as const,
+      title: tShared("common.video"),
+      state: type === "video" ? ("on" as const) : undefined,
+      image: Platform.select({
+        ios: "play.rectangle",
       }),
       imageColor: Platform.select({
         ios: menuIconColor,
