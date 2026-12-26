@@ -30,7 +30,7 @@ export default function BookmarkContentLoading() {
   return (
     <View className="flex-1 items-center justify-center gap-4 bg-background">
       <Animated.View style={{ transform: [{ translateY: bounceAnim }] }}>
-        <Globe size={48} color={colors.grey} />
+        <Globe size={48} color={colors.icon} />
       </Animated.View>
       <Text className="text-sm text-muted-foreground">
         Fetching page content…
