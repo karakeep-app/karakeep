@@ -19,6 +19,7 @@ import {
   buildCrawlIdempotencyKey,
   LowPriorityCrawlerQueue,
   QueuePriority,
+  SearchIndexingQueue,
 } from "@karakeep/shared-server";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
@@ -42,6 +43,9 @@ vi.mock("@karakeep/shared-server", async (importOriginal) => {
       enqueue: vi.fn(),
     },
     RuleEngineQueue: {
+      enqueue: vi.fn(),
+    },
+    SearchIndexingQueue: {
       enqueue: vi.fn(),
     },
   };
@@ -557,6 +561,29 @@ describe("RuleEngine", () => {
         ),
       });
       expect(tagLink).toBeUndefined();
+    });
+
+    it("should reindex the bookmark when a tag action changes its tags", async () => {
+      await engine.executeAction({ type: "addTag", tagId: tagId2 });
+      expect(SearchIndexingQueue.enqueue).toHaveBeenCalledTimes(1);
+      expect(SearchIndexingQueue.enqueue).toHaveBeenLastCalledWith(
+        { bookmarkId, type: "index" },
+        { groupId: userId },
+      );
+
+      await engine.executeAction({ type: "removeTag", tagId: tagId2 });
+      expect(SearchIndexingQueue.enqueue).toHaveBeenCalledTimes(2);
+      expect(SearchIndexingQueue.enqueue).toHaveBeenLastCalledWith(
+        { bookmarkId, type: "index" },
+        { groupId: userId },
+      );
+    });
+
+    it("should not reindex the bookmark when a tag action changes nothing", async () => {
+      // tagId1 is already attached, tagId2 isn't.
+      await engine.executeAction({ type: "addTag", tagId: tagId1 });
+      await engine.executeAction({ type: "removeTag", tagId: tagId2 });
+      expect(SearchIndexingQueue.enqueue).not.toHaveBeenCalled();
     });
 
     it("should execute addToList action", async () => {
