@@ -126,7 +126,7 @@ const EditListPage = () => {
         <FullPageSpinner />
       ) : (
         <KeyboardAwareScrollView
-          bottomOffset={160}
+          bottomOffset={220}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-4 px-4 pt-2 pb-8"

@@ -231,6 +231,20 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="lists/[slug]/merge"
+            options={{
+              ...formSheetSurfaceOptions,
+              headerTitle: t("lists.merge_list"),
+              headerLargeTitle: false,
+              headerTransparent: false,
+              presentation: Platform.select({
+                ios: "formSheet" as const,
+                default: "modal" as const,
+              }),
+              sheetGrabberVisible: true,
+            }}
+          />
+          <Stack.Screen
             name="lists/select-parent"
             options={{
               ...formSheetSurfaceOptions,
