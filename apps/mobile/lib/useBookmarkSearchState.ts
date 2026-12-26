@@ -9,24 +9,41 @@ import {
 import { useSearchHistory } from "@karakeep/shared-react/hooks/search-history";
 import { useDebounce } from "@karakeep/shared-react/hooks/use-debounce";
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import {
+  getActiveSearchToken,
+  isIncompleteFilter,
+} from "@karakeep/shared/searchQueryAutocomplete";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 
-import type { ZBookmarkSearchMode } from "@karakeep/shared/types/bookmarks";
+import type {
+  ZBookmarkSearchMode,
+  ZSortOrder,
+} from "@karakeep/shared/types/bookmarks";
 
 import { useClientConfig } from "./client-config";
 
 const MAX_DISPLAY_SUGGESTIONS = 5;
 const DEBOUNCE_MS = 10;
 
+/** Drops a trailing filter that has no value yet, which would match nothing. */
+function withoutIncompleteFilter(search: string) {
+  const { token, start } = getActiveSearchToken(search);
+  return isIncompleteFilter(token) ? search.slice(0, start) : search;
+}
+
 export function useBookmarkSearchState(rawSearch: string) {
-  const query = useDebounce(rawSearch, DEBOUNCE_MS);
+  const searchText = withoutIncompleteFilter(rawSearch);
+  const query = useDebounce(searchText, DEBOUNCE_MS);
   const { semanticSearchEnabled, warmOnFocus } = useClientConfig().search;
   const [searchMode, setSearchMode] = useState<ZBookmarkSearchMode>("fts");
+  const [sortOrder, setSortOrder] = useState<ZSortOrder>("relevance");
   const parsedQuery = useMemo(() => parseSearchQuery(query), [query]);
   const effectiveSearchMode =
     semanticSearchEnabled && parsedQuery.text.trim().length > 0
       ? searchMode
       : "fts";
+  // The server can only sort keyword searches.
+  const canSort = effectiveSearchMode === "fts";
 
   const { history, addTerm, clearHistory } = useSearchHistory({
     getItem: (k: string) => AsyncStorage.getItem(k),
@@ -66,7 +83,11 @@ export function useBookmarkSearchState(rawSearch: string) {
     isFetchingNextPage,
   } = useInfiniteQuery(
     api.bookmarks.searchBookmarks.infiniteQueryOptions(
-      { text: query, searchMode: effectiveSearchMode },
+      {
+        text: query,
+        searchMode: effectiveSearchMode,
+        sortOrder: canSort ? sortOrder : "relevance",
+      },
       {
         enabled: query.trim().length > 0,
         // Retrying a server with no search set up only delays telling people.
@@ -89,25 +110,29 @@ export function useBookmarkSearchState(rawSearch: string) {
   };
 
   const filteredHistory = useMemo(() => {
-    if (rawSearch.trim().length === 0) {
+    if (searchText.trim().length === 0) {
       return history.slice(0, MAX_DISPLAY_SUGGESTIONS);
     }
     return history
-      .filter((item) => item.toLowerCase().includes(rawSearch.toLowerCase()))
+      .filter((item) => item.toLowerCase().includes(searchText.toLowerCase()))
       .slice(0, MAX_DISPLAY_SUGGESTIONS);
-  }, [rawSearch, history]);
+  }, [searchText, history]);
 
   const commitTerm = (term: string) => {
-    const normalized = term.trim();
+    const normalized = withoutIncompleteFilter(term).trim();
     if (normalized.length > 0 && !error) {
       addTerm(normalized);
     }
   };
 
   return {
+    searchText,
     query,
     searchMode,
     setSearchMode,
+    sortOrder,
+    setSortOrder,
+    canSort,
     semanticSearchEnabled,
     history,
     filteredHistory,
