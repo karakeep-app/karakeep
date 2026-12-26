@@ -54,7 +54,8 @@
     "ai_settings": "AI Settings",
     "tag_style": "Tag Style",
     "curated_tags": "Curated Tags",
-    "tagging_rules": "Tagging Rules"
+    "tagging_rules": "Tagging Rules",
+    "rss_feeds": "RSS Feeds"
   },
   "auth": {
     "email": "Email",
@@ -574,7 +575,28 @@
     "ai_rule_not_found": "This rule no longer exists.",
     "ai_delete_rule": "Delete Rule",
     "ai_delete_rule_title": "Delete this rule?",
-    "ai_delete_rule_message": "The AI will stop following it for new bookmarks."
+    "ai_delete_rule_message": "The AI will stop following it for new bookmarks.",
+    "feeds_footer": "New articles from these feeds are saved as bookmarks. Feeds are checked every hour.",
+    "feeds_empty_title": "No RSS Feeds",
+    "feeds_add": "Add Feed",
+    "feeds_edit": "Edit Feed",
+    "feeds_import_tags": "Import Tags",
+    "feeds_paused": "Paused",
+    "feeds_not_fetched": "Not fetched yet",
+    "feeds_fetched_ago": "Fetched {{ago}}",
+    "feeds_failed_ago": "Last fetch failed {{ago}}",
+    "feeds_actions": "Feed actions",
+    "feeds_fetch_now": "Fetch Now",
+    "feeds_fetching": "Fetching…",
+    "feeds_fetch_done": "“{{name}}” is up to date",
+    "feeds_fetch_failed": "Couldn't fetch “{{name}}”. Check its URL.",
+    "feeds_pause": "Pause Feed",
+    "feeds_resume": "Resume Feed",
+    "feeds_paused_toast": "Feed paused",
+    "feeds_resumed_toast": "Feed resumed",
+    "feeds_delete": "Delete Feed",
+    "feeds_delete_message": "New articles won't be saved anymore. Bookmarks already saved from this feed stay in your library.",
+    "feeds_no_bookmarks": "Articles from this feed show up here."
   },
   "stats": {
     "no_pattern": "No pattern yet",
