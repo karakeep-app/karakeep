@@ -43,7 +43,7 @@ export function getActiveSearchToken(text: string): {
       inQuotes = char !== '"';
     } else if (char === '"') {
       // Like in the parser, a quote in the middle of a word is just a character.
-      inQuotes = /^-?(#|[a-z]+:)?$/i.test(text.slice(start, index));
+      inQuotes = /^[-!]?(#|[a-z]+:)?$/i.test(text.slice(start, index));
     } else if (/[\s(]/.test(char)) {
       start = index + 1;
     }

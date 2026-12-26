@@ -16,6 +16,7 @@ describe("getActiveSearchToken", () => {
     ["-List:Rea", "-List:Rea"],
     ['foo list:"to rea', 'list:"to rea'],
     ['foo -list:"to rea', '-list:"to rea'],
+    ['foo !list:"to rea', '!list:"to rea'],
     ['list:"to read" #a', "#a"],
     ["(#a or #b", "#b"],
     ["(#a", "#a"],
