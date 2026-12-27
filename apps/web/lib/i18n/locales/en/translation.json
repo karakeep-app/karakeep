@@ -398,7 +398,7 @@
       "base_url": "Base URL",
       "base_url_description": "e.g. http://localhost:8880/v1 (an OpenAI-compatible endpoint, such as Kokoro-FastAPI's)",
       "api_key": "API Key",
-      "api_key_set": "A key is already set. Leave blank to keep it unchanged.",
+      "api_key_set": "A key is already set. Leave blank to keep it for the same server (changing the server URL clears it).",
       "api_key_optional": "Optional, only needed if your server requires one.",
       "model": "Model",
       "model_description": "Discover the models your server offers, or type one manually.",

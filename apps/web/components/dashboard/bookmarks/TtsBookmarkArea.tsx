@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/sonner";
+import { BREAKPOINTS } from "@/lib/breakpoints";
 import { useTranslation } from "@/lib/i18n/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -454,7 +455,7 @@ function useParagraphHighlight(
     if (!active || typeof window === "undefined" || !window.matchMedia) {
       return;
     }
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia(`(min-width: ${BREAKPOINTS.lg}px)`);
     const onChange = () => setLayoutTick((n) => n + 1);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);

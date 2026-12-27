@@ -150,7 +150,8 @@ export const ttsAppRouter = router({
       z.object({
         provider: z.literal("openai-compatible"),
         baseUrl: z.string().url(),
-        // Empty/omitted keeps the currently stored key, if any.
+        // Empty/omitted keeps the currently stored key only when baseUrl
+        // matches the saved server; changing baseUrl clears it.
         apiKey: z.string().optional(),
         model: z.string().min(1),
         voice: z.string().min(1),
