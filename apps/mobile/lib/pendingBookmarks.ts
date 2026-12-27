@@ -85,6 +85,7 @@ function isCurrentSession(settings: Settings) {
 export function queuePendingBookmark(
   settings: Settings,
   input: PendingBookmarkInput,
+  savedAt = Date.now(),
 ) {
   if (!isCurrentSession(settings)) {
     return;
@@ -95,7 +96,7 @@ export function queuePendingBookmark(
   if (items.some((item) => pendingBookmarkKey(item) === key)) {
     return;
   }
-  setPendingBookmarks(scope, [...items, { ...input, savedAt: Date.now() }]);
+  setPendingBookmarks(scope, [...items, { ...input, savedAt }]);
 }
 
 function dropFromQueue(scope: string, item: PendingBookmarkInput) {

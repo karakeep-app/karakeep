@@ -16,6 +16,12 @@ import { useIsLoggedIn } from "@/lib/session";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { focusManager } from "@tanstack/react-query";
 
+// Links from the iOS share extension open a bookmark directly. This puts the
+// tabs behind it, so there's something to go back to.
+export const unstable_settings = {
+  initialRouteName: "(tabs)",
+};
+
 function onAppStateChange(status: AppStateStatus) {
   if (Platform.OS !== "web") {
     focusManager.setFocused(status === "active");
