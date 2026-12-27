@@ -5,7 +5,12 @@ import { z } from "zod";
 import { bookmarks } from "@karakeep/db/schema";
 import {
   assertTtsUrlAllowed,
+  isSameTtsServer,
+  readResponseBytesWithLimit,
+  TTS_MAX_DISCOVERY_BYTES,
+  TTS_MAX_PREVIEW_BYTES,
   TtsProviderConfigService,
+  TtsResponseTooLargeError,
   ttsErrorBody,
   ttsFetch,
   TtsUrlNotAllowedError,
@@ -41,6 +46,42 @@ async function fetchTtsServer(url: string, init: RequestInit) {
           : `Failed to reach the TTS server: ${e}`,
     });
   }
+}
+
+async function readTtsResponseBytes(
+  response: Response,
+  maxBytes: number,
+): Promise<Buffer> {
+  try {
+    return await readResponseBytesWithLimit(response, maxBytes);
+  } catch (e) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        e instanceof TtsResponseTooLargeError
+          ? e.message
+          : `Failed to read TTS server response: ${e}`,
+    });
+  }
+}
+
+async function resolveApiKeyForServer(
+  db: Parameters<typeof TtsProviderConfigService.get>[0],
+  userId: string,
+  baseUrl: string,
+  providedApiKey?: string,
+): Promise<string | undefined> {
+  if (providedApiKey) {
+    return providedApiKey;
+  }
+  // Only reuse a stored key when calling the same server it was saved for;
+  // changing baseUrl in the form must never send the old server's secret to a
+  // different host.
+  const existing = await TtsProviderConfigService.get(db, userId);
+  if (existing?.apiKey && isSameTtsServer(existing.baseUrl, baseUrl)) {
+    return existing.apiKey;
+  }
+  return undefined;
 }
 
 const zVoiceSchema = z.object({
@@ -138,17 +179,14 @@ export const ttsAppRouter = router({
     .output(z.object({ voices: z.array(zVoiceSchema) }))
     .mutation(async ({ input, ctx }) => {
       // getSettings never echoes the stored key back to the client, so the
-      // form field is empty on every load. Without this fallback,
-      // discovering voices against an already-configured, auth-required
-      // server would 401 forever after the first save.
-      let apiKey = input.apiKey;
-      if (!apiKey) {
-        const existing = await TtsProviderConfigService.get(
-          ctx.db,
-          ctx.user.id,
-        );
-        apiKey = existing?.apiKey ?? undefined;
-      }
+      // form field is empty on every load. Reuse the stored key only when
+      // calling the same server it was saved for.
+      const apiKey = await resolveApiKeyForServer(
+        ctx.db,
+        ctx.user.id,
+        input.baseUrl,
+        input.apiKey,
+      );
       const response = await fetchTtsServer(`${input.baseUrl}/audio/voices`, {
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
         signal: AbortSignal.timeout(10_000),
@@ -159,7 +197,11 @@ export const ttsAppRouter = router({
           message: `TTS server returned ${response.status}`,
         });
       }
-      const data: unknown = await response.json();
+      const rawBody = await readTtsResponseBytes(
+        response,
+        TTS_MAX_DISCOVERY_BYTES,
+      );
+      const data: unknown = JSON.parse(rawBody.toString("utf8"));
       const rawVoices = Array.isArray(data)
         ? data
         : ((data as { voices?: unknown[] })?.voices ?? []);
@@ -224,14 +266,12 @@ export const ttsAppRouter = router({
     )
     .output(z.object({ models: z.array(z.string()) }))
     .mutation(async ({ input, ctx }) => {
-      let apiKey = input.apiKey;
-      if (!apiKey) {
-        const existing = await TtsProviderConfigService.get(
-          ctx.db,
-          ctx.user.id,
-        );
-        apiKey = existing?.apiKey ?? undefined;
-      }
+      const apiKey = await resolveApiKeyForServer(
+        ctx.db,
+        ctx.user.id,
+        input.baseUrl,
+        input.apiKey,
+      );
       const response = await fetchTtsServer(`${input.baseUrl}/models`, {
         headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
         signal: AbortSignal.timeout(10_000),
@@ -242,7 +282,11 @@ export const ttsAppRouter = router({
           message: `TTS server returned ${response.status}`,
         });
       }
-      const data: unknown = await response.json();
+      const rawBody = await readTtsResponseBytes(
+        response,
+        TTS_MAX_DISCOVERY_BYTES,
+      );
+      const data: unknown = JSON.parse(rawBody.toString("utf8"));
       const rawModels = Array.isArray(data)
         ? data
         : ((data as { data?: unknown[] })?.data ?? []);
@@ -274,14 +318,12 @@ export const ttsAppRouter = router({
     )
     .output(z.object({ audio: z.string(), contentType: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      let apiKey = input.apiKey;
-      if (!apiKey) {
-        const existing = await TtsProviderConfigService.get(
-          ctx.db,
-          ctx.user.id,
-        );
-        apiKey = existing?.apiKey ?? undefined;
-      }
+      const apiKey = await resolveApiKeyForServer(
+        ctx.db,
+        ctx.user.id,
+        input.baseUrl,
+        input.apiKey,
+      );
       const response = await fetchTtsServer(`${input.baseUrl}/audio/speech`, {
         method: "POST",
         headers: {
@@ -302,7 +344,10 @@ export const ttsAppRouter = router({
           message: `TTS server returned ${response.status}: ${await ttsErrorBody(response)}`,
         });
       }
-      const buffer = Buffer.from(await response.arrayBuffer());
+      const buffer = await readTtsResponseBytes(
+        response,
+        TTS_MAX_PREVIEW_BYTES,
+      );
       return {
         audio: buffer.toString("base64"),
         contentType: ttsContentType(serverConfig.tts.responseFormat),

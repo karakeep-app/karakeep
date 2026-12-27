@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { isSameTtsServer } from "./services/ttsProviderConfigService";
 import {
   assertTtsUrlAllowed,
+  readResponseBytesWithLimit,
+  ttsErrorBody,
   ttsFetch,
+  TtsResponseTooLargeError,
   TtsUrlNotAllowedError,
 } from "./ttsFetch";
 
@@ -48,5 +52,101 @@ describe("ttsFetch", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(ttsFetch("http://169.254.169.254/")).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("readResponseBytesWithLimit", () => {
+  test("returns body when within limit", async () => {
+    const res = new Response("hello world");
+    const buf = await readResponseBytesWithLimit(res, 11);
+    expect(buf.toString("utf8")).toBe("hello world");
+  });
+
+  test("rejects immediately when Content-Length exceeds limit", async () => {
+    let pulled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull() {
+        pulled = true;
+      },
+    });
+    const res = new Response(stream, {
+      headers: { "content-length": "100" },
+    });
+    await expect(readResponseBytesWithLimit(res, 10)).rejects.toBeInstanceOf(
+      TtsResponseTooLargeError,
+    );
+    expect(pulled).toBe(false);
+  });
+
+  test("aborts streaming response when accumulated bytes exceed limit", async () => {
+    let cancelled = false;
+    let count = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        count++;
+        controller.enqueue(new Uint8Array(6));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const res = new Response(stream);
+    await expect(readResponseBytesWithLimit(res, 10)).rejects.toBeInstanceOf(
+      TtsResponseTooLargeError,
+    );
+    expect(cancelled).toBe(true);
+    expect(count).toBe(2);
+  });
+
+  test("ttsErrorBody bounds huge error bodies without throwing", async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new TextEncoder().encode("x".repeat(2048)));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const res = new Response(stream, { status: 500 });
+    const msg = await ttsErrorBody(res);
+    expect(cancelled).toBe(true);
+    expect(msg.length).toBe(301);
+    expect(msg.endsWith("…")).toBe(true);
+  });
+});
+
+describe("isSameTtsServer", () => {
+  test("matches identical origin and path ignoring trailing slashes", () => {
+    expect(
+      isSameTtsServer("http://localhost:8880/v1", "http://localhost:8880/v1/"),
+    ).toBe(true);
+    expect(
+      isSameTtsServer(
+        "https://TTS.Example.com/v1",
+        "https://tts.example.com/v1",
+      ),
+    ).toBe(true);
+  });
+
+  test("rejects different host, port, scheme, or path", () => {
+    expect(
+      isSameTtsServer("http://localhost:8880/v1", "http://evil.example/v1"),
+    ).toBe(false);
+    expect(
+      isSameTtsServer("http://localhost:8880/v1", "http://localhost:9999/v1"),
+    ).toBe(false);
+    expect(
+      isSameTtsServer(
+        "https://tts.example.com/v1",
+        "http://tts.example.com/v1",
+      ),
+    ).toBe(false);
+    expect(
+      isSameTtsServer(
+        "http://localhost:8880/v1",
+        "http://localhost:8880/other",
+      ),
+    ).toBe(false);
   });
 });

@@ -65,8 +65,88 @@ export async function ttsFetch(
   return fetch(url, { ...init, redirect: "error" });
 }
 
-/** Upstream error bodies are echoed to users; keep them short. */
+export class TtsResponseTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`TTS server response exceeded the ${maxBytes}-byte limit`);
+    this.name = "TtsResponseTooLargeError";
+  }
+}
+
+export const TTS_MAX_PREVIEW_BYTES = 5 * 1024 * 1024; // 5 MiB
+export const TTS_MAX_DISCOVERY_BYTES = 1 * 1024 * 1024; // 1 MiB
+export const TTS_MAX_CHUNK_BYTES = 20 * 1024 * 1024; // 20 MiB
+const TTS_MAX_ERROR_BYTES = 4 * 1024; // 4 KiB
+
+/**
+ * Reads a fetch Response body up to `maxBytes`, aborting the stream as soon as
+ * the limit is exceeded so a malicious or broken provider cannot OOM the server.
+ */
+export async function readResponseBytesWithLimit(
+  response: Response,
+  maxBytes: number,
+  options: { truncate?: boolean } = {},
+): Promise<Buffer> {
+  const { truncate = false } = options;
+  const contentLengthHeader = response.headers.get("content-length");
+  if (!truncate && contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new TtsResponseTooLargeError(maxBytes);
+    }
+  }
+
+  if (!response.body) {
+    return Buffer.alloc(0);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value || value.byteLength === 0) {
+        continue;
+      }
+      if (total + value.byteLength > maxBytes) {
+        if (truncate) {
+          const remaining = maxBytes - total;
+          if (remaining > 0) {
+            chunks.push(Buffer.from(value.subarray(0, remaining)));
+            total += remaining;
+          }
+          await reader.cancel().catch(() => undefined);
+          break;
+        }
+        await reader.cancel().catch(() => undefined);
+        throw new TtsResponseTooLargeError(maxBytes);
+      }
+      chunks.push(Buffer.from(value));
+      total += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
+/** Upstream error bodies are echoed to users; keep them bounded and short. */
 export async function ttsErrorBody(response: Response): Promise<string> {
-  const text = await response.text().catch(() => "");
-  return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+  try {
+    const buf = await readResponseBytesWithLimit(
+      response,
+      TTS_MAX_ERROR_BYTES,
+      { truncate: true },
+    );
+    const text = buf.toString("utf8");
+    return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+  } catch {
+    return "";
+  }
 }

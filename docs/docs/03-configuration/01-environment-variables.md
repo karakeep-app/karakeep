@@ -186,12 +186,16 @@ The TTS server connection (base URL, API key, model, voice) is configured per-us
 
 The env vars below only tune the background worker that talks to whatever server each user has configured:
 
-| Name               | Required | Default    | Description                                                                                              |
-| ------------------ | -------- | ---------- | --------------------------------------------------------------------------------------------------------- |
-| TTS_TIMEOUT_SEC     | No       | 120        | How long to wait for each chunk synthesis request before timing out.                                       |
-| TTS_NUM_WORKERS     | No       | 1          | Number of concurrent workers for text-to-speech generation.                                                |
-| TTS_RESPONSE_FORMAT | No       | mp3        | Audio format requested from the TTS server (`mp3`, `wav`, `opus`, `aac` or `flac`). Chunks already generated in another format keep playing. |
-| TTS_JOB_TIMEOUT_SEC | No       | 300        | How long to wait for a full text-to-speech job (all chunks of an article) to finish before timing out.      |
+<div className="config-table" data-section="tts">
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| TTS_TIMEOUT_SEC | No | 120 | How long to wait for a text-to-speech request to the provider before timing out. |
+| TTS_NUM_WORKERS | No | 1 | Number of concurrent text-to-speech generation jobs. |
+| TTS_JOB_TIMEOUT_SEC | No | 300 | How long to wait for a text-to-speech job to finish before timing out. |
+| TTS_RESPONSE_FORMAT | No | mp3 | Audio format requested from the text-to-speech provider. Allowed values are `mp3`, `wav`, `opus`, `aac`, `flac`. |
+
+</div>
 
 ## Crawler Configs
 

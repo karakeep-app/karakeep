@@ -8,8 +8,10 @@ import {
   addLogFields,
   newAssetId,
   QuotaService,
+  readResponseBytesWithLimit,
   saveAsset,
   silentDeleteAsset,
+  TTS_MAX_CHUNK_BYTES,
   TtsProviderConfig,
   TtsProviderConfigService,
   ttsErrorBody,
@@ -117,7 +119,7 @@ export async function synthesizeChunk(
       `TTS server returned ${response.status}: ${await ttsErrorBody(response)}`,
     );
   }
-  return Buffer.from(await response.arrayBuffer());
+  return readResponseBytesWithLimit(response, TTS_MAX_CHUNK_BYTES);
 }
 
 export async function runTts(job: DequeuedJob<ZTtsRequest>) {

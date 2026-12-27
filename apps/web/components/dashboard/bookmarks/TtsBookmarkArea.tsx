@@ -440,7 +440,26 @@ function useParagraphHighlight(
   index: number,
   active: boolean,
 ) {
-  const mapRef = useRef<(Element | null)[] | null>(null);
+  const cacheRef = useRef<{
+    root: Element;
+    chunks: string[];
+    map: (Element | null)[];
+  } | null>(null);
+  const [layoutTick, setLayoutTick] = useState(0);
+
+  // Reader content is mounted in both desktop and mobile layouts, switching
+  // visibility at the `lg` breakpoint (1024px). Re-run highlight when the
+  // viewport crosses that boundary so the highlight moves to the visible copy.
+  useEffect(() => {
+    if (!active || typeof window === "undefined" || !window.matchMedia) {
+      return;
+    }
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setLayoutTick((n) => n + 1);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [active]);
+
   useEffect(() => {
     clearHighlight();
     if (!active || !chunks?.length) {
@@ -454,20 +473,26 @@ function useParagraphHighlight(
     if (!root) {
       return;
     }
-    let map = mapRef.current;
+    let cache = cacheRef.current;
     if (
-      !map ||
-      (map[index] && !map[index].isConnected) ||
-      !map.some((e) => e?.isConnected)
+      !cache ||
+      cache.root !== root ||
+      cache.chunks !== chunks ||
+      (cache.map[index] && !cache.map[index].isConnected) ||
+      !cache.map.some((e) => e?.isConnected)
     ) {
-      map = mapRef.current = mapChunksToBlocks(chunks, root);
+      cache = cacheRef.current = {
+        root,
+        chunks,
+        map: mapChunksToBlocks(chunks, root),
+      };
     }
-    const el = map[index];
+    const el = cache.map[index];
     if (el) {
       el.classList.add("tts-active");
       el.scrollIntoView({ block: "center", behavior: "smooth" });
     }
-  }, [active, chunks, index]);
+  }, [active, chunks, index, layoutTick]);
   useEffect(() => clearHighlight, []);
 }
 
