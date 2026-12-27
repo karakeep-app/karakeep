@@ -60,6 +60,8 @@ patchedDependencies:
   # them, so they could reach internal addresses.
   # Keep non-UTF-8 pages' bytes intact when injecting init scripts into the
   # document (autoconsent garbled ISO-8859-1/Shift_JIS pages, #3250).
+  # Handle the rejection of an unawaited call when a page closes during setup,
+  # which crashed the workers (#3707).
   patchright-core@1.59.4: patches/patchright-core@1.59.4.patch
   # React Native's prebuilt core (Expo SDK 58) only exposes <React/...> headers,
   # so the quoted "RCTBridge.h" import no longer resolves.

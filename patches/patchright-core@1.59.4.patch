@@ -97,3 +97,20 @@ index 5e5423d1cddcaf162d6793536fc1bcebfbcf7d87..87c8d73f16314e9b9591229114571a49
      const responseHeaders = splitSetCookieHeader(response.headers);
      await catchDisallowedErrors(async () => {
        await this._session.send("Fetch.fulfillRequest", {
+diff --git a/lib/server/chromium/crPage.js b/lib/server/chromium/crPage.js
+index 303eaff594ec223d9dd15eba76136d01b51b8615..63381e3056ac42f22cfbd96a26d7feda1ec7f517 100644
+--- a/lib/server/chromium/crPage.js
++++ b/lib/server/chromium/crPage.js
+@@ -77,7 +77,11 @@ class CRPage {
+     this.updateOffline();
+     this.updateExtraHTTPHeaders();
+     this.updateHttpCredentials();
+-    this._networkManager.setRequestInterception(true);
++    // Karakeep patch: nothing awaits this call, so if the page closes while its
++    // commands are in flight, the rejection goes unhandled and crashes the
++    // process. FrameSession._initialize() below reports real setup failures.
++    this._networkManager.setRequestInterception(true).catch(() => {
++    });
+     this.initScriptTag = import_crypto.default.randomBytes(20).toString("hex");
+     this._mainFrameSession = new FrameSession(this, client, targetId, null);
+     this._sessions.set(targetId, this._mainFrameSession);
