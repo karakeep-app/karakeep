@@ -619,7 +619,7 @@ export default function BookmarkPreview({
     activeDialog?.bookmarkId === bookmark.id ? activeDialog.dialog : null;
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full min-h-0 w-full overflow-hidden">
       {/* Render original layout for wide screens (kept in SSR until hydrated, then inactive branch unmounts) */}
       {isWide !== false && (
         <div className="relative hidden h-full flex-col overflow-hidden bg-card lg:flex">
