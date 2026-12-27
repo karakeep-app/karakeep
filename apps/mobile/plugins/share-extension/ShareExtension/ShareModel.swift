@@ -111,8 +111,11 @@ final class ShareModel: ObservableObject {
       } catch APIError.rejected(let message) {
         self.setPhase(.failed(message: message, canRetry: true))
       } catch {
+        // If the backup is gone, the app has signed out or taken over, so it
+        // can't go back in the queue.
+        let isOurs = backup.map { (try? FileManager.default.removeItem(at: $0)) != nil } ?? false
         self.setPhase(
-          queue()
+          isOurs && queue()
             ? .queued : .failed(message: L("sharing.unreachable"), canRetry: true))
       }
     }
@@ -203,7 +206,6 @@ final class ShareModel: ObservableObject {
   // MARK: - Editing what was saved
 
   func toggle(_ tag: Tag) {
-    let previous = tags
     let attach = !tags.contains(tag)
     withAnimation(.snappy) {
       if attach { tags.append(tag) } else { tags.removeAll { $0 == tag } }
@@ -211,7 +213,7 @@ final class ShareModel: ObservableObject {
     edit { api, id in
       try await api.setTag(tag.name, attached: attach, on: id)
     } undo: {
-      self.tags = previous
+      if attach { self.tags.removeAll { $0 == tag } } else { self.tags.append(tag) }
     }
   }
 
