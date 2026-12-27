@@ -63,7 +63,10 @@
     "number_max": "请输入不大于 {{count}} 的数字",
     "select_at_least_other": "请至少选择 {{count}} 项",
     "url": "请输入完整的 URL，例如 https://example.com",
-    "email": "请输入有效的电子邮件地址，例如 name@example.com"
+    "email": "请输入有效的电子邮件地址，例如 name@example.com",
+    "string_min_one": "至少使用 {{count}} 个字符",
+    "string_max_one": "最多使用 {{count}} 个字符",
+    "select_at_least_one": "至少选择 {{count}} 项"
   },
   "layouts": {
     "masonry": "瀑布流",
@@ -242,7 +245,8 @@
         "remove_confirm_description": "这会清除您当前的头像照片。",
         "title": "头像照片",
         "remove": "移除虚拟形象"
-      }
+      },
+      "password_hint_one": "至少使用 {{count}} 个字符。"
     },
     "ai": {
       "ai_settings": "AI 设置",
@@ -514,7 +518,11 @@
       "deleted_count_other": "已删除 {{count}} 个书签。",
       "action_failed": "{{total}} 个中有 {{count}} 个失败。",
       "delete_title_other": "删除 {{count}} 个书签？",
-      "delete_description": "这将永久删除所选书签及其附件、高亮和笔记。此操作无法撤销。"
+      "delete_description": "这将永久删除所选书签及其附件、高亮和笔记。此操作无法撤销。",
+      "result_count_one": "有 {{count}} 条链接待检查",
+      "queued_count_one": "{{count}} 条链接已排队等待重新抓取。",
+      "deleted_count_one": "已删除 {{count}} 条书签。",
+      "delete_title_one": "删除 {{count}} 条书签？"
     },
     "webhooks": {
       "edit_webhook": "编辑网络钩子",
@@ -583,7 +591,8 @@
       "sort_label": "附件排序",
       "sort_size": "最大优先",
       "sort_newest": "最新优先",
-      "total_other": "{{count}} 个附件 · {{size}}"
+      "total_other": "{{count}} 个附件 · {{size}}",
+      "total_one": "{{count}} 个附件 · {{size}}"
     },
     "rules": {
       "if": "如果...",
@@ -683,7 +692,8 @@
         "activity_by_day": "按天统计的活动",
         "busiest_around": "最活跃时段：{{hour}} 左右",
         "all_time": "全部时间",
-        "bar_other": "{{label}}：{{count}} 个书签"
+        "bar_other": "{{label}}：{{count}} 个书签",
+        "bar_one": "{{label}}：{{count}} 条书签"
       },
       "storage_breakdown": {
         "title": "存储细分"
@@ -742,7 +752,27 @@
       "pro_feature_bookmarks": "50,000 个书签",
       "pro_feature_storage": "50GB 存储空间",
       "pro_feature_ai_tagging": "AI 驱动的标签功能",
-      "pro_feature_full_text_search": "全文检索"
+      "pro_feature_full_text_search": "全文检索",
+      "referrals": {
+        "title": "邀请好友",
+        "description": "分享你的邀请链接。好友订阅付费计划后，{{days}} 天后你的订阅将免费延长 1 个月。",
+        "description_short": "分享邀请链接，好友订阅后即可赚取免费月份。",
+        "your_link": "你的邀请链接",
+        "copy_link": "复制链接",
+        "copied": "已复制",
+        "link_copied": "邀请链接已复制到剪贴板",
+        "free_months_earned": "已赚取的免费月份",
+        "pending_referrals": "待确认",
+        "ineligible_free": "订阅付费计划后即可获取邀请链接并赚取免费月份。",
+        "ineligible_in_app": "邀请链接目前仅适用于通过网页付费的订阅。",
+        "ineligible_custom_tier": "自定义计划不支持邀请奖励。",
+        "ineligible_payment_failed": "更新你的付款方式以重新启用邀请奖励。",
+        "ineligible_canceled": "重新订阅以重新启用邀请链接并赚取免费月份。",
+        "invite_page_title": "你受邀加入 Karakeep",
+        "invite_page_description": "一款支持 AI 标签和全文搜索的万能收藏应用。",
+        "invite_page_cta": "继续注册",
+        "signup_referred_notice": "你是由好友邀请注册的。"
+      }
     },
     "import_sessions": {
       "title": "导入会话",
@@ -894,6 +924,18 @@
     },
     "reading": {
       "title": "阅读"
+    },
+    "connected_apps": {
+      "connected_apps": "已连接的应用",
+      "page_description": "可以访问你的 Karakeep 账户的应用。",
+      "no_apps": "暂无已连接的应用",
+      "no_apps_description": "你授权访问账户的应用会显示在这里。",
+      "website": "网站",
+      "connected": "已连接",
+      "disconnect": "断开连接",
+      "disconnect_title": "断开应用连接？",
+      "disconnect_description": "“{{name}}”将立即失去对你账户的访问权限。如需再次使用，请从该应用重新连接。",
+      "disconnected": "应用已断开连接"
     }
   },
   "admin": {
@@ -1068,6 +1110,20 @@
       "email_address": "电子邮件地址",
       "send_invitation": "发送邀请",
       "revoke_confirmation": "撤销对 {{email}} 的邀请？此操作无法撤销。"
+    },
+    "misconfigurations": {
+      "title": "推荐设置",
+      "description": "我们为运行此服务器推荐的设置。",
+      "notice_one": "此服务器有 {{count}} 项推荐设置尚未配置。",
+      "notice_other": "此服务器有 {{count}} 项推荐设置尚未配置。",
+      "review": "查看",
+      "all_set": "所有推荐设置均已配置。",
+      "how_to_fix": "设置此环境变量并重启服务器：",
+      "learn_more": "了解更多",
+      "db_wal_mode": {
+        "title": "数据库 WAL 模式",
+        "description": "WAL 模式可提升数据库速度，并允许在写入时同时读取。除非数据库位于网络驱动器上，否则建议开启。"
+      }
     }
   },
   "options": {
@@ -1147,7 +1203,8 @@
       "failed_to_revoke": "撤销邀请失败",
       "pending": "待定",
       "revoke": "撤销",
-      "declined": "已拒绝"
+      "declined": "已拒绝",
+      "added_by": "由 {{name}} 添加"
     },
     "leave_list": {
       "title": "离开列表",
@@ -1220,7 +1277,8 @@
       "failed": "无法检查匹配项",
       "fix_query": "修正搜索查询以查看哪些书签匹配。",
       "no_matches": "目前没有匹配的书签",
-      "no_matches_description": "您仍然可以创建它。书签一旦匹配就会加入此列表。"
+      "no_matches_description": "您仍然可以创建它。书签一旦匹配就会加入此列表。",
+      "count_one": "{{count}} 条书签匹配"
     },
     "query_invalid": "无法解析此查询。请检查附近内容：{{text}}",
     "query_plain_text": "智能列表需要使用 tag: 或 is: 等限定符，不允许使用纯文本：{{text}}",
@@ -1236,7 +1294,9 @@
     "no_lists_yet_description": "手动列表包含您添加的书签。智能列表会根据搜索自动填充。",
     "pinned": "已置顶",
     "smart_badge": "智能",
-    "your_lists": "您的列表"
+    "your_lists": "您的列表",
+    "create_new": "创建新列表",
+    "create_named": "创建“{{name}}”"
   },
   "tags": {
     "all_tags": "所有标签",
@@ -1368,7 +1428,8 @@
     "crawl_failed": "无法获取此页面",
     "continue_reading": "从上次结束的地方继续",
     "continue_reading_percent": "从上次结束的地方继续（{{percent}}%）",
-    "continue_button": "继续"
+    "continue_button": "继续",
+    "tweet_unavailable": "此帖子在 X 上不可用。"
   },
   "editor": {
     "multiple_urls_dialog_title": "将 URL 导入为单独的书签？",
@@ -1466,7 +1527,10 @@
       "preserve_pdf": "正在保存 PDF",
       "preserve_video": "视频下载已加入队列",
       "update_banner": "横幅已更新",
-      "uploading_banner": "正在上传横幅..."
+      "uploading_banner": "正在上传横幅...",
+      "bulk_added_to_list_one": "{{count}} 条书签已添加到列表",
+      "bulk_tag_added_one": "标签“{{tag}}”已添加到 {{count}} 条书签",
+      "bulk_tag_removed_one": "标签“{{tag}}”已从 {{count}} 条书签中移除"
     },
     "lists": {
       "created": "列表已创建",
@@ -1494,7 +1558,8 @@
       "instructions": "对于每条建议，选择要保留的标签，其他标签将合并到其中。",
       "keep": "保留 {{tag}}",
       "merged": "标签已合并",
-      "all_applied": "已应用所有建议"
+      "all_applied": "已应用所有建议",
+      "suggestion_count_one": "你有 {{count}} 条标签合并建议。"
     },
     "description": "合并看起来重复的标签，让您的书签库更整洁。"
   },
@@ -1505,7 +1570,8 @@
     "expand_note": "展开笔记",
     "empty_title": "此列表还没有书签",
     "not_found_title": "未找到列表",
-    "not_found_description": "您要查找的列表不存在或可能已被删除。"
+    "not_found_description": "您要查找的列表不存在或可能已被删除。",
+    "bookmark_count_one": "{{count}} 条书签"
   },
   "search": {
     "no_results_title": "没有匹配结果",
@@ -1578,7 +1644,10 @@
     "unavailable_browse": "您仍然可以浏览标签和列表。",
     "keyword_placeholder": "搜索标题、文本、URL 和标签…",
     "hybrid_placeholder": "按词汇或含义搜索…",
-    "semantic_placeholder": "描述你记忆中的内容…"
+    "semantic_placeholder": "描述你记忆中的内容…",
+    "in_collection": "在 {{name}} 中搜索",
+    "in_shared_list": "在 {{name}} 中搜索你的书签",
+    "search_all": "搜索所有书签"
   },
   "dialogs": {
     "bookmarks": {
@@ -1594,7 +1663,8 @@
       "bulk_tags_none": "这些书签都还没有标签。",
       "bulk_tag_count": "{{count}} / {{total}}",
       "bulk_tag_add_to_all": "将 {{name}} 添加到全部",
-      "bulk_edit_tags_title": "编辑 {{count}} 个书签的标签"
+      "bulk_edit_tags_title": "编辑 {{count}} 个书签的标签",
+      "bulk_delete_named_description_one": "删除 {{count}} 条书签？此操作无法撤销。"
     }
   },
   "highlights": {
@@ -1674,13 +1744,17 @@
       "after_other": "件值得留下的东西。",
       "links": "链接",
       "notes": "笔记",
-      "files": "文件"
+      "files": "文件",
+      "after_one": "件值得收藏的东西。"
     },
     "calendar": {
       "after_other": "天里，你至少保存了一项内容。",
       "streak_other": "你最长连续保存了 {{count}} 天。",
       "busiest_other": "你最忙的一天是 {{date}}，保存了 {{count}} 项。",
-      "day": "{{date}}：{{count}} 项"
+      "day": "{{date}}：{{count}} 项",
+      "after_one": "天至少收藏了一次。",
+      "streak_one": "你最长的连续收藏记录是 {{count}} 天。",
+      "busiest_one": "你最忙碌的一天是 {{date}}，共收藏了 {{count}} 次。"
     },
     "rhythm": {
       "after": "是你保存最多的时段。",
@@ -1689,7 +1763,8 @@
     },
     "sites": {
       "title": "你一再回访的网站",
-      "count_other": "{{count}} 次保存"
+      "count_other": "{{count}} 次保存",
+      "count_one": "收藏 {{count}} 次"
     },
     "tags": {
       "title": "你关注的话题"
@@ -1721,7 +1796,8 @@
       "streak_value_other": "{{count}} 天",
       "peak_hour": "高峰时段",
       "top_site": "热门网站",
-      "top_tag": "热门标签"
+      "top_tag": "热门标签",
+      "streak_value_one": "{{count}} 天"
     },
     "share": "分享此卡片",
     "download": "将此卡片保存为图片",
@@ -1781,12 +1857,33 @@
     "toasts": {
       "failed": "无法发送报告，请稍后重试。",
       "sent": "报告已发送"
-    }
+    },
+    "view_diagnostics_one": "查看将发送的内容（{{count}} 条近期错误）"
   },
   "errors": {
     "page_not_found": "页面未找到",
     "go_back": "返回",
     "go_home": "返回主页",
     "try_again": "重试"
+  },
+  "oauth": {
+    "authorize_client": "授权 {{client}}",
+    "wants_access": "{{client}} 想要访问你的 Karakeep 账户（{{email}}）。",
+    "this_will_allow": "这将允许它：",
+    "permissions": {
+      "karakeep": "读取和修改你的书签、列表、标签和高亮，并查看其附件",
+      "profile": "查看你的姓名和头像",
+      "email": "查看你的电子邮件地址",
+      "offline_access": "无需再次登录即可保持连接"
+    },
+    "application": "应用：{{uri}}",
+    "redirect_to": "你将被重定向回：{{host}}",
+    "trust_warning": "请仅授权你信任的应用。",
+    "allow": "允许",
+    "allowing": "正在允许...",
+    "deny": "拒绝",
+    "denying": "正在拒绝...",
+    "invalid_request": "无效请求",
+    "invalid_request_description": "此授权请求无效或已过期。请从发送你到此页面的应用重新开始。"
   }
 }
