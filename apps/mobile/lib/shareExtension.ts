@@ -17,6 +17,11 @@ function sharedDirectory() {
   return container && new Directory(container, "share-extension");
 }
 
+function queueDirectory() {
+  const directory = sharedDirectory();
+  return directory && new Directory(directory, "queue");
+}
+
 /**
  * Hands the extension what it needs to reach the server. Without an API key it
  * knows that nobody is signed in.
@@ -38,23 +43,19 @@ export async function updateShareExtension(settings: Settings) {
   }
 }
 
-const zQueuedShare = z.union([
-  z.object({
-    type: z.literal("link"),
-    url: z.string(),
-    savedAt: z.number(),
-  }),
-  z.object({
-    type: z.literal("text"),
-    text: z.string(),
-    savedAt: z.number(),
-  }),
-]);
+const zQueuedShare = z.object({
+  share: z.union([
+    z.object({ type: z.literal("link"), url: z.string() }),
+    z.object({ type: z.literal("text"), text: z.string() }),
+  ]),
+  savedAt: z.number(),
+  // Set while the extension is still trying to send it.
+  sendingUntil: z.number().optional(),
+});
 
 /** Takes over what the extension couldn't send, oldest first. */
 export function takeQueuedShares() {
-  const directory = sharedDirectory();
-  const queue = directory && new Directory(directory, "queue");
+  const queue = queueDirectory();
   if (!queue?.exists) {
     return [];
   }
@@ -64,11 +65,21 @@ export function takeQueuedShares() {
       if (!(file instanceof File)) {
         return [];
       }
-      const share = zQueuedShare.safeParse(parseJson(file.textSync()));
+      const queued = zQueuedShare.safeParse(parseJson(file.textSync()));
+      if ((queued.data?.sendingUntil ?? 0) > Date.now()) {
+        return [];
+      }
       file.delete();
-      return share.success ? [share.data] : [];
+      return queued.success ? [queued.data] : [];
     })
     .sort((a, b) => a.savedAt - b.savedAt);
+}
+
+export function clearQueuedShares() {
+  const queue = queueDirectory();
+  if (queue?.exists) {
+    queue.delete();
+  }
 }
 
 function parseJson(text: string): unknown {

@@ -44,9 +44,13 @@ final class ShareModel: ObservableObject {
   private var content: SharedContent?
   private(set) var api: KarakeepAPI?
   private var bookmarkIds: [String] = []
+  /// The files that were saved before retrying the ones that failed.
+  private var savedFiles: [SavedBookmark] = []
   /// Edits run one after the other, so quick taps can't overtake each other.
   private var lastEdit: Task<Void, Never>?
   private var closeTask: Task<Void, Never>?
+  /// Finds the lists of a bookmark that was saved before.
+  private(set) var existingLists: Task<Void, Never>?
 
   init(items: [NSExtensionItem]) {
     self.items = items
@@ -80,41 +84,36 @@ final class ShareModel: ObservableObject {
       return setPhase(.failed(message: L("sharing.unsupported"), canRetry: false))
     }
 
-    // Stays queued until the server answers, in case iOS stops the extension
-    // before that.
-    let queued = input.flatMap { try? AppGroup.queue($0) }
-    func unqueue() {
-      if let queued { try? FileManager.default.removeItem(at: queued) }
-    }
+    func queue() -> Bool { input.flatMap { try? AppGroup.queue($0) } != nil }
 
     guard let credentials = AppGroup.credentials() else {
-      return setPhase(queued == nil ? .signedOut : .queuedUntilAppOpens)
+      return setPhase(queue() ? .queuedUntilAppOpens : .signedOut)
     }
-    guard let api = KarakeepAPI(credentials) else {
-      unqueue()
-      return setPhase(.signedOut)
-    }
+    guard let api = KarakeepAPI(credentials) else { return setPhase(.signedOut) }
     self.api = api
 
+    // In case iOS stops the extension before the server answers. Requests time
+    // out sooner than this.
+    let backup = input.flatMap {
+      try? AppGroup.queue($0, sendingUntil: Date(timeIntervalSinceNow: 30))
+    }
+
     await withBackgroundTime {
+      defer { if let backup { try? FileManager.default.removeItem(at: backup) } }
       do {
         if let input {
-          let saved = try await api.createBookmark(input)
-          unqueue()
-          self.didSave([saved])
+          self.didSave([try await api.createBookmark(input)])
         } else {
           try await self.saveFiles(files, with: api)
         }
       } catch APIError.unauthorized {
-        unqueue()
         self.setPhase(.signedOut)
       } catch APIError.rejected(let message) {
-        unqueue()
         self.setPhase(.failed(message: message, canRetry: true))
       } catch {
         self.setPhase(
-          queued == nil
-            ? .failed(message: L("sharing.unreachable"), canRetry: true) : .queued)
+          queue()
+            ? .queued : .failed(message: L("sharing.unreachable"), canRetry: true))
       }
     }
   }
@@ -133,7 +132,8 @@ final class ShareModel: ObservableObject {
       }
     }
     if saved.isEmpty, let firstError { throw firstError }
-    if failed.isEmpty { return didSave(saved) }
+    savedFiles += saved
+    if failed.isEmpty { return didSave(savedFiles) }
     AppGroup.markUsed()
     // So retrying doesn't save the others twice.
     content = .files(failed)
@@ -153,9 +153,9 @@ final class ShareModel: ObservableObject {
       tags = bookmark.tags
       note = bookmark.note ?? ""
       isFavourited = bookmark.favourited
-      Task {
+      existingLists = Task {
         if let lists = try? await api?.lists(of: bookmark.id) {
-          listIds.formUnion(lists.map(\.id))
+          listIds = Set(lists.map(\.id))
         }
       }
     }

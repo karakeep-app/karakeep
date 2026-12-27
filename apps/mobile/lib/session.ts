@@ -10,7 +10,7 @@ import { resetOfflineDownloads } from "./offlineSync";
 import { clearPendingBookmarks } from "./pendingBookmarks";
 import { resetPurchasesUser } from "./purchases";
 import useAppSettings from "./settings";
-import { takeQueuedShares } from "./shareExtension";
+import { clearQueuedShares } from "./shareExtension";
 
 export function useSession() {
   const { settings, setSettings } = useAppSettings();
@@ -44,7 +44,7 @@ export function useSession() {
     // once the key is gone, so a save failing in between can't queue after.
     await signedOut;
     clearPendingBookmarks();
-    takeQueuedShares();
+    clearQueuedShares();
   }, [deleteKey, queryClient, settings, setSettings]);
 
   return {

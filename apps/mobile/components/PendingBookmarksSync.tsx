@@ -36,11 +36,13 @@ export function PendingBookmarksSync() {
       return;
     }
     const sync = () => {
-      for (const { savedAt, ...share } of takeQueuedShares()) {
+      for (const { share, savedAt } of takeQueuedShares()) {
         queuePendingBookmark(settings, share, savedAt);
       }
       if (takeShareExtensionUse()) {
         void queryClient.invalidateQueries(api.bookmarks.pathFilter());
+        void queryClient.invalidateQueries(api.lists.pathFilter());
+        void queryClient.invalidateQueries(api.tags.pathFilter());
         if (!settings.shareSheetTipSeen) {
           void setSettings({ ...settings, shareSheetTipSeen: true });
         }

@@ -19,6 +19,7 @@ enum SharedContent {
   /// Apps often attach several things at once, like a link with its preview
   /// image, so a link wins over files, and files win over their caption.
   static func load(from items: [NSExtensionItem]) async -> SharedContent? {
+    removeOldFiles()
     let providers = items.flatMap { $0.attachments ?? [] }
 
     for provider in providers {
@@ -44,6 +45,21 @@ enum SharedContent {
       }
     }
     return nil
+  }
+
+  /// Files copied for earlier shares. Recent ones may still be uploading.
+  private static func removeOldFiles() {
+    let files = try? FileManager.default.contentsOfDirectory(
+      at: FileManager.default.temporaryDirectory,
+      includingPropertiesForKeys: [.addedToDirectoryDateKey])
+    for file in files ?? [] {
+      // The copies keep the creation date of the original.
+      let added = try? file.resourceValues(forKeys: [.addedToDirectoryDateKey])
+        .addedToDirectoryDate
+      if let added, added.timeIntervalSinceNow < -3600 {
+        try? FileManager.default.removeItem(at: file)
+      }
+    }
   }
 
   private static func firstLink(in text: String) -> String? {
@@ -113,15 +129,23 @@ extension NSItemProvider {
   }
 
   fileprivate func file() async -> SharedFile? {
-    let types = registeredTypeIdentifiers.compactMap { UTType($0) }
-    if let type = types.first(where: { type in
+    func isUploadable(_ type: UTType) -> Bool {
       Self.uploadable.contains { type.conforms(to: $0) }
-    }) {
-      return await copyFile(type)
     }
-    guard let type = types.first(where: { $0.conforms(to: .image) }),
-      let original = await copyFile(type)
-    else { return nil }
+    let types = registeredTypeIdentifiers.compactMap { UTType($0) }
+    if let type = types.first(where: isUploadable) { return await copyFile(type) }
+
+    var original: SharedFile?
+    if let type = types.first(where: { $0.conforms(to: .image) }) {
+      original = await copyFile(type)
+    } else if let source = await object(URL.self), source.isFileURL,
+      let type = UTType(filenameExtension: source.pathExtension)
+    {
+      // Some apps only say where the file is, not what it is.
+      if isUploadable(type) { return SharedFile(copying: source, as: type) }
+      if type.conforms(to: .image) { original = SharedFile(copying: source, as: type) }
+    }
+    guard let original else { return nil }
     defer { try? FileManager.default.removeItem(at: original.url) }
     return original.convertedToJPEG()
   }
@@ -130,21 +154,22 @@ extension NSItemProvider {
     await withCheckedContinuation { continuation in
       _ = loadFileRepresentation(forTypeIdentifier: type.identifier) { source, _ in
         // The original is deleted as soon as this returns.
-        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-          .appendingPathExtension(type.preferredFilenameExtension ?? "")
-        guard let source, (try? FileManager.default.copyItem(at: source, to: copy)) != nil else {
-          return continuation.resume(returning: nil)
-        }
-        continuation.resume(
-          returning: SharedFile(
-            url: copy, name: source.lastPathComponent,
-            mimeType: type.preferredMIMEType ?? "application/octet-stream"))
+        continuation.resume(returning: source.flatMap { SharedFile(copying: $0, as: type) })
       }
     }
   }
 }
 
 extension SharedFile {
+  fileprivate init?(copying source: URL, as type: UTType) {
+    let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      .appendingPathExtension(type.preferredFilenameExtension ?? "")
+    guard (try? FileManager.default.copyItem(at: source, to: copy)) != nil else { return nil }
+    self.init(
+      url: copy, name: source.lastPathComponent,
+      mimeType: type.preferredMIMEType ?? "application/octet-stream")
+  }
+
   /// For HEIC and other formats the server doesn't take. Decodes at a capped
   /// size, since a full 48 MP photo is over the memory limit for extensions.
   fileprivate func convertedToJPEG() -> SharedFile? {

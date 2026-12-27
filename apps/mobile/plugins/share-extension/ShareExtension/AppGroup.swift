@@ -37,15 +37,18 @@ enum AppGroup {
       .appendingPathComponent("share-extension", isDirectory: true)
   }
 
-  /// Leaves a link or text for the app to save the next time it's opened.
+  /// Leaves a link or text for the app to save the next time it's opened. The
+  /// app skips it until `sendingUntil`, so that they don't both send it.
   /// Deleting the returned file takes it back.
-  static func queue(_ input: BookmarkInput) throws -> URL {
-    var item: [String: Any] = ["savedAt": Int(Date().timeIntervalSince1970 * 1000)]
+  static func queue(_ input: BookmarkInput, sendingUntil: Date? = nil) throws -> URL {
+    let share: [String: String]
     switch input {
-    case .link(let url): item["type"] = "link"; item["url"] = url
-    case .text(let text): item["type"] = "text"; item["text"] = text
+    case .link(let url): share = ["type": "link", "url": url]
+    case .text(let text): share = ["type": "text", "text": text]
     case .asset: throw CocoaError(.featureUnsupported)
     }
+    var item: [String: Any] = ["share": share, "savedAt": milliseconds(Date())]
+    if let sendingUntil { item["sendingUntil"] = milliseconds(sendingUntil) }
     guard let folder = directory?.appendingPathComponent("queue", isDirectory: true) else {
       throw CocoaError(.fileNoSuchFile)
     }
@@ -53,6 +56,10 @@ enum AppGroup {
     let file = folder.appendingPathComponent("\(UUID().uuidString).json")
     try JSONSerialization.data(withJSONObject: item).write(to: file, options: .atomic)
     return file
+  }
+
+  private static func milliseconds(_ date: Date) -> Int {
+    Int(date.timeIntervalSince1970 * 1000)
   }
 
   /// Tells the app to refresh its bookmarks, and that people have found the

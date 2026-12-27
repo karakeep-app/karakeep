@@ -161,8 +161,8 @@ struct ShareCard: View {
             icon: model.isFavourited ? "star.fill" : "star",
             label: L("bookmark_actions.favourite"), isOn: model.isFavourited
           ) {
-            model.cancelClose()
             model.toggleFavourite()
+            model.scheduleClose()
           }
         }
         .disabled(!model.phase.isSaved)

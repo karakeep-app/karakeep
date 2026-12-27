@@ -191,6 +191,7 @@ struct ListsEditor: View {
 
   @State private var query = ""
   @State private var rows: [Row]?
+  @State private var loadFailed = false
 
   private var visibleRows: [Row] {
     (rows ?? []).filter { query.isEmpty || $0.list.name.localizedCaseInsensitiveContains(query) }
@@ -210,7 +211,9 @@ struct ListsEditor: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .overlay {
-        if rows == nil {
+        if loadFailed {
+          Text(L("sharing.unreachable")).foregroundStyle(.secondary)
+        } else if rows == nil {
           ProgressView()
         } else if visibleRows.isEmpty {
           Text(query.isEmpty ? L("manage_lists.no_lists") : L("manage_lists.no_matching"))
@@ -218,7 +221,15 @@ struct ListsEditor: View {
         }
       }
     }
-    .task { rows = Self.rows(from: (try? await model.api?.lists()) ?? []) }
+    .task {
+      guard let lists = try? await model.api?.lists() else {
+        loadFailed = !Task.isCancelled
+        return
+      }
+      // Otherwise its current lists could show up unchecked.
+      await model.existingLists?.value
+      rows = Self.rows(from: lists)
+    }
   }
 
   private func rowButton(_ row: Row) -> some View {
