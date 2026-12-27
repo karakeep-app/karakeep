@@ -54,13 +54,13 @@ patchedDependencies:
   # process death, and don't replay the task's launch share on reopen (#513).
   # JS: don't truncate shared URLs at parentheses and other valid URL chars (#2219).
   expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
-  # Detach service worker targets that Chrome reports without a browserContextId
-  # instead of failing an assertion that crashes connectOverCDP().
   # Close shared workers started in our contexts: request routing doesn't cover
   # them, so they could reach internal addresses.
-  # Keep non-UTF-8 pages' bytes intact when injecting init scripts into the
-  # document (autoconsent garbled ISO-8859-1/Shift_JIS pages, #3250).
-  patchright-core@1.59.4: patches/patchright-core@1.59.4.patch
+  # Leave targets in browser contexts created by other CDP clients alone, instead
+  # of adopting them and e.g. dismissing their dialogs.
+  # Don't override the user agent in web workers: the override lacks client hint
+  # brands, so workers reported different ones than the page (a bot signal).
+  patchright-core@1.66.1: patches/patchright-core@1.66.1.patch
   # React Native's prebuilt core (Expo SDK 58) only exposes <React/...> headers,
   # so the quoted "RCTBridge.h" import no longer resolves.
   "@react-native-menu/menu@2.0.0": patches/@react-native-menu__menu@2.0.0.patch
