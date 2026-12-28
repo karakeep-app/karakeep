@@ -206,7 +206,7 @@ pnpmfileChecksum: sha256-J+6n4x0NfmeI3bQzuxBQYsMm7bx5AnvKT4Qr56FgGoU=
 patchedDependencies:
   '@react-native-menu/menu@2.0.0': 6dd0aa63e24fcd6cbc3e458eb8dc7e82a2a9a2ba426b6ce9b9ecd84542ff600d
   expo-share-intent@9.0.0: 7a77009406d73f95d574ad39bece24ba765ae7cf262cf3e9767321e416b81f02
-  patchright-core@1.59.4: 6dcb17b1174a6261df3b17b9f8d15c281a42c005d012a808cfd10dc06013d43e
+  patchright-core@1.66.1: 762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc
   react-native-blob-util@0.21.2: af2bf8bc31749190e68d9ec920b4466ba11875e4a2443b275401bce60a0d72f7
   react-native@0.88.1: 491ba7dc2b54e34aae156987bef5916ac91c2440b53b0659f7504aea21f9f361
 
@@ -1186,8 +1186,8 @@ importers:
         specifier: ^3.3.2
         version: 3.3.2
       patchright:
-        specifier: 1.59.4
-        version: 1.59.4
+        specifier: 1.66.1
+        version: 1.66.1
       pdfjs-dist:
         specifier: 6.4.299
         version: 6.4.299
@@ -10445,11 +10445,6 @@ packages:
   fs.realpath@1.0.0:
     resolution: {integrity: sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==}
 
-  fsevents@2.3.2:
-    resolution: {integrity: sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==}
-    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
-    os: [darwin]
-
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
@@ -12573,14 +12568,14 @@ packages:
   pascal-case@3.1.2:
     resolution: {integrity: sha512-uWlGT3YSnK9x3BQJaOdcZwrnV6hPpd8jFH1/ucpiLRPh/2zCVJKS19E4GvYHvaCcACn3foXZ0cLB9Wrx1KGe5g==}
 
-  patchright-core@1.59.4:
-    resolution: {integrity: sha512-7/vyX0XK0cpGKlcnUD+Rhjv5o9rrmZQl4v/NI+EUBed+VaU5EORpkOF0Gdi+fP698fLhY0tXwacKBUqKE38jQA==}
-    engines: {node: '>=18'}
+  patchright-core@1.66.1:
+    resolution: {integrity: sha512-MctASId7AK5RxekrI0dWCl2GaAKYXbeAPPn4q/3vNU77BjRb5v+7jIXRXDit8mRHOPmTPuFmYqJDlQXSiFN0pg==}
+    engines: {node: '>=20'}
     hasBin: true
 
-  patchright@1.59.4:
-    resolution: {integrity: sha512-RDZ40tBZHZtTAMoUoct/IpMA1wrozPZGU2RFk8NIDEndOEBbLxS0dH2fRLiwsNrgXgjZGA/3krrTlzK+uFGgoQ==}
-    engines: {node: '>=18'}
+  patchright@1.66.1:
+    resolution: {integrity: sha512-co3Tl+5Axai0FT+Gx3MUqj6Tz3TSpoFkaUNTIjyeCA+Uia7YZQj0QoVZ8dSD54wZOjr71j48KFogOJ8QpA18iA==}
+    engines: {node: '>=20'}
     hasBin: true
 
   path-browserify@1.0.1:
@@ -25389,9 +25384,6 @@ snapshots:
 
   fs.realpath@1.0.0: {}
 
-  fsevents@2.3.2:
-    optional: true
-
   fsevents@2.3.3:
     optional: true
 
@@ -28088,13 +28080,11 @@ snapshots:
       no-case: 3.0.4
       tslib: 2.8.1
 
-  patchright-core@1.59.4(patch_hash=6dcb17b1174a6261df3b17b9f8d15c281a42c005d012a808cfd10dc06013d43e): {}
+  patchright-core@1.66.1(patch_hash=762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc): {}
 
-  patchright@1.59.4:
+  patchright@1.66.1:
     dependencies:
-      patchright-core: 1.59.4(patch_hash=6dcb17b1174a6261df3b17b9f8d15c281a42c005d012a808cfd10dc06013d43e)
-    optionalDependencies:
-      fsevents: 2.3.2
+      patchright-core: 1.66.1(patch_hash=762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc)
 
   path-browserify@1.0.1: {}
 

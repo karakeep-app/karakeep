@@ -1,0 +1,60 @@
+diff --git a/lib/coreBundle.js b/lib/coreBundle.js
+index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..e2040c857b839e81dcf07171a3bec35391d0d3fa 100644
+--- a/lib/coreBundle.js
++++ b/lib/coreBundle.js
+@@ -42223,9 +42223,9 @@ var init_crPage = __esm({
+         if (this._crPage._browserContext._browser.majorVersion() >= 143)
+           session.on("Inspector.workerScriptLoaded", () => worker.workerScriptLoaded());
+         else worker.workerScriptLoaded();
+-        const options = this._crPage._browserContext._options;
+-        if (options.userAgent || options.locale) this._updateUserAgent(session).catch(() => {
+-        });
++        // Karakeep patch: don't override the user agent again here. Workers inherit
++        // the page's override, and this one has no client hint brands, which would
++        // leave navigator.userAgentData.brands empty in workers only: a bot signal.
+         const workerFrame = event.targetInfo.parentFrameId ? this._page.frameManager.frame(event.targetInfo.parentFrameId) : this._localRoot();
+         this._crPage._networkManager.addSession(session, workerFrame ?? void 0).catch(() => {
+         });
+@@ -42838,6 +42838,9 @@ var init_crBrowser = __esm({
+           return browser;
+         }
+         browser._defaultContext = new CRBrowserContext(browser, void 0, options.persistent);
++        // Karakeep patch: remember Chrome's real default browser context so that
++        // targets in contexts created by other CDP clients aren't adopted below.
++        browser._defaultBrowserContextId = (await session.send("Target.getBrowserContexts").catch(() => ({}))).defaultBrowserContextId;
+         browser._isConnecting = true;
+         try {
+           await Promise.all([
+@@ -42913,8 +42916,32 @@ var init_crBrowser = __esm({
+           });
+           return;
+         }
++        if (targetInfo.type === "shared_worker") {
++          // Karakeep patch: shared workers get no request routing, so detaching
++          // would let them fetch internal addresses unguarded. Those started in
++          // one of our contexts are still paused on start here; closing the target
++          // terminates them before any of their code runs. Other contexts' shared
++          // workers (e.g. another client's tabs) are left running.
++          if (this._contexts.has(targetInfo.browserContextId)) {
++            this._session.send("Target.closeTarget", { targetId: targetInfo.targetId }).catch(() => {
++            });
++          } else {
++            session.detach().catch(() => {
++            });
++          }
++          return;
++        }
+         let context = this._contexts.get(targetInfo.browserContextId) || null;
+         if (!context) {
++          if (this._defaultBrowserContextId && targetInfo.browserContextId !== this._defaultBrowserContextId) {
++            // Karakeep patch: the target belongs to a browser context another CDP
++            // client created. Adopting it as a default-context page would interfere
++            // with its owner, e.g. by dismissing its dialogs. Detaching resumes the
++            // target.
++            session.detach().catch(() => {
++            });
++            return;
++          }
+           context = this._defaultContext;
+         }
+         if (targetInfo.type === "other" && targetInfo.url.startsWith("devtools://devtools") && this._devtools) {
