@@ -85,15 +85,24 @@ Use the volume copy when you're moving an instance between hosts without
 changing versions. Prefer the CLI migration when the two servers run
 different Karakeep versions or storage backends, or when you only want to
 move one user's data into an existing instance. Copying volumes is not a
-way to upgrade: keep the same Karakeep and Meilisearch image tags on the
-destination, and upgrade afterwards following the usual guides.
+way to upgrade: pin the destination to the exact versions running on the
+source, and upgrade afterwards following the usual guides. Note that the
+default `KARAKEEP_VERSION=release` tag moves over time, so set
+`KARAKEEP_VERSION` in `.env` to the fixed version the source is running
+(or use the same image digest) before starting the destination, or the
+move can silently turn into an upgrade that runs database migrations.
 
 With the default `docker-compose.yml`, an instance keeps its state in two
 named volumes: `data` (mounted at `/data` in the `web` container, holding
 the SQLite database and uploaded assets) and `meilisearch` (mounted at
-`/meili_data`). Your `.env` file matters just as much: keep the same
-`NEXTAUTH_SECRET` and `MEILI_MASTER_KEY` on the destination, or existing
-sessions and API keys will stop working.
+`/meili_data`). Your `.env` file matters just as much: keep the same `NEXTAUTH_SECRET`
+on the destination, or existing sessions (and signed asset links) will
+stop working, and keep `MEILI_MASTER_KEY` matching between the web
+container and Meilisearch. Karakeep API keys live in the database, so
+they carry over with the `data` volume regardless. If the destination is
+reachable at a different public address, update `NEXTAUTH_URL` to the new
+address while keeping the secrets unchanged, so OAuth callbacks and
+email links point at the new host.
 
 ### Steps
 
@@ -107,9 +116,7 @@ sessions and API keys will stop working.
    This matters if you enabled `DB_WAL_MODE`: with WAL, recent writes may
    live in `db.db-wal` next to `db.db`, so copying only `db.db` from a
    running instance can lose data. Stopping the containers lets SQLite
-   checkpoint the WAL into the main database file. If you can't stop the
-   instance, take a consistent snapshot with
-   `sqlite3 db.db ".backup backup.db"` instead of copying the files.
+   checkpoint the WAL into the main database file.
 
 2. Archive both volumes. Named volumes are prefixed with the Compose
    project name, so they are usually called `<project>_data` and
@@ -152,7 +159,11 @@ sessions and API keys will stop working.
 - Meilisearch databases are tied to the Meilisearch version that wrote
   them. If the destination runs a newer Meilisearch image, follow
   [Upgrading Meilisearch](./10-meilisearch-upgrade.md) instead of starting
-  it directly on the copied volume, or skip copying the `meilisearch`
-  volume and let Karakeep rebuild the index from the `data` volume.
+  it directly on the copied volume. Alternatively, skip copying the
+  `meilisearch` volume and rebuild the index from the `data` volume:
+  this is not automatic, so after starting the destination, run
+  `Reindex All Bookmarks` under `Admin Settings > Background Jobs` (and
+  `Regenerate Embeddings for All Bookmarks` if embeddings are enabled),
+  as described in the upgrade guide.
 - Keep the source instance stopped (or at least don't write to it) once
   the destination is live, so the two don't diverge.
