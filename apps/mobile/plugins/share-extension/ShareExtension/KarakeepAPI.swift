@@ -93,19 +93,19 @@ struct KarakeepAPI {
     if !query.isEmpty {
       items.append(URLQueryItem(name: "nameContains", value: query))
     }
-    let response: Response = try await send("GET", "/tags", query: items)
+    let response: Response = try await get("/tags", query: items)
     return response.tags
   }
 
+  private struct ListsResponse: Decodable { let lists: [BookmarkList] }
+
   func lists() async throws -> [BookmarkList] {
-    struct Response: Decodable { let lists: [BookmarkList] }
-    let response: Response = try await send("GET", "/lists")
+    let response: ListsResponse = try await get("/lists")
     return response.lists
   }
 
   func lists(of bookmarkId: String) async throws -> [BookmarkList] {
-    struct Response: Decodable { let lists: [BookmarkList] }
-    let response: Response = try await send("GET", "/bookmarks/\(bookmarkId)/lists")
+    let response: ListsResponse = try await get("/bookmarks/\(bookmarkId)/lists")
     return response.lists
   }
 
@@ -149,10 +149,17 @@ struct KarakeepAPI {
 
   // MARK: - Requests
 
-  private func send<T: Decodable>(
-    _ method: String, _ path: String, query: [URLQueryItem] = [], body: [String: Any]? = nil
-  ) async throws -> T {
-    try decode(await request(method, path, query: query, body: body).data)
+  /// A request's own timeout starts over whenever data arrives, but the app
+  /// has to know when it can take over a share.
+  static let deadline: TimeInterval = 25
+  private static let session: URLSession = {
+    let configuration = URLSessionConfiguration.default
+    configuration.timeoutIntervalForResource = deadline
+    return URLSession(configuration: configuration)
+  }()
+
+  private func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
+    try decode(await request("GET", path, query: query).data)
   }
 
   @discardableResult
@@ -164,7 +171,7 @@ struct KarakeepAPI {
       request.httpBody = try JSONSerialization.data(withJSONObject: body)
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     }
-    return try await perform { [request] in try await URLSession.shared.data(for: request) }
+    return try await perform { [request] in try await Self.session.data(for: request) }
   }
 
   private func makeRequest(
@@ -173,7 +180,12 @@ struct KarakeepAPI {
     guard var components = URLComponents(string: "\(address)/api/v1\(path)") else {
       throw APIError.unreachable
     }
-    if !query.isEmpty { components.queryItems = query }
+    if !query.isEmpty {
+      components.queryItems = query
+      // Left as it is, but servers read it as a space.
+      components.percentEncodedQuery = components.percentEncodedQuery?
+        .replacingOccurrences(of: "+", with: "%2B")
+    }
     guard let url = components.url else { throw APIError.unreachable }
     var request = URLRequest(url: url, timeoutInterval: timeout)
     request.httpMethod = method

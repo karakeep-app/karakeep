@@ -324,12 +324,12 @@ private struct CloseButton: View {
     .buttonStyle(.plain)
     .padding(-7)
     .accessibilityLabel(L("sharing.dismiss"))
-    .onAppear { update(model.isClosing) }
-    .onChange(of: model.isClosing, perform: update)
+    .onAppear { update(model.closesAt) }
+    .onChange(of: model.closesAt, perform: update)
   }
 
-  private func update(_ isClosing: Bool) {
-    if isClosing {
+  private func update(_ closesAt: Date?) {
+    if closesAt != nil {
       remaining = 1
       withAnimation(.linear(duration: ShareModel.closeDelay)) { remaining = 0 }
     } else {

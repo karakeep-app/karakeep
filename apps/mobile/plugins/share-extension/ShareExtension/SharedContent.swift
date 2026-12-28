@@ -14,7 +14,9 @@ struct SharedFile {
 enum SharedContent {
   case link(url: String, title: String?, image: URL?)
   case text(String)
-  case files([SharedFile])
+  /// `unreadable` counts the ones that couldn't be loaded, like a photo that's
+  /// still in iCloud.
+  case files([SharedFile], unreadable: Int)
 
   /// Apps often attach several things at once, like a link with its preview
   /// image, so a link wins over files, and files win over their caption.
@@ -34,10 +36,15 @@ enum SharedContent {
     }
 
     var files: [SharedFile] = []
+    var unreadable = 0
     for provider in providers {
-      if let file = await provider.file() { files.append(file) }
+      do {
+        if let file = try await provider.file() { files.append(file) }
+      } catch {
+        unreadable += 1
+      }
     }
-    if !files.isEmpty { return .files(files) }
+    if !files.isEmpty || unreadable > 0 { return .files(files, unreadable: unreadable) }
 
     for provider in providers {
       if let text = await provider.text(), !text.isEmpty {
@@ -52,7 +59,7 @@ enum SharedContent {
     let files = try? FileManager.default.contentsOfDirectory(
       at: FileManager.default.temporaryDirectory,
       includingPropertiesForKeys: [.addedToDirectoryDateKey])
-    for file in files ?? [] {
+    for file in files ?? [] where !file.hasDirectoryPath {
       // The copies keep the creation date of the original.
       let added = try? file.resourceValues(forKeys: [.addedToDirectoryDateKey])
         .addedToDirectoryDate
@@ -128,43 +135,50 @@ extension NSItemProvider {
       image: (page["image"] as? String).flatMap { URL(string: $0, relativeTo: url)?.absoluteURL })
   }
 
-  fileprivate func file() async -> SharedFile? {
+  /// `nil` if it's not a file the server takes.
+  fileprivate func file() async throws -> SharedFile? {
     func isUploadable(_ type: UTType) -> Bool {
       Self.uploadable.contains { type.conforms(to: $0) }
     }
     let types = registeredTypeIdentifiers.compactMap { UTType($0) }
-    if let type = types.first(where: isUploadable) { return await copyFile(type) }
+    if let type = types.first(where: isUploadable) { return try await copyFile(type) }
 
-    var original: SharedFile?
+    let original: SharedFile
     if let type = types.first(where: { $0.conforms(to: .image) }) {
-      original = await copyFile(type)
+      original = try await copyFile(type)
     } else if let source = await object(URL.self), source.isFileURL,
       let type = UTType(filenameExtension: source.pathExtension)
     {
       // Some apps only say where the file is, not what it is.
-      if isUploadable(type) { return SharedFile(copying: source, as: type) }
-      if type.conforms(to: .image) { original = SharedFile(copying: source, as: type) }
+      if isUploadable(type) { return try SharedFile(copying: source, as: type) }
+      guard type.conforms(to: .image) else { return nil }
+      original = try SharedFile(copying: source, as: type)
+    } else {
+      return nil
     }
-    guard let original else { return nil }
     defer { try? FileManager.default.removeItem(at: original.url) }
-    return original.convertedToJPEG()
+    return try original.convertedToJPEG()
   }
 
-  private func copyFile(_ type: UTType) async -> SharedFile? {
-    await withCheckedContinuation { continuation in
-      _ = loadFileRepresentation(forTypeIdentifier: type.identifier) { source, _ in
+  private func copyFile(_ type: UTType) async throws -> SharedFile {
+    try await withCheckedThrowingContinuation { continuation in
+      _ = loadFileRepresentation(forTypeIdentifier: type.identifier) { source, error in
         // The original is deleted as soon as this returns.
-        continuation.resume(returning: source.flatMap { SharedFile(copying: $0, as: type) })
+        continuation.resume(
+          with: Result {
+            guard let source else { throw error ?? CocoaError(.fileReadUnknown) }
+            return try SharedFile(copying: source, as: type)
+          })
       }
     }
   }
 }
 
 extension SharedFile {
-  fileprivate init?(copying source: URL, as type: UTType) {
+  fileprivate init(copying source: URL, as type: UTType) throws {
     let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       .appendingPathExtension(type.preferredFilenameExtension ?? "")
-    guard (try? FileManager.default.copyItem(at: source, to: copy)) != nil else { return nil }
+    try FileManager.default.copyItem(at: source, to: copy)
     self.init(
       url: copy, name: source.lastPathComponent,
       mimeType: type.preferredMIMEType ?? "application/octet-stream")
@@ -172,15 +186,15 @@ extension SharedFile {
 
   /// For HEIC and other formats the server doesn't take. Decodes at a capped
   /// size, since a full 48 MP photo is over the memory limit for extensions.
-  fileprivate func convertedToJPEG() -> SharedFile? {
+  fileprivate func convertedToJPEG() throws -> SharedFile {
     let target = url.deletingPathExtension().appendingPathExtension("jpg")
     guard let image = downsampledImage(at: url, maxPixelSize: 4096),
       let output = CGImageDestinationCreateWithURL(
         target as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
-    else { return nil }
+    else { throw CocoaError(.fileReadCorruptFile) }
     CGImageDestinationAddImage(
       output, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
-    guard CGImageDestinationFinalize(output) else { return nil }
+    guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
     let baseName = (name as NSString).deletingPathExtension
     return SharedFile(url: target, name: "\(baseName).jpg", mimeType: "image/jpeg")
   }

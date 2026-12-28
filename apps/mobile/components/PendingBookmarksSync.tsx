@@ -11,7 +11,7 @@ import {
 import useAppSettings from "@/lib/settings";
 import { takeQueuedShares, takeShareExtensionUse } from "@/lib/shareExtension";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
 import { toast as sonnerToast } from "sonner-native";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
@@ -27,18 +27,20 @@ export function PendingBookmarksSync() {
   const hasPending = usePendingBookmarkCount(scope) > 0;
   const api = useTRPC();
   const queryClient = useQueryClient();
+  const isRestoring = useIsRestoring();
   const { t } = useTranslation();
 
   // Pick up what the iOS share extension left while the app was in the
   // background.
   useEffect(() => {
-    if (!settings.apiKey) {
+    // Restoring the cache would undo the refresh below.
+    if (!settings.apiKey || isRestoring) {
       return;
     }
     const sync = () => {
-      for (const { share, savedAt } of takeQueuedShares()) {
-        queuePendingBookmark(settings, share, savedAt);
-      }
+      takeQueuedShares(settings, (share, savedAt) =>
+        queuePendingBookmark(settings, share, savedAt),
+      );
       if (takeShareExtensionUse()) {
         void queryClient.invalidateQueries(api.bookmarks.pathFilter());
         void queryClient.invalidateQueries(api.lists.pathFilter());
@@ -55,7 +57,7 @@ export function PendingBookmarksSync() {
       }
     });
     return () => subscription.remove();
-  }, [api, queryClient, settings, setSettings]);
+  }, [api, isRestoring, queryClient, settings, setSettings]);
 
   useEffect(() => {
     if (status !== "online" || !hasPending || !settings.apiKey) {

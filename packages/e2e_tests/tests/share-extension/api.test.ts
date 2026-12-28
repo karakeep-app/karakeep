@@ -166,14 +166,18 @@ describe.skipIf(!process.env.CI && !hasSwift())("Share extension", () => {
     const { id } = await extension<SavedBookmark>("save-text", "Tagged");
     expect(await extension("attach-tag", id, "recipes")).toEqual({});
     expect(await extension("attach-tag", id, "travel")).toEqual({});
+    expect(await extension("attach-tag", id, "C++")).toEqual({});
     expect((await extension<string[]>("tags", "")).sort()).toEqual([
+      "C++",
       "recipes",
       "travel",
     ]);
     expect(await extension("tags", "reci")).toEqual(["recipes"]);
+    expect(await extension("tags", "C++")).toEqual(["C++"]);
 
     expect(await extension("detach-tag", id, "recipes")).toEqual({});
-    expect((await getBookmark(id)).tags.map((tag) => tag.name)).toEqual([
+    expect((await getBookmark(id)).tags.map((tag) => tag.name).sort()).toEqual([
+      "C++",
       "travel",
     ]);
   });

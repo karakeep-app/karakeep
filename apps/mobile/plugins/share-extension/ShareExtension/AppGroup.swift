@@ -12,6 +12,7 @@ enum AppGroup {
     /// Missing when nobody is signed in.
     let apiKey: String?
     let customHeaders: [String: String]
+    let sessionId: String?
   }
 
   /// `nil` until the app has been opened once since it started sharing these.
@@ -40,7 +41,9 @@ enum AppGroup {
   /// Leaves a link or text for the app to save the next time it's opened. The
   /// app skips it until `sendingUntil`, so that they don't both send it.
   /// Deleting the returned file takes it back.
-  static func queue(_ input: BookmarkInput, sendingUntil: Date? = nil) throws -> URL {
+  static func queue(
+    _ input: BookmarkInput, sessionId: String?, sendingUntil: Date? = nil
+  ) throws -> URL {
     let share: [String: String]
     switch input {
     case .link(let url): share = ["type": "link", "url": url]
@@ -48,6 +51,8 @@ enum AppGroup {
     case .asset: throw CocoaError(.featureUnsupported)
     }
     var item: [String: Any] = ["share": share, "savedAt": milliseconds(Date())]
+    // So that the app doesn't save it to another account.
+    item["sessionId"] = sessionId
     if let sendingUntil { item["sendingUntil"] = milliseconds(sendingUntil) }
     guard let folder = directory?.appendingPathComponent("queue", isDirectory: true) else {
       throw CocoaError(.fileNoSuchFile)

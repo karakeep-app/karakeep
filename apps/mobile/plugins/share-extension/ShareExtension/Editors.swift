@@ -57,7 +57,8 @@ struct TagsEditor: View {
   @State private var suggestions: [Tag]?
 
   private var name: String {
-    query.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "#")))
+    // Only in front, like the server does, to allow "C#".
+    String(query.trimmingCharacters(in: .whitespaces).drop { $0 == "#" })
   }
 
   /// Suggestions stay where they are when tapped. Only tags that aren't
@@ -198,7 +199,8 @@ struct ListsEditor: View {
   }
 
   var body: some View {
-    EditorScreen(title: L("tabs.lists"), model: model, done: done) {
+    let visibleRows = visibleRows
+    return EditorScreen(title: L("tabs.lists"), model: model, done: done) {
       SearchField(placeholder: L("lists.search_lists_placeholder"), text: $query)
       ScrollView {
         LazyVStack(spacing: 0) {
@@ -222,13 +224,11 @@ struct ListsEditor: View {
       }
     }
     .task {
-      guard let lists = try? await model.api?.lists() else {
+      do {
+        rows = Self.rows(from: try await model.lists())
+      } catch {
         loadFailed = !Task.isCancelled
-        return
       }
-      // Otherwise its current lists could show up unchecked.
-      await model.existingLists?.value
-      rows = Self.rows(from: lists)
     }
   }
 

@@ -25,8 +25,8 @@ final class ShareModel: ObservableObject {
   @Published var isPresented = false
   /// Where to go in the app once the card has closed.
   private(set) var appPath: String?
-  /// Whether the card is counting down to closing by itself.
-  @Published private(set) var isClosing = false
+  /// Set while the card is counting down to closing by itself.
+  @Published private(set) var closesAt: Date?
 
   @Published private(set) var title: String?
   @Published private(set) var subtitle: String?
@@ -50,7 +50,7 @@ final class ShareModel: ObservableObject {
   private var lastEdit: Task<Void, Never>?
   private var closeTask: Task<Void, Never>?
   /// Finds the lists of a bookmark that was saved before.
-  private(set) var existingLists: Task<Void, Never>?
+  private var existingLists: Task<Void, Error>?
 
   init(items: [NSExtensionItem]) {
     self.items = items
@@ -76,27 +76,30 @@ final class ShareModel: ObservableObject {
   private func save() async {
     var input: BookmarkInput?
     var files: [SharedFile] = []
+    var unreadable = 0
     switch content {
     case .link(let url, _, _): input = .link(url: url)
     case .text(let text): input = .text(text)
-    case .files(let shared): files = shared
+    case .files(let shared, let failed): files = shared; unreadable = failed
     case nil:
       return setPhase(.failed(message: L("sharing.unsupported"), canRetry: false))
     }
 
-    func queue() -> Bool { input.flatMap { try? AppGroup.queue($0) } != nil }
+    let credentials = AppGroup.credentials()
+    func queue(sendingUntil: Date? = nil) -> URL? {
+      input.flatMap {
+        try? AppGroup.queue($0, sessionId: credentials?.sessionId, sendingUntil: sendingUntil)
+      }
+    }
 
-    guard let credentials = AppGroup.credentials() else {
-      return setPhase(queue() ? .queuedUntilAppOpens : .signedOut)
+    guard let credentials else {
+      return setPhase(queue() == nil ? .signedOut : .queuedUntilAppOpens)
     }
     guard let api = KarakeepAPI(credentials) else { return setPhase(.signedOut) }
     self.api = api
 
-    // In case iOS stops the extension before the server answers. Requests time
-    // out sooner than this.
-    let backup = input.flatMap {
-      try? AppGroup.queue($0, sendingUntil: Date(timeIntervalSinceNow: 30))
-    }
+    // In case iOS stops the extension before the server answers.
+    let backup = queue(sendingUntil: Date(timeIntervalSinceNow: KarakeepAPI.deadline + 5))
 
     await withBackgroundTime {
       defer { if let backup { try? FileManager.default.removeItem(at: backup) } }
@@ -104,25 +107,24 @@ final class ShareModel: ObservableObject {
         if let input {
           self.didSave([try await api.createBookmark(input)])
         } else {
-          try await self.saveFiles(files, with: api)
+          try await self.saveFiles(files, unreadable: unreadable, with: api)
         }
       } catch APIError.unauthorized {
         self.setPhase(.signedOut)
       } catch APIError.rejected(let message) {
         self.setPhase(.failed(message: message, canRetry: true))
       } catch {
-        // If the backup is gone, the app has signed out or taken over, so it
-        // can't go back in the queue.
-        let isOurs = backup.map { (try? FileManager.default.removeItem(at: $0)) != nil } ?? false
         self.setPhase(
-          isOurs && queue()
-            ? .queued : .failed(message: L("sharing.unreachable"), canRetry: true))
+          queue() == nil
+            ? .failed(message: L("sharing.unreachable"), canRetry: true) : .queued)
       }
     }
   }
 
   /// Saves every file it can, then reports on all of them at once.
-  private func saveFiles(_ files: [SharedFile], with api: KarakeepAPI) async throws {
+  private func saveFiles(
+    _ files: [SharedFile], unreadable: Int, with api: KarakeepAPI
+  ) async throws {
     var saved: [SavedBookmark] = []
     var failed: [SharedFile] = []
     var firstError: Error?
@@ -136,16 +138,16 @@ final class ShareModel: ObservableObject {
     }
     if saved.isEmpty, let firstError { throw firstError }
     savedFiles += saved
-    if failed.isEmpty { return didSave(savedFiles) }
+    if failed.isEmpty, unreadable == 0 { return didSave(savedFiles) }
     AppGroup.markUsed()
     // So retrying doesn't save the others twice.
-    content = .files(failed)
+    content = .files(failed, unreadable: unreadable)
     setPhase(
       .failed(
         message: L("sharing.some_files_failed")
-          .replacingOccurrences(of: "{{failed}}", with: "\(failed.count)")
-          .replacingOccurrences(of: "{{total}}", with: "\(files.count)"),
-        canRetry: true))
+          .replacingOccurrences(of: "{{failed}}", with: "\(failed.count + unreadable)")
+          .replacingOccurrences(of: "{{total}}", with: "\(files.count + unreadable)"),
+        canRetry: !failed.isEmpty))
   }
 
   private func didSave(_ saved: [SavedBookmark]) {
@@ -156,13 +158,22 @@ final class ShareModel: ObservableObject {
       tags = bookmark.tags
       note = bookmark.note ?? ""
       isFavourited = bookmark.favourited
-      existingLists = Task {
-        if let lists = try? await api?.lists(of: bookmark.id) {
-          listIds = Set(lists.map(\.id))
-        }
-      }
+      findExistingLists()
     }
     setPhase(.saved(alreadyExisted: existing))
+  }
+
+  private func findExistingLists() {
+    guard let api, let id = bookmarkIds.first else { return }
+    existingLists = Task { listIds = Set(try await api.lists(of: id).map(\.id)) }
+  }
+
+  /// All lists, once it's known which ones the bookmark is already in.
+  /// Otherwise those could show up unchecked.
+  func lists() async throws -> [BookmarkList] {
+    if case .failure = await existingLists?.result { findExistingLists() }
+    try await existingLists?.value
+    return try await api?.lists() ?? []
   }
 
   private func setPhase(_ newPhase: Phase) {
@@ -194,7 +205,7 @@ final class ShareModel: ObservableObject {
       }
     case .text(let text):
       title = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    case .files(let files):
+    case .files(let files, _):
       fileCount = files.count
       title = files.first?.name
       if files.count > 1 { subtitle = "+\(files.count - 1)" }
@@ -260,6 +271,8 @@ final class ShareModel: ObservableObject {
         await previous?.value
         do {
           for id in self.bookmarkIds { try await change(api, id) }
+          // The app may have been opened, and refreshed, before this finished.
+          AppGroup.markUsed()
         } catch {
           undo()
           self.editFailed = true
@@ -277,7 +290,7 @@ final class ShareModel: ObservableObject {
     guard phase.isSaved || phase == .queued, !editFailed, !UIAccessibility.isVoiceOverRunning,
       !UIAccessibility.isSwitchControlRunning
     else { return }
-    isClosing = true
+    closesAt = Date(timeIntervalSinceNow: Self.closeDelay)
     closeTask?.cancel()
     closeTask = Task {
       try? await Task.sleep(nanoseconds: UInt64(Self.closeDelay * 1_000_000_000))
@@ -299,7 +312,7 @@ final class ShareModel: ObservableObject {
 
   func cancelClose() {
     closeTask?.cancel()
-    isClosing = false
+    closesAt = nil
   }
 
   /// Lets a request finish if the card is dismissed while it's running.

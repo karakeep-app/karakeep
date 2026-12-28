@@ -4,6 +4,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { z } from "zod";
 
+import type { PendingBookmarkInput } from "./pendingBookmarks";
 import type { Settings } from "./settings";
 
 // The iOS share extension saves without opening the app. It runs in its own
@@ -22,6 +23,11 @@ function queueDirectory() {
   return directory && new Directory(directory, "queue");
 }
 
+/** The id in the API key, which isn't secret: "ak2_<id>_<secret>". */
+function sessionId(settings: Settings) {
+  return settings.apiKey?.split("_")[1];
+}
+
 /**
  * Hands the extension what it needs to reach the server. Without an API key it
  * knows that nobody is signed in.
@@ -34,7 +40,12 @@ export async function updateShareExtension(settings: Settings) {
   try {
     await SecureStore.setItemAsync(
       "credentials",
-      JSON.stringify({ address, apiKey, customHeaders }),
+      JSON.stringify({
+        address,
+        apiKey,
+        customHeaders,
+        sessionId: sessionId(settings),
+      }),
       { keychainService: "share-extension", accessGroup: appGroup },
     );
   } catch (error) {
@@ -49,36 +60,60 @@ const zQueuedShare = z.object({
     z.object({ type: z.literal("text"), text: z.string() }),
   ]),
   savedAt: z.number(),
+  // Missing if it was saved before the extension got its credentials.
+  sessionId: z.string().optional(),
   // Set while the extension is still trying to send it.
   sendingUntil: z.number().optional(),
 });
 
-/** Takes over what the extension couldn't send, oldest first. */
-export function takeQueuedShares() {
+/**
+ * Passes on what the extension couldn't send, oldest first. Each share is only
+ * deleted once `onShare` has stored it.
+ */
+export function takeQueuedShares(
+  settings: Settings,
+  onShare: (share: PendingBookmarkInput, savedAt: number) => void,
+) {
   const queue = queueDirectory();
   if (!queue?.exists) {
-    return [];
+    return;
   }
-  return queue
-    .list()
-    .flatMap((file) => {
-      if (!(file instanceof File)) {
-        return [];
-      }
-      const queued = zQueuedShare.safeParse(parseJson(file.textSync()));
-      if ((queued.data?.sendingUntil ?? 0) > Date.now()) {
-        return [];
-      }
+  const shares = queue.list().flatMap((file) => {
+    const text = file instanceof File ? readText(file) : undefined;
+    if (text === undefined) {
+      return [];
+    }
+    const queued = zQueuedShare.safeParse(parseJson(text)).data;
+    return (queued?.sendingUntil ?? 0) > Date.now() ? [] : [{ file, queued }];
+  });
+  shares.sort((a, b) => (a.queued?.savedAt ?? 0) - (b.queued?.savedAt ?? 0));
+  for (const { file, queued } of shares) {
+    // Anything else was left by an account that has since signed out.
+    if (
+      queued &&
+      (queued.sessionId ?? sessionId(settings)) === sessionId(settings)
+    ) {
+      onShare(queued.share, queued.savedAt);
+    }
+    if (file.exists) {
       file.delete();
-      return queued.success ? [queued.data] : [];
-    })
-    .sort((a, b) => a.savedAt - b.savedAt);
+    }
+  }
 }
 
 export function clearQueuedShares() {
   const queue = queueDirectory();
   if (queue?.exists) {
     queue.delete();
+  }
+}
+
+/** The extension deletes a file once it's sent, which can be at any moment. */
+function readText(file: File) {
+  try {
+    return file.textSync();
+  } catch {
+    return undefined;
   }
 }
 
