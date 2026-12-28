@@ -73,3 +73,86 @@ The command is long‑running and shows live progress for each phase. You will b
   - Rules, webhooks, rss feeds will get re-created and you'll have to manually clean them up afterwards.
   - The progress log indicates how far it got.
 - Use a smaller `--batch-size` if your source or destination is under heavy load.
+
+## Moving the Docker volumes instead
+
+If both servers run Karakeep with Docker Compose, you can also move the
+whole instance at the storage level by copying its Docker volumes. Unlike
+the CLI migration above, this carries over everything, including webhook
+tokens, sessions, and assets that the API can't export.
+
+Use the volume copy when you're moving an instance between hosts without
+changing versions. Prefer the CLI migration when the two servers run
+different Karakeep versions or storage backends, or when you only want to
+move one user's data into an existing instance. Copying volumes is not a
+way to upgrade: keep the same Karakeep and Meilisearch image tags on the
+destination, and upgrade afterwards following the usual guides.
+
+With the default `docker-compose.yml`, an instance keeps its state in two
+named volumes: `data` (mounted at `/data` in the `web` container, holding
+the SQLite database and uploaded assets) and `meilisearch` (mounted at
+`/meili_data`). Your `.env` file matters just as much: keep the same
+`NEXTAUTH_SECRET` and `MEILI_MASTER_KEY` on the destination, or existing
+sessions and API keys will stop working.
+
+### Steps
+
+1. On the source host, stop the stack so nothing is writing to the
+   database:
+
+   ```
+   docker compose down
+   ```
+
+   This matters if you enabled `DB_WAL_MODE`: with WAL, recent writes may
+   live in `db.db-wal` next to `db.db`, so copying only `db.db` from a
+   running instance can lose data. Stopping the containers lets SQLite
+   checkpoint the WAL into the main database file. If you can't stop the
+   instance, take a consistent snapshot with
+   `sqlite3 db.db ".backup backup.db"` instead of copying the files.
+
+2. Archive both volumes. Named volumes are prefixed with the Compose
+   project name, so they are usually called `<project>_data` and
+   `<project>_meilisearch` (run `docker volume ls` to confirm):
+
+   ```
+   docker run --rm -v <project>_data:/from -v "$PWD":/to alpine \
+     tar czf /to/karakeep-data.tgz -C /from .
+   docker run --rm -v <project>_meilisearch:/from -v "$PWD":/to alpine \
+     tar czf /to/karakeep-meilisearch.tgz -C /from .
+   ```
+
+   If you changed the volume mappings to bind-mounted directories, copy
+   those directories instead.
+
+3. Copy the archives, your `docker-compose.yml`, and your `.env` to the
+   destination host.
+
+4. On the destination, restore the archives into volumes with the same
+   names. The easiest way is to keep the same Compose project name (the
+   directory name by default, or set `COMPOSE_PROJECT_NAME`), create the
+   volumes by running `docker compose up --no-start` once, then extract:
+
+   ```
+   docker run --rm -v <project>_data:/to -v "$PWD":/from alpine \
+     tar xzf /from/karakeep-data.tgz -C /to
+   docker run --rm -v <project>_meilisearch:/to -v "$PWD":/from alpine \
+     tar xzf /from/karakeep-meilisearch.tgz -C /to
+   ```
+
+   If the project name differs, adjust the volume names in the commands
+   above to the destination's `<project>_data` and
+   `<project>_meilisearch`.
+
+5. Start the stack on the destination with `docker compose up -d`, and
+   check that you can log in and that search returns results.
+
+### Notes
+
+- Meilisearch databases are tied to the Meilisearch version that wrote
+  them. If the destination runs a newer Meilisearch image, follow
+  [Upgrading Meilisearch](./10-meilisearch-upgrade.md) instead of starting
+  it directly on the copied volume, or skip copying the `meilisearch`
+  volume and let Karakeep rebuild the index from the `data` volume.
+- Keep the source instance stopped (or at least don't write to it) once
+  the destination is live, so the two don't diverge.
