@@ -220,7 +220,7 @@ install_karakeep() {
   echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
   $shh apt-get update
   $shh apt-get install -y nodejs
-  $shh npm install -g pnpm@11
+  $shh npm install -g pnpm@12
   msg_done "Installed Node.js"
 
   msg_start "Installing $(app)${CYAN}, please wait...${CLR}"
@@ -451,7 +451,7 @@ update_karakeep() {
     if command -v corepack >/dev/null; then
       corepack disable
     fi
-    $shh npm install -g pnpm@11
+    $shh npm install -g pnpm@12
     export NEXT_TELEMETRY_DISABLED=1
     export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
     export CI="true"

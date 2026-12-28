@@ -30,7 +30,7 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
 # pnpm switches itself to the version pinned in package.json's packageManager.
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \

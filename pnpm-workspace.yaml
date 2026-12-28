@@ -27,11 +27,6 @@ trustPolicyExclude:
 # can't silently turn it off.
 blockExoticSubdeps: true
 
-# pdfjs-dist only needs its native canvas to render pages; the workers use it to
-# extract text.
-ignoredOptionalDependencies:
-  - "@napi-rs/canvas"
-
 allowBuilds:
   "@sentry/cli": true
   "@swc/core": true
@@ -77,6 +72,9 @@ minimumReleaseAgeExclude: [
   ]
 
 overrides:
+  # pdfjs-dist only needs its native canvas to render pages; the workers use it to
+  # extract text.
+  "@napi-rs/canvas:optional": "-"
   # 6.1.3's CVE fix breaks Tailwind 3's `:merge(.group)` variant transform.
   "tailwindcss@3.4.1>postcss-selector-parser": 6.1.4
   # OpenAPI's Postman converter pins both YAML parsers to vulnerable releases.

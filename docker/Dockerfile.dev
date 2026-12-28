@@ -8,7 +8,7 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN apk add --no-cache libc6-compat make g++ py3-pip linux-headers git
 
 # pnpm switches itself to the version pinned in package.json's packageManager.
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
