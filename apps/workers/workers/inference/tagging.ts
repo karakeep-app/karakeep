@@ -6,7 +6,7 @@ import type { ZOpenAIRequest } from "@karakeep/shared-server";
 import type {
   InferenceClient,
   InferenceResponse,
-} from "@karakeep/shared/inference";
+} from "@karakeep/shared-server/inference";
 import type { ZTagStyle } from "@karakeep/shared/types/users";
 import { db } from "@karakeep/db";
 import {
@@ -25,8 +25,12 @@ import {
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
-import { buildImagePrompt } from "@karakeep/shared/prompts";
-import { buildTextPrompt } from "@karakeep/shared/prompts.server";
+import {
+  buildImagePrompt,
+  expandTagPlaceholders,
+  hasTagPlaceholder,
+} from "@karakeep/shared/prompts";
+import { buildTextPrompt } from "@karakeep/shared-server/prompts";
 import { DequeuedJob, EnqueueOptions } from "@karakeep/shared/queueing";
 import { RuleEngine } from "@karakeep/trpc/lib/ruleEngine";
 import { Bookmark } from "@karakeep/trpc/models/bookmarks";
@@ -205,46 +209,13 @@ async function fetchCustomPrompts(
   });
 
   let promptTexts = prompts.map((p) => p.text);
-  if (containsTagsPlaceholder(prompts)) {
-    promptTexts = await replaceTagsPlaceholders(promptTexts, userId);
+  if (hasTagPlaceholder(promptTexts)) {
+    const api = await buildImpersonatingTRPCClient(userId);
+    const tags = (await api.tags.list({})).tags;
+    promptTexts = expandTagPlaceholders(promptTexts, tags);
   }
 
   return promptTexts;
-}
-
-async function replaceTagsPlaceholders(
-  prompts: string[],
-  userId: string,
-): Promise<string[]> {
-  const api = await buildImpersonatingTRPCClient(userId);
-  const tags = (await api.tags.list({})).tags;
-  const tagsString = `[${tags.map((tag) => tag.name).join(", ")}]`;
-  const aiTagsString = `[${tags
-    .filter((tag) => (tag.numBookmarksByAttachedType.human ?? 0) === 0)
-    .map((tag) => tag.name)
-    .join(", ")}]`;
-  const userTagsString = `[${tags
-    .filter((tag) => tag.numBookmarksByAttachedType.human ?? false)
-    .map((tag) => tag.name)
-    .join(", ")}]`;
-
-  return prompts.map((p) =>
-    p
-      .replaceAll("$tags", tagsString)
-      .replaceAll("$aiTags", aiTagsString)
-      .replaceAll("$userTags", userTagsString),
-  );
-}
-
-function containsTagsPlaceholder(prompts: { text: string }[]): boolean {
-  return (
-    prompts.filter(
-      (p) =>
-        p.text.includes("$tags") ||
-        p.text.includes("$aiTags") ||
-        p.text.includes("$userTags"),
-    ).length > 0
-  );
 }
 
 async function inferTagsFromPDF(
@@ -439,7 +410,14 @@ async function connectTags(
               eq(bookmarkTags.userId, userId),
               inArray(
                 bookmarkTags.normalizedName,
-                normalizedInferredTags.map((t) => t.normalizedTag),
+                normalizedInferredTags.flatMap((t) => [
+                  t.normalizedTag,
+                  // SQLite's lower() only changes ASCII letters, so the column
+                  // keeps the case of any other letter ("Über" -> "Über").
+                  t.originalTag
+                    .replace(/[ \-_]/g, "")
+                    .replace(/[A-Z]/g, (c) => c.toLowerCase()),
+                ]),
               ),
             ),
           })

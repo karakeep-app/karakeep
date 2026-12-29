@@ -23,7 +23,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 
 import { useToast } from "../ui/Toast";
 
-const HIGHLIGHT_BAR_COLORS = {
+export const HIGHLIGHT_BAR_COLORS = {
   red: "#f87171",
   green: "#4ade80",
   blue: "#60a5fa",

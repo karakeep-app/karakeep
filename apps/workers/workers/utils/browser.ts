@@ -203,9 +203,10 @@ function startContextReaper() {
  * The user agent to send when connecting to a remote Playwright server.
  * Playwright servers (and browserless, which picks the server version to run
  * from it) read the client's version from a `Playwright/<x.y.z>` user agent,
- * but patchright's version carries a "v" prefix ("v1.59.4") that defeats both:
- * browserless falls back to its newest, protocol-incompatible Playwright and
- * every crawl hangs. Advertise the bare Playwright version patchright tracks.
+ * but some patchright releases have a "v" prefix in their version ("v1.59.4")
+ * that defeats both: browserless falls back to its newest,
+ * protocol-incompatible Playwright and every crawl hangs. Advertise the bare
+ * Playwright version patchright tracks.
  */
 function getPlaywrightClientUserAgent(): string {
   const { version } = createRequire(import.meta.url)(

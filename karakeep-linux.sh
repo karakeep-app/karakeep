@@ -16,7 +16,7 @@ usage() {
   cat <<EOF
 This script has three functions:
 
-'install'   Installs $(app) on a clean Debian 12/Ubuntu 24.04 system.
+'install'   Installs $(app) on a clean Debian 12/13 or Ubuntu 24.04 system.
 'update'    Checks for, and installs updates for $(app) on a system that previously installed $(app) by running this script.
 'migrate'   Performs a full Hoarder ==> $(app) migration on a previous install. Also checks for updates afterwards.
 
@@ -31,6 +31,9 @@ Please back up your existing installation before running this script!
 If you encounter any errors please create a GitHub issue (https://github.com/karakeep-app/karakeep/issues) and tag vhsdream
 
 Usage: bash $(basename "${BASH_SOURCE[0]}") [-h] [-v] [install|update|migrate]
+
+To test a local build, set KARAKEEP_PACKAGE_DIR to the directory containing
+the matching web and workers tarballs produced by 'pnpm pack:server'.
 
 EOF
   exit
@@ -172,17 +175,100 @@ CONFIG_DIR=/etc/karakeep
 LOG_DIR=/var/log/karakeep
 ENV_FILE=${CONFIG_DIR}/karakeep.env
 
+install_yt_dlp() {
+  local asset="yt-dlp_linux"
+  if [[ "$(uname -m)" == "aarch64" ]]; then
+    asset="yt-dlp_linux_aarch64"
+  fi
+  curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}" -o /usr/bin/yt-dlp
+  chmod +x /usr/bin/yt-dlp
+}
+
+install_node() {
+  msg_start "Installing Node.js..."
+  mkdir -p /etc/apt/keyrings
+  curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --batch --yes --dearmor -o /etc/apt/keyrings/nodesource.gpg
+  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
+  $shh apt-get update
+  $shh apt-get install -y nodejs
+  msg_done "Installed Node.js"
+}
+
+resolve_release() {
+  if [[ -n "${KARAKEEP_PACKAGE_DIR:-}" ]]; then
+    local packages=("$KARAKEEP_PACKAGE_DIR"/karakeep-web-*.tgz)
+    [[ ${#packages[@]} == 1 && -f "${packages[0]}" ]] || die "Expected one karakeep-web tarball in $KARAKEEP_PACKAGE_DIR"
+    WEB_PACKAGE=$(realpath "${packages[0]}")
+    RELEASE=${WEB_PACKAGE##*/karakeep-web-}
+    RELEASE=${RELEASE%.tgz}
+    WORKERS_PACKAGE="${WEB_PACKAGE%/*}/karakeep-workers-$RELEASE.tgz"
+    [[ -f "$WORKERS_PACKAGE" ]] || die "Missing $WORKERS_PACKAGE"
+  else
+    RELEASE="$(npm view @karakeep/web version)"
+    WEB_PACKAGE="@karakeep/web@$RELEASE"
+    WORKERS_PACKAGE="@karakeep/workers@$RELEASE"
+  fi
+  [[ "$RELEASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || die "Invalid release version: $RELEASE"
+}
+
+# Install into a fresh prefix so an unavailable package or a failed download
+# leaves the running installation alone. Keep the paths used by existing units.
+stage_karakeep() {
+  STAGING_DIR=$(mktemp -d "${INSTALL_DIR}.XXXXXXXX")
+  trap 'rm -rf "$STAGING_DIR"' EXIT
+  $shh npm install --prefix "$STAGING_DIR" --ignore-scripts --no-audit --no-fund --engine-strict \
+    "$WEB_PACKAGE" "$WORKERS_PACKAGE" @karakeep/cli
+  ln -s node_modules/@karakeep "$STAGING_DIR/apps"
+  echo "$RELEASE" >"$STAGING_DIR/version.txt"
+  chmod 755 "$STAGING_DIR"
+}
+
+rollback_karakeep() {
+  if [[ ! -d "$STAGING_DIR" ]]; then
+    mv "$INSTALL_DIR" "$STAGING_DIR"
+  fi
+  if [[ -d "$STAGING_DIR.previous" ]]; then
+    mv "$STAGING_DIR.previous" "$INSTALL_DIR"
+  fi
+  if (( ${#RUNNING_SERVICES[@]} )); then
+    systemctl start "${RUNNING_SERVICES[@]}"
+  fi
+  rm -rf "$STAGING_DIR"
+}
+
+activate_karakeep() {
+  local service
+  chown -R karakeep:karakeep "$STAGING_DIR/apps/web/.next"
+  RUNNING_SERVICES=()
+  trap rollback_karakeep EXIT
+  if [[ -d "$INSTALL_DIR" ]]; then
+    for service in karakeep-web karakeep-workers; do
+      if systemctl is-active --quiet "$service"; then
+        RUNNING_SERVICES+=("$service")
+      fi
+    done
+    systemctl stop karakeep-web karakeep-workers
+    mv "$INSTALL_DIR" "$STAGING_DIR.previous"
+  fi
+  mv "$STAGING_DIR" "$INSTALL_DIR"
+
+  # Swap first so a failed rename can't leave old code on a new schema.
+  # Drizzle rolls back failed migrations. Once committed, keep the new code.
+  (cd "$APP_DIR/web" && $shh runuser -u karakeep -- /usr/bin/node migrate.cjs)
+  trap - EXIT
+  rm -rf "$STAGING_DIR.previous"
+}
+
 install_karakeep() {
+  [[ ! -e "$INSTALL_DIR" ]] || die "$INSTALL_DIR already exists. Use update for an existing installation."
   header
-  msg_info "$(app) installation for Debian 12/Ubuntu 24.04" && sleep 3
+  msg_info "$(app) installation for Debian 12/13 or Ubuntu 24.04" && sleep 3
   echo -e "\n"
   msg_start "Installing dependencies..."
+  $shh apt-get update
   $shh apt-get install --no-install-recommends -y \
-    g++ \
     curl \
-    build-essential \
     sudo \
-    unzip \
     gnupg \
     fonts-urw-base35 \
     poppler-data \
@@ -195,7 +281,7 @@ install_karakeep() {
     ln -s /usr/bin/ungoogled-chromium /usr/bin/chromium
   else
     $shh apt-get install --no-install-recommends -y chromium
-    curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/bin/yt-dlp && chmod +x /usr/bin/yt-dlp
+    install_yt_dlp
   fi
 
   curl -fsSL "https://github.com/Y2Z/monolith/releases/download/v2.11.6/monolith-cli-linux-$(uname -m)" -o /usr/bin/monolith
@@ -204,37 +290,19 @@ install_karakeep() {
   chmod +x /usr/bin/meilisearch
   msg_done "Installed dependencies"
 
-  msg_start "Installing Node.js..."
-  mkdir -p /etc/apt/keyrings
-  curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
-  $shh apt-get update
-  $shh apt-get install -y nodejs
-  $shh npm install -g pnpm@11
-  msg_done "Installed Node.js"
+  install_node
 
   msg_start "Installing $(app)${CYAN}, please wait...${CLR}"
   mkdir -p {"$DATA_DIR","$CONFIG_DIR","$LOG_DIR"}
   M_DATA_DIR=/var/lib/meilisearch
   M_CONFIG_FILE=/etc/meilisearch.toml
-  RELEASE="$(curl -s https://api.github.com/repos/karakeep-app/karakeep/releases/latest | grep "tag_name" | awk '{print substr($2, 3, length($2)-4) }')"
-  cd /tmp
-  curl -fsSLO "https://github.com/karakeep-app/karakeep/archive/refs/tags/v${RELEASE}.zip"
-  unzip -q v"$RELEASE".zip
-  mv karakeep-"$RELEASE" "$INSTALL_DIR" && cd "$APP_DIR"/web
-  export NEXT_TELEMETRY_DISABLED=1
-  export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
-  export CI="true"
-  $shh pnpm i --frozen-lockfile
-  $shh pnpm build
-  cd "$APP_DIR"/workers
-  $shh pnpm i --frozen-lockfile
-  $shh pnpm build
-  cd "$APP_DIR"/cli
-  $shh pnpm i --frozen-lockfile
-  $shh pnpm build
-  cd "$INSTALL_DIR"/packages/db
-  $shh pnpm migrate
+  resolve_release
+  stage_karakeep
+  if ! id -u karakeep >/dev/null 2>&1; then
+    useradd -U -s /usr/sbin/nologin -r -M -d "$INSTALL_DIR" karakeep
+  fi
+  chown karakeep:karakeep "$DATA_DIR"
+  activate_karakeep
   msg_done "Installed $(app)"
 
   msg_start "Creating configuration files..."
@@ -268,19 +336,15 @@ BROWSER_WEB_URL="http://127.0.0.1:9222"
 # INFERENCE_IMAGE_MODEL=
 EOF
   chmod 600 "$ENV_FILE"
-  echo "$RELEASE" >"$INSTALL_DIR"/version.txt
   msg_done "Configuration complete"
 
   msg_start "Creating users and modifying permissions..."
   if ! id -u meilisearch >/dev/null 2>&1; then
     useradd -U -s /usr/sbin/nologin -r -m -d "$M_DATA_DIR" meilisearch
   fi
-  if ! id -u karakeep >/dev/null 2>&1; then
-    useradd -U -s /usr/sbin/nologin -r -M -d "$INSTALL_DIR" karakeep
-  fi
   chown meilisearch:meilisearch "$M_CONFIG_FILE"
   touch "$LOG_DIR"/{karakeep-workers.log,karakeep-web.log}
-  chown -R karakeep:karakeep "$INSTALL_DIR" "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR"
+  chown -R karakeep:karakeep "$CONFIG_DIR" "$LOG_DIR"
   msg_done "Users created, permissions modified"
 
   msg_start "Creating service files and configuring log rotation..."
@@ -369,7 +433,7 @@ Group=karakeep
 Restart=on-failure
 EnvironmentFile=${ENV_FILE}
 WorkingDirectory=${APP_DIR}/web
-ExecStart=/usr/bin/pnpm start
+ExecStart=/usr/bin/node server.js
 StandardOutput=append:${LOG_DIR}/karakeep-web.log
 StandardError=append:${LOG_DIR}/karakeep-web.log
 TimeoutStopSec=5
@@ -414,16 +478,17 @@ update_karakeep() {
   if [[ ! -d ${INSTALL_DIR} ]]; then
     die "Is Karakeep even installed?"
   fi
-  RELEASE="$(curl -s https://api.github.com/repos/karakeep-app/karakeep/releases/latest | grep "tag_name" | awk '{print substr($2, 3, length($2)-4) }')"
+  resolve_release
   PREV_RELEASE="$(cat "$INSTALL_DIR"/version.txt)"
   if [[ "$RELEASE" != "$PREV_RELEASE" ]]; then
-    if [[ "$(systemctl is-active karakeep-web)" == "active" ]]; then
-      msg_start "Stopping affected services..."
-      systemctl stop karakeep-web karakeep-workers
-      msg_done "Stopped services"
+    if (( $(node -p 'process.versions.node.split(".")[0]') < 26 )); then
+      install_node
     fi
-    if [[ "$OS" == "bookworm" ]]; then
-      $shh yt-dlp -U
+    msg_start "Downloading $(app) v${RELEASE}..."
+    stage_karakeep
+    msg_done "Downloaded $(app)"
+    if [[ "$OS" != "noble" ]]; then
+      install_yt_dlp
     fi
     # PDF screenshots need pdftoppm, which older installs don't have.
     if ! command -v pdftoppm >/dev/null; then
@@ -431,41 +496,14 @@ update_karakeep() {
       $shh apt-get install --no-install-recommends -y fonts-urw-base35 poppler-data poppler-utils
     fi
     msg_start "Updating $(app) ${CYAN}to v${RELEASE}...${CLR}"
-    sed -i "s|SERVER_VERSION=${PREV_RELEASE}|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
-    rm -R "$INSTALL_DIR"
-    cd /tmp
-    curl -fsSLO "https://github.com/karakeep-app/karakeep/archive/refs/tags/v${RELEASE}.zip"
-    unzip -q v"$RELEASE".zip
-    mv karakeep-"$RELEASE" "$INSTALL_DIR"
-    # Older installs got pnpm from corepack, whose shims block installing it with npm.
-    if command -v corepack >/dev/null; then
-      corepack disable
-    fi
-    $shh npm install -g pnpm@11
-    export NEXT_TELEMETRY_DISABLED=1
-    export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
-    export CI="true"
-    cd "$APP_DIR"/web && $shh pnpm i --frozen-lockfile
-    $shh pnpm build
-    cd "$APP_DIR"/workers && $shh pnpm i --frozen-lockfile
-    $shh pnpm build
-    cd "$APP_DIR"/cli && $shh pnpm i --frozen-lockfile
-    $shh pnpm build
-    cd "$INSTALL_DIR"/packages/db && $shh pnpm migrate
-    echo "$RELEASE" >"$INSTALL_DIR"/version.txt
-    chown -R karakeep:karakeep "$INSTALL_DIR" "$DATA_DIR"
+    activate_karakeep
+    sed -i "s|^SERVER_VERSION=.*|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
+    # Source installs ran Next through pnpm and pre-0.27 workers used .mjs.
+    sed -i 's#^ExecStart=/usr/bin/pnpm start$#ExecStart=/usr/bin/node server.js#' /etc/systemd/system/karakeep-web.service
+    sed -i -E 's#^(ExecStart=/usr/bin/node\s+dist/index)\.mjs$#\1.js#' /etc/systemd/system/karakeep-workers.service
+    systemctl daemon-reload
     msg_done "Updated $(app) ${CYAN}to v${RELEASE}${CLR}"
-    msg_start "Restarting services and cleaning up..."
-    rm /tmp/v"$RELEASE".zip
-
-    # Migrations
-    # 0.27 changed the worker compiled file from .mjs to .js
-    if grep -q '^ExecStart=/usr/bin/node\s\+dist/index\.mjs$' /etc/systemd/system/karakeep-workers.service; then
-      sed -i -E 's#^(ExecStart=/usr/bin/node\s+dist/)index\.mjs$#\1index.js#' /etc/systemd/system/karakeep-workers.service
-      systemctl daemon-reload
-    fi
-    # End migrations
-
+    msg_start "Restarting services..."
     systemctl restart karakeep.target
     service_check update
   else

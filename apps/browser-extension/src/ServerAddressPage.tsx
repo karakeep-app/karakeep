@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 import { ErrorCallout } from "./components/ErrorCallout";
 import { PopupHeader } from "./components/PopupHeader";
@@ -40,15 +40,12 @@ export default function ServerAddressPage() {
       return;
     }
 
-    // Check if header already exists
     const existingIndex = headers.findIndex((h) => h.key === newHeaderKey);
     if (existingIndex >= 0) {
-      // Update existing header
       const updatedHeaders = [...headers];
       updatedHeaders[existingIndex].value = newHeaderValue;
       setHeaders(updatedHeaders);
     } else {
-      // Add new header
       setHeaders([...headers, { key: newHeaderKey, value: newHeaderValue }]);
     }
 
@@ -207,7 +204,6 @@ export default function ServerAddressPage() {
         </form>
       </section>
 
-      {/* Action Buttons */}
       <div className="-mx-4 -mb-4 flex gap-2 border-t p-4">
         <Button variant="outline" onClick={handleCancel} className="flex-1">
           Cancel

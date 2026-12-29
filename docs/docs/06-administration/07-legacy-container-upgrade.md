@@ -1,3 +1,7 @@
+---
+description: Upgrade from the separate web and worker containers used before version 0.16 to the single Karakeep container, and remove the Redis container.
+---
+
 # Legacy Container Upgrade
 
 Karakeep's 0.16 release consolidated the web and worker containers into a single container and also dropped the need for the redis container. The legacy containers will stop being supported soon, to upgrade to the new container do the following:

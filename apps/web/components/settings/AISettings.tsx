@@ -53,6 +53,8 @@ import {
   buildImagePrompt,
   buildSummaryPromptUntruncated,
   buildTextPromptUntruncated,
+  expandTagPlaceholders,
+  hasTagPlaceholder,
 } from "@karakeep/shared/prompts";
 import {
   zNewPromptSchema,
@@ -779,42 +781,6 @@ export function TaggingRules() {
         <PromptEditor />
       </div>
     </SettingsSection>
-  );
-}
-
-/**
- * Expand $tags / $aiTags / $userTags placeholders in custom prompt texts so
- * that the preview panel shows exactly what will be sent to the AI.
- *
- * The logic mirrors apps/workers/workers/inference/tagging.ts
- * `replaceTagsPlaceholders` to keep the preview accurate.
- */
-function expandTagPlaceholders(
-  texts: string[],
-  tags: { name: string; numBookmarksByAttachedType: Record<string, number> }[],
-): string[] {
-  const tagsStr = `[${tags.map((t) => t.name).join(", ")}]`;
-  const aiTagsStr = `[${tags
-    .filter((t) => (t.numBookmarksByAttachedType["human"] ?? 0) === 0)
-    .map((t) => t.name)
-    .join(", ")}]`;
-  const userTagsStr = `[${tags
-    .filter((t) => t.numBookmarksByAttachedType["human"] ?? false)
-    .map((t) => t.name)
-    .join(", ")}]`;
-
-  return texts.map((text) =>
-    text
-      .replaceAll("$tags", tagsStr)
-      .replaceAll("$aiTags", aiTagsStr)
-      .replaceAll("$userTags", userTagsStr),
-  );
-}
-
-function hasTagPlaceholder(texts: string[]): boolean {
-  return texts.some(
-    (t) =>
-      t.includes("$tags") || t.includes("$aiTags") || t.includes("$userTags"),
   );
 }
 

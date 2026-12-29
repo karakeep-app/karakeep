@@ -102,10 +102,11 @@ const NewListPage = () => {
 
   return (
     <KeyboardAwareScrollView
-      bottomOffset={160}
+      bottomOffset={220}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerClassName="gap-4 px-4 pt-2 pb-8"
+      // Room to scroll the smart list preview above the keyboard.
+      contentContainerClassName="gap-4 px-4 pt-2 pb-40"
     >
       <SheetHeader
         onSave={onSubmit}

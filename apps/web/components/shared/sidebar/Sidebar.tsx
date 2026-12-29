@@ -1,4 +1,4 @@
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { TFunction } from "i18next";
 
 import serverConfig from "@karakeep/shared/config";
@@ -14,8 +14,7 @@ export default async function Sidebar({
   items: (t: TFunction) => TSidebarItem[];
   extraSections?: React.ReactNode;
 }) {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
 
   return (
     <aside className="flex h-[calc(100vh-64px)] w-60 flex-col gap-5 p-4 xl:w-72">

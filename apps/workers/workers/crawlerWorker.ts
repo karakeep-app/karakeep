@@ -39,7 +39,6 @@ import {
   ASSET_TYPES,
   AssetPreprocessingQueue,
   EmbeddingsQueue,
-  getAssetSize,
   IMAGE_ASSET_TYPES,
   newAssetId,
   OpenAIQueue,
@@ -113,7 +112,7 @@ const crawler: Crawler = serverConfig.sandbox.url
 // ---------------------------------------------------------------------------
 
 interface CrawlerRunResult {
-  status: "completed";
+  status: "completed" | "invalid";
 }
 
 export class CrawlerWorker {
@@ -165,7 +164,13 @@ export class CrawlerWorker {
             runCrawler(job, queue.opts.defaultJobArgs.numRetries),
           ),
         ),
-        onComplete: async (job: DequeuedJob<ZCrawlLinkRequest>) => {
+        onComplete: async (
+          job: DequeuedJob<ZCrawlLinkRequest>,
+          result: CrawlerRunResult,
+        ) => {
+          if (result.status !== "completed") {
+            return;
+          }
           workerStatsCounter.labels("crawler", "completed").inc();
           const jobId = job.id;
           logger.info(`[Crawler][${jobId}] Completed successfully`);
@@ -243,6 +248,7 @@ export class CrawlerWorker {
         pollIntervalMs: 1000,
         timeoutSecs: serverConfig.crawler.jobTimeoutSec,
         concurrency: serverConfig.crawler.numWorkers,
+        validator: zCrawlLinkRequestSchema,
       },
     );
 
@@ -261,7 +267,7 @@ async function runCrawler(
   const request = zCrawlLinkRequestSchema.safeParse(job.data);
   if (!request.success) {
     log.error(`Got malformed job request: ${request.error.toString()}`);
-    return { status: "completed" };
+    return { status: "invalid" };
   }
 
   const { bookmarkId, archiveFullPage, storePdf, offlineCopiesOnly } =
@@ -439,7 +445,7 @@ async function runCrawler(
   }
 
   // Record the latency from bookmark creation to crawl completion.
-  // Only for first-time, high-priority crawls (excludes recrawls and imports).
+  // Only for first-time, high-priority crawls (excludes recrawls, imports and feeds).
   if (crawledAt === null && job.priority === 0) {
     const latencySeconds = (Date.now() - createdAt.getTime()) / 1000;
     bookmarkCrawlLatencyHistogram.observe(latencySeconds);
@@ -739,15 +745,13 @@ const crawlAndParseUrl = traced(
       precrawledHtml,
       skipParseOnRetryableStatus: numRetriesLeft > 0,
     });
+    // Release the local reference; `result.htmlContent` holds it only until
+    // the challenge-page check finishes below.
+    precrawledHtml = undefined;
     abortSignal.throwIfAborted();
 
-    const {
-      htmlContent,
-      screenshot,
-      pdf,
-      statusCode,
-      url: browserUrl,
-    } = result;
+    let htmlContent: string = result.htmlContent;
+    const { screenshot, pdf, statusCode, url: browserUrl } = result;
 
     // Track status code in Prometheus
     if (statusCode !== null) {
@@ -829,6 +833,13 @@ const crawlAndParseUrl = traced(
       isLikelyChallengePage({
         title: extractHtmlTitle(htmlContent),
       });
+    // Precrawled archives are never re-archived by monolith after crawl, so
+    // drop the (potentially multi-tens-of-MB) HTML string before asset uploads
+    // and DB writes run.
+    if (precrawledArchiveAssetId) {
+      htmlContent = "";
+      result.htmlContent = "";
+    }
     const renderBlocked =
       shouldRetryCrawlStatusCode(statusCode) || renderIsChallengePage;
     const discardBlockedContent = renderBlocked && !contentProvidedByAdapter;
@@ -969,10 +980,14 @@ const crawlAndParseUrl = traced(
         : null;
     readableContent = null;
     await db.transaction((txn) => {
-      if (discardBlockedContent) {
-        // On a recrawl that hits a block wall with no adapter content, keep
-        // previously extracted content/reader-view intact; on a first-time
-        // crawl, record the unavailable/challenge_page reader assessment.
+      if (
+        discardBlockedContent ||
+        htmlContentAssetInfo.result === "over_quota"
+      ) {
+        // On a recrawl that hits a block wall with no adapter content, or whose
+        // content doesn't fit in the user's storage quota, keep previously
+        // extracted content/reader-view intact; on a first-time crawl, record
+        // the reader assessment without any content.
         txn
           .update(bookmarkLinks)
           .set(
@@ -1563,71 +1578,73 @@ const archiveWebpage = traced(
     const assetId = newAssetId();
     const assetPath = path.join(os.tmpdir(), assetId);
 
-    const res = await crawler.archivePage(ctx, html, url, assetPath);
+    try {
+      const res = await crawler.archivePage(ctx, html, url, assetPath);
 
-    if (res.failed) {
-      await tryCatch(fs.unlink(assetPath));
-      // A job timeout must still fail the job so the crawl is retried rather
-      // than reported as completed (see downloadAndStoreFile).
-      abortSignal.throwIfAborted();
-      log.error(`Failed to archive the page: ${res.shortMessage}`);
-      return null;
-    }
+      if (res.failed) {
+        // A job timeout must still fail the job so the crawl is retried rather
+        // than reported as completed (see downloadAndStoreFile).
+        abortSignal.throwIfAborted();
+        log.error(`Failed to archive the page: ${res.shortMessage}`);
+        return null;
+      }
 
-    const contentType = "text/html";
+      const contentType = "text/html";
 
-    // Get file size and check quota before saving
-    const stats = await fs.stat(assetPath);
-    const fileSize = stats.size;
+      // Get file size and check quota before saving
+      const stats = await fs.stat(assetPath);
+      const fileSize = stats.size;
 
-    // Discard oversized archives: media-rich pages can produce 1GB+
-    // monolith files that never render and only hang/crash browsers.
-    // 0 (default) disables the limit.
-    const maxArchiveSizeMb = serverConfig.crawler.fullPageArchiveMaxSizeMb;
-    if (maxArchiveSizeMb > 0 && fileSize > maxArchiveSizeMb * 1024 * 1024) {
-      log.warn(
-        `Discarding page archive of ${fileSize} bytes as it exceeds CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB=${maxArchiveSizeMb}.`,
+      // Discard oversized archives: media-rich pages can produce 1GB+
+      // monolith files that never render and only hang/crash browsers.
+      // 0 (default) disables the limit.
+      const maxArchiveSizeMb = serverConfig.crawler.fullPageArchiveMaxSizeMb;
+      if (maxArchiveSizeMb > 0 && fileSize > maxArchiveSizeMb * 1024 * 1024) {
+        log.warn(
+          `Discarding page archive of ${fileSize} bytes as it exceeds CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB=${maxArchiveSizeMb}.`,
+        );
+        return null;
+      }
+
+      const { data: quotaApproved, error: quotaError } = await tryCatch(
+        QuotaService.checkStorageQuota(db, userId, fileSize),
       );
-      await tryCatch(fs.unlink(assetPath));
-      return null;
-    }
 
-    const { data: quotaApproved, error: quotaError } = await tryCatch(
-      QuotaService.checkStorageQuota(db, userId, fileSize),
-    );
+      if (quotaError) {
+        log.warn(
+          `Skipping page archive storage due to quota exceeded: ${quotaError.message}`,
+        );
+        return null;
+      }
 
-    if (quotaError) {
-      log.warn(
-        `Skipping page archive storage due to quota exceeded: ${quotaError.message}`,
-      );
-      await tryCatch(fs.unlink(assetPath));
-      return null;
-    }
+      await saveAssetFromFile({
+        userId,
+        assetId,
+        assetPath,
+        metadata: {
+          contentType,
+        },
+        quotaApproved,
+      });
 
-    await saveAssetFromFile({
-      userId,
-      assetId,
-      assetPath,
-      metadata: {
+      log.info(`Done archiving the page as assetId: ${assetId}`);
+
+      return {
+        assetId,
         contentType,
-      },
-      quotaApproved,
-    });
-
-    log.info(`Done archiving the page as assetId: ${assetId}`);
-
-    return {
-      assetId,
-      contentType,
-      size: await getAssetSize({ userId, assetId }),
-    };
+        size: fileSize,
+      };
+    } finally {
+      await tryCatch(fs.unlink(assetPath));
+    }
   },
 );
 
 type StoreHtmlResult =
   | { result: "stored"; assetId: string; size: number }
   | { result: "store_inline" }
-  | { result: "not_stored" };
+  | { result: "not_stored" }
+  | { result: "over_quota" };
 
 const storeHtmlContent = traced(
   "storeHtmlContent",
@@ -1662,7 +1679,7 @@ const storeHtmlContent = traced(
       { contentType: ASSET_TYPES.TEXT_HTML, fileName: null },
     );
     if (!assetId) {
-      return { result: "not_stored" };
+      return { result: "over_quota" };
     }
     return { result: "stored", assetId, size: contentSize };
   },

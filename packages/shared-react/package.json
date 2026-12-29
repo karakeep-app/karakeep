@@ -6,7 +6,6 @@
   "type": "module",
   "dependencies": {
     "@karakeep/shared": "workspace:^0.1.0",
-    "@karakeep/trpc": "workspace:^0.1.0",
     "@radix-ui/react-popover": "^1.1.14",
     "@radix-ui/react-slot": "^1.2.4",
     "@tanstack/react-query": "5.90.2",
@@ -20,8 +19,9 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@karakeep/trpc": "workspace:^0.1.0",
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "typescript": "^7.0.2"
+    "tsrs": "^7.1.0"
   },
   "peerDependencies": {
     "react": "^19.2.1",
@@ -37,10 +37,10 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix"
+    "typecheck": "tsrs --noEmit",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix"
   }
 }

@@ -251,7 +251,7 @@ function stripVisualBloatIfSmall(html: string): string | null {
 
 /**
  * The text of the document's first `<title>` element, for when the page isn't
- * parsed (or to inspect the raw title separately from metascraper output).
+ * parsed (or to inspect the raw title separately from the extracted metadata).
  * Uses a single linear pass so pages with unclosed `<title>` tokens cannot
  * backtrack quadratically.
  */

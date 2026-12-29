@@ -137,6 +137,14 @@ function pluralCategories(locale) {
   }
 }
 
+// e.g. "Traditional Chinese; plural forms: other", so the code names
+// (zhtw, nb_NO, ...) and the plural categories to write are unambiguous.
+function describeLocale(locale) {
+  const tag = { zh: "zh-Hans", zhtw: "zh-Hant" }[locale] ?? bcp47(locale);
+  const name = new Intl.DisplayNames(["en"], { type: "language" }).of(tag);
+  return `${name}; plural forms: ${pluralCategories(locale).join(" ")}`;
+}
+
 function listLocales() {
   const { dir, file } = APPS[APP];
   return fs
@@ -228,7 +236,7 @@ function report(args) {
   }
   for (const r of results) {
     if (!r.missing.length && !r.outdated.length && !r.obsolete.length) continue;
-    console.log(`\n## ${r.locale}`);
+    console.log(`\n## ${r.locale} (${describeLocale(r.locale)})`);
     for (const m of r.missing)
       console.log(`MISSING  ${m.key}: ${JSON.stringify(m.en)}`);
     for (const o of r.outdated) {

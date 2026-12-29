@@ -15,7 +15,10 @@ import type { AuthedContext } from "../index";
 import { createScopedAuthedProcedure, router } from "../index";
 import { actorFromContext } from "../lib/actor";
 import { HighlightsService } from "../models/highlights.service";
-import { ensureBookmarkAccess, ensureBookmarkOwnership } from "./bookmarks";
+import {
+  ensureBookmarkAccess,
+  ensureBookmarkOwnership,
+} from "../middlewares/bookmarkAuth";
 
 const highlightsProcedure = createScopedAuthedProcedure("highlights").use(
   (opts) => {

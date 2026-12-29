@@ -1,3 +1,7 @@
+---
+description: Save pages to Karakeep exactly as you see them with the SingleFile browser extension. Useful for sites that need a login or block crawlers.
+---
+
 # Using Karakeep with SingleFile Extension
 
 :::tip

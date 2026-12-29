@@ -615,6 +615,7 @@ describe("API Keys Routes", () => {
       const createCaller = createCallerFactory(appRouter);
       const caller = createCaller({
         user: null,
+        auth: null,
         db,
         req: { ip: null },
       });

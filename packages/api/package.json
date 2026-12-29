@@ -5,11 +5,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
+    "typecheck": "tsrs --noEmit",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
     "test": "vitest"
   },
   "dependencies": {
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "@types/rss": "^0.0.32",
-    "typescript": "^7.0.2",
+    "tsrs": "^7.1.0",
     "vitest": "^4.1.11"
   }
 }

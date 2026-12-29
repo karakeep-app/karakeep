@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Just a moment...</title>
+  </head>
+  <body>
+    <article>
+      <h1>Popup test page</h1>
+      <p id="status">Popups not tried</p>
+    </article>
+    <script>
+      // Popups need user activation, which script evaluations can grant. Posing
+      // as a bot challenge makes the crawler evaluate scripts repeatedly before
+      // it captures the page.
+      setTimeout(() => {
+        document.title = "Popup test page";
+      }, 5000);
+      const status = document.getElementById("status");
+      const timer = setInterval(() => {
+        if (window.open("about:blank")) {
+          status.textContent = "Popup opened";
+          clearInterval(timer);
+        } else {
+          status.textContent = "No popup opened";
+        }
+      }, 10);
+    </script>
+  </body>
+</html>

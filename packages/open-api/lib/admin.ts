@@ -35,7 +35,8 @@ registry.registerPath({
   method: "put",
   path: "/admin/users/{userId}",
   description:
-    "Update a user's role, bookmark quota, storage quota, or browser crawling setting. " +
+    "Update a user's role, access, bookmark quota, storage quota, or browser crawling setting. " +
+    "Set blocked to true to sign the user out and suspend sign-in, API keys and connected apps. Set it to false to restore access. " +
     "Requires admin role. You cannot update your own user account via this endpoint.",
   summary: "Update a user (admin)",
   tags: ["Admin"],

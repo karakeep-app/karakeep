@@ -32,6 +32,7 @@ import {
 import serverConfig from "@karakeep/shared/config";
 import { tryCatch } from "@karakeep/shared/tryCatch";
 
+import type { AutoconsentState } from "../utils/autoconsent";
 import type {
   CrawlContext,
   CrawlPageResult,
@@ -67,9 +68,13 @@ import { downloadBanner } from "./banner";
 import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
+import { getSiteAdapters } from "../utils/html/sites";
 import { installRedirectGuard } from "../utils/redirectGuard";
 import { subprocessEnv } from "../utils/subprocessEnv";
 import { CAPTURED_ASSETS, span, traced } from "./common";
+
+const SITE_CONTENT_TIMEOUT_MS = 15_000;
+const SITE_CONTENT_SETTLE_MS = 1000;
 
 let initPromise: Promise<void> | null = null;
 
@@ -400,19 +405,31 @@ export const crawlPage = traced(
     }
 
     const proxyConfig = getPlaywrightProxyConfig(runProxy);
-    const userAgent = await getBrowserUserAgent(browser);
     const isRunningInProxyContext =
       proxyConfig !== undefined &&
       !matchesNoProxy(url, proxyConfig.bypass?.split(",") ?? []);
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      userAgent,
-      // A UTC browser behind a proxy that geolocates elsewhere is a
-      // strong bot signal; this should match the proxy's location.
-      timezoneId: serverConfig.crawler.browserTimezone,
-      proxy: proxyConfig,
-      serviceWorkers: "block",
-    });
+    let context: BrowserContext;
+    try {
+      const userAgent = await getBrowserUserAgent(browser);
+      context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        userAgent,
+        // A UTC browser behind a proxy that geolocates elsewhere is a
+        // strong bot signal; this should match the proxy's location.
+        timezoneId: serverConfig.crawler.browserTimezone,
+        proxy: proxyConfig,
+        serviceWorkers: "block",
+      });
+    } catch (e) {
+      // closePageAndContext would close an on-demand browser, but it's never
+      // reached without a context.
+      if (serverConfig.crawler.browserConnectOnDemand) {
+        await browser.close().catch((closeError: unknown) => {
+          log.warn(`browser.close() failed: ${closeError}`);
+        });
+      }
+      throw e;
+    }
 
     trackContext(jobId, context);
     let page: Page | undefined;
@@ -481,9 +498,8 @@ export const crawlPage = traced(
       );
 
       await waitForPageLoadAndAutoconsent(
-        activePage,
         pageLoad,
-        setup.autoconsentEnabled,
+        setup.autoconsent,
         abortSignal,
       );
       abortSignal.throwIfAborted();
@@ -496,6 +512,8 @@ export const crawlPage = traced(
           abortSignal,
         ),
       );
+
+      await waitForSiteContent(ctx, activePage);
 
       log.info(`Finished waiting for the page to load.`);
 
@@ -517,6 +535,48 @@ export const crawlPage = traced(
     }
   },
 );
+
+/**
+ * Waits for the content of sites that can still be on a loading screen after
+ * the page load wait (see `SiteAdapter.readySelector`). Gives up after
+ * SITE_CONTENT_TIMEOUT_MS, and the page is captured as it is.
+ */
+async function waitForSiteContent(
+  { abortSignal, log }: CrawlContext,
+  page: Page,
+): Promise<void> {
+  const selector = getSiteAdapters(page.url()).find(
+    (adapter) => adapter.readySelector,
+  )?.readySelector;
+  if (!selector) {
+    return;
+  }
+  const isReady = await page
+    .locator(selector)
+    .count()
+    .then((count) => count > 0)
+    // The page is navigating.
+    .catch(() => false);
+  if (isReady) {
+    return;
+  }
+  log.info(`The page is still on its loading screen. Waiting for its content.`);
+  const { error } = await tryCatch(
+    raceWith<unknown>(
+      page
+        .locator(selector)
+        .first()
+        .waitFor({ state: "attached", timeout: SITE_CONTENT_TIMEOUT_MS })
+        // Let the images and the rest of the content load.
+        .then(() => page.waitForTimeout(SITE_CONTENT_SETTLE_MS)),
+      abortRace(abortSignal),
+    ),
+  );
+  abortSignal.throwIfAborted();
+  if (error) {
+    log.warn(`The page's content didn't show up: ${error}`);
+  }
+}
 
 async function getBrowserInstance(): Promise<Browser | undefined> {
   return serverConfig.crawler.browserConnectOnDemand
@@ -629,13 +689,16 @@ async function renderPrecrawledArchiveScreenshot(
 
 /**
  * Creates and configures the page: redirect guard, adblocking, dialog
- * auto-dismissal, media/SSRF request blocking, and abort wiring.
+ * auto-dismissal and media/SSRF request blocking.
  */
 async function setupPage(
   ctx: CrawlContext,
   context: BrowserContext,
   proxyConfig: BrowserContextOptions["proxy"],
-): Promise<{ page: Page; autoconsentEnabled: boolean }> {
+): Promise<{
+  page: Page;
+  autoconsent: AutoconsentState | undefined;
+}> {
   const { jobId, abortSignal, log } = ctx;
   // Create a new page in the context
   const nextPage = await context.newPage();
@@ -662,6 +725,8 @@ async function setupPage(
 
   // Block audio/video resources and disallowed sub-requests
   await nextPage.route("**/*", async (route) => {
+    // The page keeps running until it's closed, so keep blocking its requests
+    // after an abort instead of removing this route.
     if (abortSignal.aborted) {
       await route.abort("aborted");
       return;
@@ -704,24 +769,9 @@ async function setupPage(
   // Install autoconsent AFTER the redirect guard and SSRF request router
   // are in place (conservative ordering; it injects scripts). No-op unless
   // enabled and the bundle loaded.
-  const autoconsentEnabled = await installAutoconsent(nextPage, jobId);
+  const autoconsent = await installAutoconsent(nextPage, cdpSession, jobId);
 
-  // On abort, immediately stop intercepting requests so that
-  // in-flight route handlers don't block page/context closure.
-  abortSignal.addEventListener(
-    "abort",
-    () => {
-      cdpSession?.detach().catch(() => {
-        // Ignore errors — the session may already be detached.
-      });
-      nextPage.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {
-        // Ignore errors — the page may already be closed.
-      });
-    },
-    { once: true },
-  );
-
-  return { page: nextPage, autoconsentEnabled };
+  return { page: nextPage, autoconsent };
 }
 
 /**

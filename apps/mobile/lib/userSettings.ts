@@ -27,6 +27,12 @@ export function useUpdateUserSettingsOptimistic() {
       onError: () => {
         toast({ message: strings.somethingWentWrong, variant: "destructive" });
       },
+      onSuccess: (_res, req) => {
+        // List counts leave out archived bookmarks when they're hidden.
+        if (req.archiveDisplayBehaviour !== undefined) {
+          void queryClient.invalidateQueries(api.lists.stats.pathFilter());
+        }
+      },
       onSettled: () => {
         // A refetch while later saves are queued would undo their optimistic
         // values, so only the last one refetches. Other updateSettings

@@ -3,7 +3,7 @@
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,9 +27,10 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signUp } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
+import { useTranslation } from "@/lib/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile } from "@marsidev/react-turnstile";
-import { AlertCircle, UserX } from "lucide-react";
+import { AlertCircle, Gift, UserX } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -43,9 +44,14 @@ import { humanAuthErrors } from "../signin/authFormErrors";
 
 interface SignUpFormProps {
   redirectUrl: string;
+  hasReferralCookie?: boolean;
 }
 
-export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
+export default function SignUpForm({
+  redirectUrl,
+  hasReferralCookie = false,
+}: SignUpFormProps) {
+  const { t } = useTranslation();
   const form = useForm<z.infer<typeof zSignUpSchema>>({
     resolver: zodResolver(zSignUpSchema, humanAuthErrors),
     defaultValues: {
@@ -58,6 +64,11 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
   });
   const [errorMessage, setErrorMessage] = useState("");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Keeps the signed OAuth query when authorizing an MCP client.
+  const signInHref = searchParams.has("sig")
+    ? `/signin?${searchParams}`
+    : "/signin";
   const clientConfig = useClientConfig();
   const turnstileSiteKey = clientConfig.turnstile?.siteKey;
   const turnstileRef = useRef<TurnstileInstance>(null);
@@ -86,7 +97,7 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
               </AlertDescription>
             </Alert>
             <Button asChild className="w-full">
-              <Link href="/signin">Back to sign in</Link>
+              <Link href={signInHref}>Back to sign in</Link>
             </Button>
           </div>
         </CardContent>
@@ -138,6 +149,11 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
                 }
                 return;
               }
+              if (resp.redirected) {
+                // better-auth is continuing an authorization (e.g. of an MCP
+                // client) and navigates on its own.
+                return;
+              }
               if (!resp.signedIn) {
                 // The email address has to be verified before signing in.
                 router.replace(
@@ -157,6 +173,15 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
                 <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            )}
+
+            {clientConfig.referrals.enabled && hasReferralCookie && (
+              <Alert>
+                <Gift className="size-4" />
+                <AlertDescription>
+                  {t("settings.subscription.referrals.signup_referred_notice")}
+                </AlertDescription>
               </Alert>
             )}
 
@@ -319,7 +344,7 @@ export default function SignUpForm({ redirectUrl }: SignUpFormProps) {
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link
-              href="/signin"
+              href={signInHref}
               className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
             >
               Sign in

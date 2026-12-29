@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { isCuid } from "@paralleldrive/cuid2";
@@ -9,7 +10,20 @@ import { z } from "zod";
 import type { RateLimitConfig } from "@karakeep/shared/ratelimiting";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
-import { accounts, sessions, users } from "@karakeep/db/schema";
+import {
+  accounts,
+  referralCodes,
+  referrals,
+  sessions,
+  subscriptions,
+  users,
+  verificationTokens,
+} from "@karakeep/db/schema";
+import { REFERRAL_COOKIE_NAME } from "@karakeep/shared/types/referrals";
+
+// Each test imports a fresh copy of ./auth, and in CI the first, cold import
+// alone takes about as long as vitest's default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 });
 
 const BASE_URL = "http://localhost:3000";
 
@@ -48,6 +62,11 @@ async function setup(env: Record<string, string> = {}) {
     },
   }));
 
+  const afterTasks: (() => Promise<void>)[] = [];
+  vi.doMock("next/server", () => ({
+    after: (task: () => Promise<void>) => afterTasks.push(task),
+  }));
+
   const { auth } = await import("./auth");
 
   async function call(
@@ -74,7 +93,11 @@ async function setup(env: Record<string, string> = {}) {
     const text = await res.text();
     const json: unknown = text ? JSON.parse(text) : null;
     const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
-    return { status: res.status, json, cookie };
+    const setCookies = res.headers.getSetCookie();
+    for (const task of afterTasks.splice(0)) {
+      await task();
+    }
+    return { status: res.status, json, cookie, setCookies };
   }
 
   async function signUp(
@@ -107,6 +130,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@karakeep/db");
   vi.doUnmock("@karakeep/trpc/email");
+  vi.doUnmock("next/server");
 });
 
 describe("better-auth configuration", () => {
@@ -159,6 +183,25 @@ describe("better-auth configuration", () => {
     expect(shortPassword.status).toBe(400);
 
     expect(await db.query.users.findMany()).toHaveLength(0);
+  });
+
+  test("blocked users cannot create a session until unblocked", async () => {
+    const { db, signUp, signIn } = await setup();
+    const email = "blocked@example.com";
+    await signUp(email);
+    await db.delete(sessions);
+    await db.update(users).set({ blocked: true }).where(eq(users.email, email));
+
+    const denied = await signIn(email);
+    expect(denied.status).toBe(403);
+    expect(denied.cookie).not.toContain("session_token=");
+    expect(await db.query.sessions.findMany()).toHaveLength(0);
+
+    await db
+      .update(users)
+      .set({ blocked: false })
+      .where(eq(users.email, email));
+    expect((await signIn(email)).status).toBe(200);
   });
 
   test("sign in works with legacy salted passwords", async () => {
@@ -368,6 +411,98 @@ describe("with email verification required", () => {
       body: { token, newPassword: "another-password" },
     });
     expect(errorCode(reused.json)).toBe("INVALID_TOKEN");
+  });
+
+  describe("outstanding password reset links", () => {
+    async function setupWithResetLinks() {
+      const ctx = await setup(env);
+      const { call, db, sent, signUp } = ctx;
+
+      async function requestReset(email: string) {
+        await call("/request-password-reset", { body: { email } });
+        const resetEmail = sent.at(-1);
+        expect(resetEmail).toMatchObject({ type: "reset", email });
+        return tokenFromUrl(resetEmail?.url ?? "");
+      }
+      async function reset(token: string) {
+        return await call("/reset-password", {
+          body: { token, newPassword: "reset-password" },
+        });
+      }
+
+      await signUp("user@example.com");
+      await signUp("other@example.com");
+      await db.update(users).set({ emailVerified: true });
+      const user = await db.query.users.findFirst({
+        where: eq(users.email, "user@example.com"),
+      });
+      // Not a reset link, even though it belongs to the same user.
+      await db.insert(verificationTokens).values({
+        identifier: "something-else:token",
+        value: user?.id ?? "",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+      const otherToken = await requestReset("other@example.com");
+
+      async function expectUnrelatedTokensToWork() {
+        expect(
+          await db.query.verificationTokens.findFirst({
+            where: eq(verificationTokens.identifier, "something-else:token"),
+          }),
+        ).toBeDefined();
+        expect((await reset(otherToken)).status).toBe(200);
+      }
+
+      return { ...ctx, requestReset, reset, expectUnrelatedTokensToWork };
+    }
+
+    test("are invalidated by a newer link", async () => {
+      const { requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const older = await requestReset("user@example.com");
+      const newer = await requestReset("user@example.com");
+
+      expect(errorCode((await reset(older)).json)).toBe("INVALID_TOKEN");
+      expect((await reset(newer)).status).toBe(200);
+      await expectUnrelatedTokensToWork();
+    });
+
+    test("are invalidated by a password reset", async () => {
+      const { db, requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const token = await requestReset("user@example.com");
+      const user = await db.query.users.findFirst({
+        where: eq(users.email, "user@example.com"),
+      });
+      // An older link that wasn't invalidated when the newer one was issued.
+      await db.insert(verificationTokens).values({
+        identifier: "reset-password:leftover",
+        value: user?.id ?? "",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+
+      expect((await reset(token)).status).toBe(200);
+      expect(errorCode((await reset("leftover")).json)).toBe("INVALID_TOKEN");
+      await expectUnrelatedTokensToWork();
+    });
+
+    test("are invalidated by a password change", async () => {
+      const { call, signIn, requestReset, reset, expectUnrelatedTokensToWork } =
+        await setupWithResetLinks();
+      const { cookie } = await signIn("user@example.com");
+      const token = await requestReset("user@example.com");
+
+      const changed = await call("/change-password", {
+        cookie,
+        body: {
+          currentPassword: "password123",
+          newPassword: "changed-password",
+        },
+      });
+      expect(changed.status).toBe(200);
+      expect(errorCode((await reset(token)).json)).toBe("INVALID_TOKEN");
+      await expectUnrelatedTokensToWork();
+    });
   });
 
   test("password reset emails are only sent to users with a password", async () => {
@@ -710,5 +845,589 @@ describe("rate limiting", () => {
       expect((await request()).status).toBe(400);
     }
     expect((await request()).status).toBe(429);
+  });
+});
+
+describe("referral attribution", () => {
+  test("attributes referral from cookie on signup and clears the cookie", async () => {
+    const { call, db } = await setup({
+      STRIPE_SECRET_KEY: "sk_test_123",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+      REFERRALS_ENABLED: "true",
+    });
+
+    // Create referrer first
+    const referrerRes = await call("/sign-up/email", {
+      body: {
+        name: "Alice Referrer",
+        email: "alice@example.com",
+        password: "password1234",
+      },
+    });
+    expect(referrerRes.status).toBe(200);
+    const referrer = await db.query.users.findFirst({
+      where: eq(users.email, "alice@example.com"),
+    });
+    expect(referrer).toBeDefined();
+
+    await db.insert(subscriptions).values({
+      userId: referrer!.id,
+      stripeCustomerId: "cus_alice_cookie",
+      stripeSubscriptionId: "sub_alice_cookie",
+      status: "active",
+      tier: "paid",
+    });
+
+    await db.insert(referralCodes).values({
+      userId: referrer!.id,
+      code: "K7M9P2XQ",
+    });
+
+    // Friend signs up carrying the referral cookie
+    const friendRes = await call("/sign-up/email", {
+      body: {
+        name: "Bob Friend",
+        email: "bob@example.com",
+        password: "password1234",
+      },
+      headers: {
+        cookie: `${REFERRAL_COOKIE_NAME}=K7M9P2XQ`,
+      },
+    });
+    expect(friendRes.status).toBe(200);
+
+    const friend = await db.query.users.findFirst({
+      where: eq(users.email, "bob@example.com"),
+    });
+    expect(friend).toBeDefined();
+
+    const refRow = await db.query.referrals.findFirst({
+      where: eq(referrals.referredUserId, friend!.id),
+    });
+    expect(refRow?.referrerUserId).toBe(referrer!.id);
+    expect(refRow?.status).toBe("signed_up");
+
+    expect(
+      friendRes.setCookies.some(
+        (c) =>
+          c.startsWith(`${REFERRAL_COOKIE_NAME}=`) && c.includes("Max-Age=0"),
+      ),
+    ).toBe(true);
+  });
+
+  test("ignores malformed referral cookies without breaking signup", async () => {
+    const { call, db } = await setup({
+      STRIPE_SECRET_KEY: "sk_test_123",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+      REFERRALS_ENABLED: "true",
+    });
+
+    const res = await call("/sign-up/email", {
+      body: {
+        name: "Carol Friend",
+        email: "carol@example.com",
+        password: "password1234",
+      },
+      headers: {
+        cookie: `${REFERRAL_COOKIE_NAME}=%E0%A4%A`,
+      },
+    });
+    expect(res.status).toBe(200);
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.email, "carol@example.com"),
+    });
+    expect(user).toBeDefined();
+    const refRow = await db.query.referrals.findFirst({
+      where: eq(referrals.referredUserId, user!.id),
+    });
+    expect(refRow).toBeUndefined();
+  });
+
+  test("attributes referral from cookie on OAuth signup and clears the cookie", async () => {
+    const ISSUER = "https://idp.example.com";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
+        if (url.pathname === "/.well-known/openid-configuration") {
+          return Response.json({
+            issuer: ISSUER,
+            authorization_endpoint: `${ISSUER}/authorize`,
+            token_endpoint: `${ISSUER}/token`,
+            userinfo_endpoint: `${ISSUER}/userinfo`,
+          });
+        }
+        if (url.pathname === "/token") {
+          return Response.json({ access_token: "at", token_type: "Bearer" });
+        }
+        if (url.pathname === "/userinfo") {
+          return Response.json({
+            sub: "oauth-referred-sub",
+            email: "oauth-friend@example.com",
+            email_verified: true,
+            name: "OAuth Friend",
+          });
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+
+    try {
+      const { auth, call, db } = await setup({
+        OAUTH_WELLKNOWN_URL: `${ISSUER}/.well-known/openid-configuration`,
+        OAUTH_CLIENT_ID: "karakeep",
+        OAUTH_CLIENT_SECRET: "secret",
+        STRIPE_SECRET_KEY: "sk_test_123",
+        STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+        REFERRALS_ENABLED: "true",
+      });
+
+      const referrerRes = await call("/sign-up/email", {
+        body: {
+          name: "Alice Referrer",
+          email: "alice-oauth@example.com",
+          password: "password1234",
+        },
+      });
+      expect(referrerRes.status).toBe(200);
+      const referrer = await db.query.users.findFirst({
+        where: eq(users.email, "alice-oauth@example.com"),
+      });
+      await db.insert(subscriptions).values({
+        userId: referrer!.id,
+        stripeCustomerId: "cus_alice_oauth",
+        stripeSubscriptionId: "sub_alice_oauth",
+        status: "active",
+        tier: "paid",
+      });
+      await db.insert(referralCodes).values({
+        userId: referrer!.id,
+        code: "M8N4P9QR",
+      });
+
+      const start = await auth.handler(
+        new Request(`${BASE_URL}/api/auth/sign-in/social`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: BASE_URL },
+          body: JSON.stringify({ provider: "custom", callbackURL: "/" }),
+        }),
+      );
+      const { url } = z.object({ url: z.string() }).parse(await start.json());
+      const state = new URL(url).searchParams.get("state") ?? "";
+      const oauthCookies = start.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+
+      const callback = await auth.handler(
+        new Request(
+          `${BASE_URL}/api/auth/callback/custom?code=the-code&state=${state}`,
+          {
+            headers: {
+              cookie: `${oauthCookies}; ${REFERRAL_COOKIE_NAME}=M8N4P9QR`,
+            },
+          },
+        ),
+      );
+      expect(callback.status).toBe(302);
+
+      const friend = await db.query.users.findFirst({
+        where: eq(users.email, "oauth-friend@example.com"),
+      });
+      expect(friend).toBeDefined();
+      const refRow = await db.query.referrals.findFirst({
+        where: eq(referrals.referredUserId, friend!.id),
+      });
+      expect(refRow?.referrerUserId).toBe(referrer!.id);
+      expect(refRow?.status).toBe("signed_up");
+
+      expect(
+        callback.headers
+          .getSetCookie()
+          .some(
+            (c) =>
+              c.startsWith(`${REFERRAL_COOKIE_NAME}=`) &&
+              c.includes("Max-Age=0"),
+          ),
+      ).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("mcp server", () => {
+  const MCP_URL = `${BASE_URL}/mcp`;
+  const REDIRECT_URI = "http://localhost:9999/callback";
+
+  async function setupMcp() {
+    const ctx = await setup({ MCP_SERVER_ENABLED: "true" });
+    const { POST } = await import("@/app/mcp/route");
+
+    function callTool(
+      name: string,
+      args: Record<string, unknown>,
+      headers: Record<string, string>,
+    ) {
+      return POST(
+        new Request(MCP_URL, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            ...headers,
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name, arguments: args },
+          }),
+        }),
+      );
+    }
+    return { ...ctx, callTool };
+  }
+
+  async function register(call: Awaited<ReturnType<typeof setup>>["call"]) {
+    // Registered the way local MCP clients do, without an application_type.
+    const res = await call("/oauth2/register", {
+      body: {
+        client_name: "Test MCP Client",
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+      },
+    });
+    expect(res.status).toBe(201);
+    return z.object({ client_id: z.string() }).parse(res.json).client_id;
+  }
+
+  async function authorize(
+    ctx: Awaited<ReturnType<typeof setupMcp>>,
+    clientId: string,
+  ) {
+    const verifier = "a".repeat(64);
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const url = new URL(`${BASE_URL}/api/auth/oauth2/authorize`);
+    for (const [key, value] of Object.entries({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: REDIRECT_URI,
+      state: "the-state",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      resource: MCP_URL,
+    })) {
+      url.searchParams.set(key, value);
+    }
+    const res = await ctx.auth.handler(new Request(url));
+    const location = new URL(res.headers.get("location") ?? "", BASE_URL);
+    return { location, verifier };
+  }
+
+  // Signs up a user, and has them approve a new client.
+  async function connect(
+    ctx: Awaited<ReturnType<typeof setupMcp>>,
+    email: string,
+  ) {
+    await ctx.signUp(email);
+    const clientId = await register(ctx.call);
+
+    const { location: login, verifier } = await authorize(ctx, clientId);
+    expect(login.pathname).toBe("/signin");
+
+    // Signing in continues the authorization, which needs the user's consent.
+    const signIn = await ctx.call("/sign-in/email", {
+      body: {
+        email,
+        password: "password123",
+        oauth_query: login.search.slice(1),
+      },
+    });
+    const { url: consentUrl } = z
+      .object({ redirect: z.literal(true), url: z.string() })
+      .parse(signIn.json);
+    const consentPage = new URL(consentUrl, BASE_URL);
+    expect(consentPage.pathname).toBe("/oauth/consent");
+    // Clients that don't ask for any scope get all of them, which shouldn't
+    // include the user's identity.
+    expect(consentPage.searchParams.get("scope")).toBe("offline_access");
+
+    const consent = await ctx.call("/oauth2/consent", {
+      cookie: signIn.cookie,
+      body: { accept: true, oauth_query: consentPage.search.slice(1) },
+    });
+    const callback = new URL(
+      z.object({ url: z.string() }).parse(consent.json).url,
+    );
+    expect(`${callback.origin}${callback.pathname}`).toBe(REDIRECT_URI);
+    expect(callback.searchParams.get("state")).toBe("the-state");
+
+    const tokenRes = await ctx.auth.handler(
+      new Request(`${BASE_URL}/api/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: callback.searchParams.get("code") ?? "",
+          redirect_uri: REDIRECT_URI,
+          client_id: clientId,
+          code_verifier: verifier,
+          resource: MCP_URL,
+        }),
+      }),
+    );
+    expect(tokenRes.status).toBe(200);
+    const { access_token: token } = z
+      .object({ access_token: z.string(), refresh_token: z.string() })
+      .parse(await tokenRes.json());
+
+    const user = await ctx.db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+    return {
+      userId: user?.id ?? "",
+      clientId,
+      authorization: `Bearer ${token}`,
+    };
+  }
+
+  test("tells clients where to get an access token", async () => {
+    const { callTool } = await setupMcp();
+    const metadataUrl = `${BASE_URL}/.well-known/oauth-protected-resource/mcp`;
+    for (const authorization of ["", "Bearer not-a-token"]) {
+      const res = await callTool("get-lists", {}, { authorization });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("www-authenticate")).toContain(
+        `resource_metadata="${metadataUrl}"`,
+      );
+    }
+
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(new Request(metadataUrl));
+    expect(await metadata.json()).toMatchObject({
+      resource: MCP_URL,
+      authorization_servers: [`${BASE_URL}/api/auth`],
+    });
+  });
+
+  test("can be discovered through the AI catalog", async () => {
+    await setupMcp();
+    const { GET: getCatalog } =
+      await import("@/app/.well-known/ai-catalog.json/route");
+    const { GET: getCard } = await import("@/app/mcp/server-card/route");
+
+    const catalog = await getCatalog().json();
+    expect(catalog.entries).toEqual([
+      {
+        identifier: "urn:air:localhost:karakeep:mcp",
+        type: "application/mcp-server-card+json",
+        url: `${MCP_URL}/server-card`,
+      },
+    ]);
+
+    const res = getCard();
+    expect(res.headers.get("content-type")).toBe(catalog.entries[0].type);
+    expect((await res.json()).remotes).toEqual([
+      { type: "streamable-http", url: MCP_URL },
+    ]);
+  });
+
+  test("isn't advertised when it's disabled", async () => {
+    await setup();
+    const { GET: getCatalog } =
+      await import("@/app/.well-known/ai-catalog.json/route");
+    const { GET: getCard } = await import("@/app/mcp/server-card/route");
+
+    expect(getCatalog().status).toBe(404);
+    expect(getCard().status).toBe(404);
+  });
+
+  test("runs tools as the user who approved the client", async () => {
+    const ctx = await setupMcp();
+    const connections = [
+      await connect(ctx, "alice@example.com"),
+      await connect(ctx, "bob@example.com"),
+    ];
+    for (const { authorization } of connections) {
+      const res = await ctx.callTool(
+        "create-list",
+        { name: "From MCP", icon: "📚" },
+        { authorization },
+      );
+      expect(await res.text()).toContain("From MCP");
+    }
+    const lists = await ctx.db.query.bookmarkLists.findMany();
+    expect(lists.map((l) => l.userId).sort()).toEqual(
+      connections.map((c) => c.userId).sort(),
+    );
+
+    // Deleting a list takes two API requests, which overlap with those of the
+    // other user here. Users can't delete each other's lists.
+    await Promise.all(
+      connections.map(async ({ userId, authorization }) => {
+        const listId = lists.find((l) => l.userId === userId)?.id;
+        const res = await ctx.callTool(
+          "delete-list",
+          { listId },
+          { authorization },
+        );
+        expect(await res.text()).toContain("Deleted list");
+      }),
+    );
+    expect(await ctx.db.query.bookmarkLists.findMany()).toEqual([]);
+  });
+
+  test("suspends existing MCP access while a user is blocked", async () => {
+    const ctx = await setupMcp();
+    const { userId, authorization } = await connect(ctx, "user@example.com");
+    const call = () => ctx.callTool("get-lists", {}, { authorization });
+
+    await ctx.db
+      .update(users)
+      .set({ blocked: true })
+      .where(eq(users.id, userId));
+    expect((await call()).status).toBe(401);
+    await ctx.db
+      .update(users)
+      .set({ blocked: false })
+      .where(eq(users.id, userId));
+    expect((await call()).status).toBe(200);
+  });
+
+  test("rejects apps as soon as the user disconnects them", async () => {
+    const ctx = await setupMcp();
+    const alice = await connect(ctx, "alice@example.com");
+    const bob = await connect(ctx, "bob@example.com");
+    const { createTrcpClientFromCtx } = await import("./api/client");
+    const api = createTrcpClientFromCtx({
+      user: { id: alice.userId, role: "user" },
+      auth: { type: "session" },
+      db: ctx.db,
+      req: { ip: null },
+    });
+    const callAs = ({ authorization }: typeof alice) =>
+      ctx.callTool("get-lists", {}, { authorization });
+    expect((await callAs(alice)).status).toBe(200);
+
+    const { apps } = await api.connectedApps.list();
+    expect(apps.map((app) => app.name)).toEqual(["Test MCP Client"]);
+    await api.connectedApps.disconnect({ clientId: apps[0].clientId });
+
+    const rejected = await callAs(alice);
+    expect(rejected.status).toBe(401);
+    // Tells the client to ask the user to sign in again.
+    expect(rejected.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect((await callAs(bob)).status).toBe(200);
+  });
+
+  test("logs tool calls", async () => {
+    const ctx = await setupMcp();
+    const { userId, clientId, authorization } = await connect(
+      ctx,
+      "user@example.com",
+    );
+    const log = vi.fn();
+    const logger = globalThis.__karakeepEventLogger!;
+    logger.winstonLogger = { log } as unknown as typeof logger.winstonLogger;
+    try {
+      for (const [tool, args] of [
+        ["get-lists", {}],
+        ["get-list", { listId: "missing" }],
+      ] as const) {
+        const res = await ctx.callTool(tool, args, { authorization });
+        // The response is streamed, so wait for the tool to finish.
+        await res.text();
+      }
+    } finally {
+      logger.winstonLogger = null;
+    }
+
+    const event = {
+      "event.name": "mcp.tool_call",
+      "user.id": userId,
+      "mcp.client_id": clientId,
+      duration: expect.any(Number),
+    };
+    expect(log.mock.calls).toEqual([
+      ["info", { ...event, "mcp.tool": "get-lists" }],
+      [
+        "error",
+        {
+          ...event,
+          "mcp.tool": "get-list",
+          "exception.type": "string",
+          "exception.message": expect.stringContaining("not found"),
+        },
+      ],
+    ]);
+  });
+
+  test("rejects requests from other origins", async () => {
+    const ctx = await setupMcp();
+    const { authorization } = await connect(ctx, "user@example.com");
+    const request = (origin: string) =>
+      ctx.callTool("get-lists", {}, { authorization, origin });
+    for (const origin of [
+      "https://evil.example.com",
+      "http://localhost:4000",
+      "https://localhost:3000",
+      "null",
+    ]) {
+      expect((await request(origin)).status).toBe(403);
+    }
+    expect((await request(BASE_URL)).status).toBe(200);
+  });
+
+  test("denying consent doesn't issue a code", async () => {
+    const ctx = await setupMcp();
+    await ctx.signUp("user@example.com");
+    const clientId = await register(ctx.call);
+    const { location: login } = await authorize(ctx, clientId);
+    const signIn = await ctx.call("/sign-in/email", {
+      body: {
+        email: "user@example.com",
+        password: "password123",
+        oauth_query: login.search.slice(1),
+      },
+    });
+    const consentPage = new URL(
+      z.object({ url: z.string() }).parse(signIn.json).url,
+      BASE_URL,
+    );
+    const consent = await ctx.call("/oauth2/consent", {
+      cookie: signIn.cookie,
+      body: { accept: false, oauth_query: consentPage.search.slice(1) },
+    });
+    const callback = new URL(
+      z.object({ url: z.string() }).parse(consent.json).url,
+    );
+    expect(callback.searchParams.get("error")).toBe("access_denied");
+    expect(callback.searchParams.has("code")).toBe(false);
+  });
+
+  test("is disabled by default", async () => {
+    const { call } = await setup();
+    const register = await call("/oauth2/register", {
+      body: { redirect_uris: [REDIRECT_URI] },
+    });
+    expect(register.status).toBe(404);
+
+    const { POST } = await import("@/app/mcp/route");
+    const res = await POST(new Request(MCP_URL, { method: "POST" }));
+    expect(res.status).toBe(404);
+    const { GET } =
+      await import("@/app/.well-known/oauth-protected-resource/mcp/route");
+    const metadata = await GET(
+      new Request(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`),
+    );
+    expect(metadata.status).toBe(404);
   });
 });

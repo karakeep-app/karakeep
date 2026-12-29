@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Database, HardDrive } from "lucide-react";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import { formatBytes } from "@karakeep/shared/utils/formatBytes";
 
 import {
   Card,
@@ -15,12 +16,8 @@ import {
 } from "../ui/card";
 import { Progress } from "../ui/progress";
 
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+function formatQuotaBytes(bytes: number): string {
+  return formatBytes(bytes, { decimals: 1, shortBytesUnit: true });
 }
 
 function formatNumber(num: number): string {
@@ -176,7 +173,7 @@ export function QuotaProgress() {
           used={quotaUsage.storage.used}
           quota={quotaUsage.storage.quota}
           unlimited={quotaUsage.storage.unlimited}
-          formatter={formatBytes}
+          formatter={formatQuotaBytes}
           description={t("settings.subscription.assets_file_storage")}
         />
       </CardContent>

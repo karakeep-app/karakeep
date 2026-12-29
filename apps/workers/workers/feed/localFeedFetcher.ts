@@ -17,7 +17,9 @@ export const localFeedFetcher: FeedFetcher = {
     let response;
     try {
       response = await fetchWithProxy(url, {
-        signal: AbortSignal.any([abortSignal, AbortSignal.timeout(5000)]),
+        // Also covers the DNS lookup, which can take several seconds when the
+        // resolver has to retry. Must stay below FEED_JOB_TIMEOUT_SEC.
+        signal: AbortSignal.any([abortSignal, AbortSignal.timeout(15_000)]),
         size: serverConfig.maxAssetSizeMb * 1024 * 1024,
         headers: {
           "User-Agent": "Karakeep-RSS/1.0 (+https://karakeep.com)",

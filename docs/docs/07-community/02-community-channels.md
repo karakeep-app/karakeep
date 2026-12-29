@@ -1,3 +1,7 @@
+---
+description: Join the Karakeep community on Discord and follow the project on X to get help, share your setup, and hear about new releases and features.
+---
+
 # Community Channels
 
 Stay connected with the Karakeep team and community for updates, support, and feature discussions.

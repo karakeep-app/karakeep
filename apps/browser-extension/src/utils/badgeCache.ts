@@ -1,13 +1,6 @@
-// Badge count cache helpers
 import { getPluginSettings } from "./settings";
 import { getApiClient, getQueryClient } from "./trpc";
 
-/**
- * Fetches the bookmark status for a given URL from the API.
- * This function will be used by our cache as the "fetcher".
- * @param url The URL to check.
- * @returns The bookmark id if found, null if not found.
- */
 async function fetchBadgeStatus(url: string): Promise<string | null> {
   const api = await getApiClient();
   if (!api) {

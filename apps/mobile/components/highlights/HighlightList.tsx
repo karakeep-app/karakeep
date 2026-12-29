@@ -15,6 +15,7 @@ const GAP = 10;
 export default function HighlightList({
   highlights,
   header,
+  emptyState,
   onRefresh,
   fetchNextPage,
   isFetchingNextPage,
@@ -25,6 +26,7 @@ export default function HighlightList({
   isRefreshing: boolean;
   fetchNextPage?: () => void;
   header?: React.ReactElement;
+  emptyState?: React.ReactElement;
   isFetchingNextPage?: boolean;
 }) {
   const { t } = useTranslation();
@@ -62,18 +64,22 @@ export default function HighlightList({
           )
         }
         ListEmptyComponent={
-          <EmptyState
-            icon={PenLine}
-            title={t("highlights.empty_title_yet")}
-            subtitle={t("highlights.empty_subtitle_reader")}
-          />
+          emptyState ?? (
+            <EmptyState
+              icon={PenLine}
+              title={t("highlights.empty_title_yet")}
+              subtitle={t("highlights.empty_subtitle_reader")}
+            />
+          )
         }
         data={highlights}
         refreshing={isRefreshing}
         onRefresh={onRefresh}
         onScrollBeginDrag={Keyboard.dismiss}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(h) => h.id}
         onEndReached={fetchNextPage}
+        onEndReachedThreshold={0.5}
         ListFooterComponent={
           isFetchingNextPage ? (
             <View className="items-center">

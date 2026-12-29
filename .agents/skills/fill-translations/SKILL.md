@@ -18,7 +18,7 @@ The web app's strings live in `apps/web/lib/i18n/locales/<locale>/translation.js
 The mobile app reuses the web files above for shared strings, and keeps its own mobile-only strings in `apps/mobile/lib/i18n/locales/<locale>.json` (same nested format, `en.json` is the source). Pass `--app mobile` to `report` and `apply` to work on those instead. Everything else in this guide applies unchanged, except:
 
 - Rewrite the placeholder check in step 4 for `apps/mobile/lib/i18n/locales/<locale>.json`.
-- A new mobile locale also needs a `LANGUAGES` entry in `apps/mobile/lib/i18n/index.ts` (see `apps/mobile/lib/i18n/README.md`). Then run `pnpm test --filter=@karakeep/mobile`, which checks plural forms, empty strings and keys that `en` lacks. It doesn't check for missing keys, so use `report` for those.
+- A new mobile locale also needs a `LANGUAGES` entry in `apps/mobile/lib/i18n/index.ts`. Then run `pnpm test --filter=@karakeep/mobile`, which checks plural forms, empty strings and keys that `en` lacks. It doesn't check for missing keys, so use `report` for those.
 - The mobile app has no `en_US` file.
 
 Plurals follow i18next's `_one`/`_other` suffixes. For each plural group in `en`, the script expects the locale's own CLDR categories (from `Intl.PluralRules`). Arabic, for example, needs `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`, and Japanese needs only `_other`.
@@ -37,7 +37,7 @@ Each OUTDATED entry prints the current `en` value, the `en` value at the time th
 
 ## 2. Translate
 
-For each locale with work to do, write a flat JSON file of `"dotted.key": "translation"` to `$TMPDIR`, for example `$TMPDIR/i18n-de.json`. Include every MISSING and OUTDATED key. There are about 30 locales. When many need work, split them across parallel subagents, giving each a few locales and these rules:
+For each locale with work to do, write a flat JSON file of `"dotted.key": "translation"` to `${TMPDIR:-/tmp}`, for example `${TMPDIR:-/tmp}/i18n-de.json`. Include every MISSING and OUTDATED key. There are about 30 locales. When many need work, split them across parallel subagents, giving each a few locales and these rules:
 
 - Translate from the **current** `en` value. Read the surrounding keys in the locale file and reuse the terms it already uses (e.g. its word for "bookmark", "list", "tag", "highlight"), its formality level (du/Sie, tu/vous) and its capitalization style.
 - Keep `{{placeholders}}` exactly as they are, untranslated. Keep numbered tags like `<1>…</1>` and keep their contents translated. Keep product names (Karakeep), keyboard shortcuts and technical tokens (URL, API, RSS, OAuth) unchanged.
@@ -51,7 +51,7 @@ For each locale with work to do, write a flat JSON file of `"dotted.key": "trans
 ## 3. Apply
 
 ```sh
-node .agents/skills/fill-translations/i18n.mjs apply de $TMPDIR/i18n-de.json --prune
+node .agents/skills/fill-translations/i18n.mjs apply de ${TMPDIR:-/tmp}/i18n-de.json --prune
 ```
 
 `apply` merges the values into the locale file and puts each new key next to its `en` sibling, so the diff stays small. It writes the file in the repo's format (2-space JSON with a trailing newline). `--prune` removes OBSOLETE keys. Before pruning, check that a key really is unused. A key built dynamically in code (e.g. ``t(`admin.background_jobs.${name}`)``) shows up as obsolete only if it was also removed from `en`, so `en` is the reference. If in doubt, grep `apps/web` for the key's last segment.

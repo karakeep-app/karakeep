@@ -4,6 +4,7 @@ import React, { useCallback, useState } from "react";
 import { toast } from "@/components/ui/sonner";
 import { BOOKMARK_DRAG_MIME } from "@/lib/bookmark-drag";
 import useUpload from "@/lib/hooks/upload-file";
+import { useBookmarkSaveErrorToast } from "@/lib/hooks/useBookmarkSaveErrorToast";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { TRPCClientError } from "@trpc/client";
@@ -16,6 +17,7 @@ import LoadingSpinner from "../ui/spinner";
 import BookmarkSavedToast from "../utils/BookmarkSavedToast";
 
 export function useUploadAsset() {
+  const showSaveError = useBookmarkSaveErrorToast();
   const { mutateAsync: createBookmark } = useCreateBookmarkWithPostHook({
     onSuccess: (resp) => {
       if (resp.alreadyExists) {
@@ -27,9 +29,7 @@ export function useUploadAsset() {
         toast({ description: "Bookmark uploaded" });
       }
     },
-    onError: () => {
-      toast({ description: "Something went wrong", variant: "destructive" });
-    },
+    onError: (e) => showSaveError(e, "Something went wrong"),
   });
 
   const { mutateAsync: runUploadAsset } = useUpload({
@@ -55,20 +55,22 @@ export function useUploadAsset() {
     async (file: File) => {
       // Handle markdown files as text bookmarks
       if (file.type === "text/markdown" || file.name.endsWith(".md")) {
+        let content: string;
         try {
-          const content = await file.text();
-          await createBookmark({
-            type: BookmarkTypes.TEXT,
-            text: content,
-            title: file.name.replace(/\.md$/i, ""), // Remove .md extension from title
-            source: "web",
-          });
+          content = await file.text();
         } catch {
           toast({
             description: `${file.name}: Failed to read markdown file`,
             variant: "destructive",
           });
+          return;
         }
+        await createBookmark({
+          type: BookmarkTypes.TEXT,
+          text: content,
+          title: file.name.replace(/\.md$/i, ""), // Remove .md extension from title
+          source: "web",
+        });
       } else {
         return runUploadAsset(file);
       }

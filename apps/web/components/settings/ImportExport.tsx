@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { AlertCircle, Download, ListFilter, Upload } from "lucide-react";
 
 import type { ImportSource } from "@karakeep/shared/import-export";
-import { parseImportFile } from "@karakeep/shared/import-export";
+import { parseImportFiles } from "@karakeep/shared/import-export";
 
 import { Label } from "../ui/label";
 import { ImportSessionsSection } from "./ImportSessionsSection";
@@ -39,9 +39,17 @@ const IMPORT_PROVIDERS: {
   /** Names of other products, these aren't translated. */
   name: string;
   accept: string;
+  /** Whether the export is split over several files. */
+  multiple?: boolean;
 }[] = [
   { source: "html", name: "HTML", accept: ".html" },
   { source: "karakeep", name: "Karakeep", accept: ".json" },
+  {
+    source: "instagram-saved",
+    name: "Instagram Saved",
+    accept: ".html",
+    multiple: true,
+  },
   { source: "instapaper", name: "Instapaper", accept: ".csv" },
   { source: "linkwarden", name: "Linkwarden", accept: ".json" },
   { source: "matter", name: "Matter", accept: ".csv" },
@@ -55,6 +63,7 @@ const IMPORT_PROVIDERS: {
     name: "Tab Session Manager",
     accept: ".json",
   },
+  { source: "tiktok-favorites", name: "TikTok Favorites", accept: ".json" },
 ];
 
 function ExportSection() {
@@ -149,13 +158,15 @@ function ExportSection() {
 function ImportProviderRow({
   name,
   accept,
+  multiple,
   isFileInvalid,
-  onFileSelect,
+  onFilesSelect,
 }: {
   name: string;
   accept: string;
+  multiple?: boolean;
   isFileInvalid: boolean;
-  onFileSelect: (file: File) => void;
+  onFilesSelect: (files: File[]) => void;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -199,10 +210,11 @@ function ImportProviderRow({
         type="file"
         className="hidden"
         accept={accept}
+        multiple={multiple}
         onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            onFileSelect(file);
+          const files = Array.from(event.target.files ?? []);
+          if (files.length > 0) {
+            onFilesSelect(files);
           }
           // So that picking the same file again still fires a change.
           event.target.value = "";
@@ -219,19 +231,24 @@ function ImportSection() {
   const [search, setSearch] = useState("");
   const [invalidSource, setInvalidSource] = useState<ImportSource | null>(null);
 
-  const onFileSelect = async (file: File, source: ImportSource) => {
+  const onFilesSelect = async (files: File[], source: ImportSource) => {
     setInvalidSource(null);
     // Checked here so a wrong file gets an explanation next to its source. The
     // parser's own message is about the syntax of the file.
     let parsed;
     try {
-      parsed = parseImportFile(source, await file.text());
+      parsed = parseImportFiles(
+        source,
+        await Promise.all(files.map((file) => file.text())),
+      );
     } catch {
       setInvalidSource(source);
       return;
     }
     // Any other failure has already been reported by the hook.
-    runUploadBookmarkFile({ file, source, parsed }).catch(() => undefined);
+    runUploadBookmarkFile({ file: files[0], source, parsed }).catch(
+      () => undefined,
+    );
   };
 
   const providers = useMemo(() => {
@@ -275,8 +292,9 @@ function ImportSection() {
               key={provider.source}
               name={provider.name}
               accept={provider.accept}
+              multiple={provider.multiple}
               isFileInvalid={invalidSource === provider.source}
-              onFileSelect={(file) => onFileSelect(file, provider.source)}
+              onFilesSelect={(files) => onFilesSelect(files, provider.source)}
             />
           ))}
         </ul>

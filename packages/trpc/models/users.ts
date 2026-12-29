@@ -257,49 +257,22 @@ export class User {
     await User.deleteInternal(this.ctx.db, this.user.id);
   }
 
-  async getSettings(): Promise<z.infer<typeof zUserSettingsSchema>> {
-    const settings = await this.ctx.db.query.users.findFirst({
-      where: eq(users.id, this.user.id),
-      columns: {
-        bookmarkClickAction: true,
-        archiveDisplayBehaviour: true,
-        timezone: true,
-        backupsEnabled: true,
-        backupsFrequency: true,
-        backupsRetentionDays: true,
-        readerFontSize: true,
-        readerLineHeight: true,
-        readerFontFamily: true,
-        autoTaggingEnabled: true,
-        autoSummarizationEnabled: true,
-        tagStyle: true,
-        curatedTagIds: true,
-        inferredTagLang: true,
-      },
-    });
-
-    if (!settings) {
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "User settings not found",
-      });
-    }
-
+  getSettings(): z.infer<typeof zUserSettingsSchema> {
     return {
-      bookmarkClickAction: settings.bookmarkClickAction,
-      archiveDisplayBehaviour: settings.archiveDisplayBehaviour,
-      timezone: settings.timezone || "UTC",
-      backupsEnabled: settings.backupsEnabled,
-      backupsFrequency: settings.backupsFrequency,
-      backupsRetentionDays: settings.backupsRetentionDays,
-      readerFontSize: settings.readerFontSize,
-      readerLineHeight: settings.readerLineHeight,
-      readerFontFamily: settings.readerFontFamily,
-      autoTaggingEnabled: settings.autoTaggingEnabled,
-      autoSummarizationEnabled: settings.autoSummarizationEnabled,
-      tagStyle: settings.tagStyle ?? "as-generated",
-      curatedTagIds: settings.curatedTagIds ?? null,
-      inferredTagLang: settings.inferredTagLang,
+      bookmarkClickAction: this.user.bookmarkClickAction,
+      archiveDisplayBehaviour: this.user.archiveDisplayBehaviour,
+      timezone: this.user.timezone || "UTC",
+      backupsEnabled: this.user.backupsEnabled,
+      backupsFrequency: this.user.backupsFrequency,
+      backupsRetentionDays: this.user.backupsRetentionDays,
+      readerFontSize: this.user.readerFontSize,
+      readerLineHeight: this.user.readerLineHeight,
+      readerFontFamily: this.user.readerFontFamily,
+      autoTaggingEnabled: this.user.autoTaggingEnabled,
+      autoSummarizationEnabled: this.user.autoSummarizationEnabled,
+      tagStyle: this.user.tagStyle ?? "as-generated",
+      curatedTagIds: this.user.curatedTagIds ?? null,
+      inferredTagLang: this.user.inferredTagLang,
     };
   }
 
@@ -482,34 +455,42 @@ export class User {
     END`;
   }
 
-  async getBookmarkCounts(): Promise<
-    z.infer<typeof zUserBookmarkCountsResponseSchema>
-  > {
-    const [res] = await this.ctx.db
+  static async getBookmarkCounts(
+    ctx: AuthedContext,
+  ): Promise<z.infer<typeof zUserBookmarkCountsResponseSchema>> {
+    // Separate scalar subqueries let SQLite answer all three counts via
+    // covering index scans instead of scanning the bookmarks table rows.
+    const [res] = await ctx.db
       .select({
-        numBookmarks: count(),
-        numFavorites:
-          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.favourited} THEN 1 ELSE 0 END), 0)`.mapWith(
-            Number,
-          ),
-        numArchived:
-          sql<number>`COALESCE(SUM(CASE WHEN ${bookmarks.archived} THEN 1 ELSE 0 END), 0)`.mapWith(
-            Number,
-          ),
+        numBookmarks: sql<number>`${ctx.db
+          .select({ count: count() })
+          .from(bookmarks)
+          .where(eq(bookmarks.userId, ctx.user.id))}`.mapWith(Number),
+        numFavorites: sql<number>`${ctx.db
+          .select({ count: count() })
+          .from(bookmarks)
+          .where(
+            and(
+              eq(bookmarks.userId, ctx.user.id),
+              eq(bookmarks.favourited, true),
+            ),
+          )}`.mapWith(Number),
+        numArchived: sql<number>`${ctx.db
+          .select({ count: count() })
+          .from(bookmarks)
+          .where(
+            and(
+              eq(bookmarks.userId, ctx.user.id),
+              eq(bookmarks.archived, true),
+            ),
+          )}`.mapWith(Number),
       })
-      .from(bookmarks)
-      .where(eq(bookmarks.userId, this.user.id));
+      .from(sql`(SELECT 1) AS _`);
     return res;
   }
 
   async getStats(): Promise<z.infer<typeof zUserStatsResponseSchema>> {
-    const userObj = await this.ctx.db.query.users.findFirst({
-      where: eq(users.id, this.user.id),
-      columns: {
-        timezone: true,
-      },
-    });
-    const userTimezone = userObj?.timezone || "UTC";
+    const userTimezone = this.getTimezone();
     const now = new Date();
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -748,14 +729,8 @@ export class User {
     };
   }
 
-  private async getTimezone(): Promise<string> {
-    const userObj = await this.ctx.db.query.users.findFirst({
-      where: eq(users.id, this.user.id),
-      columns: {
-        timezone: true,
-      },
-    });
-    return userObj?.timezone || "UTC";
+  private getTimezone(): string {
+    return this.user.timezone || "UTC";
   }
 
   // The bounds of `year` in the user's timezone, as [start, end).
@@ -767,13 +742,11 @@ export class User {
   }
 
   async hasWrapped(): Promise<boolean> {
-    const timezone = await this.getTimezone();
+    const timezone = this.getTimezone();
     const { yearStart, yearEnd } = this.yearBounds(WRAPPED_YEAR, timezone);
 
-    const [{ numBookmarks }] = await this.ctx.db
-      .select({
-        numBookmarks: count(bookmarks.id),
-      })
+    const rows = await this.ctx.db
+      .select({ one: sql<number>`1` })
       .from(bookmarks)
       .where(
         and(
@@ -781,15 +754,17 @@ export class User {
           gte(bookmarks.createdAt, yearStart),
           lt(bookmarks.createdAt, yearEnd),
         ),
-      );
+      )
+      .limit(1)
+      .offset(WRAPPED_MIN_BOOKMARKS - 1);
 
-    return numBookmarks >= WRAPPED_MIN_BOOKMARKS;
+    return rows.length > 0;
   }
 
   async getWrappedStats(
     year: number,
   ): Promise<z.infer<typeof zWrappedStatsResponseSchema>> {
-    const userTimezone = await this.getTimezone();
+    const userTimezone = this.getTimezone();
     const { yearStart, yearEnd } = this.yearBounds(year, userTimezone);
 
     const yearFilter = and(

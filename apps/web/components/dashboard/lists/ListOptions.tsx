@@ -51,7 +51,7 @@ export function ListOptions({
   children?: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const { showArchived, onClickShowArchived } = useShowArchived();
+  const { showArchived, onClickShowArchived } = useShowArchived(list.query);
 
   const [deleteListDialogOpen, setDeleteListDialogOpen] = useState(false);
   const [leaveListDialogOpen, setLeaveListDialogOpen] = useState(false);

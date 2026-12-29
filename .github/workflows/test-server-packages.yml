@@ -1,0 +1,34 @@
+name: Test server packages
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/server.yml"
+      - ".github/workflows/test-server-packages.yml"
+      - "scripts/pack-server.mjs"
+      - "scripts/test-server-packages.sh"
+      - "karakeep-linux.sh"
+      - "apps/web/next.config.mjs"
+      - "apps/workers/tsdown.config.ts"
+      - "apps/web/package.json"
+      - "apps/workers/package.json"
+      - "apps/mcp/package.json"
+      - "packages/*/package.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".pnpmfile.cjs"
+      - "patches/patchright-core@*.patch"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.3.1
+        with:
+          persist-credentials: false
+      - uses: $/tooling/github/setup
+      - run: pnpm pack:server 0.0.0-test
+      - run: bash scripts/test-server-packages.sh

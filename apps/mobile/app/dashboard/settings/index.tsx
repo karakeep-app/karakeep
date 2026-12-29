@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Modal,
   Pressable,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Constants from "expo-constants";
@@ -12,13 +14,16 @@ import { useRouter } from "expo-router";
 import {
   SettingsActionRow,
   SettingsGroup,
+  SettingsLinkRow,
   SettingsNavigationRow,
   SettingsScreen,
   SettingsSeparator,
+  SettingsToggleRow,
   SettingsValueRow,
 } from "@/components/settings/settings-list";
 import { UserProfileHeader } from "@/components/settings/UserProfileHeader";
 import { Text } from "@/components/ui/Text";
+import XLogo from "@/components/XLogo";
 import { useClientConfig } from "@/lib/client-config";
 import { useServerVersion } from "@/lib/hooks";
 import { getSystemLanguage } from "@/lib/i18n";
@@ -33,6 +38,7 @@ import {
   getTranslatedUploadQualityLabel,
 } from "@/lib/settings-display";
 import useAppSettings from "@/lib/settings";
+import { useUpdateUserSettingsOptimistic } from "@/lib/userSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { langNameMappings } from "@karakeep/shared/langs";
@@ -40,6 +46,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 
 export default function Settings() {
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const api = useTRPC();
   const { logout } = useSession();
   const { settings, isLoading } = useAppSettings();
@@ -47,6 +54,8 @@ export default function Settings() {
   const actions = useCommonActions();
   const offlineLibrary = useOfflineLibrary(getOfflineLibraryScope(settings));
   const { data, error } = useQuery(api.users.whoami.queryOptions());
+  const { data: userSettings } = useQuery(api.users.settings.queryOptions());
+  const updateUserSettings = useUpdateUserSettingsOptimistic();
   const { data: serverVersion } = useServerVersion();
   const clientConfig = useClientConfig();
   const showSubscription =
@@ -66,6 +75,10 @@ export default function Settings() {
           language: langNameMappings[systemLanguage] ?? systemLanguage,
         })
       : (langNameMappings[settings.language] ?? settings.language);
+
+  // The "X" in the label is drawn as the logo, wherever the translation puts it.
+  const followUsLabel = actions.t("options.follow_us_on_x");
+  const [beforeLogo, afterLogo] = followUsLabel.split("X");
 
   const { mutate: deleteAccount, isPending: isDeleting } = useMutation(
     api.users.deleteAccount.mutationOptions({
@@ -140,9 +153,15 @@ export default function Settings() {
         image={data?.image}
         name={data?.name}
         email={data?.email}
+        onPress={() => router.push("/dashboard/settings/profile")}
       />
 
       <SettingsGroup>
+        <SettingsNavigationRow
+          label={t("onboarding.settings_label")}
+          onPress={() => router.push("/dashboard/onboarding")}
+        />
+        <SettingsSeparator />
         <SettingsNavigationRow
           label={t("share_sheet.title")}
           onPress={() => router.push("/dashboard/settings/share-sheet")}
@@ -169,6 +188,17 @@ export default function Settings() {
             router.push("/dashboard/settings/bookmark-default-view")
           }
           value={getBookmarkViewLabels()[settings.defaultBookmarkView]}
+        />
+        <SettingsSeparator />
+        <SettingsToggleRow
+          disabled={!userSettings}
+          label={t("settings.show_archived")}
+          onValueChange={(show) =>
+            updateUserSettings({
+              archiveDisplayBehaviour: show ? "show" : "hide",
+            })
+          }
+          value={userSettings?.archiveDisplayBehaviour === "show"}
         />
         <SettingsSeparator />
         <SettingsNavigationRow
@@ -198,6 +228,11 @@ export default function Settings() {
           label={t("settings.downloads")}
           onPress={() => router.push("/dashboard/settings/offline")}
           value={String(offlineLibrary.length)}
+        />
+        <SettingsSeparator />
+        <SettingsNavigationRow
+          label={t("headers.rss_feeds")}
+          onPress={() => router.push("/dashboard/settings/feeds")}
         />
         <SettingsSeparator />
         <SettingsNavigationRow
@@ -239,6 +274,15 @@ export default function Settings() {
             />
           </>
         ) : null}
+        <SettingsSeparator />
+        <SettingsLinkRow
+          accessibilityLabel={followUsLabel}
+          onPress={() => void Linking.openURL("https://x.com/karakeep_app")}
+        >
+          {beforeLogo}
+          <XLogo size={14 * fontScale} />
+          {afterLogo}
+        </SettingsLinkRow>
       </SettingsGroup>
 
       <SettingsGroup>

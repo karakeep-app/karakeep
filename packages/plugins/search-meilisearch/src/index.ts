@@ -3,7 +3,6 @@ import { Meilisearch } from "meilisearch";
 
 import type {
   BookmarkSearchDocument,
-  FilterQuery,
   IndexingOptions,
   SearchIndexClient,
   SearchOptions,
@@ -14,19 +13,7 @@ import { PluginProvider } from "@karakeep/shared/plugins";
 
 import { envConfig } from "./env";
 import { BatchingDocumentQueue } from "../../lib/batchingDocumentQueue";
-
-function filterToMeiliSearchFilter(filter: FilterQuery): string {
-  switch (filter.type) {
-    case "eq":
-      return `${filter.field} = "${filter.value}"`;
-    case "in":
-      return `${filter.field} IN [${filter.values.join(",")}]`;
-    default: {
-      const exhaustiveCheck: never = filter;
-      throw new Error(`Unhandled color case: ${exhaustiveCheck}`);
-    }
-  }
-}
+import { filterToMeiliSearchFilter } from "../../lib/meilisearch";
 
 class MeiliSearchIndexClient implements SearchIndexClient {
   private batchQueue: BatchingDocumentQueue<BookmarkSearchDocument>;

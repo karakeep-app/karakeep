@@ -1,3 +1,7 @@
+---
+description: Move your bookmarks, lists, tags, feeds, rules, and settings from one Karakeep server to another with the migrate command of the official CLI.
+---
+
 # Migrating Between Servers
 
 This guide explains how to migrate all of your data from one Karakeep server to another using the official CLI.

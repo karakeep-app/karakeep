@@ -13,19 +13,18 @@ import { z } from "zod";
 
 import {
   assets,
+  AssetTypes,
   bookmarkAssets,
   bookmarkLinks,
   bookmarks,
   bookmarkTexts,
 } from "@karakeep/db/schema";
 import { deleteAsset } from "@karakeep/shared-server";
-import serverConfig from "@karakeep/shared/config";
-import { createSignedToken } from "@karakeep/shared/signedTokens";
-import { zAssetSignedTokenSchema } from "@karakeep/shared/types/assets";
 import { zAssetTypesSchema } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 
 import { AuthedContext } from "..";
+import { getPublicSignedAssetUrl } from "../lib/assetUrls";
 import {
   isAllowedToAttachAsset,
   isAllowedToDetachAsset,
@@ -342,6 +341,27 @@ export class Asset {
     );
   }
 
+  /**
+   * Deletes an asset the user uploaded that ended up not being used for
+   * anything. Assets that are in use are left alone.
+   */
+  static async deleteUnusedUpload(ctx: AuthedContext, assetId: string) {
+    const deleted = await ctx.db
+      .delete(assets)
+      .where(
+        and(
+          eq(assets.id, assetId),
+          eq(assets.userId, ctx.user.id),
+          eq(assets.assetType, AssetTypes.UNKNOWN),
+          isNull(assets.bookmarkId),
+        ),
+      )
+      .returning({ id: assets.id });
+    if (deleted.length > 0) {
+      await deleteAsset({ userId: ctx.user.id, assetId }).catch(() => ({}));
+    }
+  }
+
   private static async ensureBookmarkOwnership(
     ctx: AuthedContext,
     bookmarkId: string,
@@ -381,7 +401,10 @@ export class Asset {
         await BareBookmark.bareFromId(this.ctx, this.asset.bookmarkId);
         return true;
       } catch (e) {
-        if (e instanceof TRPCError && e.code === "FORBIDDEN") {
+        if (
+          e instanceof TRPCError &&
+          (e.code === "FORBIDDEN" || e.code === "NOT_FOUND")
+        ) {
           return false;
         }
         throw e;
@@ -409,15 +432,6 @@ export class Asset {
     assetOwnerId: string,
     expireAt: number,
   ) {
-    const payload: z.infer<typeof zAssetSignedTokenSchema> = {
-      assetId,
-      userId: assetOwnerId,
-    };
-    const signedToken = createSignedToken(
-      payload,
-      serverConfig.signingSecret(),
-      expireAt,
-    );
-    return `${serverConfig.publicApiUrl}/public/assets/${assetId}?token=${signedToken}`;
+    return getPublicSignedAssetUrl(assetId, assetOwnerId, expireAt);
   }
 }

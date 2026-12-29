@@ -1,6 +1,7 @@
 ---
 sidebar_position: 9
 slug: search-query-language
+description: Find any bookmark in Karakeep with search qualifiers for tags, lists, dates, types, and more, and combine them with and, or, and parentheses.
 ---
 
 # Search Query Language

@@ -1,7 +1,7 @@
 import { assert, beforeEach, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
 
-import { createSignedToken } from "@karakeep/shared/signedTokens";
+import { createSignedToken } from "@karakeep/shared-server/signedTokens";
 import { zAssetSignedTokenSchema } from "@karakeep/shared/types/assets";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 

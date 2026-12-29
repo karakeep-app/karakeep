@@ -111,6 +111,26 @@ describe("Import Worker Tests", () => {
         sourceAddedAt: new Date("2024-02-20T15:45:00Z"),
       },
 
+      // Duplicates (3 total - same URLs as earlier links). The import worker
+      // takes 10 items at a time, so unless another import is running, these are
+      // in the same batch as the originals.
+      {
+        type: "link" as const,
+        url: "http://nginx:80/hello.html", // Duplicate of link #1
+        title: "Duplicate of Hello",
+      },
+      {
+        type: "link" as const,
+        url: "http://nginx:80/page1.html", // Duplicate of link #2
+        title: "Duplicate of Page 1",
+      },
+      {
+        type: "link" as const,
+        url: "http://nginx:80/page2.html", // Duplicate of link #3
+        title: "Duplicate of Page 2",
+        note: "Different note but same URL",
+      },
+
       // Text bookmarks (5 total)
       {
         type: "text" as const,
@@ -141,24 +161,6 @@ describe("Import Worker Tests", () => {
         tags: ["complete", "text"],
         listIds: [parentList.id],
         sourceAddedAt: new Date("2024-03-10T08:00:00Z"),
-      },
-
-      // Duplicates (3 total - same URLs as earlier links)
-      {
-        type: "link" as const,
-        url: "http://nginx:80/hello.html", // Duplicate of link #1
-        title: "Duplicate of Hello",
-      },
-      {
-        type: "link" as const,
-        url: "http://nginx:80/page1.html", // Duplicate of link #2
-        title: "Duplicate of Page 1",
-      },
-      {
-        type: "link" as const,
-        url: "http://nginx:80/page2.html", // Duplicate of link #3
-        title: "Duplicate of Page 2",
-        note: "Different note but same URL",
       },
     ];
 

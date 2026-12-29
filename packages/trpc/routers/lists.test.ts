@@ -6,11 +6,21 @@ import {
   BookmarkTypes,
   zNewBookmarkRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
-import { bookmarkLists } from "@karakeep/db/schema";
-import { zNewBookmarkListSchema } from "@karakeep/shared/types/lists";
+import {
+  bookmarkLinks,
+  bookmarkLists,
+  bookmarkTags,
+  tagsOnBookmarks,
+} from "@karakeep/db/schema";
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
+import type { ZApiKeyScope } from "@karakeep/shared/types/apiKeys";
+import {
+  MAX_LIST_ICON_LENGTH,
+  zNewBookmarkListSchema,
+} from "@karakeep/shared/types/lists";
 
 import type { APICallerType, CustomTestContext } from "../testUtils";
-import { defaultBeforeEach } from "../testUtils";
+import { defaultBeforeEach, getApiKeyCallerForPlainKey } from "../testUtils";
 
 async function createTestBookmark(api: APICallerType) {
   const newBookmarkInput: z.infer<typeof zNewBookmarkRequestSchema> = {
@@ -66,6 +76,21 @@ describe("Lists Routes", () => {
     const listFromList = lists.lists.find((l) => l.id === createdList.id);
     expect(listFromList).toBeDefined();
     expect(listFromList?.name).toEqual(newListInput.name);
+  });
+
+  test<CustomTestContext>("rejects an oversized icon", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].lists;
+    const icon = "a".repeat(MAX_LIST_ICON_LENGTH + 1);
+
+    await expect(api.create({ name: "Test List", icon })).rejects.toThrow(
+      /too_big/,
+    );
+    const list = await api.create({ name: "Test List", icon: "📋" });
+    await expect(api.edit({ listId: list.id, icon })).rejects.toThrow(
+      /too_big/,
+    );
   });
 
   test<CustomTestContext>("edit list", async ({ apiCallers }) => {
@@ -199,6 +224,155 @@ describe("Lists Routes", () => {
       await expect(api.previewSmartQuery({ query: "is:" })).rejects.toThrow(
         /not valid/,
       );
+    });
+  });
+
+  describe("stats with archived bookmarks", () => {
+    // The number of bookmarks the list's page shows by default.
+    async function numShown(
+      api: APICallerType,
+      listId: string,
+      behaviour: "show" | "hide",
+    ) {
+      const { bookmarks } = await api.bookmarks.getBookmarks({
+        listId,
+        archived: behaviour === "hide" ? false : undefined,
+      });
+      return bookmarks.length;
+    }
+
+    test<CustomTestContext>("manual and smart lists follow the user's setting", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0];
+      const manual = await api.lists.create({
+        name: "Manual",
+        icon: "📋",
+        type: "manual",
+      });
+      const allArchived = await api.lists.create({
+        name: "All archived",
+        icon: "📋",
+        type: "manual",
+      });
+      const [favourites, tagged, archived, notArchived] = await Promise.all(
+        ["is:fav", "#tech", "is:archived", "-is:archived"].map((query) =>
+          api.lists.create({ name: query, icon: "⭐", type: "smart", query }),
+        ),
+      );
+      for (const isArchived of [false, false, true]) {
+        const { id } = await api.bookmarks.createBookmark({
+          type: BookmarkTypes.TEXT,
+          text: "Bookmark",
+          favourited: true,
+          archived: isArchived,
+        });
+        await api.bookmarks.updateTags({
+          bookmarkId: id,
+          attach: [{ tagName: "tech" }],
+          detach: [],
+        });
+        await api.lists.addToList({ listId: manual.id, bookmarkId: id });
+        if (isArchived) {
+          await api.lists.addToList({ listId: allArchived.id, bookmarkId: id });
+        }
+      }
+
+      const lists = [
+        manual,
+        allArchived,
+        favourites,
+        tagged,
+        archived,
+        notArchived,
+      ];
+      for (const { behaviour, expected } of [
+        { behaviour: "show" as const, expected: [3, 1, 3, 3, 1, 2] },
+        { behaviour: "hide" as const, expected: [2, 0, 2, 2, 1, 2] },
+      ]) {
+        await api.users.updateSettings({ archiveDisplayBehaviour: behaviour });
+        const { stats } = await api.lists.stats();
+
+        expect(lists.map((l) => stats.get(l.id))).toEqual(expected);
+        expect(
+          await Promise.all(
+            lists.map((l) =>
+              numShown(
+                api,
+                l.id,
+                isArchiveOnlyQuery(l.query) ? "show" : behaviour,
+              ),
+            ),
+          ),
+        ).toEqual(expected);
+      }
+    });
+
+    test<CustomTestContext>("shared lists only leave out the viewer's own archived bookmarks", async ({
+      apiCallers,
+    }) => {
+      const [ownerApi, collaboratorApi] = apiCallers;
+      const list = await ownerApi.lists.create({
+        name: "Shared",
+        icon: "📚",
+        type: "manual",
+      });
+      await shareList(ownerApi, collaboratorApi, list.id, "editor");
+
+      // The owner archived 2 of their 3 bookmarks, the collaborator 1 of 2.
+      for (const { api, archived } of [
+        { api: ownerApi, archived: [false, true, true] },
+        { api: collaboratorApi, archived: [false, true] },
+      ]) {
+        for (const isArchived of archived) {
+          const { id } = await api.bookmarks.createBookmark({
+            type: BookmarkTypes.TEXT,
+            text: "Bookmark",
+            archived: isArchived,
+          });
+          await api.lists.addToList({ listId: list.id, bookmarkId: id });
+        }
+      }
+
+      // Each viewer's own setting applies.
+      await collaboratorApi.users.updateSettings({
+        archiveDisplayBehaviour: "hide",
+      });
+      expect((await ownerApi.lists.stats()).stats.get(list.id)).toBe(5);
+      expect((await collaboratorApi.lists.stats()).stats.get(list.id)).toBe(4);
+      expect(await numShown(collaboratorApi, list.id, "hide")).toBe(4);
+
+      await ownerApi.users.updateSettings({ archiveDisplayBehaviour: "hide" });
+      expect((await ownerApi.lists.stats()).stats.get(list.id)).toBe(3);
+      expect(await numShown(ownerApi, list.id, "hide")).toBe(3);
+    });
+
+    test<CustomTestContext>("public lists count archived bookmarks, as their page shows them", async ({
+      apiCallers,
+      unauthedAPICaller,
+    }) => {
+      const api = apiCallers[0];
+      await api.users.updateSettings({ archiveDisplayBehaviour: "hide" });
+      const list = await api.lists.create({
+        name: "Public",
+        icon: "📚",
+        type: "manual",
+      });
+      const { id } = await api.bookmarks.createBookmark({
+        type: BookmarkTypes.TEXT,
+        text: "Bookmark",
+        archived: true,
+      });
+      await api.lists.addToList({ listId: list.id, bookmarkId: id });
+      await api.lists.edit({ listId: list.id, public: true });
+
+      const page =
+        await unauthedAPICaller.publicBookmarks.getPublicBookmarksInList({
+          listId: list.id,
+        });
+
+      expect(page.list.numItems).toBe(1);
+      expect(page.bookmarks).toHaveLength(1);
     });
   });
 
@@ -1514,5 +1688,312 @@ describe("Nested smart lists", () => {
     expect(
       bookmarksInSmartList.bookmarks.find((b) => b.id === bookmark2.id),
     ).toBeUndefined();
+  });
+});
+
+describe("lists.stats", () => {
+  test<CustomTestContext>("counts manual, shared, tag, broken-link, and self-referencing smart lists accurately", async ({
+    apiCallers,
+    db,
+  }) => {
+    const ownerApi = apiCallers[0];
+    const otherApi = apiCallers[1];
+    const owner = await ownerApi.users.whoami();
+
+    // Owned manual lists (one populated, one empty)
+    const manualList = await ownerApi.lists.create({
+      name: "Manual",
+      type: "manual",
+      icon: "📚",
+    });
+    const emptyManualList = await ownerApi.lists.create({
+      name: "Empty Manual",
+      type: "manual",
+      icon: "📭",
+    });
+
+    // Shared manual list owned by otherApi
+    const sharedList = await otherApi.lists.create({
+      name: "Shared Manual",
+      type: "manual",
+      icon: "🤝",
+    });
+    const otherBookmark = await otherApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://other.example.com/broken",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "failure", crawlStatusCode: 500 })
+      .where(eq(bookmarkLinks.id, otherBookmark.id));
+    await otherApi.bookmarks.updateTags({
+      bookmarkId: otherBookmark.id,
+      attach: [{ tagName: "tech", attachedBy: "human" }],
+      detach: [],
+    });
+    await otherApi.lists.addToList({
+      listId: sharedList.id,
+      bookmarkId: otherBookmark.id,
+    });
+    await shareList(otherApi, ownerApi, sharedList.id, "viewer");
+
+    // Unshared list owned by otherApi (must not appear in owner's stats)
+    const unsharedOtherList = await otherApi.lists.create({
+      name: "Private Other",
+      type: "manual",
+      icon: "🔒",
+    });
+
+    // Owner bookmarks:
+    // b1: healthy link (200) tagged with both "tech" and "TECH" (must count once!)
+    const b1 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/ok",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "success", crawlStatusCode: 200 })
+      .where(eq(bookmarkLinks.id, b1.id));
+    await ownerApi.lists.addToList({
+      listId: manualList.id,
+      bookmarkId: b1.id,
+    });
+
+    // b2: broken link via crawlStatus = 'failure' (even with 200 code)
+    const b2 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/fail",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "failure", crawlStatusCode: 200 })
+      .where(eq(bookmarkLinks.id, b2.id));
+
+    // b3: broken link via crawlStatusCode > 299 (404)
+    const b3 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/404",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "success", crawlStatusCode: 404 })
+      .where(eq(bookmarkLinks.id, b3.id));
+
+    // b4: broken link via crawlStatusCode < 200 (199)
+    const b4 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.LINK,
+      url: "https://example.com/199",
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ crawlStatus: "pending", crawlStatusCode: 199 })
+      .where(eq(bookmarkLinks.id, b4.id));
+
+    // b5: non-link text bookmark
+    const b5 = await ownerApi.bookmarks.createBookmark({
+      type: BookmarkTypes.TEXT,
+      text: "Just text",
+    });
+
+    // Insert case-variant tags directly so b1 has both "tech" and "TECH",
+    // and b2 has "TECH" only.
+    await db.insert(bookmarkTags).values([
+      { id: "tag-lower", name: "tech", userId: owner.id },
+      { id: "tag-upper", name: "TECH", userId: owner.id },
+    ]);
+    await db.insert(tagsOnBookmarks).values([
+      { bookmarkId: b1.id, tagId: "tag-lower", attachedBy: "human" },
+      { bookmarkId: b1.id, tagId: "tag-upper", attachedBy: "human" },
+      { bookmarkId: b2.id, tagId: "tag-upper", attachedBy: "human" },
+    ]);
+
+    const tagSmartList = await ownerApi.lists.create({
+      name: "Tech Tag",
+      type: "smart",
+      query: "#Tech",
+      icon: "🏷️",
+    });
+    const missingTagSmartList = await ownerApi.lists.create({
+      name: "Missing Tag",
+      type: "smart",
+      query: "#does-not-exist",
+      icon: "❓",
+    });
+    const brokenSmartList = await ownerApi.lists.create({
+      name: "Broken Links",
+      type: "smart",
+      query: "is:broken",
+      icon: "💔",
+    });
+    const healthySmartList = await ownerApi.lists.create({
+      name: "Healthy Links",
+      type: "smart",
+      query: "-is:broken",
+      icon: "✅",
+    });
+    const selfRefSmartList = await ownerApi.lists.create({
+      name: "SelfRefStats",
+      type: "smart",
+      query: "list:SelfRefStats",
+      icon: "🔄",
+    });
+
+    const { stats } = await ownerApi.lists.stats();
+
+    expect(stats.get(manualList.id)).toBe(1);
+    expect(stats.get(emptyManualList.id)).toBe(0);
+    expect(stats.get(sharedList.id)).toBe(1);
+    expect(stats.has(unsharedOtherList.id)).toBe(false);
+    // b1 (tagged twice with case variants) + b2 = 2 distinct bookmarks
+    expect(stats.get(tagSmartList.id)).toBe(2);
+    expect(stats.get(missingTagSmartList.id)).toBe(0);
+    // b2, b3, b4 are broken; b1 is healthy, b5 is text, otherBookmark belongs to otherApi
+    expect(stats.get(brokenSmartList.id)).toBe(3);
+    expect(stats.get(healthySmartList.id)).toBe(1);
+    expect(stats.get(selfRefSmartList.id)).toBe(0);
+
+    // Ensure smart list fast-path counts agree with actual bookmark queries
+    for (const list of [tagSmartList, brokenSmartList, healthySmartList]) {
+      const { bookmarks } = await ownerApi.bookmarks.getBookmarks({
+        listId: list.id,
+      });
+      expect(stats.get(list.id)).toBe(bookmarks.length);
+    }
+    expect(b5.id).toBeDefined();
+  });
+});
+
+describe("API key scopes", () => {
+  const MATCH_ALL = "is:fav OR -is:fav";
+
+  async function setup({ apiCallers, db }: CustomTestContext) {
+    const owner = apiCallers[0];
+    const bookmarkId = await createTestBookmark(owner);
+    const [manual, target, smart] = await Promise.all([
+      owner.lists.create({ name: "Manual", icon: "📋", type: "manual" }),
+      owner.lists.create({ name: "Target", icon: "📋", type: "manual" }),
+      owner.lists.create({
+        name: "Smart",
+        icon: "🧠",
+        type: "smart",
+        query: "is:fav",
+      }),
+    ]);
+    await owner.lists.addToList({ listId: manual.id, bookmarkId });
+    const { email } = await apiCallers[1].users.whoami();
+
+    const withScopes = async (scopes: ZApiKeyScope[]) => {
+      const { key } = await owner.apiKeys.create({
+        name: scopes.join(),
+        scopes,
+      });
+      return (await getApiKeyCallerForPlainKey(db, key)).lists;
+    };
+
+    // Everything that reads bookmark data or lets others see it.
+    const reads = {
+      previewSmartQuery: (api: APICallerType["lists"]) =>
+        api.previewSmartQuery({ query: MATCH_ALL }),
+      getRssToken: (api: APICallerType["lists"]) =>
+        api.getRssToken({ listId: manual.id }),
+    };
+    const writes = {
+      regenRssToken: (api: APICallerType["lists"]) =>
+        api.regenRssToken({ listId: manual.id }),
+      "publish a manual list": (api: APICallerType["lists"]) =>
+        api.edit({ listId: manual.id, public: true }),
+      "publish a smart list": (api: APICallerType["lists"]) =>
+        api.edit({ listId: smart.id, public: true }),
+      "change a query": (api: APICallerType["lists"]) =>
+        api.edit({ listId: smart.id, query: MATCH_ALL }),
+      "create a smart list": (api: APICallerType["lists"]) =>
+        api.create({
+          name: "All",
+          icon: "🧠",
+          type: "smart",
+          query: MATCH_ALL,
+        }),
+      addCollaborator: (api: APICallerType["lists"]) =>
+        api.addCollaborator({
+          listId: manual.id,
+          email: email!,
+          role: "viewer",
+        }),
+      merge: (api: APICallerType["lists"]) =>
+        api.merge({
+          sourceId: manual.id,
+          targetId: target.id,
+          deleteSourceAfterMerge: false,
+        }),
+    };
+    return { owner, bookmarkId, manual, smart, withScopes, reads, writes };
+  }
+
+  test<CustomTestContext>("lists scopes alone can't read or expose bookmarks", async (ctx) => {
+    const { owner, manual, smart, withScopes, reads, writes } =
+      await setup(ctx);
+    const readKey = await withScopes(["lists:read"]);
+    const writeKey = await withScopes(["lists:readwrite"]);
+
+    for (const [name, call] of Object.entries(reads)) {
+      await expect(call(readKey), name).rejects.toThrow(/bookmarks:read/);
+    }
+    for (const [name, call] of Object.entries({ ...reads, ...writes })) {
+      await expect(call(writeKey), name).rejects.toThrow(/bookmarks:read/);
+    }
+
+    // Nothing was written before the calls were rejected.
+    const { lists } = await owner.lists.list();
+    expect(lists).toHaveLength(3);
+    expect(lists.some((l) => l.public)).toBe(false);
+    expect(lists.find((l) => l.id === smart.id)?.query).toBe("is:fav");
+    expect(await owner.lists.getRssToken({ listId: manual.id })).toEqual({
+      token: null,
+    });
+  });
+
+  test<CustomTestContext>("bookmarks:read on top of the lists scope is enough", async (ctx) => {
+    const { withScopes, reads, writes } = await setup(ctx);
+    const readKey = await withScopes(["lists:read", "bookmarks:read"]);
+    const writeKey = await withScopes(["lists:readwrite", "bookmarks:read"]);
+
+    for (const [name, call] of Object.entries(reads)) {
+      await expect(call(readKey), name).resolves.toBeDefined();
+    }
+    for (const [name, call] of Object.entries(writes)) {
+      await expect(call(readKey), name).rejects.toThrow(/lists:readwrite/);
+      await expect(call(writeKey), name).resolves.not.toThrow();
+    }
+  });
+
+  test<CustomTestContext>("full access keys and sessions aren't affected", async (ctx) => {
+    const { owner, withScopes, reads, writes } = await setup(ctx);
+    const fullKey = await withScopes(["fullaccess"]);
+
+    // Inviting the same user twice fails, so only the key does it.
+    const { addCollaborator, ...repeatable } = { ...reads, ...writes };
+    await expect(addCollaborator(fullKey)).resolves.toBeDefined();
+    for (const [name, call] of Object.entries(repeatable)) {
+      await expect(call(fullKey), name).resolves.not.toThrow();
+      await expect(call(owner.lists), name).resolves.not.toThrow();
+    }
+  });
+
+  test<CustomTestContext>("lists:readwrite can still manage and unshare lists", async (ctx) => {
+    const { owner, bookmarkId, manual, withScopes } = await setup(ctx);
+    const listId = manual.id;
+    await owner.lists.edit({ listId, public: true });
+    await owner.lists.regenRssToken({ listId });
+
+    const key = await withScopes(["lists:readwrite"]);
+    await key.clearRssToken({ listId });
+    const edited = await key.edit({ listId, name: "Renamed", public: false });
+    expect(edited).toMatchObject({ name: "Renamed", public: false });
+    expect(await owner.lists.getRssToken({ listId })).toEqual({ token: null });
+
+    const created = await key.create({ name: "New", icon: "📋" });
+    await key.addToList({ listId: created.id, bookmarkId });
+    await key.removeFromList({ listId: created.id, bookmarkId });
+    await key.delete({ listId: created.id });
   });
 });

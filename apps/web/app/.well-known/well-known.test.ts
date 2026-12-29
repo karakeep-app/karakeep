@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   GET as getApiCatalog,
@@ -25,7 +25,9 @@ describe("well-known routes", () => {
     const response = getChangePassword();
 
     expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe("/settings/info#security");
+    expect(response.headers.get("Location")).toBe(
+      "/signin?redirectUrl=%2Fsettings%2Finfo%23security",
+    );
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
@@ -55,4 +57,49 @@ describe("well-known routes", () => {
     expect(response.headers.get("Link")).toContain('rel="api-catalog"');
     expect(await response.text()).toBe("");
   });
+});
+
+describe("auth.md", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function getAuthMd(env: Record<string, string>) {
+    vi.resetModules();
+    vi.stubEnv("NEXTAUTH_URL", "https://karakeep.example.com");
+    for (const [key, value] of Object.entries(env)) {
+      vi.stubEnv(key, value);
+    }
+    const { GET } = await import("../auth.md/route");
+    const response = GET();
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/markdown; charset=utf-8",
+    );
+    return response.text();
+  }
+
+  test("describes API keys using the server's own address", async () => {
+    const body = await getAuthMd({});
+
+    expect(body).toMatch(/^# .*auth\.md\n/);
+    expect(body).toContain("https://karakeep.example.com/settings/api-keys");
+    expect(body).toContain("https://karakeep.example.com/signup");
+    expect(body).not.toContain("https://karakeep.example.com/mcp");
+  });
+
+  test("describes the MCP server when it's enabled", async () => {
+    const body = await getAuthMd({ MCP_SERVER_ENABLED: "true" });
+
+    expect(body).toContain("https://karakeep.example.com/mcp\n");
+  });
+
+  test.each(["DISABLE_SIGNUPS", "DISABLE_PASSWORD_AUTH"])(
+    "doesn't link to the sign-up page with %s",
+    async (name) => {
+      const body = await getAuthMd({ [name]: "true" });
+
+      expect(body).not.toContain("https://karakeep.example.com/signup");
+    },
+  );
 });

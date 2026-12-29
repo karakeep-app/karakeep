@@ -1,0 +1,43 @@
+---
+import { BASE_URL } from "../constants";
+import Layout from "../layouts/Layout.astro";
+import Mcp from "../Mcp";
+import { MCP_FAQS, MCP_META_DESCRIPTION, MCP_TITLE } from "../mcp-data";
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: MCP_FAQS.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "MCP Server",
+        item: `${BASE_URL}/mcp/`,
+      },
+    ],
+  },
+];
+---
+
+<Layout title={MCP_TITLE} description={MCP_META_DESCRIPTION}>
+  <Fragment slot="head">
+    <link rel="alternate" type="text/markdown" href="/mcp.md" />
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(jsonLd)}
+    />
+  </Fragment>
+  <Mcp />
+</Layout>

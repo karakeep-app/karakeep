@@ -1,3 +1,7 @@
+---
+description: Set up AI tagging, summaries, and semantic search in Karakeep with OpenAI, Ollama, Gemini, OpenRouter, Azure, or any OpenAI-compatible provider.
+---
+
 # Configuring different AI Providers
 
 Karakeep uses LLM providers for AI tagging and summarization. It also uses embedding models for stuff like semantic search. We support OpenAI-compatible providers and ollama. This guide will show you how to configure different providers.
@@ -12,8 +16,8 @@ If you want to use OpenAI itself, you just need to pass in the OPENAI_API_KEY en
 OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 # You can change the default models by uncommenting the following lines, and choosing your model.
-# INFERENCE_TEXT_MODEL=gpt-4.1-mini
-# INFERENCE_IMAGE_MODEL=gpt-4o-mini
+# INFERENCE_TEXT_MODEL=gpt-6-luna
+# INFERENCE_IMAGE_MODEL=gpt-6-luna
 # EMBEDDING_TEXT_MODEL=text-embedding-3-small
 # EMBEDDING_DIMENSIONS=1536
 # EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE=1536
