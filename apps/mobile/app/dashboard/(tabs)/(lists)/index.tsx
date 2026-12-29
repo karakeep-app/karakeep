@@ -161,7 +161,7 @@ function ListRow({
   const content = (
     <Pressable
       accessibilityRole="button"
-      onPress={!href && hasChildren ? () => onToggle(item.id) : undefined}
+      onPress={!item.href && hasChildren ? () => onToggle(item.id) : undefined}
       accessible={!position}
       className={cn(
         "min-h-11 flex-row items-center gap-3 pr-4 active:opacity-70",
