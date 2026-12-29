@@ -303,8 +303,11 @@ async function migrateUserSettings(
   migratedLists: Map<string, ZBookmarkList> | undefined,
 ) {
   try {
-    const { sidebarListOrder, ...settings } = await src.users.settings.query();
-    if (sidebarListOrder && migratedLists) {
+    const settings = await src.users.settings.query();
+    if (!migratedLists) {
+      delete settings.sidebarListOrder;
+    } else if (settings.sidebarListOrder) {
+      const { sidebarListOrder } = settings;
       const sourceGroups = new Map(
         sourceLists.map((list) => [list.id, sidebarListGroup(list)]),
       );
@@ -318,13 +321,9 @@ async function migrateUserSettings(
           if (list) (groups[sidebarListGroup(list)] ??= []).push(list.id);
         }
       }
-      await dest.users.updateSettings.mutate({
-        ...settings,
-        sidebarListOrder: { mode: sidebarListOrder.mode, groups },
-      });
-    } else {
-      await dest.users.updateSettings.mutate(settings);
+      sidebarListOrder.groups = groups;
     }
+    await dest.users.updateSettings.mutate(settings);
   } catch (error) {
     printErrorMessageWithReason(
       "Failed migrating user settings",
