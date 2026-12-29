@@ -866,11 +866,17 @@ export const listCollaborators = sqliteTable(
     addedBy: text("addedBy").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Where the collaborator placed the list in their own hierarchy. It's
+    // always one of the collaborator's own lists.
+    parentId: text("parentId").references(() => bookmarkLists.id, {
+      onDelete: "set null",
+    }),
   },
   (lc) => [
     unique().on(lc.listId, lc.userId),
     index("listCollaborators_listId_idx").on(lc.listId),
     index("listCollaborators_userId_idx").on(lc.userId),
+    index("listCollaborators_parentId_idx").on(lc.parentId),
   ],
 );
 

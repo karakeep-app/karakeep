@@ -1,0 +1,2 @@
+ALTER TABLE `listCollaborators` ADD `parentId` text REFERENCES bookmarkLists(id) ON UPDATE no action ON DELETE set null;--> statement-breakpoint
+CREATE INDEX `listCollaborators_parentId_idx` ON `listCollaborators` (`parentId`);
