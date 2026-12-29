@@ -17,7 +17,7 @@ This script is a stripped-down version of those found in the [Proxmox Community 
 
 The script will download and install all dependencies (except for Ollama), install Karakeep, do a basic configuration of Karakeep and Meilisearch (the search app used by Karakeep), and create and enable the systemd service files needed to run Karakeep on startup. Karakeep and Meilisearch are run in the context of their low-privilege user environments for more security.
 
-The script functions as an update script in addition to an installer. See **[Updating](#updating)**.
+The script installs prebuilt `@karakeep/web` and `@karakeep/workers` packages at the same version from npm. It also installs the separately released `@karakeep/cli`. Updates download the packages before stopping the services. See **[Updating](#updating)**.
 
 ### 1. Download the script from the [Karakeep repository](https://github.com/karakeep-app/karakeep/blob/main/karakeep-linux.sh)
 

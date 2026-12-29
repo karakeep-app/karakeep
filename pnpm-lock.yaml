@@ -229,6 +229,9 @@ importers:
       sherif:
         specifier: ^1.6.1
         version: 1.6.1
+      tsdown:
+        specifier: ^0.12.9
+        version: 0.12.9(supports-color@8.1.1)
       turbo:
         specifier: ^2.10.13
         version: 2.10.13
