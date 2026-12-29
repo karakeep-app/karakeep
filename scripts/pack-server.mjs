@@ -1,6 +1,5 @@
 // Build the two installable server packages without publishing the private
 // workspace manifests. Run from the repo root with Node 26.
-import { execFileSync } from "node:child_process";
 import {
   cpSync,
   globSync,
@@ -10,14 +9,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { build } from "tsdown";
+import pnpm from "@pnpm/napi";
+import { build as rolldown } from "rolldown";
+import { build as tsdown } from "tsdown";
 
 import workersConfig from "../apps/workers/tsdown.config.ts";
 
 const version = process.argv[2];
 if (!version) throw new Error("Usage: pnpm pack:server <version>");
-
-execFileSync("pnpm", ["build"], { cwd: "apps/web", stdio: "inherit" });
 
 const output = resolve("dist/server");
 rmSync(output, { recursive: true, force: true });
@@ -36,7 +35,7 @@ function dependencies(names) {
   );
 }
 
-function pack(dir, app, options) {
+async function pack(dir, app, options) {
   const pkg = {
     name: `@karakeep/${app}`,
     version,
@@ -48,10 +47,7 @@ function pack(dir, app, options) {
   };
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
   cpSync("LICENSE", join(dir, "LICENSE"));
-  execFileSync("npm", ["pack", "--silent", "--pack-destination", output], {
-    cwd: dir,
-    stdio: "inherit",
-  });
+  await pnpm.pack({ dir, packDestination: output, ignoreScripts: true });
 }
 
 const next = "apps/web/.next";
@@ -95,31 +91,21 @@ for (const name of bundled) {
 }
 const webDeps = dependencies([...bundled, "better-sqlite3"]);
 
-// Turbopack requires external packages by hashed names. npm pack drops the
-// symlinks in .next/node_modules, so express them as exact npm aliases.
+// Turbopack requires external packages by hashed names. Preserve the links
+// from .next/node_modules as exact npm aliases in the published package.
 const links = join(standalone, ".next/node_modules");
 for (const alias of globSync(["[!@]*", "@*/*"], { cwd: links })) {
   const pkg = manifest(join(links, alias));
   webDeps[alias] = `npm:${pkg.name}@${pkg.version}`;
 }
 
-execFileSync(
-  "pnpm",
-  [
-    "exec",
-    "rolldown",
-    "migrate.ts",
-    "--platform",
-    "node",
-    "--format",
-    "cjs",
-    "--external",
-    "better-sqlite3",
-    "--file",
-    join(web, "migrate.cjs"),
-  ],
-  { cwd: "packages/db", stdio: "inherit" },
-);
+await rolldown({
+  cwd: resolve("packages/db"),
+  input: "migrate.ts",
+  platform: "node",
+  external: ["better-sqlite3"],
+  output: { format: "cjs", file: join(web, "migrate.cjs") },
+});
 cpSync("packages/db/drizzle", join(web, "drizzle"), { recursive: true });
 writeFileSync(
   join(web, "web.js"),
@@ -132,7 +118,7 @@ process.chdir(import.meta.dirname);
 await import("./migrate.cjs");
 `,
 );
-pack(web, "web", {
+await pack(web, "web", {
   bin: { "karakeep-web": "web.js", "karakeep-migrate": "migrate.js" },
   dependencies: webDeps,
   bundledDependencies: bundled,
@@ -153,7 +139,7 @@ const external = [
   "tesseract.js",
   "tiktoken",
 ];
-await build({
+await tsdown({
   ...workersConfig,
   config: false,
   cwd: resolve("apps/workers"),
@@ -180,7 +166,7 @@ import "dotenv/config";
 import "./dist/index.js";
 `,
 );
-pack(workers, "workers", {
+await pack(workers, "workers", {
   bin: { "karakeep-workers": "workers.js" },
   dependencies: dependencies(external),
   bundledDependencies: ["patchright"],

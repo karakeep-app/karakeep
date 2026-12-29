@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "turbo build",
-    "pack:server": "node scripts/pack-server.mjs",
+    "pack:server": "pnpm -C apps/web build && node scripts/pack-server.mjs",
     "dev": "turbo dev --parallel",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo clean",
@@ -33,10 +33,12 @@
     "preflight:fix": "turbo run typecheck lint:fix format:fix"
   },
   "devDependencies": {
+    "@pnpm/napi": "12.31.0",
     "@types/node": "^26",
     "husky": "^9.0.11",
     "oxfmt": "^0.72.0",
     "oxlint": "^1.87.0",
+    "rolldown": "^1.2.16",
     "sherif": "^1.6.1",
     "tsdown": "^0.12.9",
     "turbo": "^2.10.13"

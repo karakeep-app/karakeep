@@ -214,6 +214,9 @@ importers:
 
   .:
     devDependencies:
+      '@pnpm/napi':
+        specifier: 12.31.0
+        version: 12.31.0
       '@types/node':
         specifier: ^26
         version: 26.6.1
@@ -226,6 +229,9 @@ importers:
       oxlint:
         specifier: ^1.87.0
         version: 1.87.0
+      rolldown:
+        specifier: ^1.2.16
+        version: 1.2.16
       sherif:
         specifier: ^1.6.1
         version: 1.6.1
@@ -5988,6 +5994,87 @@ packages:
   '@pnpm/config.env-replace@1.1.0':
     resolution: {integrity: sha512-htyl8TWnKL7K/ESFa1oW2UB5lVDxuF5DpM7tBi6Hu2LNL3mWkIzNLG6N4zoCUP1lCKNxWy/3iu8mS8MvToGd6w==}
     engines: {node: '>=12.22.0'}
+
+  '@pnpm/napi.android-arm64@12.31.0':
+    resolution: {integrity: sha512-v1vwP4su8Er06ZPoaRq5KWR2nRS32d2aboWr8ZMPGglEMdIWPOgqOe69GmQpEI0gc4qzQgiARZqTzO+scSLZ5Q==}
+    cpu: [arm64]
+    os: [android]
+
+  '@pnpm/napi.android-x64@12.31.0':
+    resolution: {integrity: sha512-/XURqf3SIMKfFjBTMXvDU1WqMnq/85HhfZZ6ocToguxtTKe91PHueZXOVpXx2zaM9a1L976nk91lKWdYLzK2nA==}
+    cpu: [x64]
+    os: [android]
+
+  '@pnpm/napi.darwin-arm64@12.31.0':
+    resolution: {integrity: sha512-3zP5TSImm1GySgoTsrp3UrlQxYiuUt3B52U02EBqPXpozPUlSCg+ZOPphVFOpQs4sOhk9Fz/XbA1l83KmO/mkA==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@pnpm/napi.darwin-x64@12.31.0':
+    resolution: {integrity: sha512-6DYYodybJMCDjvGu5QzNBOJvUqcI7VWF9klrrYrJMtwGBFv/VLfkoYzN8E/SwgRok3XAvabhHLGUcpY6hREX0w==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@pnpm/napi.freebsd-x64@12.31.0':
+    resolution: {integrity: sha512-HlWgry+lcLPuYAAuVU5Pwg8pJVWML1R79AKl/Z0+7zmvLqWv9UE1qbo4Erf9FeOSYCl38r0DvC7o6e42Rd4ynA==}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@pnpm/napi.linux-arm64-musl@12.31.0':
+    resolution: {integrity: sha512-wPka9D1CV0rHJ1pPl/cKWDw7sp366uPyqmhV9M0QNR2Tz8TZoOSS5SbkcOhq7S1f0EEUzjwvWAt+oH2PD6fxKw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/napi.linux-arm64@12.31.0':
+    resolution: {integrity: sha512-BaCYU+INIYLsFDMKLvJ+VNw80GEYvmCHgxov0dZv/K+OYbqacATvwtd26o60KKNYqqKnj3LcnetwIo4JPEn+4w==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/napi.linux-ppc64@12.31.0':
+    resolution: {integrity: sha512-NG6xwv3GsEM+mVlT/K54VDsvSaHexzhU7BBPo/9zsxBqZ/ynE03suj9Mmr50NkK4LKIcXnxbxgPpma2EF97CIw==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/napi.linux-riscv64@12.31.0':
+    resolution: {integrity: sha512-COqycGtpdFHXNc5WQcviDxwraQvJBvemjCFdGESwkTOVPTPj2tTH9wPGMissxBp3RVAlkPfiKRHDxrC/2hbHFw==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/napi.linux-s390x@12.31.0':
+    resolution: {integrity: sha512-FbutdmUyyrKi0pCIP4wYCtgBE71aVMovkOArEUtgxURX1oHcbcssSMZ9XzSiltRBzd7B9VSFIHzBAGcQbIZf4g==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/napi.linux-x64-musl@12.31.0':
+    resolution: {integrity: sha512-fbud8MzFE2AWIXw6uBbc4VUeQ6v0TyBeBo4rbpqdWJxC5MrBBXEwPJsk+JNTUalPAg6X5FFxsap+m6oeYkV2Lg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/napi.linux-x64@12.31.0':
+    resolution: {integrity: sha512-Ni+3J0evE8OZL+nKAgBvSMIj26vzh6qAIfzVOAaf4ofBUdcIE3diB1/rA0RQjLDKXQCn3Eh+Rf7/5dDr21a68w==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/napi.win32-arm64@12.31.0':
+    resolution: {integrity: sha512-/TRgpnRXqy5sdZzkp69nDL9XOVFIlbR2ybU4B7QAMH5l17AnyaLsrIE/pdu6tAp5UN5olwm6AbpoVm2VQrffeA==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@pnpm/napi.win32-x64@12.31.0':
+    resolution: {integrity: sha512-HmG3s3e7tEqQ7A8mThf/R/MHBaUadTgeIO95P/lMN8rrhiXSOKb0AndZzNb2oJgiVxs/fgusrOYRT0DMCB3uww==}
+    cpu: [x64]
+    os: [win32]
+
+  '@pnpm/napi@12.31.0':
+    resolution: {integrity: sha512-QfmOuy3wN6JKPRYDiAl82PZLpGCvJdkgFcmxU3HSO+KNiaJuBCRC9ZPYUQHwSJxaZGsztp/CAkjhKaPIg/sKSQ==}
+    engines: {node: '>=18.*'}
 
   '@pnpm/network.ca-file@1.0.2':
     resolution: {integrity: sha512-YcPQ8a0jwYU9bTdJDpXjMi7Brhkr1mXsXrUJvjqM2mQDgkRiz8jFaQGOdaLxgjtUfQgZhKy/O3cG/YwmgKaxLA==}
@@ -20798,6 +20885,65 @@ snapshots:
     optional: true
 
   '@pnpm/config.env-replace@1.1.0': {}
+
+  '@pnpm/napi.android-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.android-x64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.darwin-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.darwin-x64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.freebsd-x64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-arm64-musl@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-ppc64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-riscv64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-s390x@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-x64-musl@12.31.0':
+    optional: true
+
+  '@pnpm/napi.linux-x64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.win32-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/napi.win32-x64@12.31.0':
+    optional: true
+
+  '@pnpm/napi@12.31.0':
+    optionalDependencies:
+      '@pnpm/napi.android-arm64': 12.31.0
+      '@pnpm/napi.android-x64': 12.31.0
+      '@pnpm/napi.darwin-arm64': 12.31.0
+      '@pnpm/napi.darwin-x64': 12.31.0
+      '@pnpm/napi.freebsd-x64': 12.31.0
+      '@pnpm/napi.linux-arm64': 12.31.0
+      '@pnpm/napi.linux-arm64-musl': 12.31.0
+      '@pnpm/napi.linux-ppc64': 12.31.0
+      '@pnpm/napi.linux-riscv64': 12.31.0
+      '@pnpm/napi.linux-s390x': 12.31.0
+      '@pnpm/napi.linux-x64': 12.31.0
+      '@pnpm/napi.linux-x64-musl': 12.31.0
+      '@pnpm/napi.win32-arm64': 12.31.0
+      '@pnpm/napi.win32-x64': 12.31.0
 
   '@pnpm/network.ca-file@1.0.2':
     dependencies:
