@@ -7,7 +7,7 @@ import type {
 
 import { isBareRootUrl } from "./url";
 
-export const READER_VIEW_CLASSIFIER_VERSION = 6;
+export const READER_VIEW_CLASSIFIER_VERSION = 7;
 
 export interface ReaderViewAssessment {
   status: ZReaderViewStatus;
@@ -92,14 +92,27 @@ function isRootUrl(url: string): boolean {
   }
 }
 
+const READABLE_MIN_SCORE = 70;
+
 function statusForScore(score: number): ZReaderViewStatus {
-  if (score >= 70) {
+  if (score >= READABLE_MIN_SCORE) {
     return "readable";
   }
   if (score >= 35) {
     return "uncertain";
   }
   return "not_readable";
+}
+
+/** For content that's known to be readable, even if it doesn't score as such. */
+export function markAsReadable(
+  assessment: ReaderViewAssessment,
+): ReaderViewAssessment {
+  return {
+    ...assessment,
+    status: "readable",
+    score: Math.max(assessment.score, READABLE_MIN_SCORE),
+  };
 }
 
 export function unavailableReaderViewAssessment(): ReaderViewAssessment {
