@@ -14,6 +14,9 @@ trap cleanup EXIT
 npm install --prefix "$prefix" --ignore-scripts --no-audit --no-fund "$PWD"/dist/server/*.tgz
 cd "$prefix"
 npm ls --all >/dev/null
+for app in web workers; do
+  grep -Fq "# @karakeep/$app" "node_modules/@karakeep/$app/README.md"
+done
 driver=patchright-core/lib/coreBundle.js
 cmp "$repo/node_modules/$driver" "node_modules/@karakeep/workers/node_modules/$driver"
 

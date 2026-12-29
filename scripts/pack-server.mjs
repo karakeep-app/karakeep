@@ -46,6 +46,24 @@ async function pack(dir, app, options) {
     ...options,
   };
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
+  const commands = Object.keys(pkg.bin).map((name) => `- \`${name}\``);
+  writeFileSync(
+    join(dir, "README.md"),
+    `# ${pkg.name}
+
+${pkg.description}
+
+Follow the [Debian and Ubuntu installation guide](https://docs.karakeep.com/installation/debuntu/)
+to install and update Karakeep. The installer sets up both services and their dependencies.
+
+Both packages require Node.js \`${pkg.engines.node}\`. Always run the same version of
+\`@karakeep/web\` and \`@karakeep/workers\`.
+
+## Commands
+
+${commands.join("\n")}
+`,
+  );
   cpSync("LICENSE", join(dir, "LICENSE"));
   await pnpm.pack({ dir, packDestination: output, ignoreScripts: true });
 }
@@ -119,6 +137,8 @@ await import("./migrate.cjs");
 `,
 );
 await pack(web, "web", {
+  description:
+    "Prebuilt web server, API and database migration tool for Karakeep.",
   bin: { "karakeep-web": "web.js", "karakeep-migrate": "migrate.js" },
   dependencies: webDeps,
   bundledDependencies: bundled,
@@ -167,6 +187,8 @@ import "./dist/index.js";
 `,
 );
 await pack(workers, "workers", {
+  description:
+    "Background workers for crawling, indexing and tagging bookmarks in Karakeep.",
   bin: { "karakeep-workers": "workers.js" },
   dependencies: dependencies(external),
   bundledDependencies: ["patchright"],
