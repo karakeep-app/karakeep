@@ -255,8 +255,29 @@ export default function AllLists({
   const [draft, setDraft] = useState<ZSidebarListOrder>();
   const save = useMutation(
     api.users.updateSettings.mutationOptions({
-      onSuccess: () =>
-        queryClient.invalidateQueries(api.users.settings.pathFilter()),
+      onSuccess: (_, { sidebarListOrder: update }) => {
+        if (!update) return;
+
+        // Keep the confirmed edits visible even if the background refresh fails.
+        const queryKey = api.users.settings.queryKey();
+        void queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, (settings) =>
+          settings
+            ? {
+                ...settings,
+                sidebarListOrder: {
+                  mode: update.mode,
+                  groups: {
+                    ...settings.sidebarListOrder?.groups,
+                    ...update.groups,
+                  },
+                },
+              }
+            : settings,
+        );
+        setDraft(undefined);
+        void queryClient.invalidateQueries({ queryKey });
+      },
       onError: () => {
         toast({
           description: t("settings.save_failed"),
@@ -274,12 +295,6 @@ export default function AllLists({
     mode: pending?.mode ?? draft?.mode ?? saved.mode,
     groups: { ...saved.groups, ...draft?.groups },
   };
-  function saveOrder(mode: ZSidebarListOrder["mode"]) {
-    save.mutate(
-      { sidebarListOrder: { mode, groups: draft?.groups ?? {} } },
-      { onSuccess: () => setDraft(undefined) },
-    );
-  }
 
   const isNodeOpen = useCallback(
     (node: ZBookmarkListTreeNode) => pathName.includes(node.item.id),
@@ -379,7 +394,9 @@ export default function AllLists({
                         if (mode === "custom") {
                           setDraft(draft ?? { mode, groups: {} });
                         } else {
-                          saveOrder(mode);
+                          save.mutate({
+                            sidebarListOrder: { mode, groups: {} },
+                          });
                         }
                       }}
                     >
@@ -396,7 +413,7 @@ export default function AllLists({
               variant="ghost"
               className="h-6 px-2 text-xs text-foreground"
               disabled={save.isPending}
-              onClick={() => saveOrder("custom")}
+              onClick={() => save.mutate({ sidebarListOrder: draft })}
             >
               {t("lists.done")}
             </Button>
