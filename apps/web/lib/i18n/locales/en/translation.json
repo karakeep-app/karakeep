@@ -1088,6 +1088,9 @@
       "confirm_password": "Confirm password",
       "unlimited": "Unlimited",
       "edit_user": "Edit user",
+      "blocked": "Blocked",
+      "block_user": "Block user",
+      "block_user_description": "Signs the user out and disables sign-in, API keys and connected apps until you unblock them. Their data is kept.",
       "bookmark_quota": "Bookmark quota",
       "storage_quota_bytes": "Storage quota (bytes)"
     },

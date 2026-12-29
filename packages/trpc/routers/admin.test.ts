@@ -484,6 +484,7 @@ describe("Admin Routes", () => {
         name: "Lookup User",
         email: "lookup@test.com",
         role: "user",
+        blocked: false,
         bookmarkQuota: null,
         storageQuota: null,
       });
@@ -516,6 +517,66 @@ describe("Admin Routes", () => {
       await expect(() =>
         apiCallers[0].admin.getUser({ id: admin.id }),
       ).rejects.toThrow(/FORBIDDEN/);
+    });
+
+    test<CustomTestContext>("blocking signs out only the target and suspends API access", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      const { admin, adminApi } = await createAdmin(db);
+      const credentials = { email: "target@test.com", password: "password123" };
+      const { id: userId } = await createTestUser(db, {
+        name: "Target",
+        ...credentials,
+      });
+      await createSession(db, userId, "first");
+      await createSession(db, userId, "second");
+      await createSession(db, admin.id, "admin");
+      const keys = unauthedAPICaller.apiKeys;
+      const { key } = await keys.exchange({
+        ...credentials,
+        keyName: "Existing",
+      });
+
+      await adminApi.admin.updateUser({ userId, blocked: true });
+      expect((await db.query.sessions.findMany()).map((s) => s.token)).toEqual([
+        "admin",
+      ]);
+      expect((await adminApi.users.list()).users).toContainEqual(
+        expect.objectContaining({ id: userId, blocked: true }),
+      );
+      await expect(keys.validate({ apiKey: key })).rejects.toThrow(
+        /UNAUTHORIZED/,
+      );
+      await expect(
+        keys.exchange({ ...credentials, keyName: "New" }),
+      ).rejects.toThrow(/UNAUTHORIZED/);
+
+      await adminApi.admin.updateUser({ userId, bookmarkQuota: 123 });
+      expect((await adminApi.admin.getUser({ id: userId })).blocked).toBe(true);
+      await adminApi.admin.updateUser({ userId, blocked: false });
+      expect(await adminApi.admin.getUser({ id: userId })).toMatchObject({
+        blocked: false,
+        bookmarkQuota: 123,
+      });
+      expect(await keys.validate({ apiKey: key })).toEqual({ success: true });
+    });
+
+    test<CustomTestContext>("only an admin can block another account", async ({
+      db,
+      apiCallers,
+    }) => {
+      const { admin, adminApi } = await createAdmin(db);
+      const input = { userId: admin.id, blocked: true };
+      await expect(apiCallers[0].admin.updateUser(input)).rejects.toThrow(
+        /FORBIDDEN/,
+      );
+      await expect(adminApi.admin.updateUser(input)).rejects.toThrow(
+        /Cannot update own user/,
+      );
+      await expect(
+        adminApi.admin.updateUser({ userId: "missing", blocked: true }),
+      ).rejects.toThrow(/User not found/);
     });
 
     test<CustomTestContext>("resetPassword changes the password and signs the user out", async ({

@@ -64,6 +64,7 @@ export const users = sqliteTable("user", {
     .$onUpdate(() => new Date()),
 
   // Admin Only Settings
+  blocked: integer("blocked", { mode: "boolean" }).notNull().default(false),
   bookmarkQuota: integer("bookmarkQuota"),
   storageQuota: integer("storageQuota"),
   browserCrawlingEnabled: integer("browserCrawlingEnabled", {

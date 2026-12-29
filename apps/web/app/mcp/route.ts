@@ -96,7 +96,7 @@ async function handler(request: Request) {
           and(eq(oauthConsents.userId, sub), eq(oauthConsents.clientId, azp)),
         )
         .limit(1);
-      if (!grant) {
+      if (!grant || grant.user.blocked) {
         return rejectToken(request);
       }
       const client = createClient({

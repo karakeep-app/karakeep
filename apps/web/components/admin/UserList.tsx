@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
+import { Badge } from "@/components/ui/badge";
 import { ButtonWithTooltip } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import {
@@ -57,7 +58,14 @@ const UserRow = memo(function UserRow({
 }) {
   return (
     <TableRow>
-      <TableCell className="py-1">{u.name}</TableCell>
+      <TableCell className="py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {u.name}
+          {u.blocked && (
+            <Badge variant="destructive">{t("admin.users_list.blocked")}</Badge>
+          )}
+        </div>
+      </TableCell>
       <TableCell className="py-1">{u.email}</TableCell>
       <TableCell className="py-1">
         {stats.numBookmarks} /{" "}
@@ -242,10 +250,7 @@ export default function UsersSection() {
           />
           <UpdateUserDialog
             key={`edit-${selectedUser.id}`}
-            userId={selectedUser.id}
-            currentRole={selectedUser.role!}
-            currentQuota={selectedUser.bookmarkQuota}
-            currentStorageQuota={selectedUser.storageQuota}
+            user={selectedUser}
             open={activeDialog?.type === "edit"}
             setOpen={setDialogOpen("edit", selectedUser.id)}
             onCloseAutoFocus={restoreFocus}
