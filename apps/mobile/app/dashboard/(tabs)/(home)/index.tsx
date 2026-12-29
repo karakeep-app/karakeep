@@ -37,6 +37,7 @@ import {
 } from "@karakeep/shared-react/hooks/bookmarks";
 import { SUPPORTED_BOOKMARK_ASSET_TYPES } from "@karakeep/shared/assetdb";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import { addMissingScheme } from "@karakeep/shared/utils/url";
 
 function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { settings } = useAppSettings();
@@ -110,7 +111,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
         }
 
         try {
-          const parsed = new URL(contents);
+          const parsed = new URL(addMissingScheme(contents));
           if (parsed.protocol === "http:" || parsed.protocol === "https:") {
             url = parsed.toString();
             sonnerToast.loading(t("home.saving_link"), { id: toastId });
