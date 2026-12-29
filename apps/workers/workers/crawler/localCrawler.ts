@@ -39,6 +39,7 @@ import type {
   Crawler,
   FetchedPage,
   FetchPageOptions,
+  ProbeOptions,
   UrlProbeResult,
 } from "./common";
 import {
@@ -65,6 +66,7 @@ import {
   truncateUrl,
 } from "../utils/crawlerUtils";
 import { downloadBanner } from "./banner";
+import { fetchWayback } from "./wayback";
 import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
@@ -88,6 +90,7 @@ export const localCrawler: Crawler = {
   getContentTypeAndMetadata: (ctx, opts) =>
     getContentTypeAndMetadata(ctx, opts),
   fetchPage: (ctx, opts) => fetchPage(ctx, opts),
+  fetchWayback,
   fetchAsset: (ctx, url, fileType) => fetchAsset(ctx, url, fileType),
   fetchBanner: async (ctx, url) => {
     const banner = await downloadBanner(ctx, url, fetchAsset);
@@ -225,10 +228,7 @@ const PROBE_HTML_CONTENT_TYPES = new Set<string>([
  */
 const getContentTypeAndMetadata = traced(
   "getContentTypeAndMetadata",
-  async (
-    ctx: CrawlContext,
-    opts?: { skipMetadataExtraction?: boolean },
-  ): Promise<UrlProbeResult> => {
+  async (ctx: CrawlContext, opts?: ProbeOptions): Promise<UrlProbeResult> => {
     const { url, jobId, abortSignal, runProxy, log } = ctx;
     // The request-level signal uses the long budget (it also governs the
     // body read); the wait for the headers is raced separately against the
@@ -297,9 +297,12 @@ const getContentTypeAndMetadata = traced(
       return { contentType, metadata: Promise.resolve(null) };
     }
 
-    // A blocked/retryable status usually means a challenge or error page
-    // whose metadata would be junk — don't extract it.
-    if (shouldRetryCrawlStatusCode(response.status)) {
+    // Don't let the early write fill gaps in a snapshot with error page metadata.
+    if (
+      shouldRetryCrawlStatusCode(response.status) ||
+      (opts?.skipMissingMetadata &&
+        (response.status === 404 || response.status === 410))
+    ) {
       log.info(
         `Skipping metadata extraction from the content-type probe for the url ${truncateUrl(url)} due to status code ${response.status}`,
       );

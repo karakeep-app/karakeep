@@ -198,6 +198,8 @@ Either `OPENAI_API_KEY` or `OLLAMA_BASE_URL` need to be set for automatic taggin
 | CRAWLER_STORE_PDF | No | false | Whether to store a PDF snapshot of the crawled page. Disabled by default, as it can lead to much higher disk usage. When enabled, a PDF version of each crawled page will be captured and stored as an asset, which can be viewed in the bookmark preview. |
 | CRAWLER_FULL_PAGE_ARCHIVE | No | false | Whether to store a full local copy of the page or not. Disabled by default, as it can lead to much higher disk usage. If disabled, only the readable text of the page is archived. |
 | CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB | No | 0 | Maximum size in MB for a stored full-page archive. Archives larger than this are discarded instead of saved, since media-rich pages can produce 1GB+ files that never render. 0 disables the limit. |
+| CRAWLER_WAYBACK_MODE | No | off | Set to `fallback` to try the Internet Archive's Wayback Machine when a live crawl fails. Applies to all users. See the privacy note below. Allowed values are `off`, `fallback`. |
+| CRAWLER_WAYBACK_URL | No | Not set | Override the origin for both Wayback availability and raw replay requests, for example when testing with a local mirror. Defaults to `https://archive.org` for lookup and `https://web.archive.org` for replay. Set this on the sandbox when using remote crawling. |
 | CRAWLER_JOB_TIMEOUT_SEC | No | 60 | How long to wait for the crawler job to finish before timing out. If you have a slow internet connection or a low powered device, you might want to bump this up a bit |
 | CRAWLER_NAVIGATE_TIMEOUT_SEC | No | 30 | How long to spend navigating to the page (along with its redirects). Increase this if you have a slow internet connection |
 | CRAWLER_CHALLENGE_WAIT_SEC | No | 15 | When a page turns out to be a bot-protection challenge that clears by itself (e.g. Cloudflare's "Just a moment..." page), how long to wait for it to clear before capturing the page. Set to `0` to disable. |
@@ -218,6 +220,19 @@ Either `OPENAI_API_KEY` or `OLLAMA_BASE_URL` need to be set for automatic taggin
 | HTML_CONTENT_SIZE_INLINE_THRESHOLD_BYTES | No | 5120 | The thresholds in bytes after which larger assets will be stored in the assetdb (folder/s3) instead of inline in the database. |
 
 </div>
+
+<details>
+  <summary>Wayback fallback and privacy</summary>
+
+With `CRAWLER_WAYBACK_MODE=fallback`, the crawler sends failed bookmark URLs **including query strings** and the bookmark save date to the Internet Archive. This affects every user, including imports and recrawls. Query strings can contain private access tokens. Fragments, URLs with embedded credentials, single-label hosts, common local names, private addresses and hosts in `CRAWLER_ALLOWED_INTERNAL_HOSTNAMES` are excluded. The crawler checks DNS locally even when using a proxy. An internal domain that only the proxy can resolve, or that no longer resolves, can look like a dead public domain and be sent. Leave this off if that would expose sensitive URLs.
+
+The crawler tries Wayback immediately for HTTP 404, 410 and detected challenge pages served with HTTP 200. For 403, 429, server errors and network failures, it waits until the last normal attempt. Blocked or unreachable sites with saved reader content, pages supplied by a site adapter, uploaded archives and offline-copy jobs skip the lookup.
+
+Karakeep uses the successful snapshot closest to the bookmark's save date for reader text and metadata. The bookmark keeps its original URL and live HTTP status. On a 404 or 410, a snapshot can replace existing reader text, including a previously saved error page. If no snapshot is found, existing reader text is preserved. Images hosted on a dead site may no longer load. To retry previously imported links, use **Settings → Broken links**.
+
+Enabling fallback adds 30 seconds to the crawler job timeout. Each archive request has a 10-second timeout. A missing snapshot or archive error adds no retries. After a 429 from the archive, the crawler process skips lookups for five minutes. On large imports, some links may need a later recrawl.
+
+</details>
 
 <details>
 

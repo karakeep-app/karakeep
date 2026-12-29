@@ -11,6 +11,7 @@ import { encodeRequest, SANDBOX_BASE_PATH } from "./protocol";
 export type SandboxEndpoint =
   | "probe-url"
   | "fetch-page"
+  | "fetch-wayback"
   | "fetch-asset"
   | "fetch-banner"
   | "archive-page"

@@ -62,6 +62,12 @@ export function crawlLogger(jobId: string): CrawlLogger {
   };
 }
 
+export interface ProbeOptions {
+  skipMetadataExtraction?: boolean;
+  /** Avoid saving 404/410 metadata before a possible archive recovery. */
+  skipMissingMetadata?: boolean;
+}
+
 export interface UrlProbeResult {
   contentType: string | null;
   /**
@@ -137,13 +143,18 @@ export interface Crawler {
   init(): Promise<void>;
   getContentTypeAndMetadata(
     ctx: CrawlContext,
-    opts?: { skipMetadataExtraction?: boolean },
+    opts?: ProbeOptions,
   ): Promise<UrlProbeResult>;
   /**
    * Fetches the page (or loads the precrawled archive) and starts parsing it.
    * Resolves once the page is loaded; the parse result comes in `parsed`.
    */
   fetchPage(ctx: CrawlContext, opts: FetchPageOptions): Promise<FetchedPage>;
+  /** Returns only parsed content. A snapshot has no live browser captures. */
+  fetchWayback(
+    ctx: CrawlContext,
+    createdAt: Date,
+  ): Promise<ParseSubprocessOutput | null>;
   /** Starts downloading a file. Throws on a non-2xx response. */
   fetchAsset(
     ctx: CrawlContext,

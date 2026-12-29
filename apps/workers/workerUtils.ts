@@ -33,6 +33,7 @@ export async function getBookmarkDetails(bookmarkId: string) {
     userId: bookmark.userId,
     createdAt: bookmark.createdAt,
     crawledAt: bookmark.link.crawledAt,
+    hasContent: !!(bookmark.link.htmlContent || bookmark.link.contentAssetId),
     probeMetadataAt: bookmark.link.probeMetadataAt,
     screenshotAssetId: bookmark.assets.find(
       (a) => a.assetType == AssetTypes.LINK_SCREENSHOT,

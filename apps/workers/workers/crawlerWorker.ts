@@ -106,6 +106,9 @@ const crawler: Crawler = serverConfig.sandbox.url
   ? remoteCrawler
   : localCrawler;
 
+const WAYBACK_BUDGET_SEC =
+  serverConfig.crawler.waybackMode === "fallback" ? 30 : 0;
+
 // ---------------------------------------------------------------------------
 // Worker
 // ---------------------------------------------------------------------------
@@ -245,7 +248,7 @@ export class CrawlerWorker {
       },
       {
         pollIntervalMs: 1000,
-        timeoutSecs: serverConfig.crawler.jobTimeoutSec,
+        timeoutSecs: serverConfig.crawler.jobTimeoutSec + WAYBACK_BUDGET_SEC,
         concurrency: serverConfig.crawler.numWorkers,
         validator: zCrawlLinkRequestSchema,
       },
@@ -280,6 +283,7 @@ async function runCrawler(
     url,
     userId,
     createdAt,
+    hasContent,
     crawledAt,
     screenshotAssetId: oldScreenshotAssetId,
     pdfAssetId: oldPdfAssetId,
@@ -362,6 +366,7 @@ async function runCrawler(
       ? { contentType: ASSET_TYPES.TEXT_HTML, metadata: Promise.resolve(null) }
       : await crawler.getContentTypeAndMetadata(ctx, {
           skipMetadataExtraction: reuseStoredProbeMetadata,
+          skipMissingMetadata: serverConfig.crawler.waybackMode === "fallback",
         });
   job.abortSignal.throwIfAborted();
 
@@ -406,6 +411,8 @@ async function runCrawler(
         contentAssetId: oldContentAssetId,
       },
       precrawledArchiveAssetId,
+      createdAt,
+      hasContent,
       previouslyCrawled: crawledAt !== null,
       forceStorePdf: storePdf ?? false,
       numRetriesLeft,
@@ -419,7 +426,7 @@ async function runCrawler(
     // overwrite a good archive from an earlier crawl).
     if (
       !precrawledArchiveAssetId &&
-      !page.renderBlocked &&
+      !page.discardCaptures &&
       (serverConfig.crawler.fullPageArchive || archiveFullPage)
     ) {
       await storeFullPageArchive(
@@ -449,8 +456,11 @@ async function runCrawler(
  * Checks if the domain should be rate limited and throws QueueRetryAfterError if needed.
  * @throws {QueueRetryAfterError} if the domain is rate limited
  */
-async function checkDomainRateLimit(ctx: CrawlContext): Promise<void> {
-  const { url, log } = ctx;
+async function checkDomainRateLimit(
+  ctx: CrawlContext,
+  url = ctx.url,
+): Promise<void> {
+  const { log } = ctx;
   const crawlerDomainRateLimitConfig = serverConfig.crawler.domainRatelimiting;
   if (!crawlerDomainRateLimitConfig) {
     return;
@@ -476,9 +486,11 @@ async function checkDomainRateLimit(ctx: CrawlContext): Promise<void> {
     // Add jitter to prevent thundering herd: +40% random variation
     const jitterFactor = 1.0 + Math.random() * 0.4; // Random value between 1.0 and 1.4
     const delayMs = Math.floor(resetInSeconds * 1000 * jitterFactor);
-    log.info(
-      `Domain "${hostname}" is rate limited. Will retry in ${(delayMs / 1000).toFixed(2)} seconds (with jitter).`,
-    );
+    if (url === ctx.url) {
+      log.info(
+        `Domain "${hostname}" is rate limited. Will retry in ${(delayMs / 1000).toFixed(2)} seconds (with jitter).`,
+      );
+    }
     throw new QueueRetryAfterError(
       `Domain "${hostname}" is rate limited`,
       delayMs,
@@ -664,7 +676,36 @@ const handleAsAssetBookmark = traced(
 
 type DBAssetType = typeof assets.$inferInsert;
 
+/** Archive failures never consume a live crawl retry or mask a job cancellation. */
+async function tryWayback(ctx: CrawlContext, createdAt: Date) {
+  const abortSignal = AbortSignal.any([
+    ctx.abortSignal,
+    AbortSignal.timeout(WAYBACK_BUDGET_SEC * 1000),
+  ]);
+  try {
+    await checkDomainRateLimit(
+      ctx,
+      serverConfig.crawler.waybackUrl ?? "https://archive.org",
+    );
+    const parsed = await raceWith(
+      crawler.fetchWayback({ ...ctx, abortSignal }, createdAt),
+      abortRace(abortSignal),
+    );
+    addLogFields<"crawlerWorker.run">({
+      "crawler.wayback": parsed ? "hit" : "miss",
+    });
+    return parsed;
+  } catch {
+    ctx.abortSignal.throwIfAborted();
+    addLogFields<"crawlerWorker.run">({ "crawler.wayback": "error" });
+    ctx.log.warn("Wayback lookup failed. Keeping the original crawl outcome.");
+    return null;
+  }
+}
+
 interface CrawlAndParseUrlArgs {
+  createdAt: Date;
+  hasContent: boolean;
   /** Asset ids from a previous crawl of this bookmark, replaced (and deleted) on success. */
   oldAssets: {
     screenshotAssetId: string | undefined;
@@ -689,7 +730,11 @@ const crawlAndParseUrl = traced(
   async (
     ctx: CrawlContext,
     args: CrawlAndParseUrlArgs,
-  ): Promise<{ htmlContent: string; url: string; renderBlocked: boolean }> => {
+  ): Promise<{
+    htmlContent: string;
+    url: string;
+    discardCaptures: boolean;
+  }> => {
     const { userId, jobId, bookmarkId, abortSignal, runProxy, log } = ctx;
     const {
       oldAssets,
@@ -718,33 +763,42 @@ const crawlAndParseUrl = traced(
       });
       precrawledHtml = asset.asset.toString();
     }
-    const result = await crawler.fetchPage(ctx, {
-      forceStorePdf,
-      precrawledHtml,
-      skipParseOnRetryableStatus: numRetriesLeft > 0,
-    });
-    // Release the local reference; `result.htmlContent` holds it only until
-    // the challenge-page check finishes below.
+    const { data: result, error: fetchError } = await tryCatch(
+      crawler.fetchPage(ctx, {
+        forceStorePdf,
+        precrawledHtml,
+        skipParseOnRetryableStatus: numRetriesLeft > 0,
+      }),
+    );
+    // Release the local reference; result holds it until the challenge check.
     precrawledHtml = undefined;
     abortSignal.throwIfAborted();
 
-    let htmlContent: string = result.htmlContent;
-    const { screenshot, pdf, statusCode, url: browserUrl } = result;
+    const fallbackEnabled =
+      serverConfig.crawler.waybackMode === "fallback" &&
+      !precrawledArchiveAssetId;
+    if (
+      fetchError &&
+      (!fallbackEnabled || numRetriesLeft > 0 || args.hasContent)
+    ) {
+      throw fetchError;
+    }
+    // Keep the live status even if Wayback supplies the reader content.
+    const statusCode = result?.statusCode ?? 0;
+    let htmlContent = result?.htmlContent ?? "";
+    const browserUrl = result?.url ?? ctx.url;
 
     // Track status code in Prometheus
-    if (statusCode !== null) {
-      crawlerStatusCodeCounter
-        .labels(statusCode.toString(), sanitizedProxyUrl)
-        .inc();
-      setSpanAttributes({
-        "crawler.statusCode": statusCode,
-      });
-    }
+    crawlerStatusCodeCounter
+      .labels(statusCode.toString(), sanitizedProxyUrl)
+      .inc();
+    setSpanAttributes({ "crawler.statusCode": statusCode });
     addLogFields<"crawlerWorker.run">({
       "crawler.status_code": statusCode,
     });
 
-    if (shouldRetryCrawlStatusCode(statusCode)) {
+    const retryable = shouldRetryCrawlStatusCode(statusCode);
+    if (retryable) {
       if (numRetriesLeft > 0) {
         throw new Error(
           `[Crawler][${jobId}] Received status code ${statusCode}. Will retry crawl. Retries left: ${numRetriesLeft}`,
@@ -771,19 +825,46 @@ const crawlAndParseUrl = traced(
 
     // Store the screenshot and pdf while the page is being parsed.
     const screenshotStored = deleteUnlessCommitted(
-      storeCapturedAsset(ctx, "screenshot", screenshot),
+      storeCapturedAsset(ctx, "screenshot", result?.screenshot),
       (asset) => asset?.assetId,
     );
     const pdfStored = deleteUnlessCommitted(
-      storeCapturedAsset(ctx, "pdf", pdf),
+      storeCapturedAsset(ctx, "pdf", result?.pdf),
       (asset) => asset?.assetId,
     );
 
-    const parsed = await raceWith(result.parsed, abortRace(abortSignal));
+    const live = result
+      ? await raceWith(result.parsed, abortRace(abortSignal))
+      : null;
     abortSignal.throwIfAborted();
-    // fetchPage only skips the parse for the retryable status codes above.
-    if (!parsed) {
+    // A parse failure alone isn't a reason to send a URL to a third party.
+    if (result && !live) {
       throw new Error(`[Crawler][${jobId}] The page wasn't parsed`);
+    }
+    const challenge =
+      isLikelyChallengePage({ title: live?.metadata.title, htmlContent }) ||
+      isLikelyChallengePage({ title: extractHtmlTitle(htmlContent) });
+    // Precrawled archives are never re-archived by monolith after crawl, so
+    // drop the (potentially multi-tens-of-MB) HTML string before asset uploads
+    // and DB writes run.
+    if (precrawledArchiveAssetId && result) {
+      htmlContent = "";
+      result.htmlContent = "";
+    }
+    // Retryable responses and fetch errors reach here only on the last
+    // attempt. A previous 404/410 may itself have been saved as reader text.
+    const missing = statusCode === 404 || statusCode === 410;
+    const needsRecovery =
+      missing ||
+      (!args.hasContent &&
+        (fetchError || retryable || (statusCode === 200 && challenge)));
+    const archived =
+      fallbackEnabled && needsRecovery && !live?.contentProvidedByAdapter
+        ? await tryWayback(ctx, args.createdAt)
+        : null;
+    const parsed = archived ?? live;
+    if (!parsed) {
+      throw fetchError;
     }
     const {
       metadata: renderMeta,
@@ -792,34 +873,18 @@ const crawlAndParseUrl = traced(
       readerViewAssessment,
     } = parsed;
 
-    // The probe metadata extraction has been running alongside the crawl;
-    // this is the point where it's needed. The promise never rejects and
-    // all its underlying work is time-bounded.
-    const probeMetadata = await probeMetadataPromise;
+    // Wait for the early write even when the live probe described an error page.
+    const probe = await probeMetadataPromise;
     abortSignal.throwIfAborted();
-
-    // On the last retry attempt the crawl proceeds despite a blocked status
-    // code, and some bot walls serve their challenge page with a 200; in
-    // both cases discard browser captures (screenshot, PDF, full-page archive)
-    // and avoid clearing existing metadata. When no site adapter supplied real
-    // content via API, also discard the challenge page's metadata and text.
-    const renderIsChallengePage =
-      isLikelyChallengePage({
-        title: renderMeta.title,
-        htmlContent,
-      }) ||
-      isLikelyChallengePage({
-        title: extractHtmlTitle(htmlContent),
-      });
-    // Precrawled archives are never re-archived by monolith after crawl, so
-    // drop the (potentially multi-tens-of-MB) HTML string before asset uploads
-    // and DB writes run.
-    if (precrawledArchiveAssetId) {
-      htmlContent = "";
-      result.htmlContent = "";
-    }
-    const renderBlocked =
-      shouldRetryCrawlStatusCode(statusCode) || renderIsChallengePage;
+    // A later archive miss must not replace a recovered article with a 404.
+    const keepExisting =
+      fallbackEnabled &&
+      missing &&
+      args.hasContent &&
+      !contentProvidedByAdapter;
+    const probeMetadata = archived || keepExisting ? null : probe;
+    const renderBlocked = !archived && (retryable || challenge || keepExisting);
+    const discardCaptures = renderBlocked || !!archived;
     const discardBlockedContent = renderBlocked && !contentProvidedByAdapter;
     const renderRedirectedToRoot = isDeepPathRedirectedToRoot(
       ctx.url,
@@ -828,7 +893,9 @@ const crawlAndParseUrl = traced(
     addLogFields<"crawlerWorker.run">({
       "crawler.render_blocked": renderBlocked,
     });
-    if (renderBlocked && contentProvidedByAdapter) {
+    if (archived) {
+      log.info("Using a Wayback snapshot for reader content and metadata.");
+    } else if (renderBlocked && contentProvidedByAdapter) {
       log.info(
         `The rendered page looks blocked (status ${statusCode}), but a site adapter provided content; keeping adapter content and discarding blocked browser captures.`,
       );
@@ -870,12 +937,12 @@ const crawlAndParseUrl = traced(
     // Phase 1: Write metadata immediately for fast user feedback.
     // Content and asset storage happen later and can be slow (banner
     // image download, screenshot/pdf upload, etc.).
-    // On a blocked render, only write non-null fields so we never clobber
-    // existing/imported metadata with nulls or challenge copy.
+    // Blocked renders and archived copies can be incomplete. Keep any
+    // existing metadata for fields they don't supply.
     await db
       .update(bookmarkLinks)
       .set(
-        renderBlocked
+        renderBlocked || archived
           ? {
               ...(meta.title ? { title: meta.title } : {}),
               ...(meta.description ? { description: meta.description } : {}),
@@ -915,7 +982,8 @@ const crawlAndParseUrl = traced(
                 storeHtmlContent(ctx, readableContent?.content),
                 (html) => (html.result === "stored" ? html.assetId : undefined),
               ),
-          meta.image && serverConfig.crawler.downloadBannerImage
+          // Don't make recovery depend on the original site's banner loading.
+          !archived && meta.image && serverConfig.crawler.downloadBannerImage
             ? deleteUnlessCommitted(
                 downloadAndStoreBanner(ctx, meta.image),
                 (asset) => asset?.assetId,
@@ -956,7 +1024,7 @@ const crawlAndParseUrl = traced(
         txn
           .update(bookmarkLinks)
           .set(
-            previouslyCrawled
+            previouslyCrawled || keepExisting
               ? { crawledAt: new Date() }
               : {
                   crawledAt: new Date(),
@@ -1015,8 +1083,8 @@ const crawlAndParseUrl = traced(
         }
       }
 
-      if (renderBlocked) {
-        // Discard eagerly captured blocked screenshot/pdf assets without
+      if (discardCaptures) {
+        // Discard eagerly captured error page assets without
         // replacing any good captures from an earlier crawl.
         assetIdsToDelete.push(
           screenshotAssetInfo?.assetId,
@@ -1073,7 +1141,7 @@ const crawlAndParseUrl = traced(
     return {
       htmlContent,
       url: browserUrl,
-      renderBlocked,
+      discardCaptures,
     };
   },
 );

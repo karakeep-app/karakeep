@@ -38,7 +38,10 @@ const dnsCache = new LRUCache<string, string[]>({
   ttl: 5 * 60 * 1000, // 5 minutes in milliseconds
 });
 
-async function resolveHostAddresses(hostname: string): Promise<string[]> {
+async function resolveHostAddresses(
+  hostname: string,
+  allowMissing = false,
+): Promise<string[]> {
   const resolver = new dns.Resolver({
     timeout: serverConfig.crawler.ipValidation.dnsResolverTimeoutSec * 1000,
   });
@@ -62,6 +65,20 @@ async function resolveHostAddresses(hostname: string): Promise<string[]> {
         errors.push(String(reason));
       }
     }
+  }
+
+  // A domain that no longer exists may still have archived content. Never
+  // treat a resolver failure (e.g. a timeout) as evidence the host is gone.
+  if (
+    allowMissing &&
+    results.every(
+      (result) =>
+        result.status === "rejected" &&
+        (result.reason?.code === "ENOTFOUND" ||
+          result.reason?.code === "ENODATA"),
+    )
+  ) {
+    return [];
   }
 
   if (addresses.length > 0) {
@@ -141,6 +158,46 @@ function isHostnameAllowedForInternalAccess(hostname: string): boolean {
     hostname,
     serverConfig.allowedInternalHostnames,
   );
+}
+
+// A worker and its remote sandbox can have different internal allowlists.
+// Check both without resolving bookmark hostnames outside the sandbox.
+export function isInternalBookmarkHost(hostname: string): boolean {
+  return (
+    isHostnameAllowedForInternalAccess(hostname) ||
+    (hostname.endsWith(".") &&
+      isHostnameAllowedForInternalAccess(hostname.slice(0, -1)))
+  );
+}
+
+/** Stricter than a crawl: even allowlisted internal URLs must stay private. */
+export async function canShareWithWayback(url: URL): Promise<boolean> {
+  const hostname = url.hostname.replace(/\.$/, "");
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    !hostname.includes(".") ||
+    hostnameMatchesAnyPattern(hostname, [
+      "localhost",
+      "local",
+      "internal",
+      "lan",
+      "home",
+      "home.arpa",
+      "onion",
+      "archive.org",
+    ]) ||
+    isInternalBookmarkHost(url.hostname)
+  ) {
+    return false;
+  }
+  if (ipaddr.isValid(hostname)) {
+    return !isAddressForbidden(hostname);
+  }
+  const records =
+    dnsCache.get(hostname) ?? (await resolveHostAddresses(hostname, true));
+  return !records.some(isAddressForbidden);
 }
 
 export async function validateUrl(
@@ -420,7 +477,7 @@ function isRedirectResponse(response: Response): boolean {
   );
 }
 
-function closeResponseBody(response: Response): void {
+export function closeResponseBody(response: Response): void {
   const body: unknown = response.body;
   if (!body) {
     return;

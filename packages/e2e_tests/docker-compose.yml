@@ -32,6 +32,8 @@ services:
       BROWSER_WEB_URL: http://chrome:9222
       CRAWLER_NUM_WORKERS: 6
       CRAWLER_ALLOWED_INTERNAL_HOSTNAMES: nginx
+      CRAWLER_WAYBACK_MODE: fallback
+      CRAWLER_WAYBACK_URL: http://nginx
       CRAWLER_STORE_PDF: "true"
       CRAWLER_VIDEO_DOWNLOAD: "true"
       CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE: -1
@@ -61,6 +63,7 @@ services:
       CRAWLER_NUM_WORKERS: 6
       CRAWLER_VIDEO_DOWNLOAD: "true"
       SANDBOX_REMOTE_URL: http://sandbox:4000
+      CRAWLER_WAYBACK_MODE: fallback
       SANDBOX_REMOTE_TOKEN: e2e-sandbox-token
   # A Karakeep instance with Stripe billing and tight tier quotas enabled,
   # pointed at stripe-proxy -> stripe-mock so billing E2E tests don't affect
@@ -111,6 +114,7 @@ services:
       BROWSER_WEB_URL: http://chrome:9222
       CRAWLER_NUM_WORKERS: 6
       CRAWLER_ALLOWED_INTERNAL_HOSTNAMES: nginx
+      CRAWLER_WAYBACK_URL: http://nginx
       CRAWLER_STORE_PDF: "true"
       CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE: -1
     healthcheck:

@@ -42,6 +42,7 @@ import {
   zFetchFeedRequestSchema,
   zFetchBannerRequestSchema,
   zFetchPageRequestSchema,
+  zFetchWaybackRequestSchema,
   zProbeRequestSchema,
   zProcessAssetRequestSchema,
   zProcessPdfRequestSchema,
@@ -312,6 +313,16 @@ export function buildSandboxRoutes(token: string) {
         return jsonPart("parsed", await parsed);
       }),
     )
+    .post("/fetch-wayback", async (c) => {
+      const parsed = await parseRequest(c, zFetchWaybackRequestSchema);
+      if (!parsed) {
+        return malformedRequest(c);
+      }
+      const { ctx, request } = parsed;
+      return c.json(
+        await localCrawler.fetchWayback(ctx, new Date(request.createdAt)),
+      );
+    })
     .post("/fetch-asset", (c) =>
       file(c, zFetchAssetRequestSchema, (request, ctx) =>
         localCrawler.fetchAsset(ctx, request.url, request.fileType),

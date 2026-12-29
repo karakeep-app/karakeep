@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { CrawlContext, CrawlPageResult } from "./common";
 import { jsonPart, MultipartWriter } from "../sandbox/protocol";
 
+vi.mock("@karakeep/shared/config", () => ({
+  default: { allowedInternalHostnames: [".corp.example"] },
+}));
+
 const mocks = vi.hoisted(() => ({ postToSandbox: vi.fn() }));
 vi.mock("../sandbox/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../sandbox/client")>()),
@@ -69,6 +73,15 @@ function expectPage(result: CrawlPageResult) {
   });
   expect(Buffer.compare(result.screenshot!, screenshot)).toBe(0);
 }
+
+it("keeps the worker's internal hosts out of remote Wayback lookups", async () => {
+  mocks.postToSandbox.mockClear();
+  const internal = { ...ctx, url: "https://docs.corp.example./report" };
+  await expect(
+    remoteCrawler.fetchWayback(internal, new Date()),
+  ).resolves.toBeNull();
+  expect(mocks.postToSandbox).not.toHaveBeenCalled();
+});
 
 describe("remoteCrawler.fetchPage", () => {
   it("returns the page before the parse arrives", async () => {
