@@ -229,13 +229,18 @@ function hydrateZBookmark({
 
 let turndownServicePromise: Promise<TurndownService> | undefined;
 function getTurndownService(): Promise<TurndownService> {
-  turndownServicePromise ??= import("turndown").then(
-    ({ default: Turndown }) =>
-      new Turndown({
-        bulletListMarker: "-",
-        headingStyle: "atx",
-      }),
-  );
+  turndownServicePromise ??= import("turndown")
+    .then(
+      ({ default: Turndown }) =>
+        new Turndown({
+          bulletListMarker: "-",
+          headingStyle: "atx",
+        }),
+    )
+    .catch((err) => {
+      turndownServicePromise = undefined;
+      throw err;
+    });
   return turndownServicePromise;
 }
 

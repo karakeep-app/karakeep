@@ -8,11 +8,9 @@ cd /app/apps/web;
 #   in the background, which glibc malloc never does for the main heap.
 # - A 4MB semi-space caps V8's young generation, which otherwise grows to
 #   tens of MBs under load and stays there.
-# - --optimize-for-size tells V8 to run GC sooner and flush unused bytecode so
-#   memory doesn't stay high after browsing routes.
 # NODE_OPTIONS set on the container still apply, and override --max-semi-space-size.
 export LD_PRELOAD="/usr/local/lib/libjemalloc.so.2"
 export MALLOC_CONF="background_thread:true,narenas:2,dirty_decay_ms:5000,muzzy_decay_ms:5000"
 export NODE_OPTIONS="--max-semi-space-size=4 ${NODE_OPTIONS:-}"
 
-exec /etc/s6-overlay/scripts/drop-privileges node --optimize-for-size server.js;
+exec /etc/s6-overlay/scripts/drop-privileges node server.js;

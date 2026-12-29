@@ -9,10 +9,9 @@ cd /app/apps/workers;
 #   main heap.
 # - A 4MB semi-space caps V8's young generation, which otherwise grows to
 #   128MB under load and stays resident.
-# - --optimize-for-size tells V8 to run GC sooner and flush unused bytecode.
 # NODE_OPTIONS set on the container still apply, and override --max-semi-space-size.
 export LD_PRELOAD="/usr/local/lib/libjemalloc.so.2"
 export MALLOC_CONF="background_thread:true,narenas:2,dirty_decay_ms:5000,muzzy_decay_ms:5000"
 export NODE_OPTIONS="--max-semi-space-size=4 ${NODE_OPTIONS:-}"
 
-exec /etc/s6-overlay/scripts/drop-privileges node --optimize-for-size dist/index.js
+exec /etc/s6-overlay/scripts/drop-privileges node dist/index.js

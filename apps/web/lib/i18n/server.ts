@@ -13,6 +13,7 @@ import {
   defaultNS,
   fallbackLng,
   getOptions,
+  resolveLocaleChain,
   resolveSupportedLang,
 } from "./settings";
 
@@ -49,25 +50,28 @@ async function loadLocaleResource(
 }
 
 function getSharedServerI18n(): Promise<I18nInstance> {
-  globalI18n[SERVER_I18N_INSTANCE_KEY] ??= (async () => {
-    const instance = createInstance();
-    await instance
-      .use(initReactI18next)
-      .use(
-        resourcesToBackend((language: string, namespace: string) =>
-          loadLocaleResource(language, namespace),
-        ),
-      )
-      .init(getOptions(fallbackLng, defaultNS));
-    return instance;
-  })();
+  if (!globalI18n[SERVER_I18N_INSTANCE_KEY]) {
+    globalI18n[SERVER_I18N_INSTANCE_KEY] = (async () => {
+      const instance = createInstance();
+      await instance
+        .use(initReactI18next)
+        .use(
+          resourcesToBackend((language: string, namespace: string) =>
+            loadLocaleResource(language, namespace),
+          ),
+        )
+        .init(getOptions(fallbackLng, defaultNS));
+      return instance;
+    })().catch((err) => {
+      globalI18n[SERVER_I18N_INSTANCE_KEY] = undefined;
+      throw err;
+    });
+  }
   return globalI18n[SERVER_I18N_INSTANCE_KEY];
 }
 
 export async function ensureServerLocaleLoaded(lang: string): Promise<void> {
-  const resolved = resolveSupportedLang(lang);
-  const langs =
-    resolved === fallbackLng ? [fallbackLng] : [fallbackLng, resolved];
+  const langs = resolveLocaleChain(lang);
   await Promise.all(langs.map((l) => loadLocaleResource(l, defaultNS)));
 }
 
@@ -82,7 +86,7 @@ export async function getServerTranslation<
     : ns
       ? [ns as string]
       : [defaultNS];
-  const langsToLoad = lng === fallbackLng ? [fallbackLng] : [fallbackLng, lng];
+  const langsToLoad = resolveLocaleChain(lng);
   await Promise.all([
     i18nextInstance.loadLanguages(langsToLoad),
     i18nextInstance.loadNamespaces(namespaces),

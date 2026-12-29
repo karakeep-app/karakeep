@@ -285,7 +285,10 @@ export class OpenAIEmbeddingClient implements EmbeddingClient {
   }
 
   private getOpenAI(): Promise<OpenAI> {
-    this.openAIPromise ??= buildOpenAIClient(this.config);
+    this.openAIPromise ??= buildOpenAIClient(this.config).catch((err) => {
+      this.openAIPromise = undefined;
+      throw err;
+    });
     return this.openAIPromise;
   }
 
@@ -368,7 +371,10 @@ export class OpenAIInferenceClient implements InferenceClient {
   }
 
   private getOpenAI(): Promise<OpenAI> {
-    this.openAIPromise ??= buildOpenAIClient(this.config);
+    this.openAIPromise ??= buildOpenAIClient(this.config).catch((err) => {
+      this.openAIPromise = undefined;
+      throw err;
+    });
     return this.openAIPromise;
   }
 
@@ -523,15 +529,20 @@ export class OllamaInferenceClient implements InferenceClient {
   }
 
   private getOllama(): Promise<Ollama> {
-    this.ollamaPromise ??= import("ollama").then(
-      ({ Ollama: OllamaCtor }) =>
-        new OllamaCtor({
-          host: this.config.baseUrl,
-          fetch: createCustomFetch(
-            serverConfig.inference.fetchTimeoutSec * 1000,
-          ),
-        }),
-    );
+    this.ollamaPromise ??= import("ollama")
+      .then(
+        ({ Ollama: OllamaCtor }) =>
+          new OllamaCtor({
+            host: this.config.baseUrl,
+            fetch: createCustomFetch(
+              serverConfig.inference.fetchTimeoutSec * 1000,
+            ),
+          }),
+      )
+      .catch((err) => {
+        this.ollamaPromise = undefined;
+        throw err;
+      });
     return this.ollamaPromise;
   }
 
