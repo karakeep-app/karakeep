@@ -96,6 +96,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       chatModel: val.CHAT_MODEL ?? val.INFERENCE_TEXT_MODEL,
       textModel: val.INFERENCE_TEXT_MODEL,
       imageModel: val.INFERENCE_IMAGE_MODEL,
+      audioModel: val.INFERENCE_AUDIO_MODEL,
       inferredTagLang: val.INFERENCE_LANG,
       contextLength: val.INFERENCE_CONTEXT_LENGTH,
       maxOutputTokens: val.INFERENCE_MAX_OUTPUT_TOKENS,
@@ -161,6 +162,14 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       fullPageArchive: val.CRAWLER_FULL_PAGE_ARCHIVE,
       fullPageArchiveMaxSizeMb: val.CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB,
       downloadVideo: val.CRAWLER_VIDEO_DOWNLOAD,
+      instagramEnabled: val.CRAWLER_INSTAGRAM_ENABLED,
+      instagramTranscribe: val.CRAWLER_INSTAGRAM_TRANSCRIBE,
+      instagramTranscribeMaxDurationSec:
+        val.CRAWLER_INSTAGRAM_TRANSCRIBE_MAX_DURATION_SEC,
+      instagramDescribeImages: val.CRAWLER_INSTAGRAM_DESCRIBE_IMAGES,
+      instagramMaxImages: val.CRAWLER_INSTAGRAM_MAX_IMAGES,
+      instagramOcrDetail: val.CRAWLER_INSTAGRAM_OCR_DETAIL,
+      instagramHeaders: val.CRAWLER_INSTAGRAM_HEADERS_JSON,
       maxVideoDownloadSize: val.CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE,
       downloadVideoTimeout: val.CRAWLER_VIDEO_DOWNLOAD_TIMEOUT_SEC,
       downloadVideoOnDemand:

@@ -94,6 +94,42 @@ const openAIExtraHeadersSchema = z
     return headers as Record<string, string>;
   });
 
+/**
+ * The headers are pasted from a browser's devtools, so a Cookie among them is
+ * the norm — which is why a malformed value is reported as a zod issue with a
+ * fixed message. Throwing (or letting JSON.parse throw) would put the value
+ * itself, session cookie and all, into the crash log.
+ */
+export const instagramHeadersSchema = z
+  .string()
+  .optional()
+  .transform((s, ctx) => {
+    const invalid = () => {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CRAWLER_INSTAGRAM_HEADERS_JSON must be a JSON object of string values",
+      });
+      return z.NEVER;
+    };
+    if (!s) return {};
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(s);
+    } catch {
+      return invalid();
+    }
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      Object.values(parsed).some((v) => typeof v !== "string")
+    ) {
+      return invalid();
+    }
+    return parsed as Record<string, string>;
+  });
+
 export const DEFAULT_TEXT_MODEL = "gpt-6-luna";
 export const DEFAULT_IMAGE_MODEL = "gpt-6-luna";
 
@@ -435,6 +471,10 @@ export const allEnv = z.object({
     z.string().default(DEFAULT_IMAGE_MODEL),
     "The model to use for image inference. You'll need to change this to some other model if you're using ollama and that model needs to support vision APIs (e.g. llava).",
   ),
+  INFERENCE_AUDIO_MODEL: inference(
+    z.string().default("whisper-1"),
+    "The speech-to-text model used to transcribe audio (currently only Instagram videos, see `CRAWLER_INSTAGRAM_TRANSCRIBE`). OpenAI-compatible providers only; Ollama has no transcription endpoint, so transcription is skipped there.",
+  ),
   EMBEDDING_ENABLE_AUTO_INDEXING: inference(
     optionalStringBool(),
     "Whether bookmark embedding generation and vector indexing are enabled. This is enabled by default if you're using the default OpenAI settings (i.e. no Ollama, no OpenAI base URL override). Otherwise, you need to manually enable it after configuring the embedding model and its dimensions.",
@@ -609,6 +649,37 @@ export const allEnv = z.object({
   CRAWLER_VIDEO_DOWNLOAD: crawler(
     stringBool("false"),
     "Whether to download videos from the page or not (using yt-dlp)",
+  ),
+  CRAWLER_INSTAGRAM_ENABLED: crawler(
+    stringBool("false"),
+    "When enabled, Instagram post/reel URLs are read from Instagram's own page instead of the normal browser crawl: the caption, author, date and every image and video in the post become the bookmark's searchable content. Public posts need no cookies. yt-dlp (with any cookies in `CRAWLER_YTDLP_ARGS`) is only used as a fallback when the page carries no post data.",
+  ),
+  CRAWLER_INSTAGRAM_TRANSCRIBE: crawler(
+    stringBool("false"),
+    "Transcribe the videos of an Instagram post (reels, and videos inside carousels) with the inference provider's speech-to-text (`INFERENCE_AUDIO_MODEL`). Requires ffmpeg. Costs one transcription call per video.",
+  ),
+  CRAWLER_INSTAGRAM_TRANSCRIBE_MAX_DURATION_SEC: crawler(
+    z.coerce
+      .number()
+      .positive()
+      .default(15 * 60),
+    "Only the first N seconds of each video are transcribed, which bounds the cost of a long video.",
+  ),
+  CRAWLER_INSTAGRAM_DESCRIBE_IMAGES: crawler(
+    stringBool("false"),
+    "Run each image of an Instagram post through the LLM OCR prompt (`INFERENCE_IMAGE_MODEL`) so the text on slide-style posts becomes searchable. Instagram's own alt text is always stored, with or without this flag. Costs one image inference call per image.",
+  ),
+  CRAWLER_INSTAGRAM_MAX_IMAGES: crawler(
+    z.coerce.number().int().positive().default(10),
+    "Cap on the number of images per post sent to the model when `CRAWLER_INSTAGRAM_DESCRIBE_IMAGES` is on. Alt text is kept for the rest.",
+  ),
+  CRAWLER_INSTAGRAM_OCR_DETAIL: crawler(
+    z.enum(["low", "high", "auto"]).default("low"),
+    "Vision detail for Instagram image OCR: `low`, `high` or `auto`. `low` is ~85 tokens per image and misses small text on dense slides; `high` reads them but costs roughly 10× per image. Applies to OpenAI-compatible vision APIs only; Ollama ignores it.",
+  ),
+  CRAWLER_INSTAGRAM_HEADERS_JSON: crawler(
+    instagramHeadersSchema,
+    "JSON object of request headers merged over the built-in browser-like set used to read Instagram pages. Lets you refresh the User-Agent / client hints without a rebuild when Instagram stops serving post data.",
   ),
   CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE: crawler(
     z.coerce.number().default(50),
