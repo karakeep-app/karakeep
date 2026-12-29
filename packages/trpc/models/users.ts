@@ -292,7 +292,11 @@ export class User {
       .set({
         bookmarkClickAction: input.bookmarkClickAction,
         archiveDisplayBehaviour: input.archiveDisplayBehaviour,
-        sidebarListOrder: input.sidebarListOrder,
+        // Merge only edited sibling groups, even when another device has
+        // changed the order since this client loaded its settings.
+        sidebarListOrder: input.sidebarListOrder
+          ? sql`json_patch(coalesce(${users.sidebarListOrder}, '{}'), ${JSON.stringify(input.sidebarListOrder)})`
+          : input.sidebarListOrder,
         timezone: input.timezone,
         backupsEnabled: input.backupsEnabled,
         backupsFrequency: input.backupsFrequency,

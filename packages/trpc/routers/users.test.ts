@@ -357,6 +357,24 @@ describe("User Routes", () => {
       (await getApiCaller(db, second.id).users.settings()).sidebarListOrder,
     ).toBeNull();
 
+    // Another device can change the sort or one parent without knowing
+    // which groups were reordered since it last loaded the settings.
+    const otherDevice = getApiCaller(db, first.id);
+    await otherDevice.users.updateSettings({
+      sidebarListOrder: { mode: "count", groups: {} },
+    });
+    expect((await caller.users.settings()).sidebarListOrder).toEqual({
+      ...sidebarListOrder,
+      mode: "count",
+    });
+    await otherDevice.users.updateSettings({
+      sidebarListOrder: { mode: "custom", groups: { a: ["c", "d"] } },
+    });
+    expect((await caller.users.settings()).sidebarListOrder).toEqual({
+      mode: "custom",
+      groups: { ...sidebarListOrder.groups, a: ["c", "d"] },
+    });
+
     await caller.users.updateSettings({ sidebarListOrder: null });
     expect((await caller.users.settings()).sidebarListOrder).toBeNull();
   });

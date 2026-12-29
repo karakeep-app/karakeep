@@ -1,9 +1,6 @@
 import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
 import type { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
-
-function groupKey({ item }: ZBookmarkListTreeNode) {
-  return item.parentId ?? (item.userRole === "owner" ? "owned" : "shared");
-}
+import { sidebarListGroup } from "@karakeep/shared/utils/listUtils";
 
 export function sortListNodes(
   nodes: ZBookmarkListTreeNode[],
@@ -13,7 +10,9 @@ export function sortListNodes(
   if (nodes.length < 2) return nodes;
 
   const ids =
-    order?.mode === "custom" ? order.groups[groupKey(nodes[0])] : undefined;
+    order?.mode === "custom"
+      ? order.groups[sidebarListGroup(nodes[0].item)]
+      : undefined;
   const positions = ids && new Map(ids.map((id, i) => [id, i]));
 
   return [...nodes].sort(({ item: a }, { item: b }) => {
@@ -47,6 +46,6 @@ export function moveList(
   [ids[index], ids[target]] = [ids[target], ids[index]];
   return {
     mode: "custom",
-    groups: { ...order.groups, [groupKey(siblings[index])]: ids },
+    groups: { ...order.groups, [sidebarListGroup(siblings[index].item)]: ids },
   };
 }

@@ -205,7 +205,9 @@ function ListMoveButtons({
   siblings,
   index,
   onMove,
+  disabled,
 }: {
+  disabled: boolean;
   siblings: ZBookmarkListTreeNode[];
   index: number;
   onMove: (offset: -1 | 1) => void;
@@ -219,7 +221,7 @@ function ListMoveButtons({
       <Button
         size="icon-xs"
         variant="ghost"
-        disabled={index === 0}
+        disabled={disabled || index === 0}
         aria-label={t("lists.move_up", { list })}
         onClick={() => onMove(-1)}
       >
@@ -228,7 +230,7 @@ function ListMoveButtons({
       <Button
         size="icon-xs"
         variant="ghost"
-        disabled={index === siblings.length - 1}
+        disabled={disabled || index === siblings.length - 1}
         aria-label={t("lists.move_down", { list })}
         onClick={() => onMove(1)}
       >
@@ -253,35 +255,29 @@ export default function AllLists({
   const [draft, setDraft] = useState<ZSidebarListOrder>();
   const save = useMutation(
     api.users.updateSettings.mutationOptions({
-      scope: { id: "sidebar-list-order" },
-      onSuccess: (_, update) => {
-        queryClient.setQueryData(
-          api.users.settings.queryKey(),
-          (settings) => settings && { ...settings, ...update },
-        );
+      onSuccess: () =>
+        queryClient.invalidateQueries(api.users.settings.pathFilter()),
+      onError: () => {
+        toast({
+          description: t("settings.save_failed"),
+          variant: "destructive",
+        });
       },
     }),
   );
 
-  // Preview moves locally until Done. While saving, show the latest selection.
-  const pendingOrder = save.isPending
-    ? save.variables.sidebarListOrder
-    : undefined;
-  const order = draft ?? pendingOrder ?? sidebarListOrder ?? defaultOrder;
-  function saveOrder(next: ZSidebarListOrder) {
-    setDraft(undefined);
+  // Only send groups changed in this edit. Untouched groups can still
+  // refresh from the server while the user is moving lists.
+  const pending = save.isPending ? save.variables.sidebarListOrder : undefined;
+  const saved = sidebarListOrder ?? defaultOrder;
+  const order = {
+    mode: pending?.mode ?? draft?.mode ?? saved.mode,
+    groups: { ...saved.groups, ...draft?.groups },
+  };
+  function saveOrder(mode: ZSidebarListOrder["mode"]) {
     save.mutate(
-      { sidebarListOrder: next },
-      {
-        onError: () => {
-          // Keep unsaved moves available for retry, unless a newer edit is open.
-          if (draft) setDraft((current) => current ?? draft);
-          toast({
-            description: t("settings.save_failed"),
-            variant: "destructive",
-          });
-        },
-      },
+      { sidebarListOrder: { mode, groups: draft?.groups ?? {} } },
+      { onSuccess: () => setDraft(undefined) },
     );
   }
 
@@ -340,6 +336,7 @@ export default function AllLists({
       reorderControls={
         draft ? (
           <ListMoveButtons
+            disabled={save.isPending}
             siblings={siblings}
             index={index}
             onMove={(offset) =>
@@ -365,6 +362,7 @@ export default function AllLists({
                 <Button
                   variant="ghost"
                   size="icon-xs"
+                  disabled={save.isPending}
                   aria-label={t("lists.sort")}
                   title={t("lists.sort")}
                 >
@@ -378,11 +376,10 @@ export default function AllLists({
                       key={mode}
                       value={mode}
                       onSelect={() => {
-                        const next = { ...order, mode };
                         if (mode === "custom") {
-                          setDraft(next);
+                          setDraft(draft ?? { mode, groups: {} });
                         } else {
-                          saveOrder(next);
+                          saveOrder(mode);
                         }
                       }}
                     >
@@ -398,7 +395,8 @@ export default function AllLists({
               size="none"
               variant="ghost"
               className="h-6 px-2 text-xs text-foreground"
-              onClick={() => saveOrder(draft)}
+              disabled={save.isPending}
+              onClick={() => saveOrder("custom")}
             >
               {t("lists.done")}
             </Button>

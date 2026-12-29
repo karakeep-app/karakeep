@@ -7,6 +7,10 @@ export interface ZBookmarkListTreeNode {
 
 export type ZBookmarkListRoot = Record<string, ZBookmarkListTreeNode>;
 
+export function sidebarListGroup(list: ZBookmarkList) {
+  return list.parentId ?? (list.userRole === "owner" ? "owned" : "shared");
+}
+
 export function listsToTree(lists: ZBookmarkList[]) {
   const idToList = lists.reduce<Record<string, ZBookmarkList>>((acc, list) => {
     acc[list.id] = list;
