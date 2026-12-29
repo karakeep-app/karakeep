@@ -22,6 +22,7 @@ import {
 import { pickFile, pickPhoto } from "@/lib/pickUpload";
 import { useIsSelecting } from "@/lib/bulkSelection";
 import useAppSettings from "@/lib/settings";
+import { useOnboarding } from "@/lib/useOnboarding";
 import { useUploadAsset } from "@/lib/upload";
 import type { UploadFile } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
@@ -226,6 +227,7 @@ export default function Home() {
   const { colors } = useColorScheme();
   const [searchActive, setSearchActive] = useState(false);
   const isSelecting = useIsSelecting();
+  useOnboarding();
   const { onPressAction, actions } = useNewBookmarkActions(() =>
     router.push("/dashboard/bookmarks/new"),
   );

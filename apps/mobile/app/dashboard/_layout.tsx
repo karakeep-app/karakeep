@@ -341,6 +341,16 @@ export default function Dashboard() {
             }}
           />
           <Stack.Screen
+            name="onboarding"
+            options={{
+              headerShown: false,
+              presentation: Platform.select({
+                ios: "fullScreenModal" as const,
+                default: "modal" as const,
+              }),
+            }}
+          />
+          <Stack.Screen
             name="settings"
             options={{
               ...formSheetSurfaceOptions,

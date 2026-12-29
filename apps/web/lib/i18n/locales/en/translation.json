@@ -1637,6 +1637,7 @@
       "deleted": "Attachment deleted"
     },
     "bookmarks": {
+      "saved": "Bookmark saved",
       "updated": "Bookmark updated",
       "deleted": "Bookmark deleted",
       "refetch": "Recrawl queued",
@@ -1894,5 +1895,32 @@
     "denying": "Denying...",
     "invalid_request": "Invalid Request",
     "invalid_request_description": "This authorization request is invalid or has expired. Start over from the application that sent you here."
+  },
+  "onboarding": {
+    "title": "How Karakeep works",
+    "back": "Back",
+    "continue": "Continue",
+    "add_bookmark": "Add a sample bookmark",
+    "page_label": "Page {{page}} of {{total}}",
+    "save_title": "Keep what you find",
+    "save_body": "Save links, notes, photos, and PDFs in one place, ready for when you need them.",
+    "auto_tags_title": "Tags are automatic",
+    "auto_tags_body": "AI reads what you save and tags it by topic. You can still add or remove tags yourself.",
+    "tags_title": "Tag by topic",
+    "tags_body": "Tags say what a bookmark is about. With AI tagging on, Karakeep adds them for you.",
+    "lists_title": "Lists are up to you",
+    "lists_body": "Make lists for trips, projects, or hobbies. A bookmark can be in several lists at once.",
+    "smart_lists_title": "Manual or smart",
+    "smart_lists_body": "You choose what goes in a manual list. A smart list fills itself with everything that matches a filter, such as #ramen.",
+    "first_bookmark_title": "See it in action",
+    "first_bookmark_body": "Add a sample bookmark and watch Karakeep save the page for you.",
+    "first_bookmark_auto_tags_body": "Add a sample bookmark and watch Karakeep save the page and tag it for you.",
+    "sample_bookmark": "Best Ramen in Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "travel",
+    "sample_tag_food": "food",
+    "sample_list_trip": "Japan Trip",
+    "sample_list_food": "Places to Eat"
   }
 }
