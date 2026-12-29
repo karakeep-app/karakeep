@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import useAppSettings from "@/lib/settings";
 import { useQuery } from "@tanstack/react-query";
 
@@ -11,6 +11,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
  */
 export function useOnboarding() {
   const api = useTRPC();
+  const isFocused = useIsFocused();
   const { settings, setSettings, isLoading } = useAppSettings();
   const isUndecided = !isLoading && !settings.onboardingSeen;
   const { data } = useQuery(
@@ -21,12 +22,13 @@ export function useOnboarding() {
   );
 
   useEffect(() => {
-    if (!isUndecided || !data) {
+    // Don't cover a screen opened while this was loading.
+    if (!isFocused || !isUndecided || !data) {
       return;
     }
     void setSettings({ ...settings, onboardingSeen: true });
     if (data.bookmarks.length === 0) {
       router.push("/dashboard/onboarding");
     }
-  }, [isUndecided, data]);
+  }, [isFocused, isUndecided, data]);
 }
