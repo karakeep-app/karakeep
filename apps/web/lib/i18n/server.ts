@@ -50,18 +50,23 @@ async function loadLocaleResource(
 }
 
 function getSharedServerI18n(): Promise<I18nInstance> {
-  globalI18n[SERVER_I18N_INSTANCE_KEY] ??= (async () => {
-    const instance = createInstance();
-    await instance
-      .use(initReactI18next)
-      .use(
-        resourcesToBackend((language: string, namespace: string) =>
-          loadLocaleResource(language, namespace),
-        ),
-      )
-      .init(getOptions(fallbackLng, defaultNS));
-    return instance;
-  })();
+  if (!globalI18n[SERVER_I18N_INSTANCE_KEY]) {
+    globalI18n[SERVER_I18N_INSTANCE_KEY] = (async () => {
+      const instance = createInstance();
+      await instance
+        .use(initReactI18next)
+        .use(
+          resourcesToBackend((language: string, namespace: string) =>
+            loadLocaleResource(language, namespace),
+          ),
+        )
+        .init(getOptions(fallbackLng, defaultNS));
+      return instance;
+    })().catch((err) => {
+      globalI18n[SERVER_I18N_INSTANCE_KEY] = undefined;
+      throw err;
+    });
+  }
   return globalI18n[SERVER_I18N_INSTANCE_KEY];
 }
 
