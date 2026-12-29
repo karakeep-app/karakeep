@@ -57,7 +57,7 @@ struct KarakeepAPI {
   init?(_ credentials: AppGroup.Credentials) {
     guard let apiKey = credentials.apiKey else { return nil }
     address = credentials.address
-    headers = ["Authorization": "Bearer \(apiKey)"]
+    headers = ["Authorization": "Bearer \(apiKey)", "X-Karakeep-Client": "mobile"]
       .merging(credentials.customHeaders) { _, custom in custom }
   }
 
