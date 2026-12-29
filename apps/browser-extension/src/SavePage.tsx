@@ -4,12 +4,18 @@ import { BookmarkPlus, Link2 } from "lucide-react";
 import { Navigate } from "react-router";
 
 import {
+  canPurchaseFromWeb,
+  useResolveBookmarkLimit,
+} from "@karakeep/shared-react/hooks/bookmark-limit";
+import type { BookmarkLimit } from "@karakeep/shared-react/hooks/bookmark-limit";
+import {
   BookmarkTypes,
   ZNewBookmarkRequest,
   zNewBookmarkRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
 
 import { NEW_BOOKMARK_REQUEST_KEY_NAME } from "./background/protocol";
+import { BookmarkLimitCallout } from "./components/BookmarkLimitCallout";
 import { ErrorCallout } from "./components/ErrorCallout";
 import { StatusMessage } from "./components/StatusMessage";
 import { Button } from "./components/ui/button";
@@ -29,6 +35,8 @@ export default function SavePage() {
   const api = useTRPC();
   const { settings, isLoaded: isSettingsLoaded } = usePluginSettings();
   const [error, setError] = useState<string | undefined>(undefined);
+  const [limit, setLimit] = useState<BookmarkLimit | null>(null);
+  const resolveBookmarkLimit = useResolveBookmarkLimit(canPurchaseFromWeb);
   const [isCapturing, setIsCapturing] = useState(false);
   const [pendingBookmark, setPendingBookmark] =
     useState<ZNewBookmarkRequest | null>(null);
@@ -46,7 +54,8 @@ export default function SavePage() {
     status,
   } = useMutation(
     api.bookmarks.createBookmark.mutationOptions({
-      onError: (e) => {
+      onError: async (e) => {
+        setLimit(await resolveBookmarkLimit(e));
         setError(e.message);
       },
       onSuccess: async () => {
@@ -185,6 +194,12 @@ export default function SavePage() {
       saveBookmark(pendingBookmark);
     }
   };
+
+  if (limit) {
+    return (
+      <BookmarkLimitCallout limit={limit} serverAddress={settings.address} />
+    );
+  }
 
   if (error) {
     return <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>;

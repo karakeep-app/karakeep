@@ -25,7 +25,12 @@ import useAppSettings from "@/lib/settings";
 import { useUploadAsset } from "@/lib/upload";
 import type { UploadFile } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
-import { useCommonStrings, useTranslation } from "@/lib/i18n/hooks";
+import { useBookmarkLimitError } from "@/lib/bookmarkLimit";
+import {
+  useCommonStrings,
+  useSharedTranslation,
+  useTranslation,
+} from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 import { MenuView } from "@react-native-menu/menu";
@@ -42,6 +47,7 @@ import { addMissingScheme } from "@karakeep/shared/utils/url";
 function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { settings } = useAppSettings();
   const { t } = useTranslation();
+  const { t: tShared } = useSharedTranslation();
   const { somethingWentWrong } = useCommonStrings();
   const { menuIconColor } = useMenuIconColors();
   const createBookmark = useCreateBookmark();
@@ -49,6 +55,30 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
   const { mutate: deleteBookmark } = useDeleteBookmark();
 
   const { uploadAssetAsync } = useUploadAsset(settings);
+  const getBookmarkLimitError = useBookmarkLimitError();
+
+  const showSaveError = async (
+    e: unknown,
+    fallbackMessage: string,
+    toastId?: string | number,
+  ) => {
+    const limit = await getBookmarkLimitError(e);
+    sonnerToast.error(
+      limit?.message ?? (e instanceof Error ? e.message : fallbackMessage),
+      {
+        ...(toastId === undefined ? {} : { id: toastId }),
+        ...(limit?.canUpgrade
+          ? {
+              duration: 10_000,
+              action: {
+                label: tShared("bookmark_limit.upgrade"),
+                onClick: () => router.push("/dashboard/settings/subscription"),
+              },
+            }
+          : {}),
+      },
+    );
+  };
 
   const saveFile = async (
     pick: () => Promise<UploadFile | undefined>,
@@ -63,10 +93,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
       sonnerToast.dismiss(toastId);
       showOrganizeToast(labels.saved, bookmark.id);
     } catch (e) {
-      sonnerToast.error(
-        e instanceof Error ? e.message : somethingWentWrong,
-        toastId === undefined ? undefined : { id: toastId },
-      );
+      await showSaveError(e, somethingWentWrong, toastId);
     }
   };
 
@@ -153,10 +180,7 @@ function useNewBookmarkActions(openNewBookmarkModal: () => void) {
           queue();
           return;
         }
-        sonnerToast.error(
-          e instanceof Error ? e.message : t("home.failed_save_clipboard"),
-          { id: toastId },
-        );
+        await showSaveError(e, t("home.failed_save_clipboard"), toastId);
       }
     }
   };

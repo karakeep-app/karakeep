@@ -13,6 +13,7 @@ import {
   getAdminApiKeyScope,
   getApiKeyScope,
 } from "@karakeep/shared/types/apiKeys";
+import { BookmarkQuotaError } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import { getReadOnlyModeError } from "@karakeep/shared/readOnlyMode";
 
@@ -91,6 +92,9 @@ const t = initTRPC.context<Context>().create({
           error.code === "BAD_REQUEST" && error.cause instanceof ZodError
             ? z.flattenError(error.cause)
             : null,
+        // Set to the user's bookmark quota when this is what they ran into.
+        bookmarkQuota:
+          error.cause instanceof BookmarkQuotaError ? error.cause.quota : null,
       },
     };
   },

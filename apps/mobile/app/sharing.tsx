@@ -3,11 +3,14 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
+import BookmarkLimitReached from "@/components/sharing/BookmarkLimitReached";
 import ErrorAnimation from "@/components/sharing/ErrorAnimation";
 import LoadingAnimation from "@/components/sharing/LoadingAnimation";
 import SuccessAnimation from "@/components/sharing/SuccessAnimation";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useBookmarkLimitError } from "@/lib/bookmarkLimit";
+import type { BookmarkLimitError } from "@/lib/bookmarkLimit";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
   isKnownUnreachable,
@@ -21,6 +24,7 @@ import type { UploadFile } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { getExceededBookmarkQuota } from "@karakeep/shared-react/hooks/bookmark-limit";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import {
   BookmarkTypes,
@@ -35,6 +39,7 @@ type Mode =
   | { type: "alreadyExists"; bookmarkId: string }
   // Kept on the device until the server can be reached.
   | { type: "queued" }
+  | { type: "limitReached"; limit: BookmarkLimitError; notSaved: string }
   | { type: "error"; message: string };
 
 function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
@@ -88,31 +93,44 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
       mutate({ type: BookmarkTypes.TEXT, text: input.text, source: "mobile" });
     }
   };
+  const getBookmarkLimitError = useBookmarkLimitError();
   const { uploadAssetAsync } = useUploadAsset(settings);
   // Saves every file it can, then reports on all of them at once.
   const saveFiles = async (files: UploadFile[]) => {
     const saved: (ZBookmark & { alreadyExists: boolean })[] = [];
-    const errors: string[] = [];
+    const errors: unknown[] = [];
     for (const file of files) {
       try {
         saved.push(await uploadAssetAsync(file));
       } catch (e) {
-        errors.push(e instanceof Error ? e.message : String(e));
+        errors.push(e);
       }
     }
     if (saved.length > 0) {
       markShareSheetTipSeen();
     }
-    if (saved.length === 0) {
-      setMode({ type: "error", message: errors[0] });
-    } else if (errors.length > 0) {
+    const limit = await getBookmarkLimitError(
+      errors.find((e) => getExceededBookmarkQuota(e) !== null),
+    );
+    const someFilesFailed = t("sharing.some_files_failed", {
+      failed: errors.length,
+      total: files.length,
+    });
+    if (limit) {
+      setMode({
+        type: "limitReached",
+        limit,
+        notSaved:
+          files.length > 1 ? someFilesFailed : t("sharing.limit_not_saved"),
+      });
+    } else if (saved.length === 0) {
+      const [error] = errors;
       setMode({
         type: "error",
-        message: t("sharing.some_files_failed", {
-          failed: errors.length,
-          total: files.length,
-        }),
+        message: error instanceof Error ? error.message : String(error),
       });
+    } else if (errors.length > 0) {
+      setMode({ type: "error", message: someFilesFailed });
     } else if (saved.length === 1) {
       onSaved(saved[0]);
     } else {
@@ -151,7 +169,7 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
   const { mutate, isPending } = useMutation(
     api.bookmarks.createBookmark.mutationOptions({
       onSuccess: onSaved,
-      onError: (error, variables) => {
+      onError: async (error, variables) => {
         const input: PendingBookmarkInput | undefined =
           variables.type === BookmarkTypes.LINK
             ? { type: "link", url: variables.url }
@@ -160,9 +178,18 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
               : undefined;
         if (input && isUnreachableError(error) && canQueue(input)) {
           queue(input);
-        } else {
-          setMode({ type: "error", message: error.message });
+          return;
         }
+        const limit = await getBookmarkLimitError(error);
+        setMode(
+          limit
+            ? {
+                type: "limitReached",
+                limit,
+                notSaved: t("sharing.limit_not_saved"),
+              }
+            : { type: "error", message: error.message },
+        );
       },
     }),
   );
@@ -196,9 +223,10 @@ export default function Sharing() {
     return () => clearTimeout(timeoutId);
   }, [mode.type]);
 
-  // Auto dismiss the modal after saving.
+  // Auto dismiss the modal after saving. The bookmark limit stays up, so that
+  // there's time to read it and act on it.
   useEffect(() => {
-    if (mode.type === "idle") {
+    if (mode.type === "idle" || mode.type === "limitReached") {
       return;
     }
 
@@ -233,6 +261,12 @@ export default function Sharing() {
       clearTimeout(autoCloseTimeoutId.current);
     }
     router.replace("/dashboard/(home)");
+  };
+
+  const handleUpgrade = () => {
+    // Leaves the home screen behind the subscription sheet to go back to.
+    router.replace("/dashboard/(home)");
+    router.push("/dashboard/settings/subscription");
   };
 
   return (
@@ -317,6 +351,16 @@ export default function Sharing() {
             </Pressable>
           </Animated.View>
         </Animated.View>
+      )}
+
+      {/* Bookmark limit */}
+      {mode.type === "limitReached" && (
+        <BookmarkLimitReached
+          limit={mode.limit}
+          notSaved={mode.notSaved}
+          onUpgrade={handleUpgrade}
+          onDismiss={handleDismiss}
+        />
       )}
 
       {/* Error State */}

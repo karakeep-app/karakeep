@@ -325,7 +325,8 @@ export const bookmarksAppRouter = router({
           if (!quotaResult.result) {
             throw new TRPCError({
               code: "FORBIDDEN",
-              message: quotaResult.error,
+              message: quotaResult.error.message,
+              cause: quotaResult.error,
             });
           }
           const bookmark = tx
