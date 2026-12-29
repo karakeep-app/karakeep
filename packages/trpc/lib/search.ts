@@ -65,7 +65,7 @@ export interface BookmarkConditionOptions {
   preferOrderedScan?: boolean;
 }
 
-async function getAccountTimeZone(ctx: AuthedContext): Promise<string> {
+async function loadAccountTimeZone(ctx: AuthedContext): Promise<string> {
   const user = await ctx.db.query.users.findFirst({
     where: eq(users.id, ctx.user.id),
     columns: {
@@ -82,6 +82,19 @@ async function getAccountTimeZone(ctx: AuthedContext): Promise<string> {
   } catch {
     return "UTC";
   }
+}
+
+const accountTimeZones = new WeakMap<AuthedContext, Promise<string>>();
+
+// Contexts live for a single request, so all the date qualifiers in a request
+// (across nested smart lists and list counts) share one lookup.
+function getAccountTimeZone(ctx: AuthedContext): Promise<string> {
+  let timeZone = accountTimeZones.get(ctx);
+  if (!timeZone) {
+    timeZone = loadAccountTimeZone(ctx);
+    accountTimeZones.set(ctx, timeZone);
+  }
+  return timeZone;
 }
 
 // Date-only qualifiers are parsed as UTC midnight, so read the calendar date

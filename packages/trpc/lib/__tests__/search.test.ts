@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
 import {
@@ -1055,6 +1055,34 @@ describe("getBookmarkIdsFromMatcher", () => {
     });
     expect(before).toContain("santiago-before");
     expect(before).not.toContain("santiago-start");
+  });
+
+  it("looks up the account timezone once per request", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await mockCtx.db.insert(bookmarkLists).values({
+      id: "dated-list",
+      userId: testUserId,
+      name: "dated",
+      icon: "📅",
+      type: "smart",
+      query: "after:2024-01-02 before:2024-01-04",
+    });
+    const findUser = vi.spyOn(mockCtx.db.query.users, "findFirst");
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "and",
+      matchers: [
+        { type: "listName", listName: "dated", inverse: false },
+        {
+          type: "dateAfter",
+          dateAfter: new Date("2024-01-03"),
+          inverse: false,
+        },
+      ],
+    });
+
+    expect(result.sort()).toEqual(["b3", "b4"]);
+    expect(findUser).toHaveBeenCalledTimes(1);
   });
 
   it.each([null, "Not/AZone"])(
