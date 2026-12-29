@@ -223,14 +223,39 @@ stage_karakeep() {
   chmod 755 "$STAGING_DIR"
 }
 
+rollback_karakeep() {
+  if [[ ! -d "$STAGING_DIR" ]]; then
+    mv "$INSTALL_DIR" "$STAGING_DIR"
+  fi
+  if [[ -d "$STAGING_DIR.previous" ]]; then
+    mv "$STAGING_DIR.previous" "$INSTALL_DIR"
+  fi
+  if (( ${#RUNNING_SERVICES[@]} )); then
+    systemctl start "${RUNNING_SERVICES[@]}"
+  fi
+  rm -rf "$STAGING_DIR"
+}
+
 activate_karakeep() {
-  (cd "$STAGING_DIR/apps/web" && $shh runuser -u karakeep -- /usr/bin/node migrate.cjs)
+  local service
   chown -R karakeep:karakeep "$STAGING_DIR/apps/web/.next"
-  trap - EXIT
+  RUNNING_SERVICES=()
+  trap rollback_karakeep EXIT
   if [[ -d "$INSTALL_DIR" ]]; then
+    for service in karakeep-web karakeep-workers; do
+      if systemctl is-active --quiet "$service"; then
+        RUNNING_SERVICES+=("$service")
+      fi
+    done
+    systemctl stop karakeep-web karakeep-workers
     mv "$INSTALL_DIR" "$STAGING_DIR.previous"
   fi
   mv "$STAGING_DIR" "$INSTALL_DIR"
+
+  # Swap first so a failed rename can't leave old code on a new schema.
+  # Drizzle rolls back failed migrations. Once committed, keep the new code.
+  (cd "$APP_DIR/web" && $shh runuser -u karakeep -- /usr/bin/node migrate.cjs)
+  trap - EXIT
   rm -rf "$STAGING_DIR.previous"
 }
 
@@ -471,7 +496,6 @@ update_karakeep() {
       $shh apt-get install --no-install-recommends -y fonts-urw-base35 poppler-data poppler-utils
     fi
     msg_start "Updating $(app) ${CYAN}to v${RELEASE}...${CLR}"
-    systemctl stop karakeep-web karakeep-workers
     activate_karakeep
     sed -i "s|^SERVER_VERSION=.*|SERVER_VERSION=${RELEASE}|" "$ENV_FILE"
     # Source installs ran Next through pnpm and pre-0.27 workers used .mjs.
