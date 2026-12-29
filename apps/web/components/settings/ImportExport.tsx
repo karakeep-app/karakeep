@@ -232,12 +232,21 @@ function ImportSection() {
 
   const onFilesSelect = async (files: File[], source: ImportSource) => {
     setInvalidSource(null);
+    let parseImportFiles: (typeof import("@karakeep/shared/import-export/parsers"))["parseImportFiles"];
+    try {
+      ({ parseImportFiles } =
+        await import("@karakeep/shared/import-export/parsers"));
+    } catch {
+      toast({
+        description: t("common.something_went_wrong"),
+        variant: "destructive",
+      });
+      return;
+    }
     // Checked here so a wrong file gets an explanation next to its source. The
     // parser's own message is about the syntax of the file.
     let parsed;
     try {
-      const { parseImportFiles } =
-        await import("@karakeep/shared/import-export/parsers");
       parsed = parseImportFiles(
         source,
         await Promise.all(files.map((file) => file.text())),

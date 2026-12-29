@@ -13,6 +13,7 @@ import {
   defaultNS,
   fallbackLng,
   getOptions,
+  resolveLocaleChain,
   resolveSupportedLang,
 } from "./settings";
 
@@ -65,9 +66,7 @@ function getSharedServerI18n(): Promise<I18nInstance> {
 }
 
 export async function ensureServerLocaleLoaded(lang: string): Promise<void> {
-  const resolved = resolveSupportedLang(lang);
-  const langs =
-    resolved === fallbackLng ? [fallbackLng] : [fallbackLng, resolved];
+  const langs = resolveLocaleChain(lang);
   await Promise.all(langs.map((l) => loadLocaleResource(l, defaultNS)));
 }
 
@@ -82,7 +81,7 @@ export async function getServerTranslation<
     : ns
       ? [ns as string]
       : [defaultNS];
-  const langsToLoad = lng === fallbackLng ? [fallbackLng] : [fallbackLng, lng];
+  const langsToLoad = resolveLocaleChain(lng);
   await Promise.all([
     i18nextInstance.loadLanguages(langsToLoad),
     i18nextInstance.loadNamespaces(namespaces),

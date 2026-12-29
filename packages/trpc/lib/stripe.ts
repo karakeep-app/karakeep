@@ -32,14 +32,19 @@ export function getStripe(): Promise<Stripe | null> {
   if (!serverConfig.stripe.secretKey) {
     return Promise.resolve(null);
   }
-  stripePromise ??= import("stripe").then(
-    ({ default: StripeCtor }) =>
-      new StripeCtor(serverConfig.stripe.secretKey!, {
-        // @ts-expect-error overrides the pinned API version
-        apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
-        ...parseStripeApiBaseUrl(serverConfig.stripe.apiBaseUrl),
-      }),
-  );
+  stripePromise ??= import("stripe")
+    .then(
+      ({ default: StripeCtor }) =>
+        new StripeCtor(serverConfig.stripe.secretKey!, {
+          // @ts-expect-error overrides the pinned API version
+          apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
+          ...parseStripeApiBaseUrl(serverConfig.stripe.apiBaseUrl),
+        }),
+    )
+    .catch((err) => {
+      stripePromise = undefined;
+      throw err;
+    });
   return stripePromise;
 }
 

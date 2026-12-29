@@ -7,7 +7,10 @@ let undiciModulePromise: Promise<typeof import("undici")> | undefined;
 const dispatchers = new Map<string, Dispatcher>();
 
 function getUndici() {
-  undiciModulePromise ??= import("undici");
+  undiciModulePromise ??= import("undici").catch((err) => {
+    undiciModulePromise = undefined;
+    throw err;
+  });
   return undiciModulePromise;
 }
 

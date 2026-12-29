@@ -68,7 +68,8 @@ let globalCookies: Cookie[] = [];
 const browserMutex = new Mutex();
 
 const BLOCKER_IDLE_EVICT_MS = 5 * 60 * 1000;
-const BLOCKER_LOAD_TIMEOUT_MS = 5_000;
+const BLOCKER_LOAD_TIMEOUT_MS = 10_000;
+const BLOCKER_FETCH_TIMEOUT_MS = 15_000;
 const BLOCKER_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
 // Tracks active browser contexts so we can reap leaked ones.
@@ -342,9 +343,18 @@ async function loadAdblocker(): Promise<PlaywrightBlocker | undefined> {
     return undefined;
   }
   logger.info("[crawler] Loading adblocker ...");
+  // Bound the underlying download so a stalled upstream connection settles
+  // `blockerLoadPromise` and enters retry backoff instead of hanging forever.
+  const boundedFetch: typeof fetchWithProxy = (url, init) => {
+    const timeoutSignal = AbortSignal.timeout(BLOCKER_FETCH_TIMEOUT_MS);
+    const signal = init?.signal
+      ? AbortSignal.any([init.signal as AbortSignal, timeoutSignal])
+      : timeoutSignal;
+    return fetchWithProxy(url, { ...init, signal });
+  };
   const globalBlockerResult = await tryCatch(
     import("@ghostery/adblocker-playwright").then(({ PlaywrightBlocker }) =>
-      PlaywrightBlocker.fromPrebuiltFull(fetchWithProxy, {
+      PlaywrightBlocker.fromPrebuiltFull(boundedFetch, {
         path: path.join(os.tmpdir(), "karakeep_adblocker.bin"),
         read: fs.readFile,
         write: fs.writeFile,

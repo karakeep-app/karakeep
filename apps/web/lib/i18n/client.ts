@@ -12,7 +12,7 @@ import {
   defaultNS,
   fallbackLng,
   getOptions,
-  resolveSupportedLang,
+  resolveLocaleChain,
 } from "./settings";
 
 const runsOnServerSide = typeof window === "undefined";
@@ -38,10 +38,7 @@ export function syncServerI18nResources(lang: string): void {
   if (!cache) {
     return;
   }
-  const resolved = resolveSupportedLang(lang);
-  for (const lng of resolved === fallbackLng
-    ? [fallbackLng]
-    : [fallbackLng, resolved]) {
+  for (const lng of resolveLocaleChain(lang)) {
     if (!i18next.hasResourceBundle(lng, defaultNS)) {
       const resource = cache.get(`${lng}:${defaultNS}`);
       if (resource) {
