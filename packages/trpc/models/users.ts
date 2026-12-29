@@ -261,6 +261,7 @@ export class User {
     return {
       bookmarkClickAction: this.user.bookmarkClickAction,
       archiveDisplayBehaviour: this.user.archiveDisplayBehaviour,
+      sidebarListOrder: this.user.sidebarListOrder,
       timezone: this.user.timezone || "UTC",
       backupsEnabled: this.user.backupsEnabled,
       backupsFrequency: this.user.backupsFrequency,
@@ -291,6 +292,7 @@ export class User {
       .set({
         bookmarkClickAction: input.bookmarkClickAction,
         archiveDisplayBehaviour: input.archiveDisplayBehaviour,
+        sidebarListOrder: input.sidebarListOrder,
         timezone: input.timezone,
         backupsEnabled: input.backupsEnabled,
         backupsFrequency: input.backupsFrequency,

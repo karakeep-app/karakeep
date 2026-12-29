@@ -729,6 +729,13 @@
       "when": 1798536431746,
       "tag": "0103_add_user_blocking",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "6",
+      "when": 1798540029764,
+      "tag": "0104_add_sidebar_list_order",
+      "breakpoints": true
     }
   ]
 }

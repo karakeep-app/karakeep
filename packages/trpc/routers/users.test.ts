@@ -263,6 +263,7 @@ describe("User Routes", () => {
     expect(settings).toEqual({
       bookmarkClickAction: "expand_bookmark_preview",
       archiveDisplayBehaviour: "show",
+      sidebarListOrder: null,
       timezone: "UTC",
       backupsEnabled: false,
       backupsFrequency: "weekly",
@@ -305,6 +306,7 @@ describe("User Routes", () => {
     expect(updatedSettings).toEqual({
       bookmarkClickAction: "expand_bookmark_preview",
       archiveDisplayBehaviour: "show",
+      sidebarListOrder: null,
       timezone: "UTC",
       backupsEnabled: true,
       backupsFrequency: "daily",
@@ -327,6 +329,36 @@ describe("User Routes", () => {
     await expect(() => caller.users.updateSettings({})).rejects.toThrow(
       /No settings provided/,
     );
+  });
+
+  test<CustomTestContext>("sidebar list order is private and survives partial updates", async ({
+    db,
+  }) => {
+    const first = await createTestUser(db, {
+      name: "First",
+      email: "first@example.com",
+    });
+    const second = await createTestUser(db, {
+      name: "Second",
+      email: "second@example.com",
+    });
+    const caller = getApiCaller(db, first.id);
+    const sidebarListOrder = {
+      mode: "custom" as const,
+      groups: { owned: ["b", "a"], a: ["d", "c"], shared: ["f", "e"] },
+    };
+    await caller.users.updateSettings({ sidebarListOrder });
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
+
+    expect(
+      (await getApiCaller(db, first.id).users.settings()).sidebarListOrder,
+    ).toEqual(sidebarListOrder);
+    expect(
+      (await getApiCaller(db, second.id).users.settings()).sidebarListOrder,
+    ).toBeNull();
+
+    await caller.users.updateSettings({ sidebarListOrder: null });
+    expect((await caller.users.settings()).sidebarListOrder).toBeNull();
   });
 
   test<CustomTestContext>("update profile name", async ({ db }) => {
