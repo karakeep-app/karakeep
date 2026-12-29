@@ -1,5 +1,5 @@
 diff --git a/lib/coreBundle.js b/lib/coreBundle.js
-index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..e2040c857b839e81dcf07171a3bec35391d0d3fa 100644
+index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..46bebe9e49303e1e73de213a082db5091db5df18 100644
 --- a/lib/coreBundle.js
 +++ b/lib/coreBundle.js
 @@ -42223,9 +42223,9 @@ var init_crPage = __esm({
@@ -25,7 +25,7 @@ index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..e2040c857b839e81dcf07171a3bec353
          browser._isConnecting = true;
          try {
            await Promise.all([
-@@ -42913,8 +42916,32 @@ var init_crBrowser = __esm({
+@@ -42913,8 +42916,49 @@ var init_crBrowser = __esm({
            });
            return;
          }
@@ -45,6 +45,23 @@ index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..e2040c857b839e81dcf07171a3bec353
 +          return;
 +        }
          let context = this._contexts.get(targetInfo.browserContextId) || null;
++        if (context && !context._pendingNewPages && (targetInfo.type === "page" || targetInfo.type === "other")) {
++          // Karakeep patch: a page in one of our contexts that we didn't create was
++          // opened by a crawled page. The crawler's request checks don't cover it,
++          // so close it. Not every popup has an openerId (e.g. ctrl+click), and
++          // picture-in-picture windows are "other". The opener can script an
++          // about:blank popup before it's closed, so this only backs up the
++          // browser's popup blocker.
++          // It's still paused on start. Resume it before closing, or older Chromes
++          // (e.g. 124) hang the opener, but take it offline first.
++          for (const [method, params] of [
++            ["Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }],
++            ["Runtime.runIfWaitingForDebugger"],
++            ["Page.close"]
++          ]) session.send(method, params).catch(() => {
++          });
++          return;
++        }
          if (!context) {
 +          if (this._defaultBrowserContextId && targetInfo.browserContextId !== this._defaultBrowserContextId) {
 +            // Karakeep patch: the target belongs to a browser context another CDP
@@ -58,3 +75,29 @@ index 6edbaad79d7cd17ff5571083fc0ac8af260caba8..e2040c857b839e81dcf07171a3bec353
            context = this._defaultContext;
          }
          if (targetInfo.type === "other" && targetInfo.url.startsWith("devtools://devtools") && this._devtools) {
+@@ -43092,12 +43136,19 @@ var init_crBrowser = __esm({
+         return this._crPages().map((crPage) => crPage._page);
+       }
+       async doCreateNewPage(options) {
+-        const { targetId } = await this._browser._session.send("Target.createTarget", {
+-          url: "about:blank",
+-          browserContextId: this._browserContextId,
+-          background: options.background
+-        });
+-        return this._browser._crPages.get(targetId)._page;
++        // Karakeep patch: tells our own pages from popups in _onAttachedToTarget,
++        // which runs before createTarget returns.
++        this._pendingNewPages = (this._pendingNewPages || 0) + 1;
++        try {
++          const { targetId } = await this._browser._session.send("Target.createTarget", {
++            url: "about:blank",
++            browserContextId: this._browserContextId,
++            background: options.background
++          });
++          return this._browser._crPages.get(targetId)._page;
++        } finally {
++          this._pendingNewPages--;
++        }
+       }
+       async doGetCookies(urls) {
+         const { cookies } = await this._browser._session.send("Storage.getCookies", {

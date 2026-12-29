@@ -145,6 +145,19 @@ export function crawlerTests(port: number) {
     ).toBeDefined();
   });
 
+  // Popups aren't covered by the crawler's request checks.
+  it.concurrent("should not let a page open popups", async ({ crawler }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    const created = await createLinkBookmark("http://nginx:80/popup.html");
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Popup test page is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.htmlContent).toContain("No popup opened");
+  });
+
   it.concurrent.for(["dom", "api"])(
     "opts out via %s without exposing autoconsent globals",
     async (mode, { crawler }) => {
