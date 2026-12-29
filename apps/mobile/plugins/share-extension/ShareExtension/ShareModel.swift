@@ -11,6 +11,9 @@ final class ShareModel: ObservableObject {
     /// Also kept, but because the app hasn't shared its sign-in with us yet.
     case queuedUntilAppOpens
     case signedOut
+    /// App Review doesn't allow extensions to sell anything, so this must not
+    /// mention upgrading.
+    case limitReached(quota: Int, notSaved: String)
     case failed(message: String, canRetry: Bool)
 
     var isSaved: Bool {
@@ -111,6 +114,8 @@ final class ShareModel: ObservableObject {
         }
       } catch APIError.unauthorized {
         self.setPhase(.signedOut)
+      } catch APIError.limitReached(let quota) {
+        self.setPhase(.limitReached(quota: quota, notSaved: L("sharing.limit_not_saved")))
       } catch APIError.rejected(let message) {
         self.setPhase(.failed(message: message, canRetry: true))
       } catch {
@@ -128,13 +133,22 @@ final class ShareModel: ObservableObject {
     var saved: [SavedBookmark] = []
     var failed: [SharedFile] = []
     var firstError: Error?
+    var exceededQuota: Int?
     for file in files {
       do {
         saved.append(try await api.createBookmark(api.upload(file)))
       } catch {
         failed.append(file)
         firstError = firstError ?? error
+        if case APIError.limitReached(let quota) = error { exceededQuota = quota }
       }
+    }
+    let someFilesFailed = L("sharing.some_files_failed")
+      .replacingOccurrences(of: "{{failed}}", with: "\(failed.count + unreadable)")
+      .replacingOccurrences(of: "{{total}}", with: "\(files.count + unreadable)")
+    if let exceededQuota, files.count + unreadable > 1 {
+      if !saved.isEmpty { AppGroup.markUsed() }
+      return setPhase(.limitReached(quota: exceededQuota, notSaved: someFilesFailed))
     }
     if saved.isEmpty, let firstError { throw firstError }
     savedFiles += saved
@@ -142,12 +156,7 @@ final class ShareModel: ObservableObject {
     AppGroup.markUsed()
     // So retrying doesn't save the others twice.
     content = .files(failed, unreadable: unreadable)
-    setPhase(
-      .failed(
-        message: L("sharing.some_files_failed")
-          .replacingOccurrences(of: "{{failed}}", with: "\(failed.count + unreadable)")
-          .replacingOccurrences(of: "{{total}}", with: "\(files.count + unreadable)"),
-        canRetry: !failed.isEmpty))
+    setPhase(.failed(message: someFilesFailed, canRetry: !failed.isEmpty))
   }
 
   private func didSave(_ saved: [SavedBookmark]) {
@@ -183,7 +192,7 @@ final class ShareModel: ObservableObject {
     case .saved, .queued:
       UINotificationFeedbackGenerator().notificationOccurred(.success)
       scheduleClose()
-    case .queuedUntilAppOpens, .signedOut:
+    case .queuedUntilAppOpens, .signedOut, .limitReached:
       UINotificationFeedbackGenerator().notificationOccurred(.warning)
     case .failed:
       UINotificationFeedbackGenerator().notificationOccurred(.error)

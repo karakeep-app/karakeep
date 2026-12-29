@@ -172,7 +172,7 @@ struct ShareCard: View {
       WideButton(label: L("actions.retry"), isPrimary: true, action: model.retry)
     case .queuedUntilAppOpens, .signedOut:
       WideButton(label: L("sharing.open_app"), isPrimary: true, action: model.openApp)
-    case .queued, .failed:
+    case .queued, .limitReached, .failed:
       // Also keeps the card from getting so short that iOS insets the sheet.
       WideButton(label: L("sharing.dismiss"), isPrimary: false) { model.isPresented = false }
     }
@@ -186,6 +186,8 @@ struct ShareCard: View {
     case .queued: L("sharing.queued_title")
     case .queuedUntilAppOpens: L("sharing.open_app_title")
     case .signedOut: L("sharing.signed_out_title")
+    case .limitReached(let quota, _):
+      L("sharing.limit_reached").replacingOccurrences(of: "{{quota}}", with: quota.formatted())
     case .failed: L("sharing.error_title")
     }
   }
@@ -196,6 +198,7 @@ struct ShareCard: View {
     case .queued: L("sharing.queued_subtitle")
     case .queuedUntilAppOpens: L("sharing.open_app_subtitle")
     case .signedOut: L("sharing.signed_out_subtitle")
+    case .limitReached(_, let notSaved): notSaved
     case .failed(let message, _): message
     }
   }
@@ -268,7 +271,7 @@ private struct Thumbnail: View {
           reduceMotion ? .opacity : .scale(scale: 0.01, anchor: .top).combined(with: .opacity))
     case .queued, .queuedUntilAppOpens:
       symbol("clock", .systemOrange)
-    case .signedOut, .failed:
+    case .signedOut, .limitReached, .failed:
       symbol("exclamationmark", .systemRed)
     }
   }

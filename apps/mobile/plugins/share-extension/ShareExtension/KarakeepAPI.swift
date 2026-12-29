@@ -47,6 +47,7 @@ enum APIError: Error {
   /// The server never answered, so trying again later can work.
   case unreachable
   case unauthorized
+  case limitReached(quota: Int)
   case rejected(String)
 }
 
@@ -212,7 +213,14 @@ struct KarakeepAPI {
     case 401: throw APIError.unauthorized
     // A proxy in front of a server that's down.
     case 502...504: throw APIError.unreachable
-    default: throw APIError.rejected(message(in: data) ?? "HTTP \(status)")
+    default:
+      let message = message(in: data) ?? "HTTP \(status)"
+      // "Bookmark quota exceeded. You can only have 10 bookmarks." The REST API
+      // has nothing else to tell it apart by.
+      if message.hasPrefix("Bookmark quota exceeded"), let quota = Int(message.filter(\.isNumber)) {
+        throw APIError.limitReached(quota: quota)
+      }
+      throw APIError.rejected(message)
     }
   }
 
