@@ -20,6 +20,7 @@ const client = createKarakeepClient({
   baseUrl: `${process.env.KARAKEEP_API_ADDR}/api/v1`,
   headers: {
     ...getCustomHeaders(),
+    "X-Karakeep-Client": "mcp",
     "Content-Type": "application/json",
     authorization: `Bearer ${process.env.KARAKEEP_API_KEY}`,
   },

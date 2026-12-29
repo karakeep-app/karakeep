@@ -1,6 +1,7 @@
 import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
+import { getApiHeaders } from "@/lib/http";
 import {
   printErrorMessageWithReasonAndSetExitCode,
   printStatusMessage,
@@ -750,7 +751,7 @@ async function migrateBookmarks(
               const downloadResp = await fetch(
                 `${opts.srcServer}/api/assets/${b.content.assetId}`,
                 {
-                  headers: { authorization: `Bearer ${opts.srcApiKey}` },
+                  headers: getApiHeaders(opts.srcApiKey),
                 },
               );
               if (!downloadResp.ok) {
@@ -769,7 +770,7 @@ async function migrateBookmarks(
               form.append("file", blob, fileName);
               const uploadResp = await fetch(`${opts.destServer}/api/assets`, {
                 method: "POST",
-                headers: { authorization: `Bearer ${opts.destApiKey}` },
+                headers: getApiHeaders(opts.destApiKey),
                 body: form,
               });
               if (!uploadResp.ok) {

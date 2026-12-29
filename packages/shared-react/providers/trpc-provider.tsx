@@ -39,11 +39,13 @@ function getQueryClient() {
   }
 }
 
-export function getTRPCClient(settings: Settings) {
+type Client = "mobile" | "extension";
+
+export function getTRPCClient(settings: Settings, client: Client) {
   return createTRPCClient<AppRouter>({
     links: [
       httpBatchLink({
-        url: `${settings.address}/api/trpc`,
+        url: `${settings.address}/api/trpc?client=${client}`,
         maxURLLength: TRPC_MAX_URL_LENGTH_EXTERNAL,
         fetch: (url, options) => {
           const controller = new AbortController();
@@ -95,15 +97,20 @@ export function getTRPCClient(settings: Settings) {
 
 export function TRPCSettingsProvider({
   settings,
+  client,
   queryClient: providedQueryClient,
   children,
 }: {
   settings: Settings;
+  client: Client;
   queryClient?: QueryClient;
   children: React.ReactNode;
 }) {
   const queryClient = providedQueryClient ?? getQueryClient();
-  const trpcClient = useMemo(() => getTRPCClient(settings), [settings]);
+  const trpcClient = useMemo(
+    () => getTRPCClient(settings, client),
+    [settings, client],
+  );
 
   return (
     <QueryClientProvider client={queryClient}>

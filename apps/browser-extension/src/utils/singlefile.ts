@@ -79,7 +79,7 @@ export async function uploadSingleFileAsset(
   const formData = new FormData();
   formData.append("file", file);
 
-  const apiUrl = `${settings.address}/api/assets`;
+  const apiUrl = `${settings.address}/api/assets?client=extension`;
 
   const headers: HeadersInit = {
     Authorization: `Bearer ${settings.apiKey}`,

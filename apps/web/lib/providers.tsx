@@ -79,7 +79,7 @@ export default function Providers({
         }),
         httpBatchLink({
           // TODO: Change this to be a full URL exposed as a client side setting
-          url: `/api/trpc`,
+          url: `/api/trpc?client=web`,
           maxURLLength: TRPC_MAX_URL_LENGTH_INTERNAL,
           transformer: superjson,
         }),

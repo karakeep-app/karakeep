@@ -1,4 +1,4 @@
-import { createContextFromRequest } from "@/server/api/client";
+import { withRequestContext } from "@/server/api/client";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { handle } from "@hono/vercel";
@@ -12,11 +12,12 @@ export const nextAuth = createMiddleware<{
   Variables: {
     ctx: Context;
   };
-}>(async (c, next) => {
-  const ctx = await createContextFromRequest(c.req.raw);
-  c.set("ctx", ctx);
-  await next();
-});
+}>((c, next) =>
+  withRequestContext(c.req.raw, (ctx) => {
+    c.set("ctx", ctx);
+    return next();
+  }),
+);
 
 const app = new Hono().basePath("/api").use(nextAuth).route("/", allApp);
 

@@ -1352,6 +1352,7 @@ describe("mcp server", () => {
 
     const event = {
       "event.name": "mcp.tool_call",
+      "event.source": "mcp",
       "user.id": userId,
       "mcp.client_id": clientId,
       duration: expect.any(Number),
