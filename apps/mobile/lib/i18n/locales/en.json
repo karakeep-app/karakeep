@@ -412,6 +412,7 @@
     "edit_list": "Edit List",
     "delete_list": "Delete List",
     "merge_list": "Merge List",
+    "change_parent": "Change Parent List",
     "merge_into_title": "Merge into “{{name}}”?",
     "merge_and_delete": "Merge and Delete",
     "merge_delete_message": "Bookmarks in “{{source}}” will be added to “{{target}}”. “{{source}}” will be deleted, and any lists nested inside it move to the top level.",

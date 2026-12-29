@@ -146,6 +146,7 @@ function ListActionsMenu({
   const { colors } = useColorScheme();
   const { t } = useTranslation();
   const actions = useCommonActions();
+  const isCollaborator = role === "editor" || role === "viewer";
   const { menuIconColor, destructiveMenuIconColor } = useMenuIconColors();
   const { layoutActions, handleLayoutAction } = useBookmarkListLayoutMenu(
     archivedToggle,
@@ -268,6 +269,14 @@ function ListActionsMenu({
             imageColor: Platform.select({ ios: menuIconColor }),
           },
           {
+            id: "change_parent",
+            title: t("lists.change_parent"),
+            // Owners change it from the edit screen
+            attributes: { hidden: !isLoaded || !isCollaborator },
+            image: Platform.select({ ios: "folder" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+          {
             id: "merge",
             title: t("lists.merge_list"),
             attributes: { hidden: !canMerge },
@@ -330,6 +339,8 @@ function ListActionsMenu({
           handleLeave();
         } else if (nativeEvent.event === "sharing") {
           router.push(`/dashboard/lists/${listId}/sharing`);
+        } else if (nativeEvent.event === "change_parent") {
+          router.push(`/dashboard/lists/${listId}/parent`);
         } else if (nativeEvent.event === "merge") {
           router.push(`/dashboard/lists/${listId}/merge`);
         } else if (nativeEvent.event === "edit") {
