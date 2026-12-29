@@ -13,7 +13,7 @@ export interface BookmarkLimit {
  * The user's bookmark quota if that's what `error` is about. Servers that
  * predate the field give null, which leaves callers with the error's message.
  */
-function getExceededBookmarkQuota(error: unknown): number | null {
+export function getExceededBookmarkQuota(error: unknown): number | null {
   const data = (error as { data?: { bookmarkQuota?: unknown } } | null)?.data;
   return typeof data?.bookmarkQuota === "number" ? data.bookmarkQuota : null;
 }
@@ -45,13 +45,19 @@ export function useResolveBookmarkLimit(
     if (quota === null) {
       return null;
     }
+    // Fails when offline instead of waiting to be back online, which would hold
+    // back the message.
+    const networkMode = "always";
     try {
       const [config, { tier }] = await Promise.all([
-        queryClient.fetchQuery(api.config.clientConfig.queryOptions()),
+        queryClient.fetchQuery(
+          api.config.clientConfig.queryOptions(undefined, { networkMode }),
+        ),
         queryClient.fetchQuery(
           api.subscriptions.getSubscriptionStatus.queryOptions(undefined, {
             // They may have upgraded since it was last fetched.
             staleTime: 0,
+            networkMode,
           }),
         ),
       ]);

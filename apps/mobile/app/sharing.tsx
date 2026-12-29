@@ -24,6 +24,7 @@ import type { UploadFile } from "@/lib/upload";
 import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { getExceededBookmarkQuota } from "@karakeep/shared-react/hooks/bookmark-limit";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import {
   BookmarkTypes,
@@ -108,8 +109,9 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     if (saved.length > 0) {
       markShareSheetTipSeen();
     }
-    // Once the limit is reached, it's what every later file fails with.
-    const limit = await getBookmarkLimitError(errors.at(-1));
+    const limit = await getBookmarkLimitError(
+      errors.find((e) => getExceededBookmarkQuota(e) !== null),
+    );
     const someFilesFailed = t("sharing.some_files_failed", {
       failed: errors.length,
       total: files.length,
