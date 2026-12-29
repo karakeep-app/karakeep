@@ -1,4 +1,5 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { describe, expect, test } from "vitest";
 
 import { preprocessHtmlBuffer } from "./htmlPreprocess";
 import { parseSubprocessIpcOutputSchema } from "./parseHtmlSubprocessIpc";
+import { runParseSubprocess } from "./parseSubprocess";
 import {
   extractReadableContent,
   sanitizeProvidedContent,
@@ -234,6 +236,38 @@ describe("extractReadableContent", () => {
     // Sidebar image and disallowed <a href="data:..."> were dropped and not restored.
     expect(restored).not.toContain(sidebarJpeg);
   });
+
+  test("offline parsing keeps the snapshot without calling the Reddit API", async () => {
+    const requests: (string | undefined)[] = [];
+    await using proxy = createServer((req, res) => {
+      requests.push(req.url);
+      res.writeHead(403).end();
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+    const address = proxy.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Missing proxy port");
+    }
+    const parsed = await runParseSubprocess(
+      `<html><head><title>Saved post</title></head><body>
+        <article><p>${paragraph} <a href="/more">More</a></p></article>
+      </body></html>`,
+      "http://reddit.invalid/r/news/comments/example/",
+      "test-offline",
+      AbortSignal.timeout(15_000),
+      {
+        httpProxy: `http://127.0.0.1:${address.port}`,
+        httpsProxy: undefined,
+        noProxy: undefined,
+      },
+      { offline: true },
+    );
+    expect(requests).toEqual([]);
+    expect(parsed.metadata.title).toBe("Saved post");
+    expect(parsed.readableContent?.content).toContain(
+      "http://reddit.invalid/more",
+    );
+  }, 20_000);
 
   test("parseHtmlSubprocess processes SingleFile archive and restores og:image and article images via file IPC", async () => {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), "karakeep-subproc-"));

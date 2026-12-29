@@ -130,6 +130,7 @@ describe("Wayback", () => {
       ctx.jobId,
       ctx.abortSignal,
       ctx.runProxy,
+      { offline: true },
     );
   });
 

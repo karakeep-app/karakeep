@@ -132,6 +132,7 @@ export async function fetchWayback(ctx: CrawlContext, createdAt: Date) {
     ctx.jobId,
     ctx.abortSignal,
     ctx.runProxy,
+    { offline: true },
   );
   return parsed.readableContent?.content.trim() &&
     !isChallengePageTitle(parsed.metadata.title)

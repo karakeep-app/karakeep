@@ -33,7 +33,7 @@ export async function runParseSubprocess(
   jobId: string,
   abortSignal: AbortSignal,
   runProxy: RunProxyConfig,
-  opts?: { metadataOnly?: boolean },
+  opts?: { metadataOnly?: boolean; offline?: boolean },
 ): Promise<ParseSubprocessOutput> {
   return await withSpan(
     tracer,
@@ -74,6 +74,7 @@ export async function runParseSubprocess(
             url,
             jobId,
             metadataOnly: opts?.metadataOnly,
+            offline: opts?.offline,
           }),
           cancelSignal: abortSignal,
           timeout: timeoutMs,
