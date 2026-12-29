@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
-import type { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
+import type { ZSidebarListOrder } from "../types/users";
+import type { ZBookmarkListTreeNode } from "./listUtils";
 
-import { moveList, sortListNodes } from "./listOrder";
+import { mergeListOrder, moveList, sortListNodes } from "./listOrder";
 
 function node(
   id: string,
@@ -29,6 +29,24 @@ describe("sidebar list order", () => {
   const b = node("B");
   const c = node("C");
   const order: ZSidebarListOrder = { mode: "custom", groups: {} };
+
+  it("ignores a draft on older servers but accepts it for a new account", () => {
+    const draft = moveList(order, [a, b], 1, -1);
+    expect(mergeListOrder(undefined, draft)).toBeUndefined();
+    expect(mergeListOrder(null, draft)).toEqual(draft);
+  });
+
+  it("keeps other devices' edits when reordering one group or changing modes", () => {
+    const saved = { ...order, groups: { owned: ["B", "A"], A: ["C", "D"] } };
+    const nested = mergeListOrder(saved, {
+      mode: "custom",
+      groups: { A: ["D", "C"] },
+    });
+    expect(mergeListOrder(nested, { mode: "desc", groups: {} })).toEqual({
+      mode: "desc",
+      groups: { owned: ["B", "A"], A: ["D", "C"] },
+    });
+  });
 
   it("sorts by name without changing the original tree", () => {
     const nodes = [b, c, a];

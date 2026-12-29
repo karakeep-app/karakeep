@@ -30,6 +30,8 @@ import {
   Tag,
 } from "lucide-react-native";
 
+import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
+import { sortListNodes } from "@karakeep/shared/utils/listOrder";
 import type { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
 import { useBookmarkLists } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
@@ -253,10 +255,6 @@ function useTogglesUntilNavigation<T>(activeKey: string | undefined) {
   return [value, set] as const;
 }
 
-function byName(a: ZBookmarkListTreeNode, b: ZBookmarkListTreeNode) {
-  return a.item.name.localeCompare(b.item.name);
-}
-
 /**
  * A list tree. Like on the web, a list opens while you're in it or in one of
  * its children, and can be opened or closed by hand until you go somewhere
@@ -268,7 +266,9 @@ function ListRows({
   activeKey,
   openIds,
   stats,
+  order,
 }: {
+  order?: ZSidebarListOrder;
   nodes: ZBookmarkListTreeNode[];
   depth: number;
   activeKey: string | undefined;
@@ -279,7 +279,7 @@ function ListRows({
     useTogglesUntilNavigation<Record<string, boolean>>(activeKey);
   const overrides = toggled ?? {};
 
-  return [...nodes].sort(byName).map((node) => {
+  return sortListNodes(nodes, order, stats).map((node) => {
     const hasChildren = node.children.length > 0;
     const isOpen = overrides[node.item.id] ?? openIds.has(node.item.id);
     return (
@@ -312,6 +312,7 @@ function ListRows({
             activeKey={activeKey}
             openIds={openIds}
             stats={stats}
+            order={order}
           />
         )}
       </View>
@@ -333,6 +334,7 @@ export function DashboardSidebar() {
 
   const api = useTRPC();
   const { data: lists } = useBookmarkLists();
+  const { data: settings } = useQuery(api.users.settings.queryOptions());
   const { data: listStats } = useQuery(api.lists.stats.queryOptions());
   const { data: serverVersion } = useServerVersion();
 
@@ -440,6 +442,7 @@ export function DashboardSidebar() {
           activeKey={activeKey}
           openIds={openIds}
           stats={listStats?.stats}
+          order={settings?.sidebarListOrder ?? undefined}
         />
         {sharedLists.length > 0 && (
           <>
@@ -463,6 +466,7 @@ export function DashboardSidebar() {
                 activeKey={activeKey}
                 openIds={openIds}
                 stats={listStats?.stats}
+                order={settings?.sidebarListOrder ?? undefined}
               />
             )}
           </>
