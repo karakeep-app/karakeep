@@ -1,14 +1,66 @@
 import React from "react";
-import dynamic from "next/dynamic";
 import CopyBtn from "@/components/ui/copy-button";
 import { cn } from "@/lib/utils";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
-const MarkdownCodeBlock = dynamic(() => import("./syntax-highlighter"), {
-  ssr: false,
-});
+type HighlighterComponent = React.ComponentType<{
+  language: string;
+  code: string;
+}>;
+
+let cachedHighlighter: HighlighterComponent | null = null;
+let highlighterPromise: Promise<HighlighterComponent | null> | null = null;
+
+function loadHighlighter(): Promise<HighlighterComponent | null> {
+  highlighterPromise ??= import("./syntax-highlighter")
+    .then((mod) => {
+      cachedHighlighter = mod.default;
+      return mod.default;
+    })
+    .catch(() => {
+      highlighterPromise = null;
+      return null;
+    });
+  return highlighterPromise;
+}
+
+// Render plain <code> during SSR and while the Prism chunk loads so server-
+// rendered pages (e.g. public lists) and the copy button always have the code
+// text without loading Prism grammars on the server.
+function DeferredCodeBlock({
+  language,
+  className,
+  code,
+}: {
+  language: string;
+  className?: string;
+  code: string;
+}) {
+  const [Highlighter, setHighlighter] =
+    React.useState<HighlighterComponent | null>(() => cachedHighlighter);
+
+  React.useEffect(() => {
+    if (Highlighter) {
+      return;
+    }
+    let cancelled = false;
+    void loadHighlighter().then((Comp) => {
+      if (!cancelled && Comp) {
+        setHighlighter(() => Comp);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [Highlighter]);
+
+  if (!Highlighter) {
+    return <code className={className}>{code}</code>;
+  }
+  return <Highlighter language={language} code={code} />;
+}
 
 function PreWithCopyBtn({ className, ...props }: React.ComponentProps<"pre">) {
   const ref = React.useRef<HTMLPreElement>(null);
@@ -97,8 +149,9 @@ export function MarkdownReadonly({
         code({ className, children, ...props }) {
           const match = /language-(\w+)/.exec(className ?? "");
           return match ? (
-            <MarkdownCodeBlock
+            <DeferredCodeBlock
               language={match[1]}
+              className={className}
               code={String(children).replace(/\n$/, "")}
             />
           ) : (

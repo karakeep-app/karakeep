@@ -694,7 +694,7 @@ async function setupPage(
   );
 
   // Apply ad blocking
-  const globalBlocker = await getGlobalBlocker();
+  const globalBlocker = await getGlobalBlocker(abortSignal);
   if (globalBlocker) {
     await globalBlocker.enableBlockingInPage(nextPage);
   }

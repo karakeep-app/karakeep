@@ -9,7 +9,12 @@ import resourcesToBackend from "i18next-resources-to-backend";
 import { FallbackNs } from "react-i18next";
 import { initReactI18next } from "react-i18next/initReactI18next";
 
-import { defaultNS, fallbackLng, getOptions } from "./settings";
+import {
+  defaultNS,
+  fallbackLng,
+  getOptions,
+  resolveSupportedLang,
+} from "./settings";
 
 const SERVER_I18N_CACHE_KEY = "__karakeep_server_i18n_resources__";
 const SERVER_I18N_INSTANCE_KEY = "__karakeep_server_i18n_instance__";
@@ -29,12 +34,13 @@ async function loadLocaleResource(
   language: string,
   namespace: string,
 ): Promise<Record<string, unknown>> {
-  const key = `${language}:${namespace}`;
+  const safeLang = resolveSupportedLang(language);
+  const key = `${safeLang}:${namespace}`;
   const cached = resourceCache.get(key);
   if (cached) {
     return cached;
   }
-  const mod = (await import(`./locales/${language}/${namespace}.json`)) as {
+  const mod = (await import(`./locales/${safeLang}/${namespace}.json`)) as {
     default: Record<string, unknown>;
   };
   const data = mod.default ?? (mod as unknown as Record<string, unknown>);
@@ -59,7 +65,9 @@ function getSharedServerI18n(): Promise<I18nInstance> {
 }
 
 export async function ensureServerLocaleLoaded(lang: string): Promise<void> {
-  const langs = lang === fallbackLng ? [fallbackLng] : [fallbackLng, lang];
+  const resolved = resolveSupportedLang(lang);
+  const langs =
+    resolved === fallbackLng ? [fallbackLng] : [fallbackLng, resolved];
   await Promise.all(langs.map((l) => loadLocaleResource(l, defaultNS)));
 }
 
@@ -67,7 +75,7 @@ export async function getServerTranslation<
   Ns extends FlatNamespace,
   KPrefix extends KeyPrefix<FallbackNs<Ns>> = undefined,
 >(ns?: Ns, options: { keyPrefix?: KPrefix } = {}) {
-  const lng = (await getUserLocalSettings()).lang;
+  const lng = resolveSupportedLang((await getUserLocalSettings()).lang);
   const i18nextInstance = await getSharedServerI18n();
   const namespaces = Array.isArray(ns)
     ? (ns as string[])

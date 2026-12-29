@@ -8,7 +8,12 @@ import {
   useTranslation as useTranslationOrg,
 } from "react-i18next";
 
-import { defaultNS, fallbackLng, getOptions } from "./settings";
+import {
+  defaultNS,
+  fallbackLng,
+  getOptions,
+  resolveSupportedLang,
+} from "./settings";
 
 const runsOnServerSide = typeof window === "undefined";
 
@@ -33,9 +38,10 @@ export function syncServerI18nResources(lang: string): void {
   if (!cache) {
     return;
   }
-  for (const lng of lang === fallbackLng
+  const resolved = resolveSupportedLang(lang);
+  for (const lng of resolved === fallbackLng
     ? [fallbackLng]
-    : [fallbackLng, lang]) {
+    : [fallbackLng, resolved]) {
     if (!i18next.hasResourceBundle(lng, defaultNS)) {
       const resource = cache.get(`${lng}:${defaultNS}`);
       if (resource) {

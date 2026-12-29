@@ -560,10 +560,11 @@ export class OllamaInferenceClient implements InferenceClient {
 
     // The request is only cancelled through `onabort` below, which never fires
     // for a signal that has already aborted (e.g. the job timed out before
-    // getting here), so check it up front.
+    // getting here), so check it both before and after lazily loading ollama.
     optsWithDefaults.abortSignal?.throwIfAborted();
 
     const ollama = await this.getOllama();
+    optsWithDefaults.abortSignal?.throwIfAborted();
     let newAbortSignal = undefined;
     if (optsWithDefaults.abortSignal) {
       newAbortSignal = AbortSignal.any([optsWithDefaults.abortSignal]);

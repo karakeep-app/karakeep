@@ -26,7 +26,7 @@ import { tryCatch } from "@karakeep/shared/tryCatch";
 import type { RunProxyConfig } from "../../network";
 import { exitAbortController } from "../../exit";
 import { fetchWithProxy } from "../../network";
-import { raceWith, timeoutRace } from "../../utils";
+import { abortRace, raceWith, timeoutRace } from "../../utils";
 import {
   normalizeBrowserUserAgent,
   redactUrlCredentials,
@@ -59,6 +59,7 @@ const cookiesSchema = z.array(cookieSchema);
 let globalBrowser: Browser | undefined;
 let globalBlocker: PlaywrightBlocker | undefined;
 let blockerLoadPromise: Promise<PlaywrightBlocker | undefined> | undefined;
+let blockerLoadFailedUntil = 0;
 let blockerIdleTimer: ReturnType<typeof setTimeout> | undefined;
 // Global variable to store parsed cookies
 let globalCookies: Cookie[] = [];
@@ -67,6 +68,8 @@ let globalCookies: Cookie[] = [];
 const browserMutex = new Mutex();
 
 const BLOCKER_IDLE_EVICT_MS = 5 * 60 * 1000;
+const BLOCKER_LOAD_TIMEOUT_MS = 5_000;
+const BLOCKER_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
 // Tracks active browser contexts so we can reap leaked ones.
 const activeContexts = new Map<
@@ -92,9 +95,9 @@ function scheduleBlockerIdleEvict(): void {
   blockerIdleTimer.unref();
 }
 
-export async function getGlobalBlocker(): Promise<
-  PlaywrightBlocker | undefined
-> {
+export async function getGlobalBlocker(
+  abortSignal?: AbortSignal,
+): Promise<PlaywrightBlocker | undefined> {
   if (!serverConfig.crawler.enableAdblocker) {
     return undefined;
   }
@@ -102,12 +105,35 @@ export async function getGlobalBlocker(): Promise<
     scheduleBlockerIdleEvict();
     return globalBlocker;
   }
-  if (!blockerLoadPromise) {
-    blockerLoadPromise = loadAdblocker().finally(() => {
-      blockerLoadPromise = undefined;
-    });
+  if (Date.now() < blockerLoadFailedUntil) {
+    return undefined;
   }
-  const blocker = await blockerLoadPromise;
+  if (!blockerLoadPromise) {
+    blockerLoadPromise = loadAdblocker()
+      .then((blocker) => {
+        if (blocker) {
+          blockerLoadFailedUntil = 0;
+          scheduleBlockerIdleEvict();
+        } else {
+          blockerLoadFailedUntil = Date.now() + BLOCKER_RETRY_BACKOFF_MS;
+        }
+        return blocker;
+      })
+      .finally(() => {
+        blockerLoadPromise = undefined;
+      });
+  }
+  // Bound how long a crawl waits for the adblocker so a slow initial fetch
+  // never stalls navigation past the job's deadline; the load continues in the
+  // background for subsequent crawls.
+  const races = [
+    timeoutRace<PlaywrightBlocker | undefined>(
+      BLOCKER_LOAD_TIMEOUT_MS,
+      () => undefined,
+    ),
+    ...(abortSignal ? [abortRace(abortSignal)] : []),
+  ];
+  const blocker = await raceWith(blockerLoadPromise, ...races);
   if (blocker) {
     scheduleBlockerIdleEvict();
   }
