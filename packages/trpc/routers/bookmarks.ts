@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
+import { and, between, eq, gt, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -64,6 +64,11 @@ import {
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { ANCHOR_TEXT_MAX_LENGTH } from "@karakeep/shared/utils/reading-progress-dom";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
+import {
+  stripTrackingParams,
+  TRACKING_PARAM_PREFIXES,
+  TRACKING_PARAMS,
+} from "@karakeep/shared/utils/url";
 import { getVectorStoreClient } from "@karakeep/shared/vectorStore";
 import { bookmarkCreationCounter } from "../stats";
 
@@ -96,14 +101,19 @@ const HYBRID_CANDIDATES_PER_SOURCE = MAX_NUM_BOOKMARKS_PER_PAGE;
  */
 const SEMANTIC_SCORE_THRESHOLD = 0.6;
 
+// Also looks up the URL as given, to match links saved with their tracking
+// params before those were stripped on save.
 async function attemptToDedupLink(ctx: AuthedContext, url: string) {
+  const urls = [...new Set([stripTrackingParams(url), url])];
   const result = await ctx.db
     .select({
       id: bookmarkLinks.id,
     })
     .from(bookmarkLinks)
     .leftJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
-    .where(and(eq(bookmarkLinks.url, url), eq(bookmarks.userId, ctx.user.id)));
+    .where(
+      and(inArray(bookmarkLinks.url, urls), eq(bookmarks.userId, ctx.user.id)),
+    );
 
   if (result.length == 0) {
     return null;
@@ -359,7 +369,7 @@ export const bookmarksAppRouter = router({
                 .insert(bookmarkLinks)
                 .values({
                   id: bookmark.id,
-                  url: input.url.trim(),
+                  url: stripTrackingParams(input.url.trim()),
                 })
                 .returning()
                 .all()[0];
@@ -1224,25 +1234,43 @@ export const bookmarksAppRouter = router({
         return u.toString();
       }
 
-      // Strip hash before querying so the prefix range can match
-      const normalizedInput = normalizeUrl(input.url);
-      // A range instead of LIKE so SQLite can use bookmarkLinks_url_idx.
-      // URL.toString() is ASCII, so bumping the last char is a safe upper bound.
-      const prefixEnd =
-        normalizedInput.slice(0, -1) +
-        String.fromCharCode(
-          normalizedInput.charCodeAt(normalizedInput.length - 1) + 1,
-        );
+      const normalizedInput = normalizeUrl(stripTrackingParams(input.url));
+      // Also search from the URL as given, so links saved with their tracking
+      // params before those were stripped on save are still found.
+      const urls = [...new Set([normalizedInput, normalizeUrl(input.url)])];
 
+      // A matching stored URL is one of those, with or without a trailing slash
+      // on the path, plus optional tracking params and hash. Look up just those
+      // variants, as a range over everything starting with the URL would read
+      // the links of all users (e.g. every saved video for
+      // https://www.youtube.com/watch).
+      const startsWith = (prefix: string) =>
+        between(bookmarkLinks.url, prefix, `${prefix}\u{10FFFF}`);
+      const urlVariants = urls.flatMap((url) => {
+        const path = url.split("?", 1)[0];
+        const query = url.slice(path.length);
+        // Root URLs keep their slash when normalized, so also try without it.
+        const paths = new Set([path.replace(/\/$/, ""), path, `${path}/`]);
+        return [...paths].flatMap((p) => [
+          eq(bookmarkLinks.url, `${p}${query}`),
+          startsWith(`${p}${query}#`),
+          ...[...TRACKING_PARAM_PREFIXES, ...TRACKING_PARAMS].map((param) =>
+            startsWith(`${p}${query}${query ? "&" : "?"}${param}`),
+          ),
+        ]);
+      });
+
+      // A cross join because SQLite never reorders it. With any other join, it
+      // walks all of the user's bookmarks instead of using bookmarkLinks_url_idx.
       const results = await ctx.db
         .select({ id: bookmarkLinks.id, url: bookmarkLinks.url })
         .from(bookmarkLinks)
-        .leftJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id))
+        .crossJoin(bookmarks)
         .where(
           and(
+            eq(bookmarks.id, bookmarkLinks.id),
             eq(bookmarks.userId, ctx.user.id),
-            gte(bookmarkLinks.url, normalizedInput),
-            lt(bookmarkLinks.url, prefixEnd),
+            or(...urlVariants),
           ),
         );
 
@@ -1251,7 +1279,8 @@ export const bookmarksAppRouter = router({
       }
 
       const exactMatch = results.find(
-        (r) => r.url && normalizeUrl(r.url) === normalizedInput,
+        (r) =>
+          r.url && normalizeUrl(stripTrackingParams(r.url)) === normalizedInput,
       );
 
       return { bookmarkId: exactMatch?.id ?? null };
