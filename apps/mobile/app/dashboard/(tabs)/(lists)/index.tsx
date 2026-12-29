@@ -291,12 +291,17 @@ export default function Lists() {
   const { data: userStats, refetch: refetchUserStats } = useQuery(
     api.users.stats.queryOptions(),
   );
+  const refreshSettings = useCallback(() => {
+    // A stale response here would undo optimistic changes from Settings.
+    const mutationKey = api.users.updateSettings.mutationKey();
+    if (!queryClient.isMutating({ mutationKey })) return refetchSettings();
+  }, [api, queryClient, refetchSettings]);
   useFocusEffect(
     useCallback(() => {
-      void refetchSettings();
+      void refreshSettings();
       void refetchListStats();
       void refetchUserStats();
-    }, [refetchSettings, refetchListStats, refetchUserStats]),
+    }, [refreshSettings, refetchListStats, refetchUserStats]),
   );
 
   const { settings } = useAppSettings();
@@ -413,7 +418,7 @@ export default function Lists() {
         queryClient.invalidateQueries(api.lists.list.pathFilter()),
         queryClient.invalidateQueries(api.lists.stats.pathFilter()),
         queryClient.invalidateQueries(api.users.stats.pathFilter()),
-        queryClient.invalidateQueries(api.users.settings.pathFilter()),
+        refreshSettings(),
         queryClient.invalidateQueries(
           api.lists.getPendingInvitations.pathFilter(),
         ),

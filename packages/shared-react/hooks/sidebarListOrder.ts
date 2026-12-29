@@ -15,14 +15,18 @@ export function useSidebarListOrder(
 ) {
   const api = useTRPC();
   const queryClient = useQueryClient();
+  const queryKey = api.users.settings.queryKey();
+  const settingsQuery = () => queryClient.getQueryCache().find({ queryKey });
   const [draft, setDraft] = useState<ZSidebarListOrder>();
   const save = useMutation(
     api.users.updateSettings.mutationOptions({
-      onSuccess: (_, { sidebarListOrder: update }) => {
-        if (!update) return;
+      onMutate: settingsQuery,
+      onSuccess: (_, { sidebarListOrder: update }, originalQuery) => {
+        // Signing out clears the cache, but a previous save can still finish.
+        if (!update || !originalQuery || originalQuery !== settingsQuery())
+          return;
 
         // Keep the confirmed edits visible even if the background refresh fails.
-        const queryKey = api.users.settings.queryKey();
         void queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, (settings) =>
           settings
@@ -36,7 +40,11 @@ export function useSidebarListOrder(
             : settings,
         );
         setDraft(undefined);
-        void queryClient.invalidateQueries({ queryKey });
+        // A pending settings save will refresh its optimistic values on settle.
+        const mutationKey = api.users.updateSettings.mutationKey();
+        if (queryClient.isMutating({ mutationKey }) === 1) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
       },
       onError,
     }),
