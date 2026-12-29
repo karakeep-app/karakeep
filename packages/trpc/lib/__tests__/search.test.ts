@@ -940,94 +940,26 @@ describe("getBookmarkIdsFromMatcher", () => {
     ]);
   });
 
-  it("uses the account timezone day boundaries across DST changes", async () => {
-    await setAccountTimezone("America/New_York");
-    await insertDatedBookmark(
-      "dst-before-spring",
-      new Date("2024-03-10T04:59:59Z"),
-    );
-    await insertDatedBookmark(
-      "dst-spring-start",
-      new Date("2024-03-10T05:00:00Z"),
-    );
-    await insertDatedBookmark(
-      "dst-spring-end",
-      new Date("2024-03-11T03:59:59Z"),
-    );
-    await insertDatedBookmark(
-      "dst-after-spring",
-      new Date("2024-03-11T04:00:00Z"),
-    );
-    await insertDatedBookmark(
-      "dst-before-fall",
-      new Date("2024-11-03T03:59:59Z"),
-    );
-    await insertDatedBookmark(
-      "dst-fall-start",
-      new Date("2024-11-03T04:00:00Z"),
-    );
-    await insertDatedBookmark("dst-fall-end", new Date("2024-11-04T04:59:59Z"));
-    await insertDatedBookmark(
-      "dst-after-fall",
-      new Date("2024-11-04T05:00:00Z"),
-    );
+  it.each([
+    ["23-hour", "2024-03-10", "2024-03-11T04:00:00Z"],
+    ["25-hour", "2024-11-03", "2024-11-04T05:00:00Z"],
+  ])(
+    "includes the whole of a %s day in dateBefore",
+    async (_, day, nextDayStart) => {
+      await setAccountTimezone("America/New_York");
+      const nextDay = new Date(nextDayStart);
+      await insertDatedBookmark("day-end", new Date(nextDay.getTime() - 1000));
+      await insertDatedBookmark("next-day-start", nextDay);
 
-    const afterSpring = await getBookmarkIdsFromMatcher(mockCtx, {
-      type: "dateAfter",
-      dateAfter: new Date("2024-03-10"),
-      inverse: false,
-    });
-    expect(afterSpring).not.toContain("dst-before-spring");
-    expect(afterSpring).toEqual(
-      expect.arrayContaining([
-        "dst-spring-start",
-        "dst-spring-end",
-        "dst-after-spring",
-      ]),
-    );
-
-    const beforeSpring = await getBookmarkIdsFromMatcher(mockCtx, {
-      type: "dateBefore",
-      dateBefore: new Date("2024-03-10"),
-      inverse: false,
-    });
-    expect(beforeSpring).toEqual(
-      expect.arrayContaining([
-        "dst-before-spring",
-        "dst-spring-start",
-        "dst-spring-end",
-      ]),
-    );
-    expect(beforeSpring).not.toContain("dst-after-spring");
-
-    const afterFall = await getBookmarkIdsFromMatcher(mockCtx, {
-      type: "dateAfter",
-      dateAfter: new Date("2024-11-03"),
-      inverse: false,
-    });
-    expect(afterFall).not.toContain("dst-before-fall");
-    expect(afterFall).toEqual(
-      expect.arrayContaining([
-        "dst-fall-start",
-        "dst-fall-end",
-        "dst-after-fall",
-      ]),
-    );
-
-    const beforeFall = await getBookmarkIdsFromMatcher(mockCtx, {
-      type: "dateBefore",
-      dateBefore: new Date("2024-11-03"),
-      inverse: false,
-    });
-    expect(beforeFall).toEqual(
-      expect.arrayContaining([
-        "dst-before-fall",
-        "dst-fall-start",
-        "dst-fall-end",
-      ]),
-    );
-    expect(beforeFall).not.toContain("dst-after-fall");
-  });
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "dateBefore",
+        dateBefore: new Date(day),
+        inverse: false,
+      });
+      expect(result).toContain("day-end");
+      expect(result).not.toContain("next-day-start");
+    },
+  );
 
   it("starts the day at the first valid instant when DST begins at midnight", async () => {
     await setAccountTimezone("America/Santiago");

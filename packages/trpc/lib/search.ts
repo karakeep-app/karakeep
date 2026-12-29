@@ -104,17 +104,10 @@ function startOfDayForDate(
   dayOffset: number,
   timeZone: string,
 ): Date {
-  const shifted = new Date(
-    Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate() + dayOffset,
-    ),
-  );
   return startOfDayInTimeZone(
-    shifted.getUTCFullYear(),
-    shifted.getUTCMonth() + 1,
-    shifted.getUTCDate(),
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate() + dayOffset,
     timeZone,
   );
 }
