@@ -100,7 +100,7 @@ import {
 import {
   applyChallengePageAssessment,
   unavailableReaderViewAssessment,
-} from "./utils/html/readerViewAssessment";
+} from "./utils/html/readerViewTypes";
 
 const crawler: Crawler = serverConfig.sandbox.url
   ? remoteCrawler

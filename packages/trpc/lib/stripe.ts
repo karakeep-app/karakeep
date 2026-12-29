@@ -2,7 +2,7 @@
 
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 
 import { subscriptions, users } from "@karakeep/db/schema";
 import { addLogFields, withEventLog } from "@karakeep/shared-server";
@@ -26,15 +26,25 @@ function parseStripeApiBaseUrl(
   };
 }
 
-export const stripe = serverConfig.stripe.secretKey
-  ? new Stripe(serverConfig.stripe.secretKey, {
-      // @ts-expect-error overrides the pinned API version
-      apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
-      ...parseStripeApiBaseUrl(serverConfig.stripe.apiBaseUrl),
-    })
-  : null;
+let stripePromise: Promise<Stripe | null> | undefined;
 
-export function requireStripeConfig() {
+export function getStripe(): Promise<Stripe | null> {
+  if (!serverConfig.stripe.secretKey) {
+    return Promise.resolve(null);
+  }
+  stripePromise ??= import("stripe").then(
+    ({ default: StripeCtor }) =>
+      new StripeCtor(serverConfig.stripe.secretKey!, {
+        // @ts-expect-error overrides the pinned API version
+        apiVersion: "2025-06-30.basil; managed_payments_preview=v1",
+        ...parseStripeApiBaseUrl(serverConfig.stripe.apiBaseUrl),
+      }),
+  );
+  return stripePromise;
+}
+
+export async function requireStripeConfig() {
+  const stripe = await getStripe();
   if (!stripe || !serverConfig.stripe.priceId) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
@@ -118,6 +128,7 @@ export async function syncStripeDataToDatabase(
       "stripe.customer_id": customerId,
     });
 
+    const stripe = await getStripe();
     if (!stripe) {
       throw new Error("Stripe is not configured");
     }
@@ -329,11 +340,14 @@ async function resolveStripeEventIds(event: Stripe.Event): Promise<{
       customerId = extractStripeId(dispute.charge.customer);
       paymentIntentId =
         paymentIntentId ?? extractStripeId(dispute.charge.payment_intent);
-    } else if (typeof dispute.charge === "string" && stripe) {
-      const charge = await stripe.charges.retrieve(dispute.charge);
-      customerId = extractStripeId(charge.customer);
-      paymentIntentId =
-        paymentIntentId ?? extractStripeId(charge.payment_intent);
+    } else if (typeof dispute.charge === "string") {
+      const stripe = await getStripe();
+      if (stripe) {
+        const charge = await stripe.charges.retrieve(dispute.charge);
+        customerId = extractStripeId(charge.customer);
+        paymentIntentId =
+          paymentIntentId ?? extractStripeId(charge.payment_intent);
+      }
     }
 
     return { customerId, invoiceId: null, paymentIntentId };

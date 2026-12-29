@@ -9,7 +9,7 @@ import { execa } from "execa";
 import { fetchWithProxy, matchesNoProxy, validateUrl } from "../../network";
 // patchright is a drop-in Playwright fork that drives Chrome without enabling
 // the CDP Runtime domain, the most widely checked automation signal.
-import {
+import type {
   Browser,
   BrowserContext,
   BrowserContextOptions,
@@ -694,7 +694,7 @@ async function setupPage(
   );
 
   // Apply ad blocking
-  const globalBlocker = getGlobalBlocker();
+  const globalBlocker = await getGlobalBlocker();
   if (globalBlocker) {
     await globalBlocker.enableBlockingInPage(nextPage);
   }

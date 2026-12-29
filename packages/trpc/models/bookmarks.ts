@@ -14,7 +14,7 @@ import {
   SQL,
   sql,
 } from "drizzle-orm";
-import TurndownService from "turndown";
+import type TurndownService from "turndown";
 import { z } from "zod";
 
 import {
@@ -227,10 +227,17 @@ function hydrateZBookmark({
   };
 }
 
-const turndownService = new TurndownService({
-  bulletListMarker: "-",
-  headingStyle: "atx",
-});
+let turndownServicePromise: Promise<TurndownService> | undefined;
+function getTurndownService(): Promise<TurndownService> {
+  turndownServicePromise ??= import("turndown").then(
+    ({ default: Turndown }) =>
+      new Turndown({
+        bulletListMarker: "-",
+        headingStyle: "atx",
+      }),
+  );
+  return turndownServicePromise;
+}
 
 export class BareBookmark {
   protected constructor(
@@ -883,16 +890,16 @@ export class Bookmark extends BareBookmark {
     };
   }
 
-  asReadableContent(
+  async asReadableContent(
     format: ZBookmarkReadableContentFormat,
-  ): ZBookmarkReadableContent {
+  ): Promise<ZBookmarkReadableContent> {
     let content: string;
     switch (this.bookmark.content.type) {
       case BookmarkTypes.LINK: {
         const htmlContent = this.bookmark.content.htmlContent ?? "";
         content =
           format === "markdown"
-            ? turndownService.turndown(htmlContent)
+            ? (await getTurndownService()).turndown(htmlContent)
             : htmlToPlainText(htmlContent);
         break;
       }

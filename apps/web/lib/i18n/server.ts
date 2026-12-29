@@ -1,34 +1,84 @@
 import { getUserLocalSettings } from "@/lib/userLocalSettings/userLocalSettings";
-import { createInstance, FlatNamespace, KeyPrefix } from "i18next";
+import {
+  createInstance,
+  FlatNamespace,
+  i18n as I18nInstance,
+  KeyPrefix,
+} from "i18next";
 import resourcesToBackend from "i18next-resources-to-backend";
 import { FallbackNs } from "react-i18next";
 import { initReactI18next } from "react-i18next/initReactI18next";
 
-import { getOptions } from "./settings";
+import { defaultNS, fallbackLng, getOptions } from "./settings";
 
-const initI18next = async (lng: string, ns: string | string[]) => {
-  const i18nInstance = createInstance();
-  await i18nInstance
-    .use(initReactI18next)
-    .use(
-      resourcesToBackend(
-        (language: string, namespace: string) =>
-          import(`./locales/${language}/${namespace}.json`),
-      ),
-    )
-    .init(getOptions(lng, ns?.toString()));
-  return i18nInstance;
+const SERVER_I18N_CACHE_KEY = "__karakeep_server_i18n_resources__";
+const SERVER_I18N_INSTANCE_KEY = "__karakeep_server_i18n_instance__";
+
+type ServerI18nResourceCache = Map<string, Record<string, unknown>>;
+
+const globalI18n = globalThis as typeof globalThis & {
+  [SERVER_I18N_CACHE_KEY]?: ServerI18nResourceCache;
+  [SERVER_I18N_INSTANCE_KEY]?: Promise<I18nInstance>;
 };
+
+const resourceCache: ServerI18nResourceCache = (globalI18n[
+  SERVER_I18N_CACHE_KEY
+] ??= new Map());
+
+async function loadLocaleResource(
+  language: string,
+  namespace: string,
+): Promise<Record<string, unknown>> {
+  const key = `${language}:${namespace}`;
+  const cached = resourceCache.get(key);
+  if (cached) {
+    return cached;
+  }
+  const mod = (await import(`./locales/${language}/${namespace}.json`)) as {
+    default: Record<string, unknown>;
+  };
+  const data = mod.default ?? (mod as unknown as Record<string, unknown>);
+  resourceCache.set(key, data);
+  return data;
+}
+
+function getSharedServerI18n(): Promise<I18nInstance> {
+  globalI18n[SERVER_I18N_INSTANCE_KEY] ??= (async () => {
+    const instance = createInstance();
+    await instance
+      .use(initReactI18next)
+      .use(
+        resourcesToBackend((language: string, namespace: string) =>
+          loadLocaleResource(language, namespace),
+        ),
+      )
+      .init(getOptions(fallbackLng, defaultNS));
+    return instance;
+  })();
+  return globalI18n[SERVER_I18N_INSTANCE_KEY];
+}
+
+export async function ensureServerLocaleLoaded(lang: string): Promise<void> {
+  const langs = lang === fallbackLng ? [fallbackLng] : [fallbackLng, lang];
+  await Promise.all(langs.map((l) => loadLocaleResource(l, defaultNS)));
+}
 
 export async function getServerTranslation<
   Ns extends FlatNamespace,
   KPrefix extends KeyPrefix<FallbackNs<Ns>> = undefined,
 >(ns?: Ns, options: { keyPrefix?: KPrefix } = {}) {
   const lng = (await getUserLocalSettings()).lang;
-  const i18nextInstance = await initI18next(
-    lng,
-    Array.isArray(ns) ? (ns as string[]) : (ns as string),
-  );
+  const i18nextInstance = await getSharedServerI18n();
+  const namespaces = Array.isArray(ns)
+    ? (ns as string[])
+    : ns
+      ? [ns as string]
+      : [defaultNS];
+  const langsToLoad = lng === fallbackLng ? [fallbackLng] : [fallbackLng, lng];
+  await Promise.all([
+    i18nextInstance.loadLanguages(langsToLoad),
+    i18nextInstance.loadNamespaces(namespaces),
+  ]);
   return {
     t: i18nextInstance.getFixedT(lng, ns as FlatNamespace, options.keyPrefix),
     i18n: i18nextInstance,

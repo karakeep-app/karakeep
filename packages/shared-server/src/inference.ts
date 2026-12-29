@@ -1,6 +1,5 @@
-import { Ollama } from "ollama";
-import OpenAI from "openai";
-import { zodResponseFormat } from "openai/helpers/zod";
+import type { Ollama } from "ollama";
+import type OpenAI from "openai";
 import { z } from "zod";
 
 import serverConfig from "@karakeep/shared/config";
@@ -150,7 +149,7 @@ const mapInferenceOutputSchema = <
   return opts[type];
 };
 
-const mapOpenAIResponseFormat = (
+const mapOpenAIResponseFormat = async (
   schema: z.ZodSchema | null,
   outputSchema: typeof serverConfig.inference.outputSchema,
 ) => {
@@ -160,7 +159,13 @@ const mapOpenAIResponseFormat = (
 
   return mapInferenceOutputSchema(
     {
-      structured: zodResponseFormat(schema, "schema"),
+      structured:
+        outputSchema === "structured"
+          ? (await import("openai/helpers/zod")).zodResponseFormat(
+              schema,
+              "schema",
+            )
+          : undefined,
       json: { type: "json_object" as const },
       plain: undefined,
     },
@@ -201,8 +206,9 @@ export interface OpenAIEmbeddingConfig {
   extraHeaders?: Record<string, string>;
 }
 
-const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
-  new OpenAI({
+const buildOpenAIClient = async (config: OpenAIEmbeddingConfig) => {
+  const { default: OpenAICtor } = await import("openai");
+  return new OpenAICtor({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
     timeout:
@@ -215,10 +221,11 @@ const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
     fetch: createCustomFetch(
       config.timeoutSec !== undefined
         ? config.timeoutSec * 1000
-        : OpenAI.DEFAULT_TIMEOUT,
+        : OpenAICtor.DEFAULT_TIMEOUT,
       config.proxyUrl,
     ),
   });
+};
 
 export class InferenceClientFactory {
   static build(): InferenceClient | null {
@@ -270,16 +277,23 @@ export class EmbeddingClientFactory {
 }
 
 export class OpenAIEmbeddingClient implements EmbeddingClient {
-  private openAI: OpenAI;
+  private openAIPromise: Promise<OpenAI> | undefined;
+  private config: OpenAIEmbeddingConfig;
 
   constructor(config: OpenAIEmbeddingConfig) {
-    this.openAI = buildOpenAIClient(config);
+    this.config = config;
+  }
+
+  private getOpenAI(): Promise<OpenAI> {
+    this.openAIPromise ??= buildOpenAIClient(this.config);
+    return this.openAIPromise;
   }
 
   async generateEmbeddingFromText(
     inputs: string[],
   ): Promise<EmbeddingResponse> {
-    const embedResponse = await this.openAI.embeddings.create({
+    const openAI = await this.getOpenAI();
+    const embedResponse = await openAI.embeddings.create({
       model: serverConfig.embedding.textModel,
       input: inputs,
       encoding_format: "float",
@@ -346,13 +360,16 @@ function extractOpenAIMessageContent(
 }
 
 export class OpenAIInferenceClient implements InferenceClient {
-  openAI: OpenAI;
+  private openAIPromise: Promise<OpenAI> | undefined;
   private config: OpenAIInferenceConfig;
 
   constructor(config: OpenAIInferenceConfig) {
     this.config = config;
+  }
 
-    this.openAI = buildOpenAIClient(config);
+  private getOpenAI(): Promise<OpenAI> {
+    this.openAIPromise ??= buildOpenAIClient(this.config);
+    return this.openAIPromise;
   }
 
   static fromConfig(): OpenAIInferenceClient {
@@ -382,7 +399,8 @@ export class OpenAIInferenceClient implements InferenceClient {
       ...defaultInferenceOptions,
       ..._opts,
     };
-    const chatCompletion = await this.openAI.chat.completions.create(
+    const openAI = await this.getOpenAI();
+    const chatCompletion = await openAI.chat.completions.create(
       {
         messages: [{ role: "user", content: prompt }],
         model: this.config.textModel,
@@ -392,7 +410,7 @@ export class OpenAIInferenceClient implements InferenceClient {
         ...(this.config.useMaxCompletionTokens
           ? { max_completion_tokens: this.config.maxOutputTokens }
           : { max_tokens: this.config.maxOutputTokens }),
-        response_format: mapOpenAIResponseFormat(
+        response_format: await mapOpenAIResponseFormat(
           optsWithDefaults.schema,
           this.config.outputSchema,
         ),
@@ -419,7 +437,8 @@ export class OpenAIInferenceClient implements InferenceClient {
       ...defaultInferenceOptions,
       ..._opts,
     };
-    const chatCompletion = await this.openAI.chat.completions.create(
+    const openAI = await this.getOpenAI();
+    const chatCompletion = await openAI.chat.completions.create(
       {
         model: this.config.imageModel,
         ...(this.config.serviceTier
@@ -428,7 +447,7 @@ export class OpenAIInferenceClient implements InferenceClient {
         ...(this.config.useMaxCompletionTokens
           ? { max_completion_tokens: this.config.maxOutputTokens }
           : { max_tokens: this.config.maxOutputTokens }),
-        response_format: mapOpenAIResponseFormat(
+        response_format: await mapOpenAIResponseFormat(
           optsWithDefaults.schema,
           this.config.outputSchema,
         ),
@@ -467,7 +486,8 @@ export class OpenAIInferenceClient implements InferenceClient {
     inputs: string[],
   ): Promise<EmbeddingResponse> {
     const model = serverConfig.embedding.textModel;
-    const embedResponse = await this.openAI.embeddings.create({
+    const openAI = await this.getOpenAI();
+    const embedResponse = await openAI.embeddings.create({
       model: model,
       input: inputs,
       encoding_format: "float",
@@ -495,15 +515,24 @@ export interface OllamaInferenceConfig {
 }
 
 export class OllamaInferenceClient implements InferenceClient {
-  ollama: Ollama;
+  private ollamaPromise: Promise<Ollama> | undefined;
   private config: OllamaInferenceConfig;
 
   constructor(config: OllamaInferenceConfig) {
     this.config = config;
-    this.ollama = new Ollama({
-      host: config.baseUrl,
-      fetch: createCustomFetch(serverConfig.inference.fetchTimeoutSec * 1000),
-    });
+  }
+
+  private getOllama(): Promise<Ollama> {
+    this.ollamaPromise ??= import("ollama").then(
+      ({ Ollama: OllamaCtor }) =>
+        new OllamaCtor({
+          host: this.config.baseUrl,
+          fetch: createCustomFetch(
+            serverConfig.inference.fetchTimeoutSec * 1000,
+          ),
+        }),
+    );
+    return this.ollamaPromise;
   }
 
   static fromConfig(): OllamaInferenceClient {
@@ -534,14 +563,15 @@ export class OllamaInferenceClient implements InferenceClient {
     // getting here), so check it up front.
     optsWithDefaults.abortSignal?.throwIfAborted();
 
+    const ollama = await this.getOllama();
     let newAbortSignal = undefined;
     if (optsWithDefaults.abortSignal) {
       newAbortSignal = AbortSignal.any([optsWithDefaults.abortSignal]);
       newAbortSignal.onabort = () => {
-        this.ollama.abort();
+        ollama.abort();
       };
     }
-    const chatCompletion = await this.ollama.generate({
+    const chatCompletion = await ollama.generate({
       model: model,
       format: mapInferenceOutputSchema(
         {
@@ -633,7 +663,8 @@ export class OllamaInferenceClient implements InferenceClient {
   async generateEmbeddingFromText(
     inputs: string[],
   ): Promise<EmbeddingResponse> {
-    const embedding = await this.ollama.embed({
+    const ollama = await this.getOllama();
+    const embedding = await ollama.embed({
       model: serverConfig.embedding.textModel,
       input: inputs,
       // Truncate the input to fit into the model's max token limit,

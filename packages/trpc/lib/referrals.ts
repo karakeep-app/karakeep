@@ -32,7 +32,7 @@ import {
 
 import type { Context } from "../index";
 import { sendReferralRewardEmail } from "../email";
-import { stripe as defaultStripe } from "./stripe";
+import { getStripe } from "./stripe";
 
 export const REFERRAL_REWARD_MONTHS = 1;
 export const REFERRAL_HOLD_DAYS = 14;
@@ -525,7 +525,8 @@ export async function processMatureReferrals(
     return summary;
   }
 
-  const stripeClient = opts.stripe !== undefined ? opts.stripe : defaultStripe;
+  const stripeClient =
+    opts.stripe !== undefined ? opts.stripe : await getStripe();
   if (!stripeClient) {
     return summary;
   }
