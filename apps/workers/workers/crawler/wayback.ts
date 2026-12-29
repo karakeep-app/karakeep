@@ -88,16 +88,18 @@ export async function fetchWayback(ctx: CrawlContext, createdAt: Date) {
   // bytes without the Wayback toolbar or rewritten links.
   const { url, timestamp } = result.data.archived_snapshots.closest;
   const capture = new URL(url);
+  const replayBase = new URL(waybackUrl ?? "https://web.archive.org");
   const prefix = `/web/${timestamp}/`;
   if (
-    capture.host !== "web.archive.org" ||
+    (capture.host !== "web.archive.org" &&
+      capture.origin !== replayBase.origin) ||
     !capture.pathname.startsWith(prefix)
   ) {
     return null;
   }
   const replay = new URL(
     `/web/${timestamp}id_/${capture.pathname.slice(prefix.length)}`,
-    waybackUrl ?? "https://web.archive.org",
+    replayBase,
   );
   replay.search = capture.search;
   const page = await request(

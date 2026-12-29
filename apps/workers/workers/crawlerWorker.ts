@@ -833,17 +833,15 @@ const crawlAndParseUrl = traced(
       (asset) => asset?.assetId,
     );
 
-    const live = result
-      ? await raceWith(result.parsed, abortRace(abortSignal))
-      : null;
+    const { data: live, error: liveError } = result
+      ? await tryCatch(raceWith(result.parsed, abortRace(abortSignal)))
+      : { data: null, error: fetchError };
     abortSignal.throwIfAborted();
-    // A parse failure alone isn't a reason to send a URL to a third party.
-    if (result && !live) {
-      throw new Error(`[Crawler][${jobId}] The page wasn't parsed`);
-    }
+    // An HTTP error can qualify on its own. A failed parse of a 200 can't.
     const challenge =
-      isLikelyChallengePage({ title: live?.metadata.title, htmlContent }) ||
-      isLikelyChallengePage({ title: extractHtmlTitle(htmlContent) });
+      !!live &&
+      (isLikelyChallengePage({ title: live.metadata.title, htmlContent }) ||
+        isLikelyChallengePage({ title: extractHtmlTitle(htmlContent) }));
     // Precrawled archives are never re-archived by monolith after crawl, so
     // drop the (potentially multi-tens-of-MB) HTML string before asset uploads
     // and DB writes run.
@@ -864,7 +862,9 @@ const crawlAndParseUrl = traced(
         : null;
     const parsed = archived ?? live;
     if (!parsed) {
-      throw fetchError;
+      throw (
+        liveError ?? new Error(`[Crawler][${jobId}] The page wasn't parsed`)
+      );
     }
     const {
       metadata: renderMeta,

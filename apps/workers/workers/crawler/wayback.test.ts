@@ -137,7 +137,10 @@ describe("Wayback", () => {
   it.each([
     undefined,
     { ...closest, status: "404" },
-    { ...closest, url: "https://other.example/story" },
+    {
+      ...closest,
+      url: closest.url.replace("web.archive.org", "other.example"),
+    },
   ])("ignores missing or invalid captures", async (snapshot) => {
     lookup(snapshot);
     await expect(fetchWayback(ctx, saved)).resolves.toBeNull();

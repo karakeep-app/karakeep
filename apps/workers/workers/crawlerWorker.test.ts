@@ -45,7 +45,7 @@ beforeAll(async () => {
 async function setup(statusCode: number) {
   const [user] = await mocks.db
     .insert(users)
-    .values({ name: "Test", email: `test-${statusCode}@example.com` })
+    .values({ name: "Test", email: `${crypto.randomUUID()}@example.com` })
     .returning();
   const [{ id }] = await mocks.db
     .insert(bookmarks)
@@ -54,34 +54,38 @@ async function setup(statusCode: number) {
   await mocks.db
     .insert(bookmarkLinks)
     .values({ id, url, author: "Saved author" });
-  vi.spyOn(localCrawler, "fetchPage").mockResolvedValue({
+  const parse = vi.fn(async () => ({
+    metadata: { title: "Error" },
+    readableContent: { content: "<p>Error</p>" },
+    readerViewAssessment: null,
+  }));
+  vi.spyOn(localCrawler, "fetchPage").mockImplementation(async () => ({
     statusCode,
     url,
     screenshot: undefined,
     pdf: undefined,
     htmlContent: "<title>Error</title>",
-    parsed: Promise.resolve({
-      metadata: { title: "Error" },
-      readableContent: { content: "<p>Error</p>" },
-      readerViewAssessment: null,
-    }),
-  });
+    parsed: parse(),
+  }));
   fetchWayback
     .mockClear()
     .mockResolvedValueOnce(snapshot)
     .mockResolvedValue(null);
   const { run } = mocks.createRunner.mock.calls[0][1];
-  const crawl = (runNumber: number) =>
+  const crawl = (
+    runNumber: number,
+    abortSignal = new AbortController().signal,
+  ) =>
     run({
       id: "job",
       data: { bookmarkId: id, runInference: false },
       runNumber,
       priority: 0,
-      abortSignal: new AbortController().signal,
+      abortSignal,
     });
   const read = () =>
     mocks.db.query.bookmarkLinks.findFirst({ where: eq(bookmarkLinks.id, id) });
-  return { crawl, read };
+  return { crawl, read, parse };
 }
 
 test.each([404, 410])(
@@ -122,3 +126,37 @@ test.each([403, 429, 503])(
     });
   },
 );
+
+test("recovers an unparseable 404 and rethrows the parse error on an archive miss", async () => {
+  const error = new Error("Parser timed out");
+  const { crawl, read, parse } = await setup(404);
+  parse.mockRejectedValue(error);
+  await crawl(0);
+  expect(await read()).toMatchObject({
+    crawlStatusCode: 404,
+    htmlContent: snapshot.readableContent.content,
+  });
+
+  await expect(crawl(0)).rejects.toBe(error);
+  expect(fetchWayback).toHaveBeenCalledTimes(2);
+});
+
+test("does not share a successful URL just because parsing failed", async () => {
+  const error = new Error("Parser timed out");
+  const { crawl, parse } = await setup(200);
+  parse.mockRejectedValue(error);
+  await expect(crawl(0)).rejects.toBe(error);
+  expect(fetchWayback).not.toHaveBeenCalled();
+});
+
+test("cancelling during a 410 parse stops the crawl before recovery", async () => {
+  const { crawl, parse } = await setup(410);
+  const controller = new AbortController();
+  const reason = new Error("Job cancelled");
+  parse.mockImplementation(() => {
+    setImmediate(() => controller.abort(reason));
+    return Promise.withResolvers<never>().promise;
+  });
+  await expect(crawl(0, controller.signal)).rejects.toBe(reason);
+  expect(fetchWayback).not.toHaveBeenCalled();
+});
