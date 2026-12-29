@@ -1237,24 +1237,26 @@ export const bookmarksAppRouter = router({
       // params before those were stripped on save are still found.
       const urls = [...new Set([normalizedInput, normalizeUrl(input.url)])];
 
-      // A matching stored URL is one of those, plus an optional trailing slash,
-      // tracking params and hash. Look up just those variants, as a range over
-      // everything starting with the URL would read the links of all users
-      // (e.g. every saved video for https://www.youtube.com/watch).
+      // A matching stored URL is one of those, with or without a trailing slash
+      // on the path, plus optional tracking params and hash. Look up just those
+      // variants, as a range over everything starting with the URL would read
+      // the links of all users (e.g. every saved video for
+      // https://www.youtube.com/watch).
       const startsWith = (prefix: string) =>
         between(bookmarkLinks.url, prefix, `${prefix}\u{10FFFF}`);
-      const variantsOf = (url: string, paramSeparator: "?" | "&") => [
-        eq(bookmarkLinks.url, url),
-        startsWith(`${url}#`),
-        ...[...TRACKING_PARAM_PREFIXES, ...TRACKING_PARAMS].map((param) =>
-          startsWith(`${url}${paramSeparator}${param}`),
-        ),
-      ];
-      const urlVariants = urls.flatMap((url) =>
-        url.includes("?")
-          ? variantsOf(url, "&")
-          : [...variantsOf(url, "?"), ...variantsOf(`${url}/`, "?")],
-      );
+      const urlVariants = urls.flatMap((url) => {
+        const path = url.split("?", 1)[0];
+        const query = url.slice(path.length);
+        // Root URLs keep their slash when normalized, so also try without it.
+        const paths = new Set([path.replace(/\/$/, ""), path, `${path}/`]);
+        return [...paths].flatMap((p) => [
+          eq(bookmarkLinks.url, `${p}${query}`),
+          startsWith(`${p}${query}#`),
+          ...[...TRACKING_PARAM_PREFIXES, ...TRACKING_PARAMS].map((param) =>
+            startsWith(`${p}${query}${query ? "&" : "?"}${param}`),
+          ),
+        ]);
+      });
 
       // A cross join because SQLite never reorders it. With any other join, it
       // walks all of the user's bookmarks instead of using bookmarkLinks_url_idx.
