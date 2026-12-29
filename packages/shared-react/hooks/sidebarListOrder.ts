@@ -27,6 +27,7 @@ export function useSidebarListOrder(
           return;
 
         // Keep the confirmed edits visible even if the background refresh fails.
+        const interruptedRefresh = originalQuery.state.fetchStatus !== "idle";
         void queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, (settings) =>
           settings
@@ -40,9 +41,13 @@ export function useSidebarListOrder(
             : settings,
         );
         setDraft(undefined);
-        // A pending settings save will refresh its optimistic values on settle.
+        // Pending saves normally refresh settings when they settle. A reader
+        // save may already be awaiting the refresh we just cancelled.
         const mutationKey = api.users.updateSettings.mutationKey();
-        if (queryClient.isMutating({ mutationKey }) === 1) {
+        if (
+          interruptedRefresh ||
+          queryClient.isMutating({ mutationKey }) === 1
+        ) {
           void queryClient.invalidateQueries({ queryKey });
         }
       },
