@@ -77,6 +77,7 @@ function getSetprivArgs(scriptPath: string, workDir: string): string[] {
 // Checks that the rules take effect (this process's environment must not be
 // readable), and that the script still loads under them: some layouts, e.g.
 // pnpm's global store, symlink the dependencies to outside the allowed paths.
+// jsdom is loaded explicitly, since the HTML parser only imports it on demand.
 async function probe(
   setprivArgs: string[],
   scriptPath: string,
@@ -94,6 +95,7 @@ async function probe(
         `let restricted = false;
          try { fs.readFileSync("/proc/${process.pid}/environ"); } catch { restricted = true; }
          if (!restricted) throw new Error("the restrictions had no effect");
+         require("node:module").createRequire(${JSON.stringify(scriptPath)})("jsdom");
          import(${JSON.stringify(pathToFileURL(scriptPath).href)}).then(() => process.exit(0));`,
       ],
       subprocessEnv(),

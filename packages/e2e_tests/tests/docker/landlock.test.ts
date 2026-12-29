@@ -42,8 +42,14 @@ describe.each(["web", "sandbox"])("Parsers' file access (%s)", (service) => {
     const output = execFileSync(
       "docker",
       [
-        ...["compose", "exec", "-T", service],
-        ...["node", "--input-type=module", "-e", readFilesScript],
+        "compose",
+        "exec",
+        "-T",
+        service,
+        "node",
+        "--input-type=module",
+        "-e",
+        readFilesScript,
       ],
       { cwd: composeDir, encoding: "utf8" },
     );
