@@ -51,6 +51,7 @@ patchedDependencies:
   expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
   # Close shared workers started in our contexts: request routing doesn't cover
   # them, so they could reach internal addresses.
+  # Close popups opened by crawled pages for the same reason.
   # Leave targets in browser contexts created by other CDP clients alone, instead
   # of adopting them and e.g. dismissing their dialogs.
   # Don't override the user agent in web workers: the override lacks client hint

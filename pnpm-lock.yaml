@@ -206,7 +206,7 @@ pnpmfileChecksum: sha256-J+6n4x0NfmeI3bQzuxBQYsMm7bx5AnvKT4Qr56FgGoU=
 patchedDependencies:
   '@react-native-menu/menu@2.0.0': 6dd0aa63e24fcd6cbc3e458eb8dc7e82a2a9a2ba426b6ce9b9ecd84542ff600d
   expo-share-intent@9.0.0: 7a77009406d73f95d574ad39bece24ba765ae7cf262cf3e9767321e416b81f02
-  patchright-core@1.66.1: 762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc
+  patchright-core@1.66.1: fe202edbec03c8afa4c7295149790b17a1869b21c935e883d010a05db63dc21e
   react-native-blob-util@0.21.2: af2bf8bc31749190e68d9ec920b4466ba11875e4a2443b275401bce60a0d72f7
   react-native@0.88.1: 491ba7dc2b54e34aae156987bef5916ac91c2440b53b0659f7504aea21f9f361
 
@@ -28080,11 +28080,11 @@ snapshots:
       no-case: 3.0.4
       tslib: 2.8.1
 
-  patchright-core@1.66.1(patch_hash=762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc): {}
+  patchright-core@1.66.1(patch_hash=fe202edbec03c8afa4c7295149790b17a1869b21c935e883d010a05db63dc21e): {}
 
   patchright@1.66.1:
     dependencies:
-      patchright-core: 1.66.1(patch_hash=762df99329fb87a2707b0c1d007ab61000fd9b5eae74f13c8168117c85db52cc)
+      patchright-core: 1.66.1(patch_hash=fe202edbec03c8afa4c7295149790b17a1869b21c935e883d010a05db63dc21e)
 
   path-browserify@1.0.1: {}
 
