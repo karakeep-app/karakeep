@@ -41,6 +41,59 @@ const optionalStringBool = () =>
     .transform((s) => s === "true")
     .optional();
 
+// Header values can be secrets, so the errors must never include them. That's
+// also why the errors from JSON.parse and Headers, which quote their input, are
+// dropped.
+const openAIExtraHeadersSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): Record<string, string> | undefined => {
+    if (raw === undefined || raw.trim() === "") {
+      return undefined;
+    }
+
+    const fail = (message: string) => {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `OPENAI_EXTRA_HEADERS ${message}`,
+        fatal: true,
+      });
+      return z.NEVER;
+    };
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return fail("must be valid JSON");
+    }
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return fail("must be a JSON object");
+    }
+
+    const headers = parsed as Record<string, unknown>;
+    for (const [name, value] of Object.entries(headers)) {
+      try {
+        new Headers({ [name]: "" });
+      } catch {
+        return fail("contains an invalid header name");
+      }
+      if (typeof value !== "string") {
+        return fail(`must have a string value for header "${name}"`);
+      }
+      try {
+        new Headers({ [name]: value });
+      } catch {
+        return fail(`has an invalid value for header "${name}"`);
+      }
+    }
+    return headers as Record<string, string>;
+  });
+
 export const DEFAULT_TEXT_MODEL = "gpt-6-luna";
 export const DEFAULT_IMAGE_MODEL = "gpt-6-luna";
 
@@ -357,6 +410,10 @@ export const allEnv = z.object({
     z.enum(["none", "minimal", "low", "medium", "high", "xhigh"]).optional(),
     "Controls the reasoning effort for image inference (image tagging and `OCR_USE_LLM`). Separate from `OPENAI_REASONING_EFFORT` because the image model is often a non-reasoning model that rejects the parameter. Defaults to `low` with the default `INFERENCE_IMAGE_MODEL` and no `OPENAI_BASE_URL` override. Otherwise, the setting is omitted.",
     { defaultDescription: "`low` for the default model" },
+  ),
+  OPENAI_EXTRA_HEADERS: inference(
+    openAIExtraHeadersSchema,
+    'JSON object of extra HTTP headers to send with text, image and embedding requests to `OPENAI_BASE_URL`, e.g., `\'{"X-Session-Id":"my-session"}\'`. Values must be strings, and they override the headers Karakeep sends by default. If `EMBEDDING_OPENAI_BASE_URL` is set to a different URL, the headers are not sent with embedding requests. Not used with `OLLAMA_BASE_URL`.',
   ),
   OLLAMA_BASE_URL: inference(
     z.string().url().optional(),

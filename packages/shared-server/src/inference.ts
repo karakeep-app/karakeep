@@ -173,6 +173,7 @@ export interface OpenAIInferenceConfig {
   baseURL?: string;
   proxyUrl?: string;
   timeoutSec?: number;
+  extraHeaders?: Record<string, string>;
   serviceTier?: typeof serverConfig.inference.openAIServiceTier;
   textModel: string;
   imageModel: string;
@@ -197,6 +198,7 @@ export interface OpenAIEmbeddingConfig {
   baseURL?: string;
   proxyUrl?: string;
   timeoutSec?: number;
+  extraHeaders?: Record<string, string>;
 }
 
 const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
@@ -208,6 +210,7 @@ const buildOpenAIClient = (config: OpenAIEmbeddingConfig) =>
     defaultHeaders: {
       "X-Title": "Karakeep",
       "HTTP-Referer": "https://karakeep.app",
+      ...config.extraHeaders,
     },
     fetch: createCustomFetch(
       config.timeoutSec !== undefined
@@ -245,13 +248,20 @@ export class EmbeddingClientFactory {
         );
         return null;
       }
+      const baseURL =
+        serverConfig.embedding.openAIBaseUrl ??
+        serverConfig.inference.openAIBaseUrl;
       return new OpenAIEmbeddingClient({
         apiKey,
-        baseURL:
-          serverConfig.embedding.openAIBaseUrl ??
-          serverConfig.inference.openAIBaseUrl,
+        baseURL,
         proxyUrl: serverConfig.inference.openAIProxyUrl,
         timeoutSec: serverConfig.inference.openAITimeoutSec,
+        // The headers can hold credentials for the provider at OPENAI_BASE_URL,
+        // so don't send them to a different one.
+        extraHeaders:
+          baseURL === serverConfig.inference.openAIBaseUrl
+            ? serverConfig.inference.openAIExtraHeaders
+            : undefined,
       });
     }
 
@@ -351,6 +361,7 @@ export class OpenAIInferenceClient implements InferenceClient {
       baseURL: serverConfig.inference.openAIBaseUrl,
       proxyUrl: serverConfig.inference.openAIProxyUrl,
       timeoutSec: serverConfig.inference.openAITimeoutSec,
+      extraHeaders: serverConfig.inference.openAIExtraHeaders,
       serviceTier: serverConfig.inference.openAIServiceTier,
       textModel: serverConfig.inference.textModel,
       imageModel: serverConfig.inference.imageModel,
