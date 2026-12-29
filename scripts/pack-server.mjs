@@ -59,7 +59,11 @@ to install and update Karakeep. The installer sets up both services and their de
 Both packages require Node.js \`${pkg.engines.node}\`. Always run the same version of
 \`@karakeep/web\` and \`@karakeep/workers\`.
 
+The web server and workers report the package version by default. Set \`SERVER_VERSION\` to override it.
+
 ## Commands
+
+After configuring Karakeep and running database migrations, start this service with \`npx ${pkg.name}\`.
 
 ${commands.join("\n")}
 `,
@@ -127,7 +131,10 @@ await rolldown({
 cpSync("packages/db/drizzle", join(web, "drizzle"), { recursive: true });
 writeFileSync(
   join(web, "web.js"),
-  '#!/usr/bin/env node\nimport "./server.js";\n',
+  `#!/usr/bin/env node
+process.env.SERVER_VERSION ??= ${JSON.stringify(version)};
+await import("./server.js");
+`,
 );
 writeFileSync(
   join(web, "migrate.js"),
@@ -139,7 +146,12 @@ await import("./migrate.cjs");
 await pack(web, "web", {
   description:
     "Prebuilt web server, API and database migration tool for Karakeep.",
-  bin: { "karakeep-web": "web.js", "karakeep-migrate": "migrate.js" },
+  // With multiple binaries, npx selects the one matching the unscoped name.
+  bin: {
+    web: "web.js",
+    "karakeep-web": "web.js",
+    "karakeep-migrate": "migrate.js",
+  },
   dependencies: webDeps,
   bundledDependencies: bundled,
 });
@@ -183,7 +195,8 @@ writeFileSync(
   join(workers, "workers.js"),
   `#!/usr/bin/env node
 import "dotenv/config";
-import "./dist/index.js";
+process.env.SERVER_VERSION ??= ${JSON.stringify(version)};
+await import("./dist/index.js");
 `,
 );
 await pack(workers, "workers", {

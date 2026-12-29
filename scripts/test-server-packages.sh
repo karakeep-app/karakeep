@@ -17,6 +17,7 @@ npm ls --all >/dev/null
 for app in web workers; do
   grep -Fq "# @karakeep/$app" "node_modules/@karakeep/$app/README.md"
 done
+[[ node_modules/.bin/web -ef node_modules/.bin/karakeep-web ]]
 driver=patchright-core/lib/coreBundle.js
 cmp "$repo/node_modules/$driver" "node_modules/@karakeep/workers/node_modules/$driver"
 
@@ -27,17 +28,22 @@ NEXTAUTH_SECRET=$(openssl rand -hex 32)
 export NEXTAUTH_SECRET
 mkdir "$DATA_DIR"
 node_modules/.bin/karakeep-migrate
+package_version=$(node -p "require('./node_modules/@karakeep/web/package.json').version")
+expected_version=${SERVER_VERSION-$package_version}
 node_modules/.bin/karakeep-web &
 web_pid=$!
-node_modules/.bin/karakeep-workers &
+LOG_LEVEL=info node_modules/.bin/karakeep-workers > >(tee workers.log) &
 workers_pid=$!
 
 curl --retry 5 --retry-connrefused -fsS "$NEXTAUTH_URL/api/health"
+curl -fsS "$NEXTAUTH_URL/api/version" -o version.json
+[[ $(node -p "require('./version.json').version") == "$expected_version" ]]
 curl -fsS "$NEXTAUTH_URL/signin" -o signin.html
 asset=$(grep -o '/_next/static/[^"]*\.js"' signin.html | sed -n '1s/"$//p')
 curl -fsS "$NEXTAUTH_URL${asset:?Missing script in sign-in page}" -o /dev/null
 curl -fsS "$NEXTAUTH_URL/favicon.svg" -o /dev/null
 curl --retry 5 --retry-connrefused -fsS "http://127.0.0.1:$WORKERS_PORT/health"
+grep -Fq "Workers version: $expected_version" workers.log
 
 cd node_modules/@karakeep/workers
 fixtures="$repo/packages/e2e_tests"
