@@ -90,6 +90,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         val.INFERENCE_IMAGE_MODEL === DEFAULT_IMAGE_MODEL
           ? ("low" as const)
           : undefined),
+      openAIExtraHeaders: val.OPENAI_EXTRA_HEADERS,
       ollamaBaseUrl: val.OLLAMA_BASE_URL,
       ollamaKeepAlive: val.OLLAMA_KEEP_ALIVE,
       chatModel: val.CHAT_MODEL ?? val.INFERENCE_TEXT_MODEL,
