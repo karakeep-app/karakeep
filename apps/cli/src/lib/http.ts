@@ -1,3 +1,10 @@
+export function getApiHeaders(apiKey: string) {
+  return {
+    authorization: `Bearer ${apiKey}`,
+    "X-Karakeep-Client": "cli",
+  };
+}
+
 export async function getResponseError(response: Response): Promise<string> {
   let detail: string | undefined;
 

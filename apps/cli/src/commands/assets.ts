@@ -3,7 +3,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { getGlobalOptions } from "@/lib/globals";
-import { getResponseError } from "@/lib/http";
+import { getApiHeaders, getResponseError } from "@/lib/http";
 import { printObject, printStatusMessage } from "@/lib/output";
 import { Command } from "@commander-js/extra-typings";
 
@@ -31,9 +31,7 @@ assetsCmd
       const response = await fetch(
         `${globals.serverAddr}/api/v1/assets/${encodeURIComponent(id)}`,
         {
-          headers: {
-            authorization: `Bearer ${globals.apiKey}`,
-          },
+          headers: getApiHeaders(globals.apiKey),
         },
       );
       if (!response.ok) {

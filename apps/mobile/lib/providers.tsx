@@ -61,7 +61,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       client={queryClient}
       persistOptions={persistOptions}
     >
-      <TRPCSettingsProvider settings={settings} queryClient={queryClient}>
+      <TRPCSettingsProvider
+        client="mobile"
+        settings={settings}
+        queryClient={queryClient}
+      >
         <ClientConfigProvider>
           <I18nProvider>
             <OfflineDownloadSync />

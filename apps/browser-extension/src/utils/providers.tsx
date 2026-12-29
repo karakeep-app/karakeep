@@ -7,7 +7,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const { settings } = usePluginSettings();
 
   return (
-    <TRPCSettingsProvider settings={settings}>
+    <TRPCSettingsProvider client="extension" settings={settings}>
       <ThemeProvider>{children}</ThemeProvider>
     </TRPCSettingsProvider>
   );

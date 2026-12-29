@@ -1,4 +1,5 @@
 import { getGlobalOptions } from "@/lib/globals";
+import { getApiHeaders } from "@/lib/http";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 
@@ -6,21 +7,7 @@ import type { AppRouter } from "@karakeep/trpc/routers/_app";
 import { TRPC_MAX_URL_LENGTH_INTERNAL } from "@karakeep/shared/trpc";
 
 export function getAPIClient() {
-  const globals = getGlobalOptions();
-  return createTRPCClient<AppRouter>({
-    links: [
-      httpBatchLink({
-        url: `${globals.serverAddr}/api/trpc`,
-        maxURLLength: TRPC_MAX_URL_LENGTH_INTERNAL,
-        transformer: superjson,
-        headers() {
-          return {
-            authorization: `Bearer ${globals.apiKey}`,
-          };
-        },
-      }),
-    ],
-  });
+  return getAPIClientFor(getGlobalOptions());
 }
 
 export function getAPIClientFor(opts: { serverAddr: string; apiKey: string }) {
@@ -30,11 +17,7 @@ export function getAPIClientFor(opts: { serverAddr: string; apiKey: string }) {
         url: `${opts.serverAddr}/api/trpc`,
         maxURLLength: TRPC_MAX_URL_LENGTH_INTERNAL,
         transformer: superjson,
-        headers() {
-          return {
-            authorization: `Bearer ${opts.apiKey}`,
-          };
-        },
+        headers: getApiHeaders(opts.apiKey),
       }),
     ],
   });

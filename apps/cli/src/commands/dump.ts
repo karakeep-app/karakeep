@@ -3,6 +3,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { getGlobalOptions } from "@/lib/globals";
+import { getApiHeaders } from "@/lib/http";
 import {
   printErrorMessageWithReasonAndSetExitCode,
   printStatusMessage,
@@ -421,7 +422,7 @@ async function downloadAsset(
 ) {
   const url = `${serverAddr}/api/assets/${assetId}`;
   const resp = await fetch(url, {
-    headers: { authorization: `Bearer ${apiKey}` },
+    headers: getApiHeaders(apiKey),
   });
   if (!resp.ok) {
     throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
