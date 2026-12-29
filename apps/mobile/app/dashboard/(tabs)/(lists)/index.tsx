@@ -9,7 +9,9 @@ import { ProfileAvatarButton } from "@/components/settings/ProfileAvatarButton";
 import ChevronRight from "@/components/ui/ChevronRight";
 import { FAB } from "@/components/ui/FAB";
 import { GroupedHeader, GroupedListRow } from "@/components/ui/GroupedList";
+import { HeaderTextButton } from "@/components/ui/SheetHeader";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import {
   getOfflineLibraryScope,
@@ -18,10 +20,13 @@ import {
 import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
+import { cn } from "@/lib/utils";
+import { MenuView } from "@react-native-menu/menu";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArrowDownToLine,
+  ArrowUpDown,
   ChevronDown,
   ChevronUp,
   Plus,
@@ -30,7 +35,11 @@ import {
 } from "lucide-react-native";
 
 import { useBookmarkLists } from "@karakeep/shared-react/hooks/lists";
+import { useSidebarListOrder } from "@karakeep/shared-react/hooks/sidebarListOrder";
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
+import { zSidebarListOrderSchema } from "@karakeep/shared/types/users";
+import { sortListNodes } from "@karakeep/shared/utils/listOrder";
 import { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
 
 const FAVOURITE_COLOR = "#ebb434";
@@ -49,42 +58,47 @@ interface ListLink {
   collapsed: boolean;
   count?: number;
   isSmart?: boolean;
+  position?: { siblings: ZBookmarkListTreeNode[]; index: number };
 }
 
 type ListItem =
   | { kind: "header"; id: string; label: string }
   | ({ kind: "row"; isFirst: boolean; isLast: boolean } & ListLink);
 
-function byName(a: ZBookmarkListTreeNode, b: ZBookmarkListTreeNode) {
-  return a.item.name.localeCompare(b.item.name);
-}
-
 function traverseTree(
-  node: ZBookmarkListTreeNode,
+  nodes: ZBookmarkListTreeNode[],
   links: ListLink[],
   collapsedLists: Record<string, boolean>,
+  order: ZSidebarListOrder,
   listStats?: Map<string, number>,
   level = 0,
 ) {
-  links.push({
-    id: node.item.id,
-    emoji: node.item.icon,
-    name: node.item.name,
-    href: `/dashboard/lists/${node.item.id}`,
-    level,
-    numChildren: node.children?.length ?? 0,
-    collapsed: !!collapsedLists[node.item.id],
-    count: listStats ? (listStats.get(node.item.id) ?? 0) : undefined,
-    isSmart: node.item.type === "smart",
-  });
-
-  if (node.children && !collapsedLists[node.item.id]) {
-    [...node.children]
-      .sort(byName)
-      .forEach((child) =>
-        traverseTree(child, links, collapsedLists, listStats, level + 1),
+  const siblings = sortListNodes(nodes, order, listStats);
+  siblings.forEach(({ item, children }, index) => {
+    const collapsed = !!collapsedLists[item.id];
+    links.push({
+      id: item.id,
+      emoji: item.icon,
+      name: item.name,
+      href: `/dashboard/lists/${item.id}`,
+      level,
+      numChildren: children.length,
+      collapsed,
+      count: listStats ? (listStats.get(item.id) ?? 0) : undefined,
+      isSmart: item.type === "smart",
+      position: { siblings, index },
+    });
+    if (!collapsed && children.length) {
+      traverseTree(
+        children,
+        links,
+        collapsedLists,
+        order,
+        listStats,
+        level + 1,
       );
-  }
+    }
+  });
 }
 
 function toRows(links: ListLink[]): ListItem[] {
@@ -96,22 +110,63 @@ function toRows(links: ListLink[]): ListItem[] {
   }));
 }
 
+type ListSorting = ReturnType<typeof useSidebarListOrder>;
+
+function ListSortMenu({ sorting }: { sorting: ListSorting }) {
+  const { t } = useSharedTranslation();
+  const { colors } = useColorScheme();
+  const modes = zSidebarListOrderSchema.shape.mode.options;
+  return (
+    <MenuView
+      actions={modes.map((id) => ({
+        id,
+        title: t(`lists.order.${id}`),
+        state: id === sorting.order.mode ? "on" : "off",
+        attributes: { disabled: sorting.saving },
+      }))}
+      onPressAction={({ nativeEvent }) => {
+        const mode = modes.find((id) => id === nativeEvent.event);
+        if (mode) sorting.select(mode);
+      }}
+      shouldOpenOnLongPress={false}
+    >
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={t("lists.sort")}
+        className="h-9 w-9 items-center justify-center"
+      >
+        <AppIcon icon={ArrowUpDown} size={21} color={colors.foreground} />
+      </View>
+    </MenuView>
+  );
+}
+
 function ListRow({
   item,
   onToggle,
+  sorting,
 }: {
+  sorting: ListSorting;
   item: Extract<ListItem, { kind: "row" }>;
   onToggle: (id: string) => void;
 }) {
   const { colors } = useColorScheme();
   const { t } = useTranslation();
+  const { t: tShared } = useSharedTranslation();
   const hasChildren = item.numChildren > 0;
+  const position = sorting.editing ? item.position : undefined;
+  const href = position ? undefined : item.href;
 
   const content = (
     <Pressable
       accessibilityRole="button"
-      onPress={item.href ? undefined : () => onToggle(item.id)}
-      className="min-h-11 flex-row items-center gap-3 py-2.5 pr-4 active:opacity-70"
+      onPress={!href && hasChildren ? () => onToggle(item.id) : undefined}
+      accessible={!position}
+      className={cn(
+        "min-h-11 flex-row items-center gap-3 pr-4 active:opacity-70",
+        !position && "py-2.5",
+      )}
       style={{ paddingLeft: 16 + item.level * LEVEL_INDENT }}
     >
       <View className="w-6 items-center">
@@ -154,12 +209,42 @@ function ListRow({
           </Pressable>
         )}
       </View>
-      {item.count !== undefined && (
+      {!position && item.count !== undefined && (
         <Text variant="subhead" color="tertiary" className="tabular-nums">
           {item.count}
         </Text>
       )}
-      {item.href && <ChevronRight size={18} />}
+      {href && <ChevronRight size={18} />}
+      {position && position.siblings.length > 1 && (
+        <View className="flex-row">
+          {([-1, 1] as const).map((offset) => {
+            const { siblings, index } = position;
+            const disabled = sorting.saving || !siblings[index + offset];
+            return (
+              <Pressable
+                key={offset}
+                accessibilityRole="button"
+                accessibilityLabel={tShared(
+                  offset === -1 ? "lists.move_up" : "lists.move_down",
+                  { list: item.name },
+                )}
+                className="h-11 w-11 items-center justify-center active:opacity-60 disabled:opacity-30"
+                disabled={disabled}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  sorting.move(siblings, index, offset);
+                }}
+              >
+                <AppIcon
+                  icon={offset === -1 ? ChevronUp : ChevronDown}
+                  size={17}
+                  color={colors.primary}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </Pressable>
   );
 
@@ -169,8 +254,8 @@ function ListRow({
       isLast={item.isLast}
       separatorInset={SEPARATOR_INSET}
     >
-      {item.href ? (
-        <Link asChild href={item.href}>
+      {href ? (
+        <Link asChild href={href}>
           {content}
         </Link>
       ) : (
@@ -192,6 +277,14 @@ export default function Lists() {
   );
   const api = useTRPC();
   const queryClient = useQueryClient();
+  const { data: userSettings, refetch: refetchSettings } = useQuery(
+    api.users.settings.queryOptions(),
+  );
+  const { toast } = useToast();
+  const sorting = useSidebarListOrder(userSettings?.sidebarListOrder, () =>
+    toast({ message: tShared("settings.save_failed"), variant: "destructive" }),
+  );
+  const { order } = sorting;
   const { data: listStats, refetch: refetchListStats } = useQuery(
     api.lists.stats.queryOptions(),
   );
@@ -200,9 +293,10 @@ export default function Lists() {
   );
   useFocusEffect(
     useCallback(() => {
+      void refetchSettings();
       void refetchListStats();
       void refetchUserStats();
-    }, [refetchListStats, refetchUserStats]),
+    }, [refetchSettings, refetchListStats, refetchUserStats]),
   );
 
   const { settings } = useAppSettings();
@@ -250,17 +344,12 @@ export default function Lists() {
     ];
 
     const owned: ListLink[] = [];
-    Object.values(lists.root)
-      .filter((list) => list.item.userRole === "owner")
-      .sort(byName)
-      .forEach((list) =>
-        traverseTree(list, owned, collapsedLists, listStats?.stats),
-      );
+    const roots = Object.values(lists.root);
+    const ownedRoots = roots.filter((list) => list.item.userRole === "owner");
+    traverseTree(ownedRoots, owned, collapsedLists, order, listStats?.stats);
 
     const shared: ListLink[] = [];
-    const sharedRoots = Object.values(lists.root)
-      .filter((list) => list.item.userRole !== "owner")
-      .sort(byName);
+    const sharedRoots = roots.filter((list) => list.item.userRole !== "owner");
     if (sharedRoots.length > 0) {
       shared.push({
         id: "shared-section",
@@ -271,8 +360,13 @@ export default function Lists() {
         collapsed: !!collapsedLists["shared-section"],
       });
       if (!collapsedLists["shared-section"]) {
-        sharedRoots.forEach((list) =>
-          traverseTree(list, shared, collapsedLists, listStats?.stats, 1),
+        traverseTree(
+          sharedRoots,
+          shared,
+          collapsedLists,
+          order,
+          listStats?.stats,
+          1,
         );
       }
     }
@@ -301,7 +395,7 @@ export default function Lists() {
     listStats,
     userStats,
     collapsedLists,
-    colors.grey,
+    order,
     colors.icon,
     offlineLibrary.length,
     t,
@@ -319,6 +413,7 @@ export default function Lists() {
         queryClient.invalidateQueries(api.lists.list.pathFilter()),
         queryClient.invalidateQueries(api.lists.stats.pathFilter()),
         queryClient.invalidateQueries(api.users.stats.pathFilter()),
+        queryClient.invalidateQueries(api.users.settings.pathFilter()),
         queryClient.invalidateQueries(
           api.lists.getPendingInvitations.pathFilter(),
         ),
@@ -330,26 +425,53 @@ export default function Lists() {
 
   return (
     <>
-      {Platform.OS === "ios" && (
-        <Stack.Screen
-          options={{
-            headerRight: () => (
-              <View className="flex-row items-center gap-3 px-1">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("lists_tab.new_list")}
-                  hitSlop={8}
-                  className="h-9 w-9 items-center justify-center active:opacity-60"
-                  onPress={openNewList}
-                >
-                  <AppIcon icon={Plus} size={21} color={colors.foreground} />
-                </Pressable>
-                <ProfileAvatarButton />
+      <Stack.Screen
+        options={{
+          headerRight: () => {
+            if (sorting.editing) {
+              return (
+                <View className="flex-row items-center gap-1">
+                  <HeaderTextButton
+                    label={tShared("actions.cancel")}
+                    disabled={sorting.saving}
+                    onPress={sorting.cancel}
+                  />
+                  <HeaderTextButton
+                    label={tShared("lists.done")}
+                    emphasized
+                    disabled={sorting.saving}
+                    onPress={sorting.done}
+                  />
+                </View>
+              );
+            }
+            if (Platform.OS !== "ios" && !sorting.supported) return null;
+            return (
+              <View className="flex-row items-center gap-1 px-1">
+                {sorting.supported && <ListSortMenu sorting={sorting} />}
+                {Platform.OS === "ios" && (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t("lists_tab.new_list")}
+                      hitSlop={8}
+                      className="mr-2 h-9 w-9 items-center justify-center active:opacity-60"
+                      onPress={openNewList}
+                    >
+                      <AppIcon
+                        icon={Plus}
+                        size={21}
+                        color={colors.foreground}
+                      />
+                    </Pressable>
+                    <ProfileAvatarButton />
+                  </>
+                )}
               </View>
-            ),
-          }}
-        />
-      )}
+            );
+          },
+        }}
+      />
       <FlatList
         ListHeaderComponent={PendingListInvitations}
         className="h-full"
@@ -369,6 +491,7 @@ export default function Lists() {
           ) : (
             <ListRow
               item={item}
+              sorting={sorting}
               onToggle={(id) =>
                 setCollapsedLists((prev) => ({ ...prev, [id]: !prev[id] }))
               }
@@ -380,7 +503,7 @@ export default function Lists() {
         refreshing={refreshing}
         onRefresh={onRefresh}
       />
-      {Platform.OS === "android" && (
+      {Platform.OS === "android" && !sorting.editing && (
         <FAB>
           <Pressable
             accessibilityRole="button"

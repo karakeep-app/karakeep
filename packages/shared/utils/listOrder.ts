@@ -1,6 +1,20 @@
-import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
-import type { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
-import { sidebarListGroup } from "@karakeep/shared/utils/listUtils";
+import type { ZSidebarListOrder } from "../types/users";
+import type { ZBookmarkListTreeNode } from "./listUtils";
+import { sidebarListGroup } from "./listUtils";
+
+// Mirror the server's group-by-group merge for drafts and confirmed saves.
+// An omitted field means the server doesn't support ordering, even if the
+// client still has an edit from a previous settings response.
+export function mergeListOrder(
+  saved: ZSidebarListOrder | null | undefined,
+  update?: ZSidebarListOrder | null,
+) {
+  if (saved === undefined || !update) return saved;
+  return {
+    mode: update.mode,
+    groups: { ...saved?.groups, ...update.groups },
+  };
+}
 
 export function sortListNodes(
   nodes: ZBookmarkListTreeNode[],

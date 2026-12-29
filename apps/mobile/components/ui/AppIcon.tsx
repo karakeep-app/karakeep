@@ -5,6 +5,7 @@ import { SymbolView } from "expo-symbols";
 import {
   Archive,
   ArrowDownToLine,
+  ArrowUpDown,
   BookOpen,
   Bookmark,
   Check,
@@ -48,6 +49,7 @@ import {
 const SF_SYMBOLS = new Map<LucideIcon, SFSymbol>([
   [Archive, "archivebox"],
   [ArrowDownToLine, "arrow.down.circle"],
+  [ArrowUpDown, "arrow.up.arrow.down"],
   [BookOpen, "book"],
   [Bookmark, "bookmark"],
   [Check, "checkmark"],

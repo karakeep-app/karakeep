@@ -7,9 +7,8 @@ import { useBookmarkLists } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
 import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
+import { sortListNodes } from "@karakeep/shared/utils/listOrder";
 import { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
-
-import { sortListNodes } from "./listOrder";
 
 export type RenderList = (params: {
   siblings: ZBookmarkListTreeNode[];
