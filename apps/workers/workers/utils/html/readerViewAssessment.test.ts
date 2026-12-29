@@ -222,14 +222,14 @@ describe("reader view assessment", () => {
       status: "readable" as const,
       score: 90,
       reasons: ["useful_content_length" as const],
-      classifierVersion: 6,
+      classifierVersion: 7,
     };
     expect(applyChallengePageAssessment(readable, false)).toBe(readable);
     expect(applyChallengePageAssessment(readable, true)).toEqual({
       status: "not_readable",
       score: 0,
       reasons: ["useful_content_length", "challenge_page"],
-      classifierVersion: 6,
+      classifierVersion: 7,
     });
     expect(
       applyChallengePageAssessment(unavailableReaderViewAssessment(), true),
@@ -237,7 +237,7 @@ describe("reader view assessment", () => {
       status: "unavailable",
       score: 0,
       reasons: ["no_extracted_content", "challenge_page"],
-      classifierVersion: 6,
+      classifierVersion: 7,
     });
     expect(applyChallengePageAssessment(null, true)).toBeNull();
   });
@@ -247,7 +247,7 @@ describe("reader view assessment", () => {
       status: "unavailable",
       score: 0,
       reasons: ["no_extracted_content"],
-      classifierVersion: 6,
+      classifierVersion: 7,
     });
   });
 });

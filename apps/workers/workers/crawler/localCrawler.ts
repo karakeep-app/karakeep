@@ -68,9 +68,13 @@ import { downloadBanner } from "./banner";
 import { decodeHtml } from "./decodeHtml";
 import { isLikelyChallengePage } from "../utils/html/interstitials";
 import { runParseSubprocess } from "../utils/html/parseSubprocess";
+import { getSiteAdapters } from "../utils/html/sites";
 import { installRedirectGuard } from "../utils/redirectGuard";
 import { subprocessEnv } from "../utils/subprocessEnv";
 import { CAPTURED_ASSETS, span, traced } from "./common";
+
+const SITE_CONTENT_TIMEOUT_MS = 15_000;
+const SITE_CONTENT_SETTLE_MS = 1000;
 
 let initPromise: Promise<void> | null = null;
 
@@ -495,6 +499,8 @@ export const crawlPage = traced(
         ),
       );
 
+      await waitForSiteContent(ctx, activePage);
+
       log.info(`Finished waiting for the page to load.`);
 
       const [htmlContent, screenshot, pdf] = await capturePageAssets(
@@ -516,6 +522,48 @@ export const crawlPage = traced(
     }
   },
 );
+
+/**
+ * Waits for the content of sites that can still be on a loading screen after
+ * the page load wait (see `SiteAdapter.readySelector`). Gives up after
+ * SITE_CONTENT_TIMEOUT_MS, and the page is captured as it is.
+ */
+async function waitForSiteContent(
+  { abortSignal, log }: CrawlContext,
+  page: Page,
+): Promise<void> {
+  const selector = getSiteAdapters(page.url()).find(
+    (adapter) => adapter.readySelector,
+  )?.readySelector;
+  if (!selector) {
+    return;
+  }
+  const isReady = await page
+    .locator(selector)
+    .count()
+    .then((count) => count > 0)
+    // The page is navigating.
+    .catch(() => false);
+  if (isReady) {
+    return;
+  }
+  log.info(`The page is still on its loading screen. Waiting for its content.`);
+  const { error } = await tryCatch(
+    raceWith<unknown>(
+      page
+        .locator(selector)
+        .first()
+        .waitFor({ state: "attached", timeout: SITE_CONTENT_TIMEOUT_MS })
+        // Let the images and the rest of the content load.
+        .then(() => page.waitForTimeout(SITE_CONTENT_SETTLE_MS)),
+      abortRace(abortSignal),
+    ),
+  );
+  abortSignal.throwIfAborted();
+  if (error) {
+    log.warn(`The page's content didn't show up: ${error}`);
+  }
+}
 
 async function getBrowserInstance(): Promise<Browser | undefined> {
   return serverConfig.crawler.browserConnectOnDemand

@@ -13,6 +13,7 @@ import { getSiteAdapters } from "./sites";
 import {
   assessReaderViewFromExtracted,
   extractSourceDocumentSignals,
+  markAsReadable,
   unavailableReaderViewAssessment,
 } from "./readerViewAssessment";
 
@@ -295,9 +296,13 @@ export function extractReadableContent(
 
   try {
     normalizeLazyLoadImages(sourceDocument);
-    for (const adapter of getSiteAdapters(url)) {
+    const siteAdapters = getSiteAdapters(url);
+    for (const adapter of siteAdapters) {
       adapter.prepareDocument?.(sourceDocument);
     }
+    const isPost = siteAdapters.some((adapter) =>
+      adapter.isPost?.(url, sourceDocument!),
+    );
     const sourceSignals = extractSourceDocumentSignals(sourceDocument);
 
     // Defuddle clones internally and leaves `sourceDocument` intact;
@@ -355,7 +360,9 @@ export function extractReadableContent(
     );
     return {
       readableContent: { content: sanitizedBody.innerHTML },
-      readerViewAssessment,
+      readerViewAssessment: isPost
+        ? markAsReadable(readerViewAssessment)
+        : readerViewAssessment,
       published,
     };
   } finally {

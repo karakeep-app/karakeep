@@ -33,11 +33,24 @@ export interface SiteAdapter {
   provideContent?(url: string): Promise<string | null>;
 
   /**
+   * Matches an element that only exists once the page's content has rendered.
+   * For sites that can still be on a loading screen when the page looks loaded,
+   * the crawler waits (for a bounded time) for it before capturing the page.
+   */
+  readySelector?: string;
+
+  /**
    * DOM fixups before content extraction, e.g. removing site-specific hidden
    * elements or un-hiding content behind a login modal. Runs on the parsed
    * source document, which reader-view assessment also reads.
    */
   prepareDocument?(document: Document): void;
+
+  /**
+   * Whether the page is a post that rendered. Posts are often too short to
+   * score as an article, so their extracted content always counts as readable.
+   */
+  isPost?(url: string, document: Document): boolean;
 
   /**
    * Login walls, consent walls and verification pages the site serves, which
