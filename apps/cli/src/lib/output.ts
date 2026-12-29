@@ -47,7 +47,7 @@ export function printSuccess(message: string) {
  */
 export function printError(message: string) {
   return (error: object) => {
-    printErrorMessageWithReasonAndExit(message, error);
+    printErrorMessageWithReasonAndSetExitCode(message, error);
   };
 }
 
@@ -57,7 +57,7 @@ export function printError(message: string) {
  * @param message The message that will be printed as an error message
  * @param error an error object with the reason for the error
  */
-export function printErrorMessageWithReasonAndExit(
+export function printErrorMessageWithReasonAndSetExitCode(
   message: string,
   error: object,
 ) {

@@ -2,7 +2,7 @@ import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
 import {
-  printErrorMessageWithReasonAndExit,
+  printErrorMessageWithReasonAndSetExitCode,
   printStatusMessage,
 } from "@/lib/output";
 import { getAPIClient } from "@/lib/trpc";
@@ -205,7 +205,7 @@ export const wipeCmd = new Command()
       printStatusMessage(true, "Wipe completed successfully");
     } catch (error) {
       stepEndFail();
-      printErrorMessageWithReasonAndExit("Wipe failed", error as object);
+      printErrorMessageWithReasonAndSetExitCode("Wipe failed", error as object);
     }
   });
 
@@ -222,7 +222,7 @@ async function wipeRules(
         deleted++;
         onProgress?.(deleted, rules.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed deleting rule "${r.id}"`,
           e as object,
         );
@@ -230,7 +230,7 @@ async function wipeRules(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting rules",
       error as object,
     );
@@ -251,7 +251,7 @@ async function wipeFeeds(
         deleted++;
         onProgress?.(deleted, feeds.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed deleting feed "${f.id}"`,
           e as object,
         );
@@ -259,7 +259,7 @@ async function wipeFeeds(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting feeds",
       error as object,
     );
@@ -280,7 +280,7 @@ async function wipeWebhooks(
         deleted++;
         onProgress?.(deleted, webhooks.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed deleting webhook "${w.id}"`,
           e as object,
         );
@@ -288,7 +288,7 @@ async function wipeWebhooks(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting webhooks",
       error as object,
     );
@@ -309,7 +309,7 @@ async function wipePrompts(
         deleted++;
         onProgress?.(deleted, prompts.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed deleting prompt "${p.id}"`,
           e as object,
         );
@@ -317,7 +317,7 @@ async function wipePrompts(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting AI prompts",
       error as object,
     );
@@ -349,7 +349,7 @@ async function wipeBookmarks(
           deleted++;
           opts.onProgress?.(deleted, opts.total);
         } catch (e) {
-          printErrorMessageWithReasonAndExit(
+          printErrorMessageWithReasonAndSetExitCode(
             `Failed deleting bookmark "${b.id}"`,
             e as object,
           );
@@ -361,7 +361,7 @@ async function wipeBookmarks(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting bookmarks",
       error as object,
     );
@@ -403,7 +403,7 @@ async function wipeLists(
         deleted++;
         onProgress?.(deleted, lists.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed deleting list "${l.id}"`,
           e as object,
         );
@@ -411,7 +411,7 @@ async function wipeLists(
     }
     return deleted;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed deleting lists",
       error as object,
     );
@@ -424,7 +424,10 @@ async function wipeTags(api: ReturnType<typeof getAPIClient>) {
     const res = await api.tags.deleteUnused.mutate();
     return res.deletedTags;
   } catch (error) {
-    printErrorMessageWithReasonAndExit("Failed deleting tags", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed deleting tags",
+      error as object,
+    );
     throw error;
   }
 }

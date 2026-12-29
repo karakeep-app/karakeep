@@ -1,7 +1,7 @@
 import { getGlobalOptions } from "@/lib/globals";
 import {
   printError,
-  printErrorMessageWithReasonAndExit,
+  printErrorMessageWithReasonAndSetExitCode,
   printObject,
 } from "@/lib/output";
 import { getAPIClient } from "@/lib/trpc";
@@ -93,7 +93,7 @@ highlightsCmd
         }
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to list highlights",
         error as object,
       );
@@ -115,7 +115,7 @@ highlightsCmd
         printHighlightCard(highlight);
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         `Failed to get highlight with id "${id}"`,
         error as object,
       );

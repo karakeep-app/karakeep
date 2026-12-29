@@ -2,7 +2,7 @@ import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
 import {
-  printErrorMessageWithReasonAndExit,
+  printErrorMessageWithReasonAndSetExitCode,
   printStatusMessage,
 } from "@/lib/output";
 import { getAPIClient, getAPIClientFor } from "@/lib/trpc";
@@ -291,7 +291,10 @@ export const migrateCmd = new Command()
       printStatusMessage(true, "Migration completed successfully");
     } catch (error) {
       stepEndFail();
-      printErrorMessageWithReasonAndExit("Migration failed", error as object);
+      printErrorMessageWithReasonAndSetExitCode(
+        "Migration failed",
+        error as object,
+      );
     }
   });
 
@@ -303,7 +306,7 @@ async function migrateUserSettings(
     const settings = await src.users.settings.query();
     await dest.users.updateSettings.mutate(settings);
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating user settings",
       error as object,
     );
@@ -405,7 +408,7 @@ async function migrateLists(
 
     return { lists, listIdMap: created, createdCount };
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating lists",
       error as object,
     );
@@ -434,7 +437,7 @@ async function migrateFeeds(
     }
     return { idMap, count: feeds.length };
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating feeds",
       error as object,
     );
@@ -467,7 +470,7 @@ async function migratePrompts(
     // keep output concise; step wrapper prints totals
     return created;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating AI prompts",
       error as object,
     );
@@ -491,7 +494,7 @@ async function migrateWebhooks(
     }
     return created;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating webhooks",
       error as object,
     );
@@ -530,7 +533,7 @@ async function migrateTags(
     });
     return { idMap, count: srcTags.length };
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating tags",
       error as object,
     );
@@ -560,7 +563,7 @@ async function migrateRules(
         migrated++;
         onProgress?.(migrated, rules.length);
       } catch (e) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed migrating rule "${r.id}"`,
           e as object,
         );
@@ -568,7 +571,7 @@ async function migrateRules(
     }
     return migrated;
   } catch (error) {
-    printErrorMessageWithReasonAndExit(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating rule engine rules",
       error as object,
     );
@@ -795,7 +798,7 @@ async function migrateBookmarks(
               skippedAssets++;
               // Continue with next bookmark after reporting error
               // Optional: print concise error per asset
-              // printErrorMessageWithReasonAndExit(`Failed migrating asset for bookmark "${b.id}"`, e as object);
+              // printErrorMessageWithReasonAndSetExitCode(`Failed migrating asset for bookmark "${b.id}"`, e as object);
               continue;
             }
           }
@@ -832,7 +835,7 @@ async function migrateBookmarks(
         migrated++;
         opts.onProgress?.(migrated, skippedAssets, opts.total);
       } catch (error) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed migrating bookmark "${b.id}"`,
           error as object,
         );

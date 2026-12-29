@@ -1,7 +1,7 @@
 import { getGlobalOptions } from "@/lib/globals";
 import {
   printError,
-  printErrorMessageWithReasonAndExit,
+  printErrorMessageWithReasonAndSetExitCode,
   printObject,
   printSuccess,
 } from "@/lib/output";
@@ -39,7 +39,7 @@ tagsCmd
         );
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to list all tags",
         error as object,
       );
@@ -89,7 +89,7 @@ tagsCmd
         console.log();
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to get the tag",
         error as object,
       );

@@ -2,7 +2,7 @@ import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
 import {
-  printErrorMessageWithReasonAndExit,
+  printErrorMessageWithReasonAndSetExitCode,
   printObject,
   printStatusMessage,
 } from "@/lib/output";
@@ -120,7 +120,7 @@ usersCmd
         );
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to list all users",
         error as object,
       );
@@ -186,7 +186,7 @@ usersCmd
         );
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to purge bookmarks over quota",
         error as object,
       );
@@ -230,11 +230,10 @@ usersCmd
         printStatusMessage(true, `User ${user.email} deleted`);
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to delete user",
         error as object,
       );
-      process.exitCode = 1;
     }
   });
 
@@ -371,7 +370,7 @@ bookmarksCmd
         }
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to get bookmark debug info",
         error as object,
       );
@@ -388,7 +387,7 @@ bookmarksCmd
       await api.admin.adminRecrawlBookmark.mutate({ bookmarkId });
       printStatusMessage(true, "Recrawl queued successfully");
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue recrawl",
         error as object,
       );
@@ -405,7 +404,7 @@ bookmarksCmd
       await api.admin.adminReindexBookmark.mutate({ bookmarkId });
       printStatusMessage(true, "Reindex queued successfully");
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue reindex",
         error as object,
       );
@@ -425,7 +424,7 @@ bookmarksCmd
       await api.admin.adminRegenerateBookmarkEmbedding.mutate({ bookmarkId });
       printStatusMessage(true, "Embedding regeneration queued successfully");
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue embedding regeneration",
         error as object,
       );
@@ -442,7 +441,7 @@ bookmarksCmd
       await api.admin.adminRetagBookmark.mutate({ bookmarkId });
       printStatusMessage(true, "Retag queued successfully");
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue retag",
         error as object,
       );
@@ -459,7 +458,7 @@ bookmarksCmd
       await api.admin.adminResummarizeBookmark.mutate({ bookmarkId });
       printStatusMessage(true, "Resummarize queued successfully");
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue resummarize",
         error as object,
       );
@@ -542,7 +541,7 @@ jobsCmd
         );
       }
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to get background job stats",
         error as object,
       );
@@ -576,7 +575,7 @@ jobsCmd
         `Recrawl queued for links with crawl status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue mass recrawl",
         error as object,
       );
@@ -602,7 +601,7 @@ jobsCmd
         `Reindex queued for bookmarks${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue mass reindex",
         error as object,
       );
@@ -635,7 +634,7 @@ jobsCmd
         `Retag queued for bookmarks with tagging status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue mass retag",
         error as object,
       );
@@ -668,7 +667,7 @@ jobsCmd
         `Resummarize queued for bookmarks with summarization status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue mass resummarize",
         error as object,
       );
@@ -700,7 +699,7 @@ jobsCmd
         `Embedding regeneration queued for bookmarks with embedding status ${status}${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue embedding regeneration",
         error as object,
       );
@@ -726,7 +725,7 @@ jobsCmd
         `Asset reprocessing queued for assets${modifiedWithinStatusSuffix(opts.modifiedWithin)}`,
       );
     } catch (error) {
-      printErrorMessageWithReasonAndExit(
+      printErrorMessageWithReasonAndSetExitCode(
         "Failed to queue asset reprocessing",
         error as object,
       );
@@ -752,7 +751,7 @@ if (process.env.KARAKEEP_CLOUD === "1") {
         await api.admin.forceStripeSync.mutate({ userId });
         printStatusMessage(true, "Stripe sync completed successfully");
       } catch (error) {
-        printErrorMessageWithReasonAndExit(
+        printErrorMessageWithReasonAndSetExitCode(
           "Failed to sync user with Stripe",
           error as object,
         );
