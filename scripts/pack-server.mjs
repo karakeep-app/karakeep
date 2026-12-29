@@ -63,6 +63,8 @@ The web server and workers report the package version by default. Set \`SERVER_V
 
 ## Commands
 
+After configuring Karakeep and running database migrations, start this service with \`npx ${pkg.name}\`.
+
 ${commands.join("\n")}
 `,
   );
@@ -144,7 +146,12 @@ await import("./migrate.cjs");
 await pack(web, "web", {
   description:
     "Prebuilt web server, API and database migration tool for Karakeep.",
-  bin: { "karakeep-web": "web.js", "karakeep-migrate": "migrate.js" },
+  // With multiple binaries, npx selects the one matching the unscoped name.
+  bin: {
+    web: "web.js",
+    "karakeep-web": "web.js",
+    "karakeep-migrate": "migrate.js",
+  },
   dependencies: webDeps,
   bundledDependencies: bundled,
 });

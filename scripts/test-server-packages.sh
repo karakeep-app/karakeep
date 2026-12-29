@@ -17,6 +17,7 @@ npm ls --all >/dev/null
 for app in web workers; do
   grep -Fq "# @karakeep/$app" "node_modules/@karakeep/$app/README.md"
 done
+[[ node_modules/.bin/web -ef node_modules/.bin/karakeep-web ]]
 driver=patchright-core/lib/coreBundle.js
 cmp "$repo/node_modules/$driver" "node_modules/@karakeep/workers/node_modules/$driver"
 
