@@ -33,12 +33,14 @@ import { useClientConfig } from "@/lib/client-config";
 import { useSharedTranslation, useTranslation } from "@/lib/i18n/hooks";
 import { isUnreachableError } from "@/lib/pendingBookmarks";
 import { useColorScheme } from "@/lib/useColorScheme";
+import { useQuery } from "@tanstack/react-query";
 import { toast as sonnerToast } from "sonner-native";
 
 import {
   useCreateBookmark,
   useDeleteBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { pickSampleBookmarkUrl } from "@karakeep/shared/utils/onboarding";
 
@@ -56,7 +58,12 @@ function useSlides() {
   const { t } = useTranslation();
   const { t: tShared } = useSharedTranslation();
   const { inference } = useClientConfig();
-  const autoTagging = inference.isConfigured && inference.enableAutoTagging;
+  const api = useTRPC();
+  const { data: userSettings } = useQuery(api.users.settings.queryOptions());
+  const autoTagging =
+    inference.isConfigured &&
+    inference.enableAutoTagging &&
+    userSettings?.autoTaggingEnabled !== false;
 
   return [
     {
@@ -282,7 +289,8 @@ export default function Onboarding() {
               />
             )}
             <Text
-              className="text-center font-semibold text-background"
+              // Full width, or Android cuts off the last word after saving fails.
+              className="flex-1 text-center font-semibold text-background"
               maxFontSizeMultiplier={MAX_CONTROL_SCALE}
             >
               {isLast ? t("onboarding.add_bookmark") : t("onboarding.continue")}

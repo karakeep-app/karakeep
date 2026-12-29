@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth/client";
 import useBulkActionsStore from "@/lib/bulkActions";
 import { useBookmarkBulkMutations } from "@/lib/hooks/useBookmarkBulkActions";
 import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationStore";
+import { useOnboardingStore } from "@/lib/store/useOnboardingStore";
 import { useHotkeys } from "react-hotkeys-hook";
 import { toast } from "sonner";
 
@@ -629,7 +630,12 @@ export function useBookmarkKeyboardNavigation({
     (state) => state.newItemDialogOpen,
   );
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const disabled = shortcutsDialogOpen || newItemDialogOpen || deleteDialogOpen;
+  const onboardingOpen = useOnboardingStore((state) => state.open);
+  const disabled =
+    shortcutsDialogOpen ||
+    newItemDialogOpen ||
+    deleteDialogOpen ||
+    onboardingOpen;
   const hasBookmarks = bookmarks.length > 0;
   const canMutateBookmark = useBookmarkOwnership();
   const isBulkEditEnabled = useBulkActionsStore(

@@ -10,12 +10,14 @@ import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { useOnboardingStore } from "@/lib/store/useOnboardingStore";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
   useCreateBookmark,
   useDeleteBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { pickSampleBookmarkUrl } from "@karakeep/shared/utils/onboarding";
 
@@ -30,7 +32,13 @@ import {
 function useSlides() {
   const { t } = useTranslation();
   const { inference } = useClientConfig();
-  const autoTagging = inference.isConfigured && inference.enableAutoTagging;
+  const api = useTRPC();
+  // The admin pages, which also show the dialog, have no user settings context.
+  const { data: userSettings } = useQuery(api.users.settings.queryOptions());
+  const autoTagging =
+    inference.isConfigured &&
+    inference.enableAutoTagging &&
+    userSettings?.autoTaggingEnabled !== false;
 
   return [
     {
@@ -151,7 +159,7 @@ function Slides({ onDone }: { onDone: () => void }) {
           // It's negative in right to left languages.
           const current = Math.round(Math.abs(el.scrollLeft) / el.clientWidth);
           setIndex(current);
-          setFurthest(Math.max(furthest, current));
+          setFurthest((previous) => Math.max(previous, current));
         }}
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
       >

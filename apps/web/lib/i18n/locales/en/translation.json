@@ -1898,7 +1898,7 @@
     "auto_tags_title": "Tags are automatic",
     "auto_tags_body": "AI reads what you save and tags it by topic. You can still add or remove tags yourself.",
     "tags_title": "Tag by topic",
-    "tags_body": "Tags say what a bookmark is about. If your server has AI set up, it adds them for you.",
+    "tags_body": "Tags say what a bookmark is about. With AI tagging on, Karakeep adds them for you.",
     "lists_title": "Lists are up to you",
     "lists_body": "Make lists for trips, projects, or hobbies. A bookmark can be in several lists at once.",
     "smart_lists_title": "Manual or smart",
