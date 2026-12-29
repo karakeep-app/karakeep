@@ -1,12 +1,20 @@
 ---
 sidebar_position: 8
 slug: import
+description: Import bookmarks into Karakeep from Chrome, Firefox, Pocket, Omnivore, Instagram, TikTok, Linkwarden, Instapaper, Readwise Reader, and more.
 ---
 
 # Import your library
 
+Karakeep can import bookmarks from:
 
-Karakeep supports importing bookmarks using the Netscape HTML Format, Pocket's new CSV format & Omnivore's JSONs. Titles, tags and addition date will be preserved during the import. An automatically created list will contain all the imported bookmarks.
+- Browsers such as Chrome and Firefox, and any other app that exports an HTML bookmarks file (the Netscape format)
+- Pocket, Instapaper, Matter, mymind and Readwise Reader (CSV)
+- Omnivore, Linkwarden, Tab Session Manager and other Karakeep accounts (JSON)
+- OneTab (text)
+- Instagram Saved (HTML) and TikTok Favorites (JSON)
+
+Titles, tags and the date you saved each bookmark are kept when the export includes them. An automatically created list will contain all the imported bookmarks.
 
 :::info
 All the URLs in the bookmarks file will be added automatically, you will not be able to pick and choose which bookmarks to import!
@@ -38,6 +46,18 @@ All the URLs in the bookmarks file will be added automatically, you will not be 
 - This will give you a zip file with all your data.
 - The zip file contains a lot of JSONs in the format `metadata_*.json`. You can either import every JSON file manually, or merge the JSONs into a single JSON file and import that.
 - To  merge the JSONs into a single JSON file, you can use the following command in the unzipped directory: `jq -r '.[]' metadata_*.json | jq -s > omnivore.json` and then import the `omnivore.json` file. You'll need to have the [jq](https://github.com/jqlang/jq) tool installed.
+
+## Import from Instagram
+
+- In Instagram's [Accounts Center](https://accountscenter.instagram.com), go to "Your information and permissions" and export your information. Only "Saved" is needed. Pick `HTML` as the format and `All time` as the date range.
+- Unzip the file. Your saved posts are in `your_instagram_activity/saved/saved_posts.html`, and your collections in `saved_collections.html` next to it.
+- To import them, go to the settings and click "Instagram Saved". Select both files together to also get a list for each collection.
+
+## Import from TikTok
+
+- Request a download of your TikTok data, and pick `JSON` as the format.
+- Unzip the file and you'll get a `user_data_tiktok.json` file.
+- To import it, go to the settings and click "TikTok Favorites". Only your favorite videos are imported, not the ones you liked.
 
 ## Import using the CLI
 

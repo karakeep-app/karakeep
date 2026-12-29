@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import UserOptions from "@/components/settings/UserOptions";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("settings.preferences.title")} | Karakeep`,
   };
 }
 
 export default async function PreferencesPage() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return (
     <SettingsPage
       title={t("settings.preferences.title")}

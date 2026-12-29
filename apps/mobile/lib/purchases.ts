@@ -4,6 +4,7 @@ import Purchases from "react-native-purchases";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import type { ZClientConfig } from "@karakeep/shared/types/config";
 
 import { useClientConfig } from "./client-config";
 
@@ -38,6 +39,18 @@ export async function resetPurchasesUser() {
 }
 
 /**
+ * Whether this build can sell subscriptions on this platform for a server with
+ * the given config.
+ */
+export function canPurchaseInApp({ revenueCat }: ZClientConfig) {
+  return (
+    !!REVENUECAT_API_KEY &&
+    revenueCat.isConfigured &&
+    revenueCat.purchasePlatforms.some((p) => p === Platform.OS)
+  );
+}
+
+/**
  * In-app purchases are available when this build ships a RevenueCat key and
  * the connected server is set up to receive them (i.e. the hosted service)
  * and has enabled purchases for this platform. Self-hosted servers never get
@@ -46,10 +59,7 @@ export async function resetPurchasesUser() {
 export function useInAppPurchases() {
   const api = useTRPC();
   const config = useClientConfig();
-  const isSupported =
-    !!REVENUECAT_API_KEY &&
-    config.revenueCat.isConfigured &&
-    config.revenueCat.purchasePlatforms.some((p) => p === Platform.OS);
+  const isSupported = canPurchaseInApp(config);
   const { data: user } = useQuery({
     ...api.users.whoami.queryOptions(),
     enabled: isSupported,

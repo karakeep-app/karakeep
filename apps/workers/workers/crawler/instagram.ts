@@ -13,8 +13,8 @@ import { db } from "@karakeep/db";
 import { assets, bookmarkLinks } from "@karakeep/db/schema";
 import { silentDeleteAsset } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import type { InferenceClient } from "@karakeep/shared/inference";
-import { InferenceClientFactory } from "@karakeep/shared/inference";
+import type { InferenceClient } from "@karakeep/shared-server/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
 import logger from "@karakeep/shared/logger";
 import { buildOCRPrompt } from "@karakeep/shared/prompts";
 

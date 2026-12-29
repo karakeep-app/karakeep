@@ -1,17 +1,12 @@
-import { isDeepStrictEqual } from "node:util";
 import { and, eq } from "drizzle-orm";
 
 import { db as globalDb, DB } from "@karakeep/db";
-import {
-  bookmarks,
-  ruleEngineRulesTable,
-  tagsOnBookmarks,
-} from "@karakeep/db/schema";
+import { bookmarks, tagsOnBookmarks } from "@karakeep/db/schema";
 import {
   buildCrawlIdempotencyKey,
   LowPriorityCrawlerQueue,
   QueuePriority,
-  RuleEngineQueue,
+  SearchIndexingQueue,
 } from "@karakeep/shared-server";
 import { EnqueueOptions } from "@karakeep/shared/queueing";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -20,12 +15,12 @@ import {
   RuleEngineCondition,
   RuleEngineEvent,
   RuleEngineRule,
-  zRuleEngineRuleEventSchema,
 } from "@karakeep/shared/types/rules";
 
 import { AuthedContext } from "..";
 import { List } from "../models/lists";
 import { RuleEngineRuleModel } from "../models/rules";
+import { doesEventMatchRule, triggerRuleEngineOnEvent } from "./ruleEvents";
 
 async function fetchBookmark(db: AuthedContext["db"], bookmarkId: string) {
   return await db.query.bookmarks.findFirst({
@@ -45,16 +40,6 @@ async function fetchBookmark(db: AuthedContext["db"], bookmarkId: string) {
           rssFeedId: true,
         },
       },
-      user: {
-        columns: {},
-        with: {
-          rules: {
-            with: {
-              actions: true,
-            },
-          },
-        },
-      },
     },
   });
 }
@@ -70,7 +55,7 @@ export interface RuleEngineEvaluationResult {
 export class RuleEngine {
   private constructor(
     private ctx: AuthedContext,
-    private bookmark: Omit<ReturnedBookmark, "user">,
+    private bookmark: ReturnedBookmark,
     private rules: RuleEngineRule[],
   ) {}
 
@@ -88,53 +73,7 @@ export class RuleEngine {
     ruleEvent: RuleEngineRule["event"],
     event: RuleEngineEvent,
   ) {
-    if (
-      ruleEvent.type === event.type &&
-      "listIds" in ruleEvent &&
-      (event.type === "addedToList" || event.type === "removedFromList")
-    ) {
-      return ruleEvent.listIds.includes(event.listId);
-    }
-    return isDeepStrictEqual(ruleEvent, event);
-  }
-
-  /**
-   * Checks whether any enabled rule for the given user matches any of the events.
-   * Only fetches the minimal data needed (rule events, no actions or bookmark data).
-   */
-  static async matchesAnyRule(
-    userId: string,
-    events: RuleEngineEvent[],
-    db: DB = globalDb,
-  ): Promise<boolean> {
-    if (events.length === 0) {
-      return false;
-    }
-
-    const enabledRules = await db.query.ruleEngineRulesTable.findMany({
-      where: and(
-        eq(ruleEngineRulesTable.userId, userId),
-        eq(ruleEngineRulesTable.enabled, true),
-      ),
-      columns: {
-        event: true,
-      },
-    });
-    return enabledRules.some((rule) => {
-      let parsedEvent: unknown;
-      try {
-        parsedEvent = JSON.parse(rule.event);
-      } catch {
-        return false;
-      }
-      const ruleEvent = zRuleEngineRuleEventSchema.safeParse(parsedEvent);
-      if (!ruleEvent.success) {
-        return false;
-      }
-      return events.some((event) =>
-        this.doesEventMatchRule(ruleEvent.data, event),
-      );
-    });
+    return doesEventMatchRule(ruleEvent, event);
   }
 
   /**
@@ -148,11 +87,7 @@ export class RuleEngine {
     opts?: EnqueueOptions,
     db: DB = globalDb,
   ): Promise<void> {
-    if (!(await this.matchesAnyRule(userId, events, db))) {
-      return;
-    }
-
-    await RuleEngineQueue.enqueue({ bookmarkId, events }, opts);
+    return triggerRuleEngineOnEvent(userId, bookmarkId, events, opts, db);
   }
 
   static async forBookmark(
@@ -265,10 +200,22 @@ export class RuleEngine {
     });
   }
 
+  /**
+   * Unlike triggerSearchReindex, this doesn't set an idempotency key. The change
+   * that triggered the rule queues a reindex too, which is often already running
+   * with the old tags by now, and this one would be dropped as its duplicate.
+   */
+  private async reindexBookmark() {
+    await SearchIndexingQueue.enqueue(
+      { bookmarkId: this.bookmark.id, type: "index" },
+      { groupId: this.bookmark.userId },
+    );
+  }
+
   async executeAction(action: RuleEngineAction): Promise<string> {
     switch (action.type) {
       case "addTag": {
-        await this.ctx.db
+        const added = await this.ctx.db
           .insert(tagsOnBookmarks)
           .values([
             {
@@ -277,18 +224,26 @@ export class RuleEngine {
               tagId: action.tagId,
             },
           ])
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ tagId: tagsOnBookmarks.tagId });
+        if (added.length > 0) {
+          await this.reindexBookmark();
+        }
         return `Added tag ${action.tagId}`;
       }
       case "removeTag": {
-        await this.ctx.db
+        const removed = await this.ctx.db
           .delete(tagsOnBookmarks)
           .where(
             and(
               eq(tagsOnBookmarks.tagId, action.tagId),
               eq(tagsOnBookmarks.bookmarkId, this.bookmark.id),
             ),
-          );
+          )
+          .returning({ tagId: tagsOnBookmarks.tagId });
+        if (removed.length > 0) {
+          await this.reindexBookmark();
+        }
         return `Removed tag ${action.tagId}`;
       }
       case "addToList": {

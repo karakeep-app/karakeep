@@ -55,6 +55,8 @@ export interface SearchOptions {
   filter?: FilterQuery[];
   limit?: number;
   offset?: number;
+  // Rank matches before pagination, using sort to break ties.
+  rankByRelevance?: boolean;
   sort?: { field: SortableAttributes; order: SortOrder }[];
 }
 
@@ -83,6 +85,11 @@ export interface DeleteDocumentsOptions extends IndexingOptions {
 }
 
 export interface SearchIndexClient {
+  /**
+   * True when the backend searches the primary database directly, so there's
+   * nothing to index and indexing jobs can be skipped.
+   */
+  readonly skipsIndexing?: boolean;
   addDocuments(
     documents: BookmarkSearchDocument[],
     options?: IndexingOptions,

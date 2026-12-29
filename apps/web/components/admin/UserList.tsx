@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
+import { Badge } from "@/components/ui/badge";
 import { ButtonWithTooltip } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import {
@@ -25,19 +26,13 @@ import { z } from "zod";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { zAdminUserSchema } from "@karakeep/shared/types/admin";
+import { formatBytes } from "@karakeep/shared/utils/formatBytes";
 
 import ActionConfirmingDialog from "../ui/action-confirming-dialog";
 import AddUserDialog from "./AddUserDialog";
 import { AdminCard } from "./AdminCard";
 import ResetPasswordDialog from "./ResetPasswordDialog";
 import UpdateUserDialog from "./UpdateUserDialog";
-
-function toHumanReadableSize(size: number) {
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
-  if (size === 0) return "0 Bytes";
-  const i = Math.floor(Math.log(size) / Math.log(1024));
-  return (size / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
-}
 
 type AdminUser = z.infer<typeof zAdminUserSchema>;
 type UserDialog = "delete" | "resetPassword" | "edit";
@@ -63,16 +58,23 @@ const UserRow = memo(function UserRow({
 }) {
   return (
     <TableRow>
-      <TableCell className="py-1">{u.name}</TableCell>
+      <TableCell className="py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {u.name}
+          {u.blocked && (
+            <Badge variant="destructive">{t("admin.users_list.blocked")}</Badge>
+          )}
+        </div>
+      </TableCell>
       <TableCell className="py-1">{u.email}</TableCell>
       <TableCell className="py-1">
         {stats.numBookmarks} /{" "}
         {u.bookmarkQuota ?? t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">
-        {toHumanReadableSize(stats.assetSizes)} /{" "}
+        {formatBytes(stats.assetSizes, { fixedDecimals: true })} /{" "}
         {u.storageQuota
-          ? toHumanReadableSize(u.storageQuota)
+          ? formatBytes(u.storageQuota, { fixedDecimals: true })
           : t("admin.users_list.unlimited")}
       </TableCell>
       <TableCell className="py-1">
@@ -248,10 +250,7 @@ export default function UsersSection() {
           />
           <UpdateUserDialog
             key={`edit-${selectedUser.id}`}
-            userId={selectedUser.id}
-            currentRole={selectedUser.role!}
-            currentQuota={selectedUser.bookmarkQuota}
-            currentStorageQuota={selectedUser.storageQuota}
+            user={selectedUser}
             open={activeDialog?.type === "edit"}
             setOpen={setDialogOpen("edit", selectedUser.id)}
             onCloseAutoFocus={restoreFocus}

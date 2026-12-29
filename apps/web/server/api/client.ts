@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { getServerAuthSession } from "@/server/auth";
 import { getClientIp } from "@/server/clientIp";
@@ -64,3 +65,12 @@ const createCaller = createCallerFactory(appRouter);
 export const api = createCaller(createContext);
 
 export const createTrcpClientFromCtx = createCaller;
+
+// Request-scoped cached SSR reads deduplicated across layouts, pages, and
+// generateMetadata within a single render pass.
+export const getCachedUserSettings = cache(() => api.users.settings());
+export const getCachedLists = cache(() => api.lists.list());
+export const getCachedList = cache((listId: string) =>
+  api.lists.get({ listId }),
+);
+export const getCachedTag = cache((tagId: string) => api.tags.get({ tagId }));

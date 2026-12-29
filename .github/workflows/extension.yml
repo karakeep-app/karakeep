@@ -17,6 +17,9 @@ jobs:
       - name: Setup
         uses: $/tooling/github/setup
 
+      - name: Build tRPC declaration types
+        run: pnpm exec turbo run build:types --filter=@karakeep/trpc
+
       - name: Build the extension (chrome)
         working-directory: apps/browser-extension
         run: pnpm run build --outDir dist-chrome

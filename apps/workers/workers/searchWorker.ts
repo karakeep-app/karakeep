@@ -66,10 +66,25 @@ async function runIndex(
   bookmarkId: string,
   batch: boolean,
 ) {
+  // Loading the content can be slow, so do it before reading everything else.
+  // Jobs for the same bookmark can run at the same time, and the one that
+  // submits its document last wins. Reading the bookmark right before that
+  // keeps an older job from overwriting newer changes.
+  const source = await db.query.bookmarks.findFirst({
+    where: eq(bookmarks.id, bookmarkId),
+    columns: { userId: true },
+    with: {
+      link: { columns: { contentAssetId: true, htmlContent: true } },
+    },
+  });
+  const linkContent = source?.link
+    ? await Bookmark.getBookmarkPlainTextContent(source.link, source.userId)
+    : null;
+
   const bookmark = await db.query.bookmarks.findFirst({
     where: eq(bookmarks.id, bookmarkId),
     with: {
-      link: true,
+      link: { columns: { htmlContent: false } },
       text: true,
       asset: true,
       tagsOnBookmarks: {
@@ -95,10 +110,7 @@ async function runIndex(
           url: bookmark.link.url,
           linkTitle: bookmark.link.title,
           description: bookmark.link.description,
-          content: await Bookmark.getBookmarkPlainTextContent(
-            bookmark.link,
-            bookmark.userId,
-          ),
+          content: linkContent,
           publisher: bookmark.link.publisher,
           author: bookmark.link.author,
           datePublished: bookmark.link.datePublished,
@@ -171,6 +183,12 @@ async function runSearchIndexing(job: DequeuedJob<ZSearchIndexingRequest>) {
   if (!searchClient) {
     logger.debug(
       `[search][${jobId}] Search is not configured, nothing to do now`,
+    );
+    return;
+  }
+  if (searchClient.skipsIndexing) {
+    logger.debug(
+      `[search][${jobId}] Search backend doesn't need indexing, nothing to do now`,
     );
     return;
   }

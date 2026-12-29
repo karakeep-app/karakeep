@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
 
 import useAppSettings from "./settings";
 import { buildApiHeaders } from "./utils";
@@ -41,20 +43,24 @@ export function useServerVersion() {
 }
 
 /**
- * Hook to determine the appropriate archived filter value based on user settings.
- * Returns `false` to hide archived bookmarks, or `undefined` to show all bookmarks.
+ * Whether a list or tag shows its archived bookmarks. Follows the user's
+ * setting (or shows them, if that's all the list can match) until toggled for
+ * the screen. `archived` is the matching bookmarks query filter.
  */
-export function useArchiveFilter(): {
-  archived: false | undefined;
-  isLoading: boolean;
-} {
+export function useShowArchived(listQuery?: string | null) {
   const api = useTRPC();
   const { data: userSettings, isLoading } = useQuery(
     api.users.settings.queryOptions(),
   );
+  const [override, setOverride] = useState<boolean>();
+  const showArchived =
+    override ??
+    (userSettings?.archiveDisplayBehaviour === "show" ||
+      isArchiveOnlyQuery(listQuery));
   return {
-    archived:
-      userSettings?.archiveDisplayBehaviour === "show" ? undefined : false,
+    archived: showArchived ? undefined : (false as const),
     isLoading,
+    showArchived,
+    toggleShowArchived: () => setOverride(!showArchived),
   };
 }

@@ -1,3 +1,5 @@
+import type { TRPCError } from "@trpc/server";
+import { getErrorShape } from "@trpc/server/unstable-core-do-not-import";
 import { eq } from "drizzle-orm";
 import {
   afterEach,
@@ -19,9 +21,18 @@ import {
 } from "@karakeep/db/schema";
 import * as sharedServer from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import type { InferenceClient } from "@karakeep/shared/inference";
-import { InferenceClientFactory } from "@karakeep/shared/inference";
-import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import type { InferenceClient } from "@karakeep/shared-server/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
+import {
+  BookmarkTypes,
+  MAX_BOOKMARK_ASSET_CONTENT_LENGTH,
+  MAX_BOOKMARK_AUTHOR_LENGTH,
+  MAX_BOOKMARK_DESCRIPTION_LENGTH,
+  MAX_BOOKMARK_FILE_NAME_LENGTH,
+  MAX_BOOKMARK_PUBLISHER_LENGTH,
+  MAX_BOOKMARK_URL_LENGTH,
+  MAX_BOOKMARK_SUMMARY_LENGTH,
+} from "@karakeep/shared/types/bookmarks";
 
 import { WebhooksService } from "../models/webhooks.service";
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -424,6 +435,47 @@ describe("Bookmark Routes", () => {
     }
   });
 
+  test<CustomTestContext>("rssFeedId filter paginates past bookmarks imported more than once", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const feedId = await createTestFeed(
+      apiCallers[0],
+      "Test Feed",
+      "https://rss-feed.com",
+    );
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const bookmark = await api.createBookmark({
+        url: `https://rss-feed.com/${i}`,
+        type: BookmarkTypes.LINK,
+        createdAt: new Date(Date.UTC(2026, 0, 10 - i)),
+      });
+      ids.push(bookmark.id);
+    }
+    // The newest bookmark comes from two feed entries with the same link.
+    await db.insert(rssFeedImportsTable).values(
+      [ids[0], ...ids].map((bookmarkId, i) => ({
+        rssFeedId: feedId,
+        entryId: `entry-${i}`,
+        bookmarkId,
+      })),
+    );
+
+    const page1 = await api.getBookmarks({ rssFeedId: feedId, limit: 2 });
+    expect(page1.bookmarks.map((b) => b.id)).toEqual([ids[0], ids[1]]);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2 = await api.getBookmarks({
+      rssFeedId: feedId,
+      limit: 2,
+      cursor: page1.nextCursor,
+    });
+    expect(page2.bookmarks.map((b) => b.id)).toEqual([ids[2]]);
+    expect(page2.nextCursor).toBeNull();
+  });
+
   test<CustomTestContext>("update tags", async ({ apiCallers }) => {
     const api = apiCallers[0].bookmarks;
     const createdBookmark = await api.createBookmark({
@@ -757,6 +809,94 @@ describe("Bookmark Routes", () => {
     expect(bookmark.content.text).toEqual("WORLD HELLO");
   });
 
+  describe("field length limits", () => {
+    const tooLong = (max: number) => "a".repeat(max + 1);
+    const longUrl = `https://example.com/#${tooLong(MAX_BOOKMARK_URL_LENGTH)}`;
+
+    test<CustomTestContext>("create rejects oversized fields", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const text = { type: BookmarkTypes.TEXT, text: "text" } as const;
+      const asset = {
+        type: BookmarkTypes.ASSET,
+        assetType: "pdf",
+        assetId: "asset-id",
+      } as const;
+
+      for (const input of [
+        { type: BookmarkTypes.LINK, url: longUrl } as const,
+        { ...text, summary: tooLong(MAX_BOOKMARK_SUMMARY_LENGTH) },
+        { ...text, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
+        { ...asset, sourceUrl: tooLong(MAX_BOOKMARK_URL_LENGTH) },
+        { ...asset, fileName: tooLong(MAX_BOOKMARK_FILE_NAME_LENGTH) },
+      ]) {
+        await expect(api.createBookmark(input)).rejects.toThrow(/too_big/);
+      }
+    });
+
+    test<CustomTestContext>("update rejects oversized fields and accepts the maximum", async ({
+      apiCallers,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const { id: bookmarkId } = await api.createBookmark({
+        type: BookmarkTypes.LINK,
+        url: "https://example.com",
+      });
+
+      for (const [field, max] of [
+        ["summary", MAX_BOOKMARK_SUMMARY_LENGTH],
+        ["description", MAX_BOOKMARK_DESCRIPTION_LENGTH],
+        ["author", MAX_BOOKMARK_AUTHOR_LENGTH],
+        ["publisher", MAX_BOOKMARK_PUBLISHER_LENGTH],
+      ] as const) {
+        await expect(
+          api.updateBookmark({ bookmarkId, [field]: tooLong(max) }),
+        ).rejects.toThrow(/too_big/);
+        await api.updateBookmark({ bookmarkId, [field]: "a".repeat(max) });
+      }
+      await expect(
+        api.updateBookmark({ bookmarkId, url: longUrl }),
+      ).rejects.toThrow(/too_big/);
+      await expect(
+        api.updateBookmark({
+          bookmarkId,
+          assetContent: tooLong(MAX_BOOKMARK_ASSET_CONTENT_LENGTH),
+        }),
+      ).rejects.toThrow(/too_big/);
+    });
+
+    test<CustomTestContext>("stored values over the limits stay readable and don't block other edits", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const { id: bookmarkId } = await api.createBookmark({
+        type: BookmarkTypes.LINK,
+        url: "https://example.com",
+      });
+      // Crawling and AI summaries aren't bound by the request limits.
+      const summary = tooLong(MAX_BOOKMARK_SUMMARY_LENGTH);
+      const description = tooLong(MAX_BOOKMARK_DESCRIPTION_LENGTH);
+      await db
+        .update(bookmarks)
+        .set({ summary })
+        .where(eq(bookmarks.id, bookmarkId));
+      await db
+        .update(bookmarkLinks)
+        .set({ description })
+        .where(eq(bookmarkLinks.id, bookmarkId));
+
+      await api.updateBookmark({ bookmarkId, title: "New title" });
+
+      expect(await api.getBookmark({ bookmarkId })).toMatchObject({
+        title: "New title",
+        summary,
+        content: { description },
+      });
+    });
+  });
+
   test<CustomTestContext>("privacy", async ({ apiCallers }) => {
     const user1Bookmark = await apiCallers[0].bookmarks.createBookmark({
       type: BookmarkTypes.LINK,
@@ -834,6 +974,67 @@ describe("Bookmark Routes", () => {
       type: BookmarkTypes.LINK,
     });
     expect(bookmark3User1.alreadyExists).toEqual(false);
+  });
+
+  test<CustomTestContext>("strips tracking params from links and dedups on the clean URL", async ({
+    apiCallers,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const first = await api.createBookmark({
+      url: "https://example.com/post?id=1&utm_source=newsletter",
+      type: BookmarkTypes.LINK,
+    });
+    assert(first.content.type === BookmarkTypes.LINK);
+    expect(first.content.url).toEqual("https://example.com/post?id=1");
+
+    const second = await api.createBookmark({
+      url: "https://example.com/post?fbclid=abc&id=1",
+      type: BookmarkTypes.LINK,
+    });
+    expect(second.alreadyExists).toEqual(true);
+    expect(second.id).toEqual(first.id);
+
+    const bareHost = await api.createBookmark({
+      url: "https://example.com?utm_source=rss",
+      type: BookmarkTypes.LINK,
+    });
+    const bareHostAgain = await api.createBookmark({
+      url: "https://example.com",
+      type: BookmarkTypes.LINK,
+    });
+    expect(bareHostAgain.alreadyExists).toEqual(true);
+    expect(bareHostAgain.id).toEqual(bareHost.id);
+
+    expect(
+      (
+        await api.checkUrl({
+          url: "https://example.com/post?id=1&gclid=xyz",
+        })
+      ).bookmarkId,
+    ).toEqual(first.id);
+  });
+
+  test<CustomTestContext>("dedups against links saved with tracking params before they were stripped", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].bookmarks;
+    const legacyUrl = "https://example.com/post?utm_source=rss&id=1";
+    const legacy = await api.createBookmark({
+      url: "https://example.com/post?id=1",
+      type: BookmarkTypes.LINK,
+    });
+    await db
+      .update(bookmarkLinks)
+      .set({ url: legacyUrl })
+      .where(eq(bookmarkLinks.id, legacy.id));
+
+    const resaved = await api.createBookmark({
+      url: legacyUrl,
+      type: BookmarkTypes.LINK,
+    });
+    expect(resaved.alreadyExists).toEqual(true);
+    expect(resaved.id).toEqual(legacy.id);
   });
 
   test<CustomTestContext>("re-saving a link restores and refreshes the existing bookmark", async ({
@@ -1026,12 +1227,14 @@ describe("Bookmark Routes", () => {
     }
   });
 
-  // Ensure that the pagination returns all the results
+  // Ensure that pagination returns all results in exact order for both desc and asc,
+  // including tie-breaking on same-second timestamps
   test<CustomTestContext>("pagination", async ({ apiCallers, db }) => {
     const user = await apiCallers[0].users.whoami();
     let now = 100_000;
 
-    const bookmarkWithDate = (date_ms: number) => ({
+    const bookmarkWithDate = (date_ms: number, id?: string) => ({
+      ...(id ? { id } : {}),
       userId: user.id,
       createdAt: new Date(date_ms),
       type: BookmarkTypes.TEXT as const,
@@ -1044,20 +1247,38 @@ describe("Bookmark Routes", () => {
       now -= 1000;
       values.push(bookmarkWithDate(now));
     }
-    // Another ten but at the same second
+    // Another 14 at the same second, including mixed-case/underscore IDs to verify
+    // SQLite BINARY collation order matches the in-memory tie-breaker
     for (let i = 0; i < 10; i++) {
       values.push(bookmarkWithDate(now));
     }
-    // And then another one with a second afterwards
+    for (const id of ["tie_A", "tie_B", "tie_a", "tie_z"]) {
+      values.push(bookmarkWithDate(now, id));
+    }
+    // And then another 10 with a second in between
     for (let i = 0; i < 10; i++) {
       now -= 1000;
       values.push(bookmarkWithDate(now));
     }
-    // In total, we should have 31 bookmarks
+    // In total, we should have 35 bookmarks
 
     const inserted = await db.insert(bookmarks).values(values).returning();
 
-    const validateWithLimit = async (limit: number) => {
+    const compareIdsBinary = (a: string, b: string) =>
+      a < b ? -1 : a > b ? 1 : 0;
+
+    const expectedDesc = [...inserted]
+      .sort((a, b) => {
+        const timeDiff = b.createdAt.getTime() - a.createdAt.getTime();
+        return timeDiff !== 0 ? timeDiff : compareIdsBinary(b.id, a.id);
+      })
+      .map((b) => b.id);
+    const expectedAsc = [...expectedDesc].reverse();
+
+    const validateWithLimit = async (
+      limit: number,
+      sortOrder: "desc" | "asc",
+    ) => {
       const results: string[] = [];
       let cursor = undefined;
 
@@ -1068,6 +1289,7 @@ describe("Bookmark Routes", () => {
         const res = await apiCallers[0].bookmarks.getBookmarks({
           limit,
           cursor,
+          sortOrder,
           useCursorV2: true,
         });
         results.push(...res.bookmarks.map((b) => b.id));
@@ -1075,14 +1297,18 @@ describe("Bookmark Routes", () => {
         i++;
       } while (cursor && i < 100);
 
-      expect(results.sort()).toEqual(inserted.map((b) => b.id).sort());
+      expect(results).toEqual(
+        sortOrder === "desc" ? expectedDesc : expectedAsc,
+      );
     };
 
-    await validateWithLimit(1);
-    await validateWithLimit(2);
-    await validateWithLimit(3);
-    await validateWithLimit(10);
-    await validateWithLimit(100);
+    for (const sortOrder of ["desc", "asc"] as const) {
+      await validateWithLimit(1, sortOrder);
+      await validateWithLimit(2, sortOrder);
+      await validateWithLimit(3, sortOrder);
+      await validateWithLimit(10, sortOrder);
+      await validateWithLimit(100, sortOrder);
+    }
   });
 
   test<CustomTestContext>("getBookmark", async ({ apiCallers }) => {
@@ -1499,6 +1725,44 @@ describe("Bookmark Routes", () => {
       ).rejects.toThrow(
         /Bookmark quota exceeded. You can only have 2 bookmarks./,
       );
+    });
+
+    test<CustomTestContext>("tells clients which quota they ran into", async ({
+      apiCallers,
+      db,
+    }) => {
+      // Importing the router up front would load it before the queue mocks.
+      const { appRouter } = await import("./_app");
+      const api = apiCallers[0].bookmarks;
+      const errorShapeOf = async (request: Promise<unknown>) => {
+        const error = await request.then(
+          () => assert.fail("Expected the request to fail"),
+          (e: TRPCError) => e,
+        );
+        return getErrorShape({
+          config: appRouter._def._config,
+          error,
+          type: "mutation",
+          path: "bookmarks.createBookmark",
+          input: undefined,
+          ctx: undefined,
+        });
+      };
+
+      await db.update(users).set({ bookmarkQuota: 0 });
+      // The message and the code are what older clients rely on.
+      expect(
+        await errorShapeOf(
+          api.createBookmark({ type: BookmarkTypes.TEXT, text: "note" }),
+        ),
+      ).toMatchObject({
+        message: "Bookmark quota exceeded. You can only have 0 bookmarks.",
+        data: { code: "FORBIDDEN", httpStatus: 403, bookmarkQuota: 0 },
+      });
+
+      expect(
+        await errorShapeOf(api.getBookmark({ bookmarkId: "missing" })),
+      ).toMatchObject({ data: { code: "NOT_FOUND", bookmarkQuota: null } });
     });
 
     test<CustomTestContext>("create bookmark with quota limit - different types", async ({
@@ -2053,6 +2317,136 @@ describe("Bookmark Routes", () => {
         url: "https://example.com/page#section",
       });
       expect(result.bookmarkId).toEqual(bookmark.id);
+    });
+
+    test<CustomTestContext>("matches links saved with tracking params", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      const bookmark = await api.createBookmark({
+        url: "https://example.com/page",
+        type: BookmarkTypes.LINK,
+      });
+      // Links saved before tracking params were stripped still carry them.
+      await db
+        .update(bookmarkLinks)
+        .set({ url: "https://example.com/page?utm_source=rss" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+
+      const result = await api.checkUrl({
+        url: "https://example.com/page?utm_source=rss",
+      });
+      expect(result.bookmarkId).toEqual(bookmark.id);
+
+      // Tracking params before the real ones, so the cleaned URL isn't a
+      // prefix of the stored one.
+      await db
+        .update(bookmarkLinks)
+        .set({ url: "https://example.com/page?utm_source=rss&id=1" })
+        .where(eq(bookmarkLinks.id, bookmark.id));
+      expect(
+        (
+          await api.checkUrl({
+            url: "https://example.com/page?utm_source=rss&id=1",
+          })
+        ).bookmarkId,
+      ).toEqual(bookmark.id);
+    });
+
+    test<CustomTestContext>("only matches URL variants of the same page", async ({
+      apiCallers,
+      db,
+    }) => {
+      const [api, otherApi] = apiCallers.map((c) => c.bookmarks);
+      const bookmark = await api.createBookmark({
+        url: "https://placeholder.example.com",
+        type: BookmarkTypes.LINK,
+      });
+
+      const cases: [stored: string, checked: string, matches: boolean][] = [
+        ["https://example.com/page/", "https://example.com/page", true],
+        ["https://example.com/page#a", "https://example.com/page", true],
+        ["https://example.com/page/#a", "https://example.com/page#b", true],
+        ["https://example.com/page?fbclid=1", "https://example.com/page", true],
+        [
+          "https://example.com/page/?utm_source=rss&gclid=1#a",
+          "https://example.com/page",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1#a",
+          "https://example.com/page?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1&utm_source=rss",
+          "https://example.com/page?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page/?id=1",
+          "https://example.com/page/?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page/?id=1&utm_source=rss#a",
+          "https://example.com/page?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1",
+          "https://example.com/page/?id=1",
+          true,
+        ],
+        [
+          "https://example.com/page?id=1/",
+          "https://example.com/page?id=1",
+          false,
+        ],
+        ["https://example.com/", "https://example.com", true],
+        ["https://example.com", "https://example.com/", true],
+        ["https://example.com#a", "https://example.com/", true],
+        ["https://example.com?utm_source=rss", "https://example.com/", true],
+        ["https://example.com?id=1", "https://example.com/?id=1", true],
+        ["https://example.community/", "https://example.com/", false],
+        ["https://example.com/#a", "https://example.com/", true],
+        ["https://example.com/?utm_source=rss", "https://example.com/", true],
+        ["https://example.com/page", "https://example.com/", false],
+        ["https://example.com/?id=1", "https://example.com/", false],
+        ["https://example.com/page?id=1", "https://example.com/page", false],
+        [
+          "https://example.com/page?utm_source=rss&id=1",
+          "https://example.com/page",
+          false,
+        ],
+        ["https://example.com/page/sub", "https://example.com/page", false],
+        [
+          "https://example.com/page?id=12",
+          "https://example.com/page?id=1",
+          false,
+        ],
+        [
+          "https://example.com/page?id=1&b=2",
+          "https://example.com/page?id=1",
+          false,
+        ],
+      ];
+      for (const [stored, checked, matches] of cases) {
+        // Set the URL directly, as tracking params are stripped on creation.
+        await db
+          .update(bookmarkLinks)
+          .set({ url: stored })
+          .where(eq(bookmarkLinks.id, bookmark.id));
+
+        const message = `stored ${stored}, checked ${checked}`;
+        expect(await api.checkUrl({ url: checked }), message).toEqual({
+          bookmarkId: matches ? bookmark.id : null,
+        });
+        expect(await otherApi.checkUrl({ url: checked }), message).toEqual({
+          bookmarkId: null,
+        });
+      }
     });
 
     test<CustomTestContext>("does not match different URLs on same domain", async ({

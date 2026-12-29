@@ -2,417 +2,11 @@ import crypto from "node:crypto";
 import path from "path";
 import { z } from "zod";
 
-const stringBool = (defaultValue: string) =>
-  z
-    .string()
-    .prefault(defaultValue)
-    .refine((s) => s === "true" || s === "false")
-    .transform((s) => s === "true");
-
-const optionalStringBool = () =>
-  z
-    .string()
-    .refine((s) => s === "true" || s === "false")
-    .transform((s) => s === "true")
-    .optional();
-
-/**
- * The headers are pasted from a browser's devtools, so a Cookie among them is
- * the norm — which is why a malformed value is reported as a zod issue with a
- * fixed message. Throwing (or letting JSON.parse throw) would put the value
- * itself, session cookie and all, into the crash log.
- */
-export const instagramHeadersSchema = z
-  .string()
-  .optional()
-  .transform((s, ctx) => {
-    const invalid = () => {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          "CRAWLER_INSTAGRAM_HEADERS_JSON must be a JSON object of string values",
-      });
-      return z.NEVER;
-    };
-    if (!s) return {};
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(s);
-    } catch {
-      return invalid();
-    }
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      Array.isArray(parsed) ||
-      Object.values(parsed).some((v) => typeof v !== "string")
-    ) {
-      return invalid();
-    }
-    return parsed as Record<string, string>;
-  });
-
-const allEnv = z.object({
-  PORT: z.coerce.number().default(3000),
-  WORKERS_HOST: z.string().default("127.0.0.1"),
-  WORKERS_PORT: z.coerce.number().default(0),
-  WORKERS_ENABLED_WORKERS: z
-    .string()
-    .prefault("")
-    .transform((val) =>
-      val
-        .split(",")
-        .map((w) => w.trim())
-        .filter((w) => w),
-    ),
-  WORKERS_DISABLED_WORKERS: z
-    .string()
-    .prefault("")
-    .transform((val) =>
-      val
-        .split(",")
-        .map((w) => w.trim())
-        .filter((w) => w),
-    ),
-  API_URL: z.string().url().default("http://localhost:3000"),
-  NEXTAUTH_URL: z
-    .string()
-    .url()
-    .prefault("http://localhost:3000")
-    .transform((s) => s.replace(/\/+$/, "")),
-  NEXTAUTH_SECRET: z.string().optional(),
-  AUTH_TRUSTED_ORIGINS: z
-    .string()
-    .default("*")
-    .transform((val) =>
-      val
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    ),
-  DISABLE_SIGNUPS: stringBool("false"),
-  DISABLE_PASSWORD_AUTH: stringBool("false"),
-  OAUTH_AUTO_REDIRECT: stringBool("false"),
-  OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING: stringBool("false"),
-  OAUTH_WELLKNOWN_URL: z.string().url().optional(),
-  OAUTH_CLIENT_SECRET: z.string().optional(),
-  OAUTH_CLIENT_ID: z.string().optional(),
-  OAUTH_SCOPE: z.string().default("openid email profile"),
-  OAUTH_TOKEN_ENDPOINT_AUTH_METHOD: z
-    .enum(["client_secret_basic", "client_secret_post"])
-    .default("client_secret_basic"),
-  OAUTH_PROVIDER_NAME: z.string().default("Custom Provider"),
-  TURNSTILE_SITE_KEY: z.string().optional(),
-  TURNSTILE_SECRET_KEY: z.string().optional(),
-  OPENAI_API_KEY: z.string().optional(),
-  OPENAI_BASE_URL: z.string().url().optional(),
-  OPENAI_PROXY_URL: z.string().url().optional(),
-  OPENAI_TIMEOUT_SEC: z.coerce.number().positive().optional(),
-  OPENAI_SERVICE_TIER: z.enum(["auto", "default", "flex"]).optional(),
-  OPENAI_REASONING_EFFORT: z
-    .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
-    .optional(),
-  OPENAI_IMAGE_REASONING_EFFORT: z
-    .enum(["none", "minimal", "low", "medium", "high", "xhigh"])
-    .optional(),
-  OLLAMA_BASE_URL: z.string().url().optional(),
-  OLLAMA_KEEP_ALIVE: z.string().optional(),
-  CHAT_ENABLED: stringBool("false"),
-  CHAT_MODEL: z.string().optional(),
-  SEMANTIC_SEARCH_ENABLED: stringBool("true"),
-  INFERENCE_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
-  INFERENCE_FETCH_TIMEOUT_SEC: z.coerce.number().default(300),
-  INFERENCE_TEXT_MODEL: z.string().default("gpt-6-luna"),
-  INFERENCE_IMAGE_MODEL: z.string().default("gpt-4o-mini"),
-  INFERENCE_AUDIO_MODEL: z.string().default("whisper-1"),
-  EMBEDDING_ENABLE_AUTO_INDEXING: optionalStringBool(),
-  EMBEDDING_OPENAI_API_KEY: z.string().optional(),
-  EMBEDDING_OPENAI_BASE_URL: z.string().url().optional(),
-  EMBEDDING_TEXT_MODEL: z.string().default("text-embedding-3-small"),
-  EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE: z.coerce
-    .number()
-    .int()
-    .positive()
-    .optional(),
-  EMBEDDING_DIMENSIONS: z.coerce.number().default(1536),
-  EMBEDDING_CONTEXT_LENGTH: z.coerce.number().int().positive().default(8000),
-  EMBEDDING_NUM_WORKERS: z.coerce.number().default(1),
-  EMBEDDING_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
-  INFERENCE_CONTEXT_LENGTH: z.coerce.number().default(2048),
-  INFERENCE_MAX_OUTPUT_TOKENS: z.coerce.number().default(2048),
-  INFERENCE_USE_MAX_COMPLETION_TOKENS: optionalStringBool(),
-  INFERENCE_SUPPORTS_STRUCTURED_OUTPUT: optionalStringBool(),
-  INFERENCE_OUTPUT_SCHEMA: z
-    .enum(["structured", "json", "plain"])
-    .default("structured"),
-  INFERENCE_ENABLE_AUTO_TAGGING: stringBool("true"),
-  INFERENCE_ENABLE_AUTO_SUMMARIZATION: stringBool("false"),
-  OCR_CACHE_DIR: z.string().optional(),
-  OCR_LANGS: z
-    .string()
-    .prefault("eng")
-    .transform((val) => val.split(",")),
-  OCR_CONFIDENCE_THRESHOLD: z.coerce.number().default(50),
-  OCR_USE_LLM: stringBool("false"),
-  CRAWLER_HEADLESS_BROWSER: stringBool("true"),
-  BROWSER_WEB_URL: z.string().optional(),
-  BROWSER_WEBSOCKET_URL: z.string().optional(),
-  BROWSER_CONNECT_ONDEMAND: stringBool("false"),
-  BROWSER_COOKIE_PATH: z.string().optional(),
-  CRAWLER_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
-  CRAWLER_NAVIGATE_TIMEOUT_SEC: z.coerce.number().default(30),
-  CRAWLER_CHALLENGE_WAIT_SEC: z.coerce.number().default(15),
-  CRAWLER_BROWSER_TIMEZONE: z
-    .string()
-    .refine(
-      (tz) => {
-        try {
-          new Intl.DateTimeFormat("en-US", { timeZone: tz });
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      { message: "must be a valid IANA timezone (e.g. America/New_York)" },
-    )
-    .optional(),
-  CRAWLER_NUM_WORKERS: z.coerce.number().default(1),
-  INFERENCE_NUM_WORKERS: z.coerce.number().default(1),
-  SEARCH_NUM_WORKERS: z.coerce.number().default(50),
-  SEARCH_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
-  SEARCH_WARM_ON_FOCUS: stringBool("false"),
-  WEBHOOK_NUM_WORKERS: z.coerce.number().default(1),
-  ASSET_PREPROCESSING_NUM_WORKERS: z.coerce.number().default(1),
-  ASSET_PREPROCESSING_JOB_TIMEOUT_SEC: z.coerce.number().default(60),
-  ASSET_PREPROCESSING_PDF_PARSER_MEM_LIMIT_MB: z.coerce.number().default(1024),
-  RULE_ENGINE_NUM_WORKERS: z.coerce.number().default(1),
-  CRAWLER_DOWNLOAD_BANNER_IMAGE: stringBool("true"),
-  CRAWLER_STORE_SCREENSHOT: stringBool("true"),
-  CRAWLER_FULL_PAGE_SCREENSHOT: stringBool("false"),
-  CRAWLER_STORE_PDF: stringBool("false"),
-  CRAWLER_FULL_PAGE_ARCHIVE: stringBool("false"),
-  CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB: z.coerce.number().default(0),
-  CRAWLER_VIDEO_DOWNLOAD: stringBool("false"),
-  CRAWLER_INSTAGRAM_ENABLED: stringBool("false"),
-  CRAWLER_INSTAGRAM_TRANSCRIBE: stringBool("false"),
-  CRAWLER_INSTAGRAM_TRANSCRIBE_MAX_DURATION_SEC: z.coerce
-    .number()
-    .positive()
-    .default(15 * 60),
-  CRAWLER_INSTAGRAM_DESCRIBE_IMAGES: stringBool("false"),
-  CRAWLER_INSTAGRAM_MAX_IMAGES: z.coerce.number().int().positive().default(10),
-  CRAWLER_INSTAGRAM_OCR_DETAIL: z.enum(["low", "high", "auto"]).default("low"),
-  CRAWLER_INSTAGRAM_HEADERS_JSON: instagramHeadersSchema,
-  CRAWLER_VIDEO_DOWNLOAD_MAX_SIZE: z.coerce.number().default(50),
-  CRAWLER_VIDEO_DOWNLOAD_TIMEOUT_SEC: z.coerce.number().default(10 * 60),
-  CRAWLER_VIDEO_DOWNLOAD_ON_DEMAND: optionalStringBool(),
-  CRAWLER_ENABLE_ADBLOCKER: stringBool("true"),
-  CRAWLER_ENABLE_AUTOCONSENT: stringBool("true"),
-  CRAWLER_YTDLP_ARGS: z
-    .string()
-    .prefault("")
-    .transform((t) => t.split("%%").filter((a) => a)),
-  CRAWLER_MONOLITH_TIMEOUT_SEC: z.coerce.number().default(5),
-  CRAWLER_MONOLITH_ARGS: z
-    .string()
-    .prefault("")
-    .transform((t) => t.split("%%").filter((a) => a)),
-  CRAWLER_PARSER_MEM_LIMIT_MB: z.coerce.number().default(512),
-  CRAWLER_PARSE_TIMEOUT_SEC: z.coerce.number().default(60),
-  CRAWLER_SCREENSHOT_TIMEOUT_SEC: z.coerce.number().default(5),
-  CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC: z.coerce.number().default(1),
-  CRAWLER_DOMAIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().min(1).optional(),
-  CRAWLER_DOMAIN_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().min(1).optional(),
-  CRAWLER_PREFLIGHT_USER_AGENT: z.string().optional(),
-  SANDBOX_REMOTE_SERVER_ENABLED: stringBool("false"),
-  SANDBOX_REMOTE_URL: z.string().url().optional(),
-  SANDBOX_REMOTE_TOKEN: z
-    .string()
-    // It's sent as a bearer token, so it must use the bearer token alphabet.
-    .regex(
-      /^[A-Za-z0-9._~+/-]+=*$/,
-      "SANDBOX_REMOTE_TOKEN can only contain letters, digits and . _ ~ + / - (optionally followed by =)",
-    )
-    .optional(),
-  LOG_LEVEL: z.string().default("debug"),
-  // https://no-color.org/: any nonempty value disables colors.
-  NO_COLOR: z.string().optional().transform(Boolean),
-  DEMO_MODE: stringBool("false"),
-  DEMO_MODE_EMAIL: z.string().optional(),
-  DEMO_MODE_PASSWORD: z.string().optional(),
-  DEGRADED_MODE: stringBool("false"),
-  DATA_DIR: z.string().default(""),
-  ASSETS_DIR: z.string().optional(),
-  MAX_ASSET_SIZE_MB: z.coerce.number().default(50),
-  HTML_CONTENT_SIZE_INLINE_THRESHOLD_BYTES: z.coerce.number().default(5 * 1024),
-  INFERENCE_LANG: z.string().default("english"),
-  WEBHOOK_TIMEOUT_SEC: z.coerce.number().default(5),
-  WEBHOOK_RETRY_TIMES: z.coerce.number().int().min(0).default(3),
-  MAX_RSS_FEEDS_PER_USER: z.coerce.number().default(1000),
-  MAX_WEBHOOKS_PER_USER: z.coerce.number().default(100),
-  // Legal
-  TERMS_OF_SERVICE_URL: z.string().url().optional(),
-  PRIVACY_POLICY_URL: z.string().url().optional(),
-  ALLOW_SIGNIN_PAGE_INDEXING: stringBool("false"),
-
-  // Build only flag
-  SERVER_VERSION: z.string().optional(),
-  CHANGELOG_VERSION: z.string().optional(),
-  DISABLE_NEW_RELEASE_CHECK: stringBool("false"),
-
-  // A flag to detect if the user is running in the old separete containers setup
-  USING_LEGACY_SEPARATE_CONTAINERS: stringBool("false"),
-
-  // Prometheus metrics configuration
-  PROMETHEUS_AUTH_TOKEN: z.string().optional(),
-
-  // Email configuration
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().optional().default(587),
-  SMTP_SECURE: stringBool("false"),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASSWORD: z.string().optional(),
-  SMTP_FROM: z.string().optional(),
-
-  // Problem reports
-  PROBLEM_REPORTS_EMAIL: z.string().email().optional(),
-  EMAIL_VERIFICATION_REQUIRED: stringBool("false"),
-
-  // Asset storage configuration
-  ASSET_STORE_S3_ENDPOINT: z.string().optional(),
-  ASSET_STORE_S3_REGION: z.string().optional(),
-  ASSET_STORE_S3_BUCKET: z.string().optional(),
-  ASSET_STORE_S3_ACCESS_KEY_ID: z.string().optional(),
-  ASSET_STORE_S3_SECRET_ACCESS_KEY: z.string().optional(),
-  ASSET_STORE_S3_FORCE_PATH_STYLE: stringBool("false"),
-  ASSET_STORE_S3_PRESIGNED_URLS: stringBool("false"),
-
-  // Rate limiting configuration
-  RATE_LIMITING_ENABLED: stringBool("false"),
-  // Comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-For entries
-  // are trusted when working out a request's client IP. "private" expands to
-  // the loopback and private-network ranges; "none" trusts nothing. Only
-  // needed for chains of proxies: the one connecting to Karakeep never shows
-  // up in the header. Defaults to "none" because trusting private ranges lets
-  // clients on them pick their own IP.
-  TRUSTED_PROXIES: z
-    .string()
-    .default("none")
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .pipe(
-      z.array(
-        z.union([
-          z.literal("private"),
-          z.literal("none"),
-          z.ipv4(),
-          z.ipv6(),
-          z.cidrv4(),
-          z.cidrv6(),
-        ]),
-        {
-          error:
-            'TRUSTED_PROXIES must be a comma-separated list of IPs, CIDR ranges, "private" or "none"',
-        },
-      ),
-    ),
-
-  // Redis configuration
-  REDIS_URL: z.string().url().optional(),
-
-  // Stripe configuration
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_PUBLISHABLE_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  STRIPE_PRICE_ID: z.string().optional(),
-  STRIPE_YEARLY_PRICE_ID: z.string().optional(),
-
-  // RevenueCat (mobile in-app purchases) configuration
-  REVENUECAT_PROJECT_ID: z.string().optional(),
-  REVENUECAT_SECRET_API_KEY: z.string().optional(),
-  REVENUECAT_WEBHOOK_AUTH_TOKEN: z.string().optional(),
-  REVENUECAT_ENTITLEMENT_ID: z.string().default("pro"),
-  // App Store review and TestFlight purchase in the sandbox against the
-  // production server, so sandbox purchases need to grant the paid tier
-  // unless explicitly disabled.
-  REVENUECAT_ALLOW_SANDBOX_PURCHASES: stringBool("true"),
-  // The platforms whose mobile apps offer purchases (e.g. "ios,android").
-  // None by default, so app builds can ship before billing gets enabled.
-  REVENUECAT_PURCHASE_PLATFORMS: z
-    .string()
-    .prefault("")
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .pipe(z.array(z.enum(["ios", "android"]))),
-
-  FREE_QUOTA_BOOKMARK_LIMIT: z.coerce.number().optional(),
-  FREE_QUOTA_ASSET_SIZE_BYTES: z.coerce.number().optional(),
-  FREE_BROWSER_CRAWLING_ENABLED: optionalStringBool(),
-  PAID_QUOTA_BOOKMARK_LIMIT: z.coerce.number().optional(),
-  PAID_QUOTA_ASSET_SIZE_BYTES: z.coerce.number().optional(),
-  PAID_BROWSER_CRAWLING_ENABLED: optionalStringBool(),
-
-  // Proxy configuration
-  CRAWLER_HTTP_PROXY: z
-    .string()
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .optional(),
-  CRAWLER_HTTPS_PROXY: z
-    .string()
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .optional(),
-  CRAWLER_NO_PROXY: z
-    .string()
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .optional(),
-  CRAWLER_ALLOWED_INTERNAL_HOSTNAMES: z
-    .string()
-    .transform((val) =>
-      val
-        .split(",")
-        .map((p) => p.trim())
-        .filter((p) => p),
-    )
-    .optional(),
-
-  // Database configuration
-  DB_WAL_MODE: stringBool("false"),
-  DB_CACHE_SIZE_MB: z.coerce.number().int().positive().default(16),
-
-  // OpenTelemetry tracing configuration
-  OTEL_TRACING_ENABLED: stringBool("false"),
-  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: z.string().url().optional(),
-  OTEL_SERVICE_NAME: z.string().default("karakeep"),
-  OTEL_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1.0),
-
-  // Event logging configuration
-  EVENT_LOGS_ENABLED: stringBool("false"),
-  OTEL_EVENT_LOGS_EXPORT_ENABLED: stringBool("false"),
-  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: z.string().url().optional(),
-});
+import {
+  allEnv,
+  DEFAULT_TEXT_MODEL,
+  DEFAULT_IMAGE_MODEL,
+} from "./configSchema";
 
 const serverConfigSchema = allEnv.transform((val, ctx) => {
   const obj = {
@@ -448,6 +42,9 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
         tokenEndpointAuthMethod: val.OAUTH_TOKEN_ENDPOINT_AUTH_METHOD,
         name: val.OAUTH_PROVIDER_NAME,
       },
+      mcp: {
+        enabled: val.MCP_SERVER_ENABLED,
+      },
       turnstile: {
         enabled: val.TURNSTILE_SITE_KEY !== undefined,
         siteKey: val.TURNSTILE_SITE_KEY,
@@ -480,8 +77,20 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       openAIProxyUrl: val.OPENAI_PROXY_URL,
       openAITimeoutSec: val.OPENAI_TIMEOUT_SEC,
       openAIServiceTier: val.OPENAI_SERVICE_TIER,
-      openAIReasoningEffort: val.OPENAI_REASONING_EFFORT,
-      openAIImageReasoningEffort: val.OPENAI_IMAGE_REASONING_EFFORT,
+      // Default to low effort only for our default models on OpenAI itself, as
+      // non-reasoning models and other providers may reject the parameter.
+      openAIReasoningEffort:
+        val.OPENAI_REASONING_EFFORT ??
+        (!val.OPENAI_BASE_URL && val.INFERENCE_TEXT_MODEL === DEFAULT_TEXT_MODEL
+          ? ("low" as const)
+          : undefined),
+      openAIImageReasoningEffort:
+        val.OPENAI_IMAGE_REASONING_EFFORT ??
+        (!val.OPENAI_BASE_URL &&
+        val.INFERENCE_IMAGE_MODEL === DEFAULT_IMAGE_MODEL
+          ? ("low" as const)
+          : undefined),
+      openAIExtraHeaders: val.OPENAI_EXTRA_HEADERS,
       ollamaBaseUrl: val.OLLAMA_BASE_URL,
       ollamaKeepAlive: val.OLLAMA_KEEP_ALIVE,
       chatModel: val.CHAT_MODEL ?? val.INFERENCE_TEXT_MODEL,
@@ -680,7 +289,12 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       webhookSecret: val.STRIPE_WEBHOOK_SECRET,
       priceId: val.STRIPE_PRICE_ID,
       yearlyPriceId: val.STRIPE_YEARLY_PRICE_ID,
+      apiBaseUrl: val.STRIPE_API_BASE_URL,
       isConfigured: !!val.STRIPE_SECRET_KEY && !!val.STRIPE_PUBLISHABLE_KEY,
+    },
+    referrals: {
+      enabled: val.REFERRALS_ENABLED,
+      rewardCheckIntervalSec: val.REFERRALS_REWARD_CHECK_INTERVAL_SEC,
     },
     revenueCat: {
       projectId: val.REVENUECAT_PROJECT_ID,
@@ -781,6 +395,15 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     });
     return z.NEVER;
   }
+  if (obj.referrals.enabled && !obj.stripe.isConfigured) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "To enable referrals (REFERRALS_ENABLED), Stripe must be configured",
+      fatal: true,
+    });
+    return z.NEVER;
+  }
   return obj;
 });
 
@@ -835,6 +458,9 @@ export const clientConfig = {
   },
   problemReports: {
     enabled: serverConfig.problemReports.enabled,
+  },
+  referrals: {
+    enabled: serverConfig.referrals.enabled,
   },
   serverVersion: serverConfig.serverVersion,
   disableNewReleaseCheck: serverConfig.disableNewReleaseCheck,

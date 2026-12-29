@@ -52,6 +52,10 @@ export function useEditBookmarkList(
             }),
           );
         }
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
+        );
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),
@@ -77,6 +81,10 @@ export function useMergeLists(
           }),
         );
         queryClient.invalidateQueries(api.lists.stats.pathFilter());
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
+        );
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),
@@ -106,6 +114,10 @@ export function useAddBookmarkToList(
           api.lists.getListsOfBookmark.queryFilter({
             bookmarkId: req.bookmarkId,
           }),
+        );
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
         );
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
@@ -138,6 +150,10 @@ export function useRemoveBookmarkFromList(
             bookmarkId: req.bookmarkId,
           }),
         );
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
+        );
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
@@ -157,6 +173,10 @@ export function useDeleteBookmarkList(
         queryClient.invalidateQueries(api.lists.list.pathFilter());
         queryClient.removeQueries(
           api.lists.get.queryFilter({ listId: req.listId }),
+        );
+        scheduleInvalidateQueries(
+          queryClient,
+          api.bookmarks.searchBookmarks.pathFilter(),
         );
         return opts?.onSuccess?.(res, req, meta, context);
       },

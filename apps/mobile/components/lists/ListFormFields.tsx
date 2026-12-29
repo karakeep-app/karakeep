@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { TextInputInstance } from "react-native";
 import { Pressable, View } from "react-native";
 import { ListParentField } from "@/components/lists/list-parent-field";
+import { SmartListPreview } from "@/components/lists/smart-list-preview";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { GroupedSection, RowSeparator } from "@/components/ui/GroupedList";
 import { Input } from "@/components/ui/Input";
@@ -159,6 +160,9 @@ export function ListFormFields({
               ))}
             </View>
           )}
+          <SmartListPreview
+            query={isSmartQueryIncomplete(query) ? "" : query.trim()}
+          />
         </View>
       )}
     </>

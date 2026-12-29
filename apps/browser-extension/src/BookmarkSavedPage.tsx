@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CircleCheck, ExternalLink, Trash2 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import {
   useAutoRefreshingBookmarkQuery,
@@ -8,6 +8,7 @@ import {
 } from "@karakeep/shared-react/hooks/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getSourceUrl } from "@karakeep/shared/utils/bookmarkUtils";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
 import BookmarkLists from "./components/BookmarkLists";
 import { ErrorCallout } from "./components/ErrorCallout";
@@ -83,11 +84,7 @@ export default function BookmarkSavedPage() {
   const sourceUrl = bookmark ? getSourceUrl(bookmark) : null;
   let subtitle: string | null = null;
   if (sourceUrl) {
-    try {
-      subtitle = new URL(sourceUrl).hostname.replace(/^www\./, "");
-    } catch {
-      subtitle = sourceUrl;
-    }
+    subtitle = getDisplayDomain(sourceUrl);
   } else if (bookmark?.content.type === BookmarkTypes.TEXT) {
     subtitle = bookmark.content.text;
   }

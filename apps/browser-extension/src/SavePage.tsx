@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { BookmarkPlus, Link2 } from "lucide-react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 
+import {
+  canPurchaseFromWeb,
+  useResolveBookmarkLimit,
+} from "@karakeep/shared-react/hooks/bookmark-limit";
+import type { BookmarkLimit } from "@karakeep/shared-react/hooks/bookmark-limit";
 import {
   BookmarkTypes,
   ZNewBookmarkRequest,
@@ -10,6 +15,7 @@ import {
 } from "@karakeep/shared/types/bookmarks";
 
 import { NEW_BOOKMARK_REQUEST_KEY_NAME } from "./background/protocol";
+import { BookmarkLimitCallout } from "./components/BookmarkLimitCallout";
 import { ErrorCallout } from "./components/ErrorCallout";
 import { StatusMessage } from "./components/StatusMessage";
 import { Button } from "./components/ui/button";
@@ -29,6 +35,8 @@ export default function SavePage() {
   const api = useTRPC();
   const { settings, isLoaded: isSettingsLoaded } = usePluginSettings();
   const [error, setError] = useState<string | undefined>(undefined);
+  const [limit, setLimit] = useState<BookmarkLimit | null>(null);
+  const resolveBookmarkLimit = useResolveBookmarkLimit(canPurchaseFromWeb);
   const [isCapturing, setIsCapturing] = useState(false);
   const [pendingBookmark, setPendingBookmark] =
     useState<ZNewBookmarkRequest | null>(null);
@@ -46,7 +54,8 @@ export default function SavePage() {
     status,
   } = useMutation(
     api.bookmarks.createBookmark.mutationOptions({
-      onError: (e) => {
+      onError: async (e) => {
+        setLimit(await resolveBookmarkLimit(e));
         setError(e.message);
       },
       onSuccess: async () => {
@@ -171,7 +180,6 @@ export default function SavePage() {
     ) {
       saveBookmark(pendingBookmark);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hasCheckedRequest,
     pendingBookmark,
@@ -186,6 +194,12 @@ export default function SavePage() {
       saveBookmark(pendingBookmark);
     }
   };
+
+  if (limit) {
+    return (
+      <BookmarkLimitCallout limit={limit} serverAddress={settings.address} />
+    );
+  }
 
   if (error) {
     return <ErrorCallout title="Couldn't save this page">{error}</ErrorCallout>;
@@ -255,23 +269,6 @@ export default function SavePage() {
                 <p className="line-clamp-4 whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                   {pendingBookmark.text}
                 </p>
-              </div>
-            )}
-            {pendingBookmark.type === BookmarkTypes.ASSET && (
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="bookmark-title" className="text-sm font-medium">
-                  Title
-                </label>
-                <Input
-                  id="bookmark-title"
-                  value={pendingBookmark.title ?? ""}
-                  onChange={(e) =>
-                    setPendingBookmark((prev) =>
-                      prev ? { ...prev, title: e.target.value } : prev,
-                    )
-                  }
-                  placeholder={pendingBookmark.fileName ?? "Asset"}
-                />
               </div>
             )}
             <div className="flex flex-col gap-1.5">

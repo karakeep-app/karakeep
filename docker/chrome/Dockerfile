@@ -35,6 +35,7 @@ RUN apt-get update \
       ca-certificates \
       curl \
       socat \
+      tini \
       fonts-liberation \
       fonts-noto-core \
       fonts-noto-cjk \
@@ -62,4 +63,6 @@ RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 ENV HOME=/tmp
 USER 65534:65534
 EXPOSE 9222
-ENTRYPOINT ["/usr/local/bin/chrome-entrypoint.sh"]
+# Chrome doesn't reap orphaned processes, so it can't be PID 1. -s keeps tini from
+# warning when the container already has an init (e.g. `init: true` in Compose).
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/bin/chrome-entrypoint.sh"]

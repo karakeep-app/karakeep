@@ -65,6 +65,12 @@ describe("toNetscapeFormat", () => {
     expect(out).toContain('HREF="https://example.com/?a=1&amp;b=2"');
   });
 
+  it("keeps already percent-encoded URLs unchanged", () => {
+    const url = "https://example.com/a%20b?q=%E2%9C%93";
+    const out = toNetscapeFormat([linkBookmark(url)]);
+    expect(out).toContain(`HREF="${url}"`);
+  });
+
   it("escapes HTML metacharacters in the TAGS attribute", () => {
     const out = toNetscapeFormat([
       linkBookmark("https://example.com/page", "innocent title", [

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import {
   zCreateTagRequestSchema,
+  zMergeTagsRequestSchema,
   zTagListApiResultSchema,
   zTagListQueryParamsSchema,
   zUpdateTagRequestSchema,
@@ -68,6 +69,18 @@ const app = new Hono()
     await c.var.api.tags.delete({ tagId });
     return c.body(null, 204);
   })
+
+  // POST /tags/[tagId]/merge
+  .post(
+    "/:tagId/merge",
+    zValidator("json", zMergeTagsRequestSchema.omit({ intoTagId: true })),
+    async (c) => {
+      const intoTagId = c.req.param("tagId");
+      const body = c.req.valid("json");
+      const result = await c.var.api.tags.merge({ intoTagId, ...body });
+      return c.json(result, 200);
+    },
+  )
 
   // GET /tags/[tagId]/bookmarks
   .get(

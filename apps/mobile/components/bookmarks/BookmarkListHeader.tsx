@@ -1,14 +1,22 @@
 import { Platform, View } from "react-native";
 import { MenuAction, MenuView } from "@react-native-menu/menu";
 import { AppIcon } from "@/components/ui/AppIcon";
+import { useRoute } from "expo-router";
 import { SlidersHorizontal } from "lucide-react-native";
 
-import { useTranslation } from "@/lib/i18n/hooks";
+import { startSelecting, useIsSelecting } from "@/lib/bulkSelection";
+import { useCommonActions, useTranslation } from "@/lib/i18n/hooks";
 import useAppSettings from "@/lib/settings";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 
-function useBookmarkListLayoutMenu(): {
+function useBookmarkListLayoutMenu(
+  archivedToggle?: {
+    showArchived: boolean;
+    toggleShowArchived: () => void;
+  },
+  { canSelect = true }: { canSelect?: boolean } = {},
+): {
   layoutActions: MenuAction[];
   handleLayoutAction: (event: string) => boolean;
   menuIconColor: string;
@@ -16,6 +24,9 @@ function useBookmarkListLayoutMenu(): {
   const { settings, setSettings } = useAppSettings();
   const { t } = useTranslation();
   const { menuIconColor } = useMenuIconColors();
+  const actions = useCommonActions();
+  const { key: screen } = useRoute();
+  const isSelecting = useIsSelecting();
 
   const layoutModeActions: MenuAction[] = [
     {
@@ -43,6 +54,13 @@ function useBookmarkListLayoutMenu(): {
 
   const layoutActions: MenuAction[] = [
     {
+      id: "select",
+      title: actions.select,
+      attributes: { hidden: !canSelect || isSelecting },
+      image: Platform.select({ ios: "checkmark.circle" }),
+      imageColor: Platform.select({ ios: menuIconColor }),
+    },
+    {
       id: "layout",
       title: t("bookmarks.layout_menu"),
       image: Platform.select({ ios: "rectangle.grid.1x2" }),
@@ -50,6 +68,19 @@ function useBookmarkListLayoutMenu(): {
       subactions: layoutModeActions,
     },
     showNotesAction,
+    ...(archivedToggle
+      ? [
+          {
+            id: "show_archived",
+            title: t("bookmarks.show_archived"),
+            state: archivedToggle.showArchived
+              ? ("on" as const)
+              : ("off" as const),
+            image: Platform.select({ ios: "archivebox" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+        ]
+      : []),
     {
       id: "sort",
       title: t("bookmarks.sort_menu"),
@@ -75,6 +106,11 @@ function useBookmarkListLayoutMenu(): {
   ];
 
   const handleLayoutAction = (event: string) => {
+    if (event === "select") {
+      startSelecting(screen);
+      return true;
+    }
+
     if (event === "card" || event === "list") {
       setSettings({
         ...settings,
@@ -88,6 +124,11 @@ function useBookmarkListLayoutMenu(): {
         ...settings,
         showNotes: !settings.showNotes,
       });
+      return true;
+    }
+
+    if (event === "show_archived") {
+      archivedToggle?.toggleShowArchived();
       return true;
     }
 

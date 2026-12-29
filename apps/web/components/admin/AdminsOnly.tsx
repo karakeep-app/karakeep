@@ -8,13 +8,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { ShieldAlert } from "lucide-react";
 
 /** What the admin section shows someone who isn't an admin, instead of a redirect. */
 export default async function AdminsOnly() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-4">
       <Empty className="max-w-md border">

@@ -22,7 +22,7 @@ import { getBookmarkDomain } from "../../../network";
 import { truncateUrl } from "../crawlerUtils";
 import {
   parseSubprocessErrorSchema,
-  parseSubprocessOutputSchema,
+  parseSubprocessIpcOutputSchema,
 } from "./parseHtmlSubprocessIpc";
 
 const tracer = getTracer("@karakeep/workers");
@@ -56,104 +56,108 @@ export async function runParseSubprocess(
       );
       const timeoutMs = serverConfig.crawler.parseTimeoutSec * 1000;
 
-      // Hand the HTML to the subprocess via a temp file instead of stdin. The
-      // file is only needed while the subprocess runs, so it's removed as soon
-      // as it exits (including on abort/timeout).
+      // Hand the HTML to the subprocess via a temp file instead of stdin, and
+      // let it stream restored readable content back via a sibling temp file
+      // so huge inlined-image articles aren't materialized as JSON over stdout.
+      // Both files are removed as soon as the subprocess finishes or aborts.
       const tmpDir = await fs.mkdtemp(
         path.join(os.tmpdir(), "karakeep-parse-"),
       );
       const htmlPath = path.join(tmpDir, "page.html");
-      const result = await (async () => {
-        try {
-          await fs.writeFile(htmlPath, htmlContent, "utf8");
-          return await execa({
-            input: JSON.stringify({
-              htmlPath,
-              url,
-              jobId,
-              metadataOnly: opts?.metadataOnly,
-            }),
-            cancelSignal: abortSignal,
-            timeout: timeoutMs,
-            reject: false,
-            stderr: "inherit",
-            ...subprocessEnv({
-              // The config the subprocess reads: logging, and the network
-              // settings for the URLs it fetches itself (e.g. Reddit's JSON
-              // API), which go through the crawl's proxy too.
-              LOG_LEVEL: process.env.LOG_LEVEL,
-              NO_COLOR: process.env.NO_COLOR,
-              CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC:
-                process.env.CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC,
-              CRAWLER_ALLOWED_INTERNAL_HOSTNAMES:
-                process.env.CRAWLER_ALLOWED_INTERNAL_HOSTNAMES,
-              CRAWLER_HTTP_PROXY: runProxy.httpProxy,
-              CRAWLER_HTTPS_PROXY: runProxy.httpsProxy,
-              CRAWLER_NO_PROXY: runProxy.noProxy?.join(","),
-            }),
-          })(cmd, args);
-        } finally {
-          await tryCatch(fs.rm(tmpDir, { recursive: true, force: true }));
-        }
-      })();
+      const readableContentPath = path.join(tmpDir, "content.html");
+      try {
+        await fs.writeFile(htmlPath, htmlContent, "utf8");
+        const result = await execa({
+          input: JSON.stringify({
+            htmlPath,
+            readableContentPath,
+            url,
+            jobId,
+            metadataOnly: opts?.metadataOnly,
+          }),
+          cancelSignal: abortSignal,
+          timeout: timeoutMs,
+          reject: false,
+          stderr: "inherit",
+          ...subprocessEnv({
+            // The config the subprocess reads: logging, and the network
+            // settings for the URLs it fetches itself (e.g. Reddit's JSON
+            // API), which go through the crawl's proxy too.
+            LOG_LEVEL: process.env.LOG_LEVEL,
+            NO_COLOR: process.env.NO_COLOR,
+            CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC:
+              process.env.CRAWLER_IP_VALIDATION_DNS_RESOLVER_TIMEOUT_SEC,
+            CRAWLER_ALLOWED_INTERNAL_HOSTNAMES:
+              process.env.CRAWLER_ALLOWED_INTERNAL_HOSTNAMES,
+            CRAWLER_HTTP_PROXY: runProxy.httpProxy,
+            CRAWLER_HTTPS_PROXY: runProxy.httpsProxy,
+            CRAWLER_NO_PROXY: runProxy.noProxy?.join(","),
+          }),
+        })(cmd, args);
 
-      if (result.isCanceled) {
-        throw new Error(
-          `[Crawler][${jobId}] Parse subprocess was cancelled (job aborted)`,
-        );
-      }
-
-      if (result.exitCode !== 0) {
-        // Check for OOM: SIGKILL (137) from OS killer, SIGABRT from V8,
-        // or V8's "heap out of memory" fatal error message in stderr
-        const isOom =
-          result.exitCode === 137 ||
-          result.signal === "SIGKILL" ||
-          result.signal === "SIGABRT";
-        const reason = isOom
-          ? `OOM killed (exit code ${result.exitCode}). Consider increasing CRAWLER_PARSER_MEM_LIMIT_MB (currently ${serverConfig.crawler.parserMemLimitMb}MB).`
-          : `exited with code ${result.exitCode}${result.signal ? ` (signal: ${result.signal})` : ""}`;
-
-        // Try to parse structured error from stdout
-        if (result.stdout) {
-          let errorOutput: ParseSubprocessError | null = null;
-          try {
-            errorOutput = parseSubprocessErrorSchema.parse(
-              JSON.parse(result.stdout),
-            );
-          } catch {
-            // stdout wasn't valid JSON error, fall through
-          }
-
-          if (errorOutput?.error) {
-            throw new Error(
-              `[Crawler][${jobId}] Parse subprocess ${reason}: ${errorOutput.error}`,
-            );
-          }
+        if (result.isCanceled) {
+          throw new Error(
+            `[Crawler][${jobId}] Parse subprocess was cancelled (job aborted)`,
+          );
         }
 
-        throw new Error(`[Crawler][${jobId}] Parse subprocess ${reason}`);
-      }
+        if (result.exitCode !== 0) {
+          // Check for OOM: SIGKILL (137) from OS killer, SIGABRT from V8,
+          // or V8's "heap out of memory" fatal error message in stderr
+          const isOom =
+            result.exitCode === 137 ||
+            result.signal === "SIGKILL" ||
+            result.signal === "SIGABRT";
+          const reason = isOom
+            ? `OOM killed (exit code ${result.exitCode}). Consider increasing CRAWLER_PARSER_MEM_LIMIT_MB (currently ${serverConfig.crawler.parserMemLimitMb}MB).`
+            : `exited with code ${result.exitCode}${result.signal ? ` (signal: ${result.signal})` : ""}`;
 
-      if (!result.stdout) {
-        throw new Error(
-          `[Crawler][${jobId}] Parse subprocess produced no output`,
+          // Try to parse structured error from stdout
+          if (result.stdout) {
+            let errorOutput: ParseSubprocessError | null = null;
+            try {
+              errorOutput = parseSubprocessErrorSchema.parse(
+                JSON.parse(result.stdout),
+              );
+            } catch {
+              // stdout wasn't valid JSON error, fall through
+            }
+
+            if (errorOutput?.error) {
+              throw new Error(
+                `[Crawler][${jobId}] Parse subprocess ${reason}: ${errorOutput.error}`,
+              );
+            }
+          }
+
+          throw new Error(`[Crawler][${jobId}] Parse subprocess ${reason}`);
+        }
+
+        if (!result.stdout) {
+          throw new Error(
+            `[Crawler][${jobId}] Parse subprocess produced no output`,
+          );
+        }
+
+        const output = parseSubprocessIpcOutputSchema.parse(
+          JSON.parse(result.stdout),
         );
+        const readableContent = output.readableContentInFile
+          ? { content: await fs.readFile(readableContentPath, "utf8") }
+          : output.readableContent;
+        logger.info(
+          `[Crawler][${jobId}] Parse subprocess completed successfully.`,
+        );
+
+        return {
+          metadata: output.metadata,
+          readableContent,
+          contentProvidedByAdapter: output.contentProvidedByAdapter,
+          readerViewAssessment: output.readerViewAssessment,
+        };
+      } finally {
+        await tryCatch(fs.rm(tmpDir, { recursive: true, force: true }));
       }
-
-      const output = parseSubprocessOutputSchema.parse(
-        JSON.parse(result.stdout),
-      );
-      logger.info(
-        `[Crawler][${jobId}] Parse subprocess completed successfully.`,
-      );
-
-      return {
-        metadata: output.metadata,
-        readableContent: output.readableContent,
-        contentProvidedByAdapter: output.contentProvidedByAdapter,
-        readerViewAssessment: output.readerViewAssessment,
-      };
     },
   );
 }

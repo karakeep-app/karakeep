@@ -1,3 +1,7 @@
+---
+description: Subscribe to RSS feeds in Karakeep to bookmark new entries automatically, and publish your own lists as RSS feeds that others can follow.
+---
+
 # RSS Feeds
 
 Karakeep offers RSS feed integration, allowing you to both consume RSS feeds from external sources and publish your lists as RSS feeds for others to subscribe to.

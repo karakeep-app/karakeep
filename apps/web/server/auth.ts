@@ -2,19 +2,31 @@ import { cache } from "react";
 import { TURNSTILE_TOKEN_HEADER } from "@/lib/auth/constants";
 import { getClientIp } from "@/server/clientIp";
 import { createId } from "@paralleldrive/cuid2";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { z } from "zod";
 
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
-import { genericOAuth } from "better-auth/plugins";
+import { genericOAuth, jwt } from "better-auth/plugins";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 
 import { db } from "@karakeep/db";
 import {
   accounts,
+  jwks,
+  oauthAccessTokens,
+  oauthClientAssertions,
+  oauthClientResources,
+  oauthClients,
+  oauthConsents,
+  oauthRefreshTokens,
+  oauthResources,
   sessions,
   users,
   verificationTokens,
@@ -28,6 +40,10 @@ import {
   PASSWORD_MIN_LENGTH,
   zUserNameSchema,
 } from "@karakeep/shared/types/users";
+import {
+  normalizeReferralCode,
+  REFERRAL_COOKIE_NAME,
+} from "@karakeep/shared/types/referrals";
 import { validateRedirectUrl } from "@karakeep/shared/utils/redirectUrl";
 import {
   containsUnsafeUserNameMarkup,
@@ -35,6 +51,7 @@ import {
 } from "@karakeep/shared/utils/userName";
 import { logEvent } from "@karakeep/shared-server";
 import {
+  deletePasswordResetTokens,
   hashPassword,
   hasPassword,
   verifyPasswordHash,
@@ -43,10 +60,15 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@karakeep/trpc/email";
+import { attributeReferralSignup } from "@karakeep/trpc/lib/referrals";
 import { verifyTurnstileToken } from "@karakeep/trpc/lib/turnstile";
 
 const CUSTOM_OAUTH_PROVIDER_ID = "custom";
 const DEFAULT_DISPLAY_NAME = "User";
+
+export const MCP_CONSENT_PAGE = "/oauth/consent";
+// The MCP endpoint, which the access tokens of MCP clients are bound to.
+export const MCP_RESOURCE = `${serverConfig.publicUrl}/mcp`;
 
 // The better-auth endpoints Karakeep uses. Everything else (update-user,
 // delete-user, account linking, session listing, ...) is rejected, because
@@ -65,6 +87,21 @@ const ALLOWED_PATHS = new Set([
   "/change-password",
   "/sign-in/social",
   "/callback/:id",
+  // The OAuth authorization server used by the MCP server. These only exist
+  // when MCP_SERVER_ENABLED is set.
+  "/jwks",
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/openid-configuration",
+  "/oauth2/authorize",
+  "/oauth2/consent",
+  "/oauth2/end-session",
+  "/oauth2/end-session/confirm",
+  "/oauth2/introspect",
+  "/oauth2/public-client",
+  "/oauth2/register",
+  "/oauth2/revoke",
+  "/oauth2/token",
+  "/oauth2/userinfo",
 ]);
 
 const PASSWORD_PATHS = new Set([
@@ -77,7 +114,16 @@ const PASSWORD_PATHS = new Set([
 
 // Paths that only read from the database. They're the only ones that work in
 // degraded mode, where the database is opened read-only.
-const READ_ONLY_PATHS = new Set(["/ok", "/error", "/get-session"]);
+const READ_ONLY_PATHS = new Set([
+  "/ok",
+  "/error",
+  "/get-session",
+  "/jwks",
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/openid-configuration",
+  "/oauth2/public-client",
+  "/oauth2/userinfo",
+]);
 
 // Paths that create or destroy sessions. They stay available in demo mode,
 // which blocks all other writes.
@@ -86,6 +132,8 @@ const SESSION_PATHS = new Set([
   "/sign-out",
   "/sign-in/social",
   "/callback/:id",
+  "/oauth2/end-session",
+  "/oauth2/end-session/confirm",
 ]);
 
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
@@ -123,6 +171,12 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
     name: "auth.changePassword",
     windowMs: 15 * 60 * 1000,
     maxRequests: 5,
+  },
+  // Anyone can register an OAuth client, so cap how many rows they can create.
+  "/oauth2/register": {
+    name: "auth.oauthRegister",
+    windowMs: 60 * 60 * 1000,
+    maxRequests: 10,
   },
 };
 
@@ -219,6 +273,37 @@ function getTrustedOrigins(request: Request | undefined): string[] {
     }
   }
   return origins;
+}
+
+function getRawCookieValue(
+  cookieHeader: string | null | undefined,
+  name: string,
+): string | null {
+  if (!cookieHeader) {
+    return null;
+  }
+  for (const part of cookieHeader.split(";")) {
+    const eqIndex = part.indexOf("=");
+    if (eqIndex === -1) {
+      continue;
+    }
+    const rawKey = part.slice(0, eqIndex).trim();
+    if (rawKey === name) {
+      return part.slice(eqIndex + 1).trim();
+    }
+  }
+  return null;
+}
+
+function extractReferralCodeFromHeaders(
+  requestHeaders: Headers | undefined,
+): string | null {
+  if (!requestHeaders) {
+    return null;
+  }
+  return normalizeReferralCode(
+    getRawCookieValue(requestHeaders.get("cookie"), REFERRAL_COOKIE_NAME),
+  );
 }
 
 function getRequestEmail(body: unknown) {
@@ -414,6 +499,41 @@ function createOAuthConfig(): GenericOAuthConfig | null {
 
 const oauthConfig = createOAuthConfig();
 
+// Makes Karakeep the OAuth authorization server of its MCP endpoint. MCP
+// clients sign the user in here and get a JWT access token that is only
+// accepted by the MCP endpoint (see app/mcp/route.ts).
+function createMcpPlugins() {
+  if (!serverConfig.auth.mcp.enabled) {
+    return [];
+  }
+  return [
+    // Signs the access tokens. The session JWT header it adds by default
+    // isn't used by Karakeep.
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      loginPage: "/signin",
+      consentPage: MCP_CONSENT_PAGE,
+      resource: MCP_RESOURCE,
+      // MCP clients act on behalf of users but don't need to know who they
+      // are, so there's no openid, profile or email.
+      scopes: ["offline_access"],
+      // MCP prefers client ID metadata documents (cimd below), but a lot of
+      // clients still only support dynamic client registration. Clients
+      // registered either way have to be approved on the consent page.
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      // MCP clients running on the user's machine (e.g. Cursor) often don't
+      // say they're native apps when registering. Treat them as such when
+      // their redirect uris are local, which are only accepted for native apps.
+      clientRegistrationDefaultApplicationType: "infer",
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      metadataProfile: "mcp-2026-07-28",
+    }),
+  ];
+}
+
 export const oauthProviders = oauthConfig
   ? [{ id: CUSTOM_OAUTH_PROVIDER_ID, name: serverConfig.auth.oauth.name }]
   : [];
@@ -442,6 +562,14 @@ export const auth = betterAuth({
       account: accounts,
       session: sessions,
       verificationToken: verificationTokens,
+      jwks,
+      oauthClient: oauthClients,
+      oauthResource: oauthResources,
+      oauthClientResource: oauthClientResources,
+      oauthRefreshToken: oauthRefreshTokens,
+      oauthAccessToken: oauthAccessTokens,
+      oauthConsent: oauthConsents,
+      oauthClientAssertion: oauthClientAssertions,
     },
   }),
   session: {
@@ -469,16 +597,24 @@ export const auth = betterAuth({
             return;
           }
           const resetUrl = `${serverConfig.publicUrl}/reset-password?token=${encodeURIComponent(token)}`;
-          // Deliberately not awaited. Delivery latency is only incurred for
-          // real accounts, so awaiting it would make the endpoint a timing
+          // Deliberately done after the response. This work is only done for
+          // real accounts, so doing it earlier would make the endpoint a timing
           // oracle for which emails are registered.
-          void sendPasswordResetEmail(user.email, user.name, resetUrl).catch(
-            (error) => {
+          after(async () => {
+            try {
+              // Only the latest link should work.
+              await deletePasswordResetTokens(db, user.id, token);
+              await sendPasswordResetEmail(user.email, user.name, resetUrl);
+            } catch (error) {
               console.error("Failed to send password reset email:", error);
-            },
-          );
+            }
+          });
         }
       : undefined,
+    // better-auth only consumes the link that was used.
+    onPasswordReset: async ({ user }) => {
+      await deletePasswordResetTokens(db, user.id);
+    },
   },
   emailVerification: {
     sendOnSignUp: serverConfig.auth.emailVerificationRequired,
@@ -501,6 +637,11 @@ export const auth = betterAuth({
         type: ["admin", "user"],
         input: false,
         defaultValue: "user",
+      },
+      blocked: {
+        type: "boolean",
+        input: false,
+        defaultValue: false,
       },
       bookmarkQuota: {
         type: "number",
@@ -563,6 +704,21 @@ export const auth = betterAuth({
             "auth.provider":
               context?.path === "/sign-up/email" ? "credentials" : "oauth",
           });
+
+          if (serverConfig.referrals.enabled) {
+            try {
+              const code = extractReferralCodeFromHeaders(context?.headers);
+              if (code) {
+                await attributeReferralSignup(db, {
+                  referredUserId: user.id,
+                  referredEmail: user.email,
+                  code,
+                });
+              }
+            } catch (error) {
+              console.error("Failed to attribute referral signup:", error);
+            }
+          }
         },
       },
     },
@@ -575,6 +731,18 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        before: async (session) => {
+          const user = await db.query.users.findFirst({
+            columns: { blocked: true },
+            where: eq(users.id, session.userId),
+          });
+          if (user?.blocked) {
+            throw new APIError("FORBIDDEN", {
+              message:
+                "Your account has been blocked. Contact your administrator.",
+            });
+          }
+        },
         after: async (session, context) => {
           logEvent({
             "event.name": "user.login",
@@ -604,13 +772,39 @@ export const auth = betterAuth({
       logSignInFailure(ctx.path, ctx.body, returned);
       if (ctx.path === "/change-password" && !isAPIError(returned)) {
         logEvent({ "event.name": "user.password_change" });
+        if (ctx.context.session) {
+          await deletePasswordResetTokens(db, ctx.context.session.user.id);
+        }
+      }
+      // Successful OAuth callbacks redirect via `APIError("FOUND")` while
+      // populating `ctx.context.newSession`, so check `newSession` rather than
+      // `!isAPIError(returned)` for `/callback/*`.
+      const isSuccessfulSignUpOrCallback =
+        (ctx.path === "/sign-up/email" && !isAPIError(returned)) ||
+        (ctx.path.startsWith("/callback/") && Boolean(ctx.context.newSession));
+      if (
+        serverConfig.referrals.enabled &&
+        isSuccessfulSignUpOrCallback &&
+        getRawCookieValue(ctx.headers?.get("cookie"), REFERRAL_COOKIE_NAME) !==
+          null
+      ) {
+        ctx.setCookie(REFERRAL_COOKIE_NAME, "", {
+          path: "/",
+          maxAge: 0,
+          httpOnly: true,
+          sameSite: "lax",
+          secure: serverConfig.publicUrl.startsWith("https://"),
+        });
       }
     }),
   },
   onAPIError: {
     errorURL: "/signin",
   },
-  plugins: oauthConfig ? [genericOAuth({ config: [oauthConfig] })] : [],
+  plugins: [
+    ...(oauthConfig ? [genericOAuth({ config: [oauthConfig] })] : []),
+    ...createMcpPlugins(),
+  ],
 });
 
 async function fetchServerAuthSession(): Promise<AuthSession | null> {
@@ -631,7 +825,8 @@ async function fetchServerAuthSession(): Promise<AuthSession | null> {
     }
     throw e;
   }
-  if (!session) {
+  // A sign-in already in progress can finish after the admin revokes sessions.
+  if (!session || session.user.blocked) {
     return null;
   }
 

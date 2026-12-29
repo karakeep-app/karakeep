@@ -8,7 +8,7 @@ import { Response as NodeFetchResponse } from "node-fetch";
 
 vi.mock("execa", () => ({ execa: vi.fn() }));
 vi.mock("../../network", () => ({ fetchWithProxy: vi.fn() }));
-vi.mock("@karakeep/shared/inference", () => ({
+vi.mock("@karakeep/shared-server/inference", () => ({
   InferenceClientFactory: { build: vi.fn() },
 }));
 
@@ -16,7 +16,7 @@ import { execa } from "execa";
 import { fetchWithProxy } from "../../network";
 
 import serverConfig from "@karakeep/shared/config";
-import { InferenceClientFactory } from "@karakeep/shared/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
 
 import {
   byPlaylistIndex,

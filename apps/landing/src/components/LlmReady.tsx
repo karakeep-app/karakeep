@@ -1,5 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { FileText, KeyRound, Sparkles, Terminal } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  KeyRound,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 
 import TerminalCard from "./TerminalCard";
 
@@ -65,6 +71,13 @@ export default function LlmReady() {
               </div>
             ))}
           </div>
+          <a
+            href="/mcp/"
+            className="mt-3 inline-flex items-center gap-1.5 self-start text-[15px] font-semibold text-[#fde047] underline-offset-4 hover:underline"
+          >
+            Set up the MCP server
+            <ArrowRight className="size-4" />
+          </a>
         </div>
         <div className="w-full flex-1">
           <TerminalCard

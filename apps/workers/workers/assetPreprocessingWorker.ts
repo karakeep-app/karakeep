@@ -21,7 +21,7 @@ import {
   triggerSearchReindex,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
-import { InferenceClientFactory } from "@karakeep/shared/inference";
+import { InferenceClientFactory } from "@karakeep/shared-server/inference";
 import logger from "@karakeep/shared/logger";
 import { buildOCRPrompt } from "@karakeep/shared/prompts";
 import {
@@ -69,10 +69,10 @@ export class AssetPreprocessingWorker {
             return Promise.resolve();
           },
           onError: async (job) => {
-            workerStatsCounter.labels("assetPreProcessing", "failed").inc();
+            workerStatsCounter.labels("assetPreprocessing", "failed").inc();
             if (job.numRetriesLeft == 0) {
               workerStatsCounter
-                .labels("assetPreProcessing", "failed_permanent")
+                .labels("assetPreprocessing", "failed_permanent")
                 .inc();
             }
             const jobId = job.id;

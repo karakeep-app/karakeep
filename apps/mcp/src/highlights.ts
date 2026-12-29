@@ -48,9 +48,14 @@ export async function listHighlightsHandler(
 registerTool(
   "list-highlights",
   {
+    title: "Get highlights",
     description: `List highlights across all bookmarks, newest first.`,
     inputSchema: z.object(listHighlightsInputSchema),
-    annotations: { readOnlyHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   listHighlightsHandler,
 );
@@ -89,9 +94,14 @@ export async function getBookmarkHighlightsHandler({
 registerTool(
   "get-bookmark-highlights",
   {
+    title: "Get highlights of a bookmark",
     description: `List every highlight on a bookmark.`,
     inputSchema: z.object(getBookmarkHighlightsInputSchema),
-    annotations: { readOnlyHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getBookmarkHighlightsHandler,
 );
@@ -122,9 +132,14 @@ export async function getHighlightHandler({
 registerTool(
   "get-highlight",
   {
+    title: "Get highlight",
     description: `Retrieve a single highlight by id.`,
     inputSchema: z.object(getHighlightInputSchema),
-    annotations: { readOnlyHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getHighlightHandler,
 );
@@ -181,9 +196,14 @@ export async function createHighlightHandler(
 registerTool(
   "create-highlight",
   {
+    title: "Create highlight",
     description: `Create a text highlight on a bookmark using character offsets from the bookmark's readable content.`,
     inputSchema: z.object(createHighlightInputSchema),
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   createHighlightHandler,
 );
@@ -227,9 +247,14 @@ export async function updateHighlightHandler(
 registerTool(
   "update-highlight",
   {
+    title: "Update highlight",
     description: `Update a highlight's color or note.`,
     inputSchema: z.object(updateHighlightInputSchema),
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
   },
   updateHighlightHandler,
 );
@@ -262,12 +287,14 @@ export async function deleteHighlightHandler({
 registerTool(
   "delete-highlight",
   {
+    title: "Delete highlight",
     description: `Delete a highlight by id.`,
     inputSchema: z.object(deleteHighlightInputSchema),
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
   },
   deleteHighlightHandler,

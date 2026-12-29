@@ -17,6 +17,7 @@ import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInBookmarkGridStore } from "@/lib/store/useInBookmarkGridStore";
 import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationStore";
+import { useOnboardingStore } from "@/lib/store/useOnboardingStore";
 import { useProblemReportStore } from "@/lib/store/useProblemReportStore";
 import { cn } from "@/lib/utils";
 import {
@@ -24,6 +25,7 @@ import {
   Bug,
   Keyboard,
   Laptop,
+  Lightbulb,
   LogOut,
   Moon,
   Paintbrush,
@@ -39,6 +41,7 @@ import { useTheme } from "next-themes";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 
 import { AdminNoticeBadge } from "../../admin/AdminNotices";
+import OnboardingDialog from "../onboarding/OnboardingDialog";
 import ReportProblemDialog from "../ReportProblemDialog";
 
 const THEME_OPTIONS = [
@@ -97,6 +100,7 @@ export default function SidebarProfileOptions() {
   );
   const clientConfig = useClientConfig();
   const setReportProblemOpen = useProblemReportStore((s) => s.setOpen);
+  const setOnboardingOpen = useOnboardingStore((s) => s.setOpen);
   // A dialog opened from the menu opens as the menu hands focus back to its
   // trigger, so the dialog returns focus there, rather than to the item that's
   // gone by then.
@@ -115,6 +119,7 @@ export default function SidebarProfileOptions() {
   return (
     <>
       {clientConfig.problemReports.enabled && <ReportProblemDialog />}
+      <OnboardingDialog />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -195,6 +200,12 @@ export default function SidebarProfileOptions() {
               <Puzzle className="size-4" />
               {t("options.apps_extensions")}
             </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={openAfterMenuCloses(() => setOnboardingOpen(true))}
+          >
+            <Lightbulb className="size-4" />
+            {t("onboarding.title")}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <a

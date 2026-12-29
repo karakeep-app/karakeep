@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { instagramHeadersSchema } from "./config";
+import { instagramHeadersSchema } from "./configSchema";
 
 describe("CRAWLER_INSTAGRAM_HEADERS_JSON", () => {
   it("parses a JSON object of string values", () => {

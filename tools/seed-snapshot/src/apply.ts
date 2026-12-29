@@ -37,14 +37,21 @@ async function pathExists(targetPath: string): Promise<boolean> {
   }
 }
 
-function parseArgs(): { force: boolean; snapshot: string | null } {
+function parseArgs(): {
+  force: boolean;
+  dev: boolean;
+  snapshot: string | null;
+} {
   const args = process.argv.slice(2);
   let snapshot: string | null = null;
   let force = false;
+  let dev = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--force") {
       force = true;
+    } else if (arg === "--dev") {
+      dev = true;
     } else if (arg === "--snapshot" || arg.startsWith("--snapshot=")) {
       snapshot =
         arg === "--snapshot"
@@ -59,7 +66,7 @@ function parseArgs(): { force: boolean; snapshot: string | null } {
       throw new Error(`Unknown argument: ${arg}`);
     }
   }
-  return { force, snapshot };
+  return { force, dev, snapshot };
 }
 
 interface SnapshotInfo {
@@ -127,7 +134,7 @@ async function main(): Promise<void> {
   const repoRoot = path.join(__dirname, "..", "..", "..");
   const snapshotsDir = path.join(repoRoot, "snapshots");
   const dataDir = path.join(repoRoot, "data");
-  const { force, snapshot } = parseArgs();
+  const { force, dev, snapshot } = parseArgs();
 
   logStep("Finding seed snapshot");
   const snapshotPath = snapshot
@@ -152,6 +159,10 @@ async function main(): Promise<void> {
       cwd: repoRoot,
       stdio: "inherit",
     });
+    // Publish the marker with the snapshot so setup can resume after a failed migration.
+    if (dev) {
+      await fs.writeFile(path.join(stagingDir, ".dev-bookmarks-pending"), "");
+    }
   } catch (error) {
     await fs.rm(stagingDir, { force: true, recursive: true });
     throw error;

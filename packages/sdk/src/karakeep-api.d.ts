@@ -392,6 +392,26 @@ export interface paths {
     patch: operations["updateTag"];
     trace?: never;
   };
+  "/tags/{tagId}/merge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Merge tags
+     * @description Merge other tags into this tag. Their bookmarks get this tag instead, and the merged tags are deleted.
+     */
+    post: operations["mergeTags"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/tags/{tagId}/bookmarks": {
     parameters: {
       query?: never;
@@ -574,7 +594,7 @@ export interface paths {
     get?: never;
     /**
      * Update a user (admin)
-     * @description Update a user's role, bookmark quota, storage quota, or browser crawling setting. Requires admin role. You cannot update your own user account via this endpoint.
+     * @description Update a user's role, access, bookmark quota, storage quota, or browser crawling setting. Set blocked to true to sign the user out and suspend sign-in, API keys and connected apps. Set it to false to restore access. Requires admin role. You cannot update your own user account via this endpoint.
      */
     put: operations["adminUpdateUser"];
     post?: never;
@@ -2609,6 +2629,66 @@ export interface operations {
       };
     };
   };
+  mergeTags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The unique identifier of the tag. */
+        tagId: components["parameters"]["TagId"];
+      };
+      cookie?: never;
+    };
+    /** @description The tags to merge into this tag. */
+    requestBody: {
+      content: {
+        "application/json": {
+          fromTagIds: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description The ids of the remaining tag and of the deleted tags. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            mergedIntoTagId: string;
+            deletedTags: string[];
+          };
+        };
+      };
+      /** @description A tag can't be merged into itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized — the Bearer token is missing, invalid, or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/plain": string;
+        };
+      };
+      /** @description One or more tags not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   getTagBookmarks: {
     parameters: {
       query?: {
@@ -3132,6 +3212,7 @@ export interface operations {
         "application/json": {
           /** @enum {string} */
           role?: "user" | "admin";
+          blocked?: boolean;
           bookmarkQuota?: number | null;
           storageQuota?: number | null;
           browserCrawlingEnabled?: boolean | null;

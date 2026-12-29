@@ -104,6 +104,14 @@ type EventLogInternal =
       "backup.uncompressed_size"?: number;
       "backup.compressed_size"?: number;
     }
+  | {
+      ["event.name"]: "referralWorker.run";
+      "referral.applied_count"?: number;
+      "referral.deferred_count"?: number;
+      "referral.voided_count"?: number;
+      "referral.failed_count"?: number;
+      "referral.expired_count"?: number;
+    }
   // Product Events
   | {
       ["event.name"]: "user.login";
@@ -128,6 +136,10 @@ type EventLogInternal =
       "user.deleted_by": "self" | "admin";
     }
   | { ["event.name"]: "apiKey.revoke"; "apiKey.id": string }
+  | {
+      ["event.name"]: "connectedApp.disconnect";
+      "connectedApp.client_id": string;
+    }
   | {
       ["event.name"]: "bookmark.create";
       ["user.id"]: string;
@@ -178,6 +190,12 @@ type EventLogInternal =
     }
   | { ["event.name"]: "bookmarks.queried" }
   | {
+      ["event.name"]: "mcp.tool_call";
+      ["user.id"]: string;
+      "mcp.tool": string;
+      "mcp.client_id": string;
+    }
+  | {
       ["event.name"]: "subscription.checkout_started";
       "subscription.billing_period": "monthly" | "yearly";
     }
@@ -220,6 +238,31 @@ type EventLogInternal =
       ["event.name"]: "subscription.in_app_webhook_received";
       "revenuecat.event_type"?: string;
       "revenuecat.synced_users_count"?: number;
+    }
+  | {
+      ["event.name"]: "referral.attributed";
+      "referral.id": string;
+      "referral.referrer_user_id": string;
+    }
+  | {
+      ["event.name"]: "referral.qualified";
+      "referral.id": string;
+    }
+  | {
+      ["event.name"]: "referral.voided";
+      "referral.id": string;
+      "referral.void_reason": string;
+    }
+  | {
+      ["event.name"]: "referral.reward_applied";
+      "referral.id": string;
+    }
+  | {
+      ["event.name"]: "referral.reward_failed";
+      "referral.id": string;
+      "referral.attempt_count": number;
+      "referral.exhausted": boolean;
+      "referral.error_code"?: string;
     };
 
 interface CommonEventLogFields {

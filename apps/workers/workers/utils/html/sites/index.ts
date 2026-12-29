@@ -1,6 +1,6 @@
 // The registry of site adapters. To teach the parser about a site, add (or
 // extend) its adapter here rather than adding host checks to the generic
-// pipeline stages. See ../README.md.
+// pipeline stages.
 import type { SiteAdapter } from "./types";
 import { getHostname } from "../url";
 import { amazon } from "./amazon";
@@ -12,11 +12,11 @@ import { x } from "./x";
 import { youtube } from "./youtube";
 import { zhihu } from "./zhihu";
 
-export type { MetascraperSlot, SiteAdapter } from "./types";
+export type { SiteAdapter } from "./types";
 
 /**
- * In order: when several adapters match a URL, their metascraper rules in the
- * same slot, and their document fixups, run in this order.
+ * In order: when several adapters match a URL, their metadata rules and
+ * document fixups run in this order.
  */
 export const SITE_ADAPTERS: readonly SiteAdapter[] = [
   amazon,

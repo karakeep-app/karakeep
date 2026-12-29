@@ -480,6 +480,16 @@ td {
   border-bottom: 1px solid var(--docs-color-border);
 }
 
+/* Let long variable names wrap while keeping descriptions readable. */
+.config-table td:first-child {
+  min-width: 15rem;
+  overflow-wrap: anywhere;
+}
+
+.config-table td:last-child {
+  min-width: 16rem;
+}
+
 tr:last-child td {
   border-bottom: none;
 }

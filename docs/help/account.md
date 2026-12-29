@@ -1,6 +1,7 @@
 ---
 sidebar_position: 11
 slug: account
+description: "Manage your Karakeep account: change your password, reset it if you forgot it, or permanently delete your account and everything saved in it."
 ---
 
 # Your account

@@ -1,8 +1,10 @@
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkTitle } from "@karakeep/shared/utils/bookmarkUtils";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
-import { i18n } from "@/lib/i18n";
+import { getIntlLocale, i18n } from "@/lib/i18n";
+import { isAfter, subYears } from "date-fns";
 
 const MAX_DERIVED_TITLE_LENGTH = 80;
 
@@ -51,10 +53,16 @@ export function getNoteBody(bookmark: ZBookmark): string {
   return text.slice(text.indexOf(line) + line.length).trim();
 }
 
+/** The day a bookmark was saved, with the year only once it's a while ago. */
+export function formatSavedDate(createdAt: Date): string {
+  // Intl puts the day and month in each language's own order ("Nov 8", "8 lis").
+  return createdAt.toLocaleDateString(getIntlLocale(), {
+    month: "short",
+    day: "numeric",
+    year: isAfter(createdAt, subYears(new Date(), 1)) ? undefined : "numeric",
+  });
+}
+
 export function getDisplayHost(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+  return getDisplayDomain(url, { includePort: true });
 }

@@ -6,14 +6,14 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "migrate": "node --import tsx migrate.ts",
     "generate": "drizzle-kit generate",
     "studio": "drizzle-kit studio",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix"
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix"
   },
   "dependencies": {
     "@karakeep/shared": "workspace:*",
@@ -28,7 +28,7 @@
     "@types/better-sqlite3": "^7.6.11",
     "drizzle-kit": "^0.31.10",
     "rolldown": "^1.2.16",
-    "tsx": "^4.23.13",
-    "typescript": "^7.0.2"
+    "tsrs": "^7.1.0",
+    "tsx": "^4.23.13"
   }
 }

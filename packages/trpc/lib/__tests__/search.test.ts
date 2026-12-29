@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { and, eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getInMemoryDB } from "@karakeep/db/drizzle";
 import {
@@ -19,10 +20,30 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { Matcher } from "@karakeep/shared/types/search";
 
 import { AuthedContext } from "../..";
-import { getBookmarkIdsFromMatcher } from "../search";
+import { getBookmarksConditionFromMatcher } from "../search";
+import { getBookmarkIdsFromMatcher } from "../searchFilters";
 
 let mockCtx: AuthedContext;
 let testUserId: string;
+
+async function setAccountTimezone(timezone: string | null) {
+  await mockCtx.db
+    .update(users)
+    .set({ timezone })
+    .where(eq(users.id, testUserId));
+}
+
+async function insertDatedBookmark(id: string, createdAt: Date) {
+  await mockCtx.db.insert(bookmarks).values({
+    id,
+    type: BookmarkTypes.LINK,
+    userId: testUserId,
+    archived: false,
+    favourited: false,
+    createdAt,
+    title: null,
+  });
+}
 
 beforeEach(async () => {
   const db = getInMemoryDB(true);
@@ -231,6 +252,7 @@ beforeEach(async () => {
       email: "test@example.com",
       role: "user",
     },
+    auth: { type: "session" },
     req: {
       ip: "127.0.0.1",
     },
@@ -238,6 +260,52 @@ beforeEach(async () => {
 });
 
 describe("getBookmarkIdsFromMatcher", () => {
+  it("includes archived favourites in both collections", async () => {
+    const favourites = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "favourites",
+    });
+    const archive = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "archive",
+    });
+    expect(favourites.sort()).toEqual(["b2", "b4"]);
+    expect(archive.sort()).toEqual(["b2", "b3", "b6"]);
+  });
+
+  it("uses the exact feed, even if another feed has the same name", async () => {
+    await mockCtx.db.insert(rssFeedsTable).values({
+      id: "f3",
+      userId: testUserId,
+      name: "feed1",
+      url: "url3",
+    });
+    await mockCtx.db.insert(rssFeedImportsTable).values({
+      entryId: "entry4",
+      rssFeedId: "f3",
+      bookmarkId: "b2",
+    });
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "feed",
+      id: "f3",
+    });
+    expect(result).toEqual(["b2"]);
+  });
+
+  it("intersects the entire OR expression with the selected tag", async () => {
+    const result = await getBookmarkIdsFromMatcher(
+      mockCtx,
+      {
+        type: "or",
+        matchers: [
+          { type: "favourited", favourited: true },
+          { type: "hasNotes", hasNotes: true },
+        ],
+      },
+      { type: "tag", id: "t3" },
+    );
+    expect(result).toEqual(["b4"]);
+  });
+
   it("should handle tagName matcher", async () => {
     const matcher: Matcher = {
       type: "tagName",
@@ -302,6 +370,33 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6"]);
   });
 
+  it("should handle non-existent tagName matcher for both positive and inverse", async () => {
+    await mockCtx.db
+      .insert(bookmarkTags)
+      .values({ id: "t-other", userId: "other-user", name: "missing-tag" });
+    await mockCtx.db
+      .insert(tagsOnBookmarks)
+      .values({ bookmarkId: "b1", tagId: "t-other", attachedBy: "human" });
+
+    expect(
+      await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "tagName",
+        tagName: "missing-tag",
+        inverse: false,
+      }),
+    ).toEqual([]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "tagName",
+          tagName: "missing-tag",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+  });
+
   it("should handle listName matcher", async () => {
     const matcher: Matcher = {
       type: "listName",
@@ -342,6 +437,12 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b1", "b2", "b6"]);
+
+    const scoped = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "list",
+      id: "l1",
+    });
+    expect(scoped.sort()).toEqual(["b1", "b6"]);
   });
 
   it("should handle inverse listName matcher when multiple lists share the same name", async () => {
@@ -377,6 +478,25 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result).toEqual([]);
   });
 
+  it("should handle inverse listName matcher when manual and smart lists share a name", async () => {
+    await mockCtx.db.insert(bookmarkLists).values({
+      id: "l5",
+      userId: testUserId,
+      name: "list1",
+      icon: "🚀",
+      type: "smart",
+      query: "title:page",
+    });
+
+    // list1 manual has b1, b6; list1 smart matches b2, b4.
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "listName",
+      listName: "list1",
+      inverse: true,
+    });
+    expect(result.sort()).toEqual(["b3", "b5"]);
+  });
+
   it("should handle listName matcher referencing a smart list", async () => {
     await mockCtx.db.insert(bookmarkLists).values({
       id: "l5",
@@ -393,6 +513,13 @@ describe("getBookmarkIdsFromMatcher", () => {
       inverse: false,
     });
     expect(result.sort()).toEqual(["b2", "b4"]);
+
+    const scoped = await getBookmarkIdsFromMatcher(mockCtx, undefined, {
+      type: "list",
+      id: "l5",
+      includeArchived: false,
+    });
+    expect(scoped).toEqual(["b4"]);
 
     // b1 has a NULL title, which must still be excluded from the smart list
     // (and hence included in the inverse).
@@ -496,6 +623,23 @@ describe("getBookmarkIdsFromMatcher", () => {
     expect(result.sort()).toEqual(["b1", "b2", "b4", "b5", "b6"]);
   });
 
+  it("should not duplicate bookmarks with multiple highlights", async () => {
+    await mockCtx.db.insert(highlights).values({
+      id: "h3",
+      bookmarkId: "b3",
+      userId: testUserId,
+      startOffset: 5,
+      endOffset: 10,
+      text: "is a",
+    });
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "hasHighlights",
+      hasHighlights: true,
+    });
+    expect(result).toEqual(["b3"]);
+  });
+
   it("should handle url matcher", async () => {
     const matcher: Matcher = {
       type: "url",
@@ -535,6 +679,111 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b3", "b5"]);
+  });
+
+  describe("LIKE special characters", () => {
+    // For each special character, a value containing it and a decoy that only
+    // matches if the character isn't escaped (or, for `\\`, is dropped).
+    const cases = [
+      { char: "_", literal: "Hello_World", decoy: "Hello-World" },
+      { char: "%", literal: "100%25 rye", decoy: "100 and 25 rye" },
+      { char: "\\", literal: "back\\slash", decoy: "backslash" },
+    ];
+
+    it.each(cases)(
+      "should match $char literally in url matcher",
+      async ({ literal, decoy }) => {
+        await mockCtx.db.delete(bookmarks);
+        await mockCtx.db.insert(bookmarks).values([
+          { id: "link", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "linkDecoy", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "asset", type: BookmarkTypes.ASSET, userId: testUserId },
+          { id: "assetDecoy", type: BookmarkTypes.ASSET, userId: testUserId },
+        ]);
+        await mockCtx.db.insert(bookmarkLinks).values([
+          { id: "link", url: `https://example.com/${literal}/1` },
+          { id: "linkDecoy", url: `https://example.com/${decoy}/1` },
+        ]);
+        await mockCtx.db.insert(bookmarkAssets).values([
+          {
+            id: "asset",
+            assetType: "image",
+            assetId: "a1",
+            sourceUrl: `https://example.com/${literal}/2`,
+          },
+          {
+            id: "assetDecoy",
+            assetType: "image",
+            assetId: "a2",
+            sourceUrl: `https://example.com/${decoy}/2`,
+          },
+        ]);
+
+        // Lowercased to check that matching stays case-insensitive.
+        const url = literal.toLowerCase();
+        const matches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "url",
+          url,
+          inverse: false,
+        });
+        expect(matches.sort()).toEqual(["asset", "link"]);
+        const inverseMatches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "url",
+          url,
+          inverse: true,
+        });
+        expect(inverseMatches.sort()).toEqual(["assetDecoy", "linkDecoy"]);
+      },
+    );
+
+    it.each(cases)(
+      "should match $char literally in title matcher",
+      async ({ literal, decoy }) => {
+        await mockCtx.db.delete(bookmarks);
+        await mockCtx.db.insert(bookmarks).values([
+          {
+            id: "text",
+            type: BookmarkTypes.TEXT,
+            userId: testUserId,
+            title: `A ${literal} note`,
+          },
+          {
+            id: "textDecoy",
+            type: BookmarkTypes.TEXT,
+            userId: testUserId,
+            title: `A ${decoy} note`,
+          },
+          { id: "link", type: BookmarkTypes.LINK, userId: testUserId },
+          { id: "linkDecoy", type: BookmarkTypes.LINK, userId: testUserId },
+        ]);
+        await mockCtx.db.insert(bookmarkLinks).values([
+          {
+            id: "link",
+            url: "https://example.com/1",
+            title: `A ${literal} page`,
+          },
+          {
+            id: "linkDecoy",
+            url: "https://example.com/2",
+            title: `A ${decoy} page`,
+          },
+        ]);
+
+        const title = literal.toLowerCase();
+        const matches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "title",
+          title,
+          inverse: false,
+        });
+        expect(matches.sort()).toEqual(["link", "text"]);
+        const inverseMatches = await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "title",
+          title,
+          inverse: true,
+        });
+        expect(inverseMatches.sort()).toEqual(["linkDecoy", "textDecoy"]);
+      },
+    );
   });
 
   it("should handle dateAfter matcher", async () => {
@@ -634,6 +883,154 @@ describe("getBookmarkIdsFromMatcher", () => {
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b3", "b4", "b5", "b6"]);
   });
+
+  it("resolves dateAfter in the account timezone", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await insertDatedBookmark("kl-before", new Date("2024-01-01T18:29:59Z"));
+    await insertDatedBookmark("kl-start", new Date("2024-01-01T18:30:00Z"));
+
+    const matcher: Matcher = {
+      type: "dateAfter",
+      dateAfter: new Date("2024-01-02"),
+      inverse: false,
+    };
+    const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+    expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6", "kl-start"]);
+
+    const inverse: Matcher = { ...matcher, inverse: true };
+    const inverseResult = await getBookmarkIdsFromMatcher(mockCtx, inverse);
+    expect(inverseResult.sort()).toEqual(["b1", "kl-before"]);
+  });
+
+  it("resolves dateBefore inclusively in the account timezone", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await insertDatedBookmark("kl-day1-end", new Date("2024-01-01T18:29:59Z"));
+    await insertDatedBookmark(
+      "kl-day2-start",
+      new Date("2024-01-01T18:30:00Z"),
+    );
+    await insertDatedBookmark("kl-day2-end", new Date("2024-01-02T18:29:59Z"));
+    await insertDatedBookmark(
+      "kl-day3-start",
+      new Date("2024-01-02T18:30:00Z"),
+    );
+
+    const matcher: Matcher = {
+      type: "dateBefore",
+      dateBefore: new Date("2024-01-02"),
+      inverse: false,
+    };
+    const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+    expect(result.sort()).toEqual([
+      "b1",
+      "b2",
+      "kl-day1-end",
+      "kl-day2-end",
+      "kl-day2-start",
+    ]);
+
+    const inverse: Matcher = { ...matcher, inverse: true };
+    const inverseResult = await getBookmarkIdsFromMatcher(mockCtx, inverse);
+    expect(inverseResult.sort()).toEqual([
+      "b3",
+      "b4",
+      "b5",
+      "b6",
+      "kl-day3-start",
+    ]);
+  });
+
+  it.each([
+    ["23-hour", "2024-03-10", "2024-03-11T04:00:00Z"],
+    ["25-hour", "2024-11-03", "2024-11-04T05:00:00Z"],
+  ])(
+    "includes the whole of a %s day in dateBefore",
+    async (_, day, nextDayStart) => {
+      await setAccountTimezone("America/New_York");
+      const nextDay = new Date(nextDayStart);
+      await insertDatedBookmark("day-end", new Date(nextDay.getTime() - 1000));
+      await insertDatedBookmark("next-day-start", nextDay);
+
+      const result = await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "dateBefore",
+        dateBefore: new Date(day),
+        inverse: false,
+      });
+      expect(result).toContain("day-end");
+      expect(result).not.toContain("next-day-start");
+    },
+  );
+
+  it("starts the day at the first valid instant when DST begins at midnight", async () => {
+    await setAccountTimezone("America/Santiago");
+    await insertDatedBookmark(
+      "santiago-before",
+      new Date("2024-09-08T03:59:59Z"),
+    );
+    await insertDatedBookmark(
+      "santiago-start",
+      new Date("2024-09-08T04:00:00Z"),
+    );
+
+    const after = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateAfter",
+      dateAfter: new Date("2024-09-08"),
+      inverse: false,
+    });
+    expect(after).toContain("santiago-start");
+    expect(after).not.toContain("santiago-before");
+
+    const before = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "dateBefore",
+      dateBefore: new Date("2024-09-07"),
+      inverse: false,
+    });
+    expect(before).toContain("santiago-before");
+    expect(before).not.toContain("santiago-start");
+  });
+
+  it("looks up the account timezone once per request", async () => {
+    await setAccountTimezone("Asia/Kolkata");
+    await mockCtx.db.insert(bookmarkLists).values({
+      id: "dated-list",
+      userId: testUserId,
+      name: "dated",
+      icon: "📅",
+      type: "smart",
+      query: "after:2024-01-02 before:2024-01-04",
+    });
+    const findUser = vi.spyOn(mockCtx.db.query.users, "findFirst");
+
+    const result = await getBookmarkIdsFromMatcher(mockCtx, {
+      type: "and",
+      matchers: [
+        { type: "listName", listName: "dated", inverse: false },
+        {
+          type: "dateAfter",
+          dateAfter: new Date("2024-01-03"),
+          inverse: false,
+        },
+      ],
+    });
+
+    expect(result.sort()).toEqual(["b3", "b4"]);
+    expect(findUser).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([null, "Not/AZone"])(
+    "falls back to UTC for an invalid account timezone (%s)",
+    async (timezone) => {
+      await setAccountTimezone(timezone);
+
+      const matcher: Matcher = {
+        type: "dateAfter",
+        dateAfter: new Date("2024-01-02"),
+        inverse: false,
+      };
+      const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
+      expect(result.sort()).toEqual(["b2", "b3", "b4", "b5", "b6"]);
+    },
+  );
 
   it("should handle AND matcher", async () => {
     const matcher: Matcher = {
@@ -737,6 +1134,103 @@ describe("getBookmarkIdsFromMatcher", () => {
     };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
     expect(result.sort()).toEqual(["b2", "b3", "b4", "b6"]);
+  });
+
+  it("should handle rssFeedName with missing feed, null bookmarkIds, and duplicate feed names", async () => {
+    await mockCtx.db.insert(rssFeedsTable).values([
+      { id: "f3", userId: testUserId, name: "feed1", url: "url3" },
+      { id: "f-other", userId: "other-user", name: "missing-feed", url: "u4" },
+    ]);
+    await mockCtx.db.insert(rssFeedImportsTable).values([
+      { id: "imp4", entryId: "entry4", rssFeedId: "f1", bookmarkId: null },
+      { id: "imp5", entryId: "entry5", rssFeedId: "f3", bookmarkId: "b2" },
+      { id: "imp6", entryId: "entry6", rssFeedId: "f-other", bookmarkId: "b1" },
+    ]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "feed1",
+          inverse: false,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b5"]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "feed1",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b3", "b4", "b6"]);
+
+    expect(
+      await getBookmarkIdsFromMatcher(mockCtx, {
+        type: "rssFeedName",
+        feedName: "missing-feed",
+        inverse: false,
+      }),
+    ).toEqual([]);
+
+    expect(
+      (
+        await getBookmarkIdsFromMatcher(mockCtx, {
+          type: "rssFeedName",
+          feedName: "missing-feed",
+          inverse: true,
+        })
+      ).sort(),
+    ).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+  });
+
+  it("should match identical results with preferOrderedScan=true for tagName and hasHighlights", async () => {
+    await mockCtx.db
+      .insert(bookmarkTags)
+      .values({ id: "t5", userId: testUserId, name: "TAG1" });
+    await mockCtx.db
+      .insert(tagsOnBookmarks)
+      .values({ bookmarkId: "b2", tagId: "t5", attachedBy: "human" });
+    await mockCtx.db.insert(highlights).values({
+      id: "h3",
+      bookmarkId: "b3",
+      userId: testUserId,
+      startOffset: 5,
+      endOffset: 10,
+      text: "is a",
+    });
+
+    const runOrdered = async (matcher: Matcher) => {
+      const cond = await getBookmarksConditionFromMatcher(
+        mockCtx,
+        matcher,
+        undefined,
+        { preferOrderedScan: true },
+      );
+      const rows = await mockCtx.db
+        .select({ id: bookmarks.id })
+        .from(bookmarks)
+        .where(and(eq(bookmarks.userId, testUserId), cond));
+      return rows.map((r) => r.id).sort();
+    };
+
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: false }),
+    ).toEqual(["b1", "b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag2", inverse: false }),
+    ).toEqual(["b2"]);
+    expect(
+      await runOrdered({ type: "tagName", tagName: "tag1", inverse: true }),
+    ).toEqual(["b3", "b4", "b5", "b6"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: true }),
+    ).toEqual(["b3"]);
+    expect(
+      await runOrdered({ type: "hasHighlights", hasHighlights: false }),
+    ).toEqual(["b1", "b2", "b4", "b5", "b6"]);
   });
 
   it("should throw error for unknown matcher type", async () => {

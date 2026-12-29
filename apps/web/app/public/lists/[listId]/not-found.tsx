@@ -7,12 +7,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 import { X } from "lucide-react";
 
 export default async function PublicListPageNotFound() {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return (
     <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-6">
       <Link

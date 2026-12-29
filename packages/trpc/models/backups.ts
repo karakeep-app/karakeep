@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 
 import { assets, backupsTable } from "@karakeep/db/schema";
@@ -104,37 +104,35 @@ export class Backup {
   }
 
   async delete(): Promise<void> {
-    if (this.backup.assetId) {
-      // Delete asset
-      await deleteAsset({
-        userId: this.ctx.user.id,
-        assetId: this.backup.assetId,
+    const { db, user } = this.ctx;
+    let assetId = this.backup.assetId;
+    if (!assetId) {
+      // Only delete a pending row if the worker hasn't attached a ZIP since
+      // we loaded it. Otherwise the completed backup needs normal cleanup.
+      const where = and(
+        eq(backupsTable.id, this.id),
+        eq(backupsTable.userId, user.id),
+      );
+      const deleted = db
+        .delete(backupsTable)
+        .where(and(where, isNull(backupsTable.assetId)))
+        .run();
+      if (deleted.changes) return;
+
+      const current = await db.query.backupsTable.findFirst({
+        where,
+        columns: { assetId: true },
       });
+      if (!current?.assetId) return;
+      assetId = current.assetId;
     }
 
-    await this.ctx.db.transaction((db) => {
-      // Delete asset first
-      if (this.backup.assetId) {
-        db.delete(assets)
-          .where(
-            and(
-              eq(assets.id, this.backup.assetId),
-              eq(assets.userId, this.ctx.user.id),
-            ),
-          )
-          .run();
-      }
-
-      // Delete backup record
-      db.delete(backupsTable)
-        .where(
-          and(
-            eq(backupsTable.id, this.backup.id),
-            eq(backupsTable.userId, this.ctx.user.id),
-          ),
-        )
-        .run();
-    });
+    // Keep the backup retryable if storage fails. Deleting the asset row
+    // cascades to the backup that references it.
+    await deleteAsset({ userId: user.id, assetId });
+    await db
+      .delete(assets)
+      .where(and(eq(assets.id, assetId), eq(assets.userId, user.id)));
   }
 
   /**

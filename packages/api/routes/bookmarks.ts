@@ -12,9 +12,11 @@ import {
   zNewBookmarkRequestSchema,
   zUpdateBookmarksRequestSchema,
 } from "@karakeep/shared/types/bookmarks";
+import { Asset } from "@karakeep/trpc/models/assets";
 
 import { apiKeyScopeMiddleware } from "../middlewares/apiKeyScopes";
 import { authMiddleware } from "../middlewares/auth";
+import { createRateLimitMiddleware } from "../middlewares/rateLimit";
 import { rejectMutationInReadOnlyMode } from "../middlewares/readOnlyMode";
 import { adaptPagination, zPagination } from "../utils/pagination";
 import {
@@ -123,6 +125,12 @@ const app = new Hono()
     rejectMutationInReadOnlyMode,
     apiKeyScopeMiddleware("assets", "readwrite"),
     apiKeyScopeMiddleware("bookmarks", "readwrite"),
+    // createBookmark has its own limit, but it's only checked after the upload.
+    createRateLimitMiddleware({
+      name: "bookmarks.singlefile",
+      windowMs: 60 * 1000,
+      maxRequests: 30,
+    }),
     zValidator(
       "query",
       z.object({
@@ -152,16 +160,22 @@ const app = new Hono()
       if ("error" in up) {
         return c.json({ error: up.error }, up.status);
       }
-      const bookmark = await c.var.api.bookmarks.createBookmark({
-        type: BookmarkTypes.LINK,
-        url: form.url,
-        precrawledArchiveId: up.assetId,
-        source: "singlefile",
-      });
+      const bookmark = await c.var.api.bookmarks
+        .createBookmark({
+          type: BookmarkTypes.LINK,
+          url: form.url,
+          precrawledArchiveId: up.assetId,
+          source: "singlefile",
+        })
+        .catch(async (e) => {
+          await Asset.deleteUnusedUpload(c.var.ctx, up.assetId);
+          throw e;
+        });
       if (bookmark.alreadyExists) {
         const ifexists = c.req.valid("query").ifexists;
         switch (ifexists) {
           case "skip":
+            await Asset.deleteUnusedUpload(c.var.ctx, up.assetId);
             break;
           case "overwrite-recrawl":
           case "overwrite": {

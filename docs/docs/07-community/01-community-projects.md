@@ -1,3 +1,7 @@
+---
+description: Apps, extensions, and integrations that the community has built around Karakeep, including Raycast, Alfred, and other third-party projects.
+---
+
 # Community Projects
 
 This page lists community projects that are built around Karakeep, but not officially supported by the development team.
@@ -140,3 +144,11 @@ This is a server-side implementation that targets the internal tRPC API used by 
 :::
 
 Get it [here](https://github.com/gowinder/karaclone) (AGPL-3.0).
+
+### Karakept
+
+_By [@lmgarret](https://github.com/lmgarret)._
+
+An offline-first Karakeep client for Android, Linux and macOS, built with Compose Multiplatform. Browse, search and filter your bookmarks, and read saved articles in a native reader with highlights, with or without a connection: edits are queued and synced when you're back online. It also has an E-ink mode for electronic-paper readers, with support for hardware page-turn buttons.
+
+Get it [here](https://github.com/lmgarret/karakept-kmp).

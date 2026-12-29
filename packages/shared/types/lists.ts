@@ -4,6 +4,7 @@ import { parseSearchQuery } from "../searchQueryParser";
 
 export const MAX_LIST_NAME_LENGTH = 100;
 export const MAX_LIST_DESCRIPTION_LENGTH = 500;
+export const MAX_LIST_ICON_LENGTH = 100;
 
 export const zNewBookmarkListSchema = z
   .object({
@@ -22,7 +23,7 @@ export const zNewBookmarkListSchema = z
         `Description can have at most ${MAX_LIST_DESCRIPTION_LENGTH} chars`,
       )
       .optional(),
-    icon: z.string(),
+    icon: z.string().max(MAX_LIST_ICON_LENGTH),
     type: z.enum(["manual", "smart"]).optional().default("manual"),
     query: z.string().min(1).optional(),
     parentId: z.string().nullish(),
@@ -81,7 +82,7 @@ export const zEditBookmarkListSchema = z.object({
       `Description can have at most ${MAX_LIST_DESCRIPTION_LENGTH} chars`,
     )
     .nullish(),
-  icon: z.string().optional(),
+  icon: z.string().max(MAX_LIST_ICON_LENGTH).optional(),
   parentId: z.string().nullish(),
   query: z.string().min(1).optional(),
   public: z.boolean().optional(),
