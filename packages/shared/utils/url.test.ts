@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addMissingScheme,
   getDisplayDomain,
   isAllowedBookmarkUrl,
   setUrlHostnameFromResolvedAddress,
@@ -69,6 +70,33 @@ describe("isAllowedBookmarkUrl", () => {
   it("rejects strings that are not URLs", () => {
     expect(isAllowedBookmarkUrl("not a url")).toBe(false);
     expect(isAllowedBookmarkUrl("")).toBe(false);
+  });
+});
+
+describe("addMissingScheme", () => {
+  it.each([
+    ["nytimes.com/some-article", "https://nytimes.com/some-article"],
+    ["www.example.co.uk", "https://www.example.co.uk"],
+    ["Example.com/a?b=c#d", "https://Example.com/a?b=c#d"],
+    ["  example.com ", "https://example.com"],
+  ])("adds https:// to %j", (text, expected) => {
+    expect(addMissingScheme(text)).toBe(expected);
+  });
+
+  it.each([
+    "http://example.com",
+    "https://example.com/a",
+    "javascript:alert(1)",
+    "groceries",
+    "read nytimes.com later",
+    "e.g.",
+    "1.2.3",
+    "v1.2.3",
+    "me@example.com",
+    "- [ ] example.com",
+    "example.com\nexample.org",
+  ])("leaves %j alone", (text) => {
+    expect(addMissingScheme(text)).toBe(text);
   });
 });
 
