@@ -59,6 +59,8 @@ to install and update Karakeep. The installer sets up both services and their de
 Both packages require Node.js \`${pkg.engines.node}\`. Always run the same version of
 \`@karakeep/web\` and \`@karakeep/workers\`.
 
+The web server and workers report the package version by default. Set \`SERVER_VERSION\` to override it.
+
 ## Commands
 
 ${commands.join("\n")}
@@ -127,7 +129,10 @@ await rolldown({
 cpSync("packages/db/drizzle", join(web, "drizzle"), { recursive: true });
 writeFileSync(
   join(web, "web.js"),
-  '#!/usr/bin/env node\nimport "./server.js";\n',
+  `#!/usr/bin/env node
+process.env.SERVER_VERSION ??= ${JSON.stringify(version)};
+await import("./server.js");
+`,
 );
 writeFileSync(
   join(web, "migrate.js"),
@@ -183,7 +188,8 @@ writeFileSync(
   join(workers, "workers.js"),
   `#!/usr/bin/env node
 import "dotenv/config";
-import "./dist/index.js";
+process.env.SERVER_VERSION ??= ${JSON.stringify(version)};
+await import("./dist/index.js");
 `,
 );
 await pack(workers, "workers", {
