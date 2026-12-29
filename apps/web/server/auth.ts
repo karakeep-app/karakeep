@@ -2,7 +2,7 @@ import { cache } from "react";
 import { TURNSTILE_TOKEN_HEADER } from "@/lib/auth/constants";
 import { getClientIp } from "@/server/clientIp";
 import { createId } from "@paralleldrive/cuid2";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
@@ -638,6 +638,11 @@ export const auth = betterAuth({
         input: false,
         defaultValue: "user",
       },
+      blocked: {
+        type: "boolean",
+        input: false,
+        defaultValue: false,
+      },
       bookmarkQuota: {
         type: "number",
         required: false,
@@ -726,6 +731,18 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        before: async (session) => {
+          const user = await db.query.users.findFirst({
+            columns: { blocked: true },
+            where: eq(users.id, session.userId),
+          });
+          if (user?.blocked) {
+            throw new APIError("FORBIDDEN", {
+              message:
+                "Your account has been blocked. Contact your administrator.",
+            });
+          }
+        },
         after: async (session, context) => {
           logEvent({
             "event.name": "user.login",
@@ -808,7 +825,8 @@ async function fetchServerAuthSession(): Promise<AuthSession | null> {
     }
     throw e;
   }
-  if (!session) {
+  // A sign-in already in progress can finish after the admin revokes sessions.
+  if (!session || session.user.blocked) {
     return null;
   }
 

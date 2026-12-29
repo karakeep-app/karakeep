@@ -185,6 +185,25 @@ describe("better-auth configuration", () => {
     expect(await db.query.users.findMany()).toHaveLength(0);
   });
 
+  test("blocked users cannot create a session until unblocked", async () => {
+    const { db, signUp, signIn } = await setup();
+    const email = "blocked@example.com";
+    await signUp(email);
+    await db.delete(sessions);
+    await db.update(users).set({ blocked: true }).where(eq(users.email, email));
+
+    const denied = await signIn(email);
+    expect(denied.status).toBe(403);
+    expect(denied.cookie).not.toContain("session_token=");
+    expect(await db.query.sessions.findMany()).toHaveLength(0);
+
+    await db
+      .update(users)
+      .set({ blocked: false })
+      .where(eq(users.email, email));
+    expect((await signIn(email)).status).toBe(200);
+  });
+
   test("sign in works with legacy salted passwords", async () => {
     const { db, signIn } = await setup();
     await db.insert(users).values({
@@ -1262,6 +1281,23 @@ describe("mcp server", () => {
       }),
     );
     expect(await ctx.db.query.bookmarkLists.findMany()).toEqual([]);
+  });
+
+  test("suspends existing MCP access while a user is blocked", async () => {
+    const ctx = await setupMcp();
+    const { userId, authorization } = await connect(ctx, "user@example.com");
+    const call = () => ctx.callTool("get-lists", {}, { authorization });
+
+    await ctx.db
+      .update(users)
+      .set({ blocked: true })
+      .where(eq(users.id, userId));
+    expect((await call()).status).toBe(401);
+    await ctx.db
+      .update(users)
+      .set({ blocked: false })
+      .where(eq(users.id, userId));
+    expect((await call()).status).toBe(200);
   });
 
   test("rejects apps as soon as the user disconnects them", async () => {

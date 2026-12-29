@@ -146,7 +146,7 @@ export async function authenticateApiKey(key: string, database: Context["db"]) {
       throw new Error("Invalid API Key");
   }
 
-  if (!validation) {
+  if (!validation || apiKey.user.blocked) {
     throw new Error("Invalid API Key");
   }
 
@@ -309,7 +309,10 @@ export async function validatePassword(
     throw new Error("User not found");
   }
 
-  if (!(await verifyUserPassword(database, user.id, password))) {
+  if (
+    !(await verifyUserPassword(database, user.id, password)) ||
+    user.blocked
+  ) {
     throw new Error("Wrong password");
   }
 

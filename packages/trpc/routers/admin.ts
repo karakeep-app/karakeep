@@ -523,6 +523,7 @@ export const adminAppRouter = router({
           name: true,
           email: true,
           role: true,
+          blocked: true,
           bookmarkQuota: true,
           storageQuota: true,
         },
@@ -573,6 +574,10 @@ export const adminAppRouter = router({
         updateData.role = input.role;
       }
 
+      if (input.blocked !== undefined) {
+        updateData.blocked = input.blocked;
+      }
+
       if (input.bookmarkQuota !== undefined) {
         updateData.bookmarkQuota = input.bookmarkQuota;
       }
@@ -592,18 +597,22 @@ export const adminAppRouter = router({
         });
       }
 
-      const result = await ctx.db
-        .update(users)
-        .set(updateData)
-        .where(eq(users.id, input.userId))
-        .returning({ id: users.id });
-
-      if (result.length === 0) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "User not found",
-        });
-      }
+      await ctx.db.transaction((tx) => {
+        const result = tx
+          .update(users)
+          .set(updateData)
+          .where(eq(users.id, input.userId))
+          .run();
+        if (!result.changes) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "User not found",
+          });
+        }
+        if (input.blocked) {
+          tx.delete(sessions).where(eq(sessions.userId, input.userId)).run();
+        }
+      });
     }),
   resetPassword: adminUsersProcedure
     .input(resetPasswordSchema)

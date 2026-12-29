@@ -594,7 +594,7 @@ export interface paths {
     get?: never;
     /**
      * Update a user (admin)
-     * @description Update a user's role, bookmark quota, storage quota, or browser crawling setting. Requires admin role. You cannot update your own user account via this endpoint.
+     * @description Update a user's role, access, bookmark quota, storage quota, or browser crawling setting. Set blocked to true to sign the user out and suspend sign-in, API keys and connected apps. Set it to false to restore access. Requires admin role. You cannot update your own user account via this endpoint.
      */
     put: operations["adminUpdateUser"];
     post?: never;
@@ -3212,6 +3212,7 @@ export interface operations {
         "application/json": {
           /** @enum {string} */
           role?: "user" | "admin";
+          blocked?: boolean;
           bookmarkQuota?: number | null;
           storageQuota?: number | null;
           browserCrawlingEnabled?: boolean | null;
