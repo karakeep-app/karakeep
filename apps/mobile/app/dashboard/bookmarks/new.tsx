@@ -23,13 +23,11 @@ import { Link as LinkIcon, NotepadText } from "lucide-react-native";
 
 import { useCreateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
-
-// People type links as "example.com/page" as often as with a scheme.
-const BARE_DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i;
+import { addMissingScheme } from "@karakeep/shared/utils/url";
 
 function parseHttpUrl(text: string) {
   try {
-    const url = new URL(BARE_DOMAIN.test(text) ? `https://${text}` : text);
+    const url = new URL(addMissingScheme(text));
     return url.protocol === "http:" || url.protocol === "https:" ? url : null;
   } catch {
     return null;
