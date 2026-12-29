@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import LogoIcon from "@/public/icons/logo-icon.svg";
 import {
   Check,
   FileText,
@@ -490,6 +491,68 @@ export function SmartListsIllustration({ shown }: IllustrationProps) {
             ))}
           </div>
         </Card>
+      </Pop>
+    </Stage>
+  );
+}
+
+export function AppsIllustration({ shown }: IllustrationProps) {
+  return (
+    <Stage>
+      <Pop shown={shown} x={-30} rotate={-2} style={{ left: 6, top: 40 }}>
+        <Card width={264} height={210}>
+          <div className="flex items-center gap-1.5 px-1 pb-2 pt-0.5">
+            {["#FF6B5E", "#FFC04A", "#4CC38A"].map((color) => (
+              <div
+                key={color}
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+            ))}
+            <div className="mx-1 h-5 flex-1 rounded-full bg-muted-foreground/15" />
+            <div className="size-7" />
+          </div>
+          <Thumbnail height={100}>
+            <RamenArt />
+          </Thumbnail>
+          <div className="flex flex-col gap-2.5 px-1.5 pt-3">
+            <Line width="55%" />
+            <Line width="45%" />
+          </div>
+        </Card>
+        {/* The extension's button, in the browser's toolbar. */}
+        <Pop shown={shown} delay={350} style={{ right: 5, top: 3 }}>
+          <Badge size={36}>
+            <LogoIcon width={18} height={18} className="fill-current" />
+          </Badge>
+        </Pop>
+      </Pop>
+      <Pop
+        shown={shown}
+        delay={180}
+        x={40}
+        y={50}
+        rotate={4}
+        style={{ left: 196, top: 92 }}
+      >
+        <div className="h-[244px] w-[132px] rounded-[26px] border border-transparent bg-card p-2 text-card-foreground shadow-[0_6px_20px_rgba(0,0,0,0.2)] dark:border-foreground/20">
+          <div className="mx-auto mb-3 mt-1 h-1.5 w-9 rounded-full bg-muted-foreground/30" />
+          <div className="flex flex-col gap-1">
+            {[RamenArt, ToriiArt, CoffeeArt, MountainArt].map((Art, i) => (
+              <Pop
+                key={i}
+                shown={shown}
+                delay={500 + i * 130}
+                y={-20}
+                style={{ position: "relative" }}
+              >
+                <ListTileRow highlighted={i === 0}>
+                  <Art />
+                </ListTileRow>
+              </Pop>
+            ))}
+          </div>
+        </div>
       </Pop>
     </Stage>
   );

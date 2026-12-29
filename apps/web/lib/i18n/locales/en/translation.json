@@ -1924,6 +1924,8 @@
     "lists_body": "Make lists for trips, projects, or hobbies. A bookmark can be in several lists at once.",
     "smart_lists_title": "Manual or smart",
     "smart_lists_body": "You choose what goes in a manual list. A smart list fills itself with everything that matches a filter, such as #ramen.",
+    "apps_title": "Save from anywhere",
+    "apps_body": "Get the mobile app and extensions.",
     "first_bookmark_title": "See it in action",
     "first_bookmark_body": "Add a sample bookmark and watch Karakeep save the page for you.",
     "first_bookmark_auto_tags_body": "Add a sample bookmark and watch Karakeep save the page and tag it for you.",

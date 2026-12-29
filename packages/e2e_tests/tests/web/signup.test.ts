@@ -21,7 +21,7 @@ it("signs up, sees the onboarding slides once and can sign back in", async ({
     slides.getByRole("heading", { name: "Keep what you find" }),
   ).toBeVisible();
   await slides.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(slides.getByText("Page 2 of 5", { exact: true })).toBeAttached();
+  await expect(slides.getByText("Page 2 of 6", { exact: true })).toBeAttached();
   await slides.getByRole("button", { name: "Close", exact: true }).click();
   await expect(bookmarkEditor(page)).toBeVisible();
   await reload(page);

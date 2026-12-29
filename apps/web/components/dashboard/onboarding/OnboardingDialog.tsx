@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
@@ -22,12 +23,67 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { pickSampleBookmarkUrl } from "@karakeep/shared/utils/onboarding";
 
 import {
+  AppsIllustration,
   FirstBookmarkIllustration,
   ListsIllustration,
   SaveIllustration,
   SmartListsIllustration,
   TagsIllustration,
 } from "./illustrations";
+
+const APP_LINKS = [
+  {
+    name: "iOS",
+    icon: "/icons/platforms/apple.svg",
+    iconClassName: "dark:invert",
+    url: "https://apps.apple.com/us/app/karakeep-app/id6479258022",
+  },
+  {
+    name: "Android",
+    icon: "/icons/platforms/google-play.svg",
+    url: "https://play.google.com/store/apps/details?id=app.hoarder.hoardermobile",
+  },
+  {
+    name: "Chrome",
+    icon: "/icons/platforms/chrome.svg",
+    url: "https://chromewebstore.google.com/detail/karakeep/kgcjekpmcjjogibpjebkhaanilehneje",
+  },
+  {
+    name: "Firefox",
+    icon: "/icons/platforms/firefox.svg",
+    url: "https://addons.mozilla.org/firefox/addon/karakeep/",
+  },
+  {
+    name: "Safari",
+    icon: "/icons/platforms/safari.svg",
+    url: "https://apps.apple.com/us/app/karakeep-app/id6479258022?platform=mac",
+  },
+];
+
+function AppLinks() {
+  return (
+    <div className="mt-1 flex justify-center gap-1">
+      {APP_LINKS.map(({ name, icon, iconClassName, url }) => (
+        <a
+          key={name}
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex w-16 flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium hover:bg-foreground/10"
+        >
+          <Image
+            src={icon}
+            alt=""
+            width={24}
+            height={24}
+            className={cn("size-6", iconClassName)}
+          />
+          {name}
+        </a>
+      ))}
+    </div>
+  );
+}
 
 function useSlides() {
   const { t } = useTranslation();
@@ -68,6 +124,13 @@ function useSlides() {
       background: "bg-[#D3F0E0] dark:bg-[#10352A]",
       title: t("onboarding.smart_lists_title"),
       body: t("onboarding.smart_lists_body"),
+    },
+    {
+      Illustration: AppsIllustration,
+      background: "bg-[#CDEFF5] dark:bg-[#0D333C]",
+      title: t("onboarding.apps_title"),
+      body: t("onboarding.apps_body"),
+      footer: <AppLinks />,
     },
     {
       Illustration: FirstBookmarkIllustration,
@@ -163,7 +226,7 @@ function Slides({ onDone }: { onDone: () => void }) {
         }}
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
       >
-        {slides.map(({ Illustration, title, body }, i) => (
+        {slides.map(({ Illustration, title, body, footer }, i) => (
           <div
             key={i}
             aria-hidden={i !== index}
@@ -180,6 +243,19 @@ function Slides({ onDone }: { onDone: () => void }) {
               <p className="mx-auto mt-2 max-w-sm text-pretty text-foreground/70">
                 {body}
               </p>
+              {footer && (
+                <div
+                  // Being invisible keeps the links out of the tab order while
+                  // another slide is showing. The dialog's focus trap doesn't
+                  // support `inert`.
+                  className={cn(
+                    "transition-all duration-300",
+                    i !== index && "invisible opacity-0",
+                  )}
+                >
+                  {footer}
+                </div>
+              )}
             </div>
           </div>
         ))}
