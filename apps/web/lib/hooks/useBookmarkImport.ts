@@ -7,12 +7,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useCreateBookmarkList } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
-import {
-  importBookmarksFromFile,
+import type {
   ImportSource,
-  parseImportFile,
-} from "@karakeep/shared/import-export";
-import type { ParsedImportFile } from "@karakeep/shared/import-export";
+  ParsedImportFile,
+} from "@karakeep/shared/import-export/parsers";
 
 import { useCreateImportSession } from "./useImportSessions";
 
@@ -56,7 +54,11 @@ export function useBookmarkImport() {
       setQuotaError(null);
 
       // First, parse the file to count bookmarks
-      const parsedImport = parsed ?? parseImportFile(source, await file.text());
+      const parsedImport =
+        parsed ??
+        (
+          await import("@karakeep/shared/import-export/parsers")
+        ).parseImportFile(source, await file.text());
       const bookmarkCount = parsedImport.bookmarks.length;
 
       // Check quota before proceeding
@@ -81,6 +83,8 @@ export function useBookmarkImport() {
       }
 
       // Proceed with import if quota check passes
+      const { importBookmarksFromFile } =
+        await import("@karakeep/shared/import-export/importer");
       const result = await importBookmarksFromFile(
         {
           file,

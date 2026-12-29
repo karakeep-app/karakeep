@@ -33,10 +33,10 @@ import {
 } from "../lib/referrals";
 import {
   extractStripeId,
+  getStripe,
   isPaidSubscriptionInvoice,
   processStripeWebhookEvent,
   requireStripeConfig,
-  stripe,
   syncStripeDataToDatabase,
 } from "../lib/stripe";
 import {
@@ -123,7 +123,7 @@ export const subscriptionsRouter = router({
   }),
 
   getSubscriptionPrice: subscriptionsProcedure.query(async () => {
-    const { stripe, priceId, yearlyPriceId } = requireStripeConfig();
+    const { stripe, priceId, yearlyPriceId } = await requireStripeConfig();
 
     const monthlyPrice = await stripe.prices.retrieve(priceId);
 
@@ -168,7 +168,7 @@ export const subscriptionsRouter = router({
       addLogFields<"subscription.checkout_started">({
         "subscription.billing_period": input.billingPeriod,
       });
-      const { stripe, priceId, yearlyPriceId } = requireStripeConfig();
+      const { stripe, priceId, yearlyPriceId } = await requireStripeConfig();
 
       const selectedPriceId =
         input.billingPeriod === "yearly" && yearlyPriceId
@@ -285,7 +285,7 @@ export const subscriptionsRouter = router({
   createPortalSession: subscriptionsProcedure
     .use(createEventLogMiddleware("subscription.portal_opened"))
     .mutation(async ({ ctx }) => {
-      const { stripe } = requireStripeConfig();
+      const { stripe } = await requireStripeConfig();
 
       const subscription = await ctx.db.query.subscriptions.findFirst({
         where: eq(subscriptions.userId, ctx.user.id),
@@ -544,6 +544,7 @@ export const subscriptionsRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      const stripe = await getStripe();
       if (!stripe || !serverConfig.stripe.webhookSecret) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",

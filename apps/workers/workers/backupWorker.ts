@@ -27,7 +27,7 @@ import {
 import {
   toExportFormat,
   toExportListFormat,
-} from "@karakeep/shared/import-export";
+} from "@karakeep/shared/import-export/exporters";
 import logger from "@karakeep/shared/logger";
 import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { AuthedContext } from "@karakeep/trpc";

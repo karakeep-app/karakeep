@@ -1,11 +1,24 @@
-import { Agent, Dispatcher, ProxyAgent, fetch as undiciFetch } from "undici";
+import type { Dispatcher } from "undici";
 
 // Dispatchers are reused across calls so that clients built per job (e.g. the
 // inference, embeddings and asset-preprocessing workers) share a connection
 // pool instead of opening fresh sockets each time.
+let undiciModulePromise: Promise<typeof import("undici")> | undefined;
 const dispatchers = new Map<string, Dispatcher>();
 
-function getDispatcher(timeoutMs: number, proxyUrl?: string): Dispatcher {
+function getUndici() {
+  undiciModulePromise ??= import("undici");
+  return undiciModulePromise;
+}
+
+async function getDispatcher(
+  timeoutMs: number,
+  proxyUrl?: string,
+): Promise<{
+  dispatcher: Dispatcher;
+  undiciFetch: (typeof import("undici"))["fetch"];
+}> {
+  const { Agent, ProxyAgent, fetch: undiciFetch } = await getUndici();
   const key = `${proxyUrl ?? ""}:${timeoutMs}`;
   let dispatcher = dispatchers.get(key);
   if (!dispatcher) {
@@ -15,7 +28,7 @@ function getDispatcher(timeoutMs: number, proxyUrl?: string): Dispatcher {
       : new Agent(opts);
     dispatchers.set(key, dispatcher);
   }
-  return dispatcher;
+  return { dispatcher, undiciFetch };
 }
 
 // Creates a fetch whose undici headers/body timeouts match the given timeout.
@@ -26,10 +39,14 @@ export function createCustomFetch(
   timeoutMs: number,
   proxyUrl?: string,
 ): typeof fetch {
-  const dispatcher = getDispatcher(timeoutMs, proxyUrl);
-  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
-    undiciFetch(
+  return (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const { dispatcher, undiciFetch } = await getDispatcher(
+      timeoutMs,
+      proxyUrl,
+    );
+    return undiciFetch(
       input as Parameters<typeof undiciFetch>[0],
       { ...init, dispatcher } as Parameters<typeof undiciFetch>[1],
-    )) as unknown as typeof fetch;
+    );
+  }) as unknown as typeof fetch;
 }

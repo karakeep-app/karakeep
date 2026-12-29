@@ -7,15 +7,14 @@ import { promises as fs } from "fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import * as os from "os";
-import { PlaywrightBlocker } from "@ghostery/adblocker-playwright";
+import type { PlaywrightBlocker } from "@ghostery/adblocker-playwright";
 import { Mutex } from "async-mutex";
 // patchright is a drop-in Playwright fork that drives Chrome without enabling
 // the CDP Runtime domain, the most widely checked automation signal.
-import {
+import type {
   Browser,
   BrowserContext,
   BrowserContextOptions,
-  chromium,
 } from "patchright";
 import { z } from "zod";
 
@@ -27,8 +26,7 @@ import { tryCatch } from "@karakeep/shared/tryCatch";
 import type { RunProxyConfig } from "../../network";
 import { exitAbortController } from "../../exit";
 import { fetchWithProxy } from "../../network";
-import { raceWith, timeoutRace } from "../../utils";
-import { loadAutoconsent } from "./autoconsent";
+import { abortRace, raceWith, timeoutRace } from "../../utils";
 import {
   normalizeBrowserUserAgent,
   redactUrlCredentials,
@@ -60,11 +58,18 @@ const cookiesSchema = z.array(cookieSchema);
 
 let globalBrowser: Browser | undefined;
 let globalBlocker: PlaywrightBlocker | undefined;
+let blockerLoadPromise: Promise<PlaywrightBlocker | undefined> | undefined;
+let blockerLoadFailedUntil = 0;
+let blockerIdleTimer: ReturnType<typeof setTimeout> | undefined;
 // Global variable to store parsed cookies
 let globalCookies: Cookie[] = [];
 // Guards the interactions with the browser instance.
 // This is needed given that most of the browser APIs are async.
 const browserMutex = new Mutex();
+
+const BLOCKER_IDLE_EVICT_MS = 5 * 60 * 1000;
+const BLOCKER_LOAD_TIMEOUT_MS = 5_000;
+const BLOCKER_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
 // Tracks active browser contexts so we can reap leaked ones.
 const activeContexts = new Map<
@@ -79,8 +84,60 @@ export function getGlobalBrowser(): Browser | undefined {
   return globalBrowser;
 }
 
-export function getGlobalBlocker(): PlaywrightBlocker | undefined {
-  return globalBlocker;
+function scheduleBlockerIdleEvict(): void {
+  if (blockerIdleTimer) {
+    clearTimeout(blockerIdleTimer);
+  }
+  blockerIdleTimer = setTimeout(() => {
+    globalBlocker = undefined;
+    blockerIdleTimer = undefined;
+  }, BLOCKER_IDLE_EVICT_MS);
+  blockerIdleTimer.unref();
+}
+
+export async function getGlobalBlocker(
+  abortSignal?: AbortSignal,
+): Promise<PlaywrightBlocker | undefined> {
+  if (!serverConfig.crawler.enableAdblocker) {
+    return undefined;
+  }
+  if (globalBlocker) {
+    scheduleBlockerIdleEvict();
+    return globalBlocker;
+  }
+  if (Date.now() < blockerLoadFailedUntil) {
+    return undefined;
+  }
+  if (!blockerLoadPromise) {
+    blockerLoadPromise = loadAdblocker()
+      .then((blocker) => {
+        if (blocker) {
+          blockerLoadFailedUntil = 0;
+          scheduleBlockerIdleEvict();
+        } else {
+          blockerLoadFailedUntil = Date.now() + BLOCKER_RETRY_BACKOFF_MS;
+        }
+        return blocker;
+      })
+      .finally(() => {
+        blockerLoadPromise = undefined;
+      });
+  }
+  // Bound how long a crawl waits for the adblocker so a slow initial fetch
+  // never stalls navigation past the job's deadline; the load continues in the
+  // background for subsequent crawls.
+  const races = [
+    timeoutRace<PlaywrightBlocker | undefined>(
+      BLOCKER_LOAD_TIMEOUT_MS,
+      () => undefined,
+    ),
+    ...(abortSignal ? [abortRace(abortSignal)] : []),
+  ];
+  const blocker = await raceWith(blockerLoadPromise, ...races);
+  if (blocker) {
+    scheduleBlockerIdleEvict();
+  }
+  return blocker;
 }
 
 export function getGlobalCookies(): Cookie[] {
@@ -220,6 +277,7 @@ export async function startBrowserInstance() {
     logger.info(
       `[Crawler] Connecting to existing browser websocket address: ${redactUrlCredentials(serverConfig.crawler.browserWebSocketUrl)}`,
     );
+    const { chromium } = await import("patchright");
     return await chromium.connect(serverConfig.crawler.browserWebSocketUrl, {
       timeout: 5000,
       headers: { "User-Agent": getPlaywrightClientUserAgent() },
@@ -236,6 +294,7 @@ export async function startBrowserInstance() {
       `[Crawler] Successfully resolved IP address, new address: ${redactUrlCredentials(webUrl.toString())}`,
     );
 
+    const { chromium } = await import("patchright");
     return await chromium.connectOverCDP(webUrl.toString(), {
       timeout: 5000,
     });
@@ -278,24 +337,28 @@ async function launchBrowser() {
   });
 }
 
-async function loadAdblocker(): Promise<void> {
+async function loadAdblocker(): Promise<PlaywrightBlocker | undefined> {
   if (!serverConfig.crawler.enableAdblocker) {
-    return;
+    return undefined;
   }
   logger.info("[crawler] Loading adblocker ...");
   const globalBlockerResult = await tryCatch(
-    PlaywrightBlocker.fromPrebuiltFull(fetchWithProxy, {
-      path: path.join(os.tmpdir(), "karakeep_adblocker.bin"),
-      read: fs.readFile,
-      write: fs.writeFile,
-    }),
+    import("@ghostery/adblocker-playwright").then(({ PlaywrightBlocker }) =>
+      PlaywrightBlocker.fromPrebuiltFull(fetchWithProxy, {
+        path: path.join(os.tmpdir(), "karakeep_adblocker.bin"),
+        read: fs.readFile,
+        write: fs.writeFile,
+      }),
+    ),
   );
   if (globalBlockerResult.error) {
     logger.error(
       `[crawler] Failed to load adblocker. Will not be blocking ads: ${globalBlockerResult.error}`,
     );
+    return undefined;
   } else {
     globalBlocker = globalBlockerResult.data;
+    return globalBlocker;
   }
 }
 
@@ -323,13 +386,20 @@ async function loadCookiesFromFile(): Promise<void> {
 }
 
 /**
- * One-time setup of the crawler's browser environment: adblocker, the shared
- * browser connection (unless connecting on demand), cookies, and the
- * stale-context reaper.
+ * One-time setup of the crawler's browser environment: the shared browser
+ * connection (unless connecting on demand), cookies, and the stale-context
+ * reaper. The adblocker and autoconsent rules are loaded lazily on the first
+ * browser crawl and evicted after idle time so they don't pin tens of MBs in
+ * memory when no browser crawls are running.
  */
 export async function initializeBrowserEnvironment(): Promise<void> {
-  await loadAdblocker();
-  loadAutoconsent();
+  if (
+    !serverConfig.crawler.browserWebSocketUrl &&
+    !serverConfig.crawler.browserWebUrl
+  ) {
+    logger.info(`Running in browserless mode`);
+    return;
+  }
   if (!serverConfig.crawler.browserConnectOnDemand) {
     await launchBrowser();
   } else {

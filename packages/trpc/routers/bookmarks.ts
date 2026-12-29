@@ -970,7 +970,7 @@ export const bookmarksAppRouter = router({
     .output(zBookmarkReadableContentSchema)
     .query(async ({ input, ctx }) => {
       // Bookmark.fromId enforces existence and access control (NOT_FOUND on denial).
-      return (
+      return await (
         await Bookmark.fromId(ctx, input.bookmarkId, /* includeContent: */ true)
       ).asReadableContent(input.format);
     }),

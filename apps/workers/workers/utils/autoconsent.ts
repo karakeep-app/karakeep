@@ -42,8 +42,23 @@ interface ConsentBundle {
   snippets: Autoconsent["evalSnippets"];
 }
 
+const AUTOCONSENT_IDLE_EVICT_MS = 5 * 60 * 1000;
+
 let bundle: ConsentBundle | undefined;
 let loadAttempted = false;
+let idleEvictTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleAutoconsentIdleEvict(): void {
+  if (idleEvictTimer) {
+    clearTimeout(idleEvictTimer);
+  }
+  idleEvictTimer = setTimeout(() => {
+    bundle = undefined;
+    loadAttempted = false;
+    idleEvictTimer = undefined;
+  }, AUTOCONSENT_IDLE_EVICT_MS);
+  idleEvictTimer.unref();
+}
 
 export function loadAutoconsent(): void {
   if (loadAttempted || !serverConfig.crawler.enableAutoconsent) {
@@ -210,10 +225,15 @@ export async function installAutoconsent(
   session: CDPSession | undefined,
   jobId: string,
 ): Promise<AutoconsentState | undefined> {
-  const loaded = bundle;
-  if (!loaded || !session) {
+  if (!session) {
     return;
   }
+  loadAutoconsent();
+  const loaded = bundle;
+  if (!loaded) {
+    return;
+  }
+  scheduleAutoconsentIdleEvict();
   const state: AutoconsentState = { lifecycle: "loading" };
   const stopped = (error: unknown) => {
     if (!page.isClosed()) {

@@ -94,6 +94,9 @@ const nextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Load route modules on first request instead of eagerly loading every
+    // page and API handler (e.g. /mcp, /admin/*, /settings/*) at boot.
+    preloadEntriesOnStart: false,
   },
 };
 

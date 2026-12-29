@@ -7,6 +7,7 @@ import "@karakeep/tailwind-config/globals.css";
 import type { Viewport } from "next";
 import React from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { ensureServerLocaleLoaded } from "@/lib/i18n/server";
 import Providers from "@/lib/providers";
 import { THEME_COLORS } from "@/lib/themeColors";
 import { getUserLocalSettings } from "@/lib/userLocalSettings/userLocalSettings";
@@ -64,6 +65,7 @@ export default async function RootLayout({
 }>) {
   const session = await getServerAuthSession();
   const userSettings = await getUserLocalSettings();
+  await ensureServerLocaleLoaded(userSettings.lang);
   const isRTL = userSettings.lang === "ar";
   return (
     <html

@@ -17,7 +17,7 @@ import {
   toExportListFormat,
   toNetscapeFormat,
   zExportSchema,
-} from "@karakeep/shared/import-export";
+} from "@karakeep/shared/import-export/exporters";
 import { MAX_NUM_BOOKMARKS_PER_PAGE } from "@karakeep/shared/types/bookmarks";
 
 export const dynamic = "force-dynamic";

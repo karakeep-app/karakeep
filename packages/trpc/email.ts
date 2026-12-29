@@ -1,4 +1,4 @@
-import { createTransport } from "nodemailer";
+import type { Transporter as NodemailerTransporter } from "nodemailer";
 
 import { getTracer, withSpan } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -10,10 +10,11 @@ import { escapeHtml } from "@karakeep/shared/utils/escapeHtml";
 
 const tracer = getTracer("@karakeep/trpc");
 
-function buildTransporter() {
+async function buildTransporter(): Promise<NodemailerTransporter> {
   if (!serverConfig.email.smtp) {
     throw new Error("SMTP is not configured");
   }
+  const { createTransport } = await import("nodemailer");
   return createTransport({
     host: serverConfig.email.smtp.host,
     port: serverConfig.email.smtp.port,
@@ -28,7 +29,7 @@ function buildTransporter() {
   });
 }
 
-type Transporter = ReturnType<typeof buildTransporter>;
+type Transporter = NodemailerTransporter;
 
 type Fn<Args extends unknown[] = unknown[]> = (
   transport: Transporter,
@@ -48,7 +49,7 @@ function withTracing<Args extends unknown[]>(
     if (options.silentFail && !serverConfig.email.smtp) {
       return;
     }
-    const transporter = buildTransporter();
+    const transporter = await buildTransporter();
     await withSpan(tracer, name, {}, () => fn(transporter, ...args));
   };
 }

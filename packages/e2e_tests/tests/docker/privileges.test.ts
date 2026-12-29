@@ -16,7 +16,7 @@ const inspectScript = `
 for d in /proc/[0-9]*; do
   c=$(tr "\\0" " " < "$d/cmdline" 2>/dev/null)
   case "$c" in
-    "node dist/index.js"*) name=workers ;;
+    "node "*dist/index.js*) name=workers ;;
     next-server*) name=web ;;
     *) continue ;;
   esac
