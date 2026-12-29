@@ -158,6 +158,11 @@ export default function Settings() {
 
       <SettingsGroup>
         <SettingsNavigationRow
+          label={t("onboarding.settings_label")}
+          onPress={() => router.push("/dashboard/onboarding")}
+        />
+        <SettingsSeparator />
+        <SettingsNavigationRow
           label={t("share_sheet.title")}
           onPress={() => router.push("/dashboard/settings/share-sheet")}
         />

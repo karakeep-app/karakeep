@@ -732,6 +732,20 @@
     "asset_uploads": "Uploads",
     "asset_backups": "Backups"
   },
+  "onboarding": {
+    "settings_label": "How Karakeep Works",
+    "skip": "Skip",
+    "continue": "Continue",
+    "add_bookmark": "Add a Sample Bookmark",
+    "not_now": "Not Now",
+    "page_label": "Page {{page}} of {{total}}",
+    "save_title": "Keep What You Find",
+    "auto_tags_title": "Tags Are Automatic",
+    "tags_title": "Tag by Topic",
+    "lists_title": "Lists Are Up to You",
+    "smart_lists_title": "Manual or Smart",
+    "first_bookmark_title": "See It in Action"
+  },
   "share_sheet": {
     "title": "Save from Other Apps",
     "guide_title": "Save from Any App",
