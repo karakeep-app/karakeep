@@ -7,7 +7,7 @@
   <body>
     <article>
       <h1>Popup test page</h1>
-      <p id="status">No popup opened</p>
+      <p id="status">Popups not tried</p>
     </article>
     <script>
       // Popups need user activation, which script evaluations can grant. Posing
@@ -16,10 +16,13 @@
       setTimeout(() => {
         document.title = "Popup test page";
       }, 5000);
+      const status = document.getElementById("status");
       const timer = setInterval(() => {
         if (window.open("about:blank")) {
-          document.getElementById("status").textContent = "Popup opened";
+          status.textContent = "Popup opened";
           clearInterval(timer);
+        } else {
+          status.textContent = "No popup opened";
         }
       }, 10);
     </script>
