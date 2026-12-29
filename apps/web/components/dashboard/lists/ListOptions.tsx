@@ -16,6 +16,7 @@ import { useTranslation } from "@/lib/i18n/client";
 import {
   DoorOpen,
   FolderInput,
+  FolderTree,
   Pencil,
   Plus,
   Share,
@@ -27,6 +28,7 @@ import {
 
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
 
+import { ChangeParentListModal } from "../lists/ChangeParentListModal";
 import { EditListModal } from "../lists/EditListModal";
 import DeleteListConfirmationDialog from "./DeleteListConfirmationDialog";
 import LeaveListConfirmationDialog from "./LeaveListConfirmationDialog";
@@ -60,6 +62,7 @@ export function ListOptions({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [collaboratorsModalOpen, setCollaboratorsModalOpen] = useState(false);
+  const [changeParentModalOpen, setChangeParentModalOpen] = useState(false);
 
   // A dialog opened from the menu opens as the menu hands focus back to its
   // trigger, so the dialog returns focus there, rather than to the item that's
@@ -102,6 +105,15 @@ export function ListOptions({
       visible: list.type === "manual",
       disabled: false,
       onClick: openAfterMenuCloses(() => setCollaboratorsModalOpen(true)),
+    },
+    {
+      id: "change-parent",
+      title: t("lists.change_parent"),
+      icon: <FolderTree className="size-4" />,
+      // Owners change the parent from the edit dialog
+      visible: isCollaborator,
+      disabled: false,
+      onClick: openAfterMenuCloses(() => setChangeParentModalOpen(true)),
     },
     {
       id: "new-nested-list",
@@ -178,6 +190,11 @@ export function ListOptions({
         prefill={{
           parentId: list.id,
         }}
+      />
+      <ChangeParentListModal
+        open={changeParentModalOpen}
+        setOpen={setChangeParentModalOpen}
+        list={list}
       />
       <EditListModal
         open={editModalOpen}

@@ -1313,6 +1313,8 @@
     },
     "choose_icon": "Choose an icon",
     "clear_parent": "Clear parent list",
+    "change_parent": "Change parent list",
+    "change_parent_description": "This only changes where the list shows up for you.",
     "create_list": "Create list",
     "icon_label": "Icon",
     "name_placeholder": "List name",

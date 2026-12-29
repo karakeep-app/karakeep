@@ -111,11 +111,12 @@ export const listsAppRouter = router({
     .input(zEditBookmarkListSchemaWithValidation)
     .output(zBookmarkListSchema)
     .use(ensureListAtLeastViewer)
-    .use(ensureListAtLeastOwner)
     .mutation(async ({ input, ctx }) => {
       if (input.public || input.query !== undefined) {
         ensureCanReadBookmarks(ctx.auth);
       }
+      // Owners can edit everything. Collaborators can only move the list
+      // within their own hierarchy, which `update` enforces.
       await ctx.list.update(input);
       if (input.public !== undefined) {
         logEvent({

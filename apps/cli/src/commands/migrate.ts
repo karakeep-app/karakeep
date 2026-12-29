@@ -371,6 +371,8 @@ async function migrateLists(
         // Try to find an existing destination list with the same properties (including parent)
         const match = destLists.find(
           (dl) =>
+            // Never migrate bookmarks into someone else's shared list
+            dl.userRole === "owner" &&
             dl.name === l.name &&
             dl.icon === l.icon &&
             (dl.description ?? null) === (l.description ?? null) &&

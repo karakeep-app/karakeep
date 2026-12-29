@@ -315,13 +315,19 @@ export default function AllLists({
   // Check if any shared list is currently being viewed
   const isViewingSharedList = useMemo(() => {
     return lists.data.some(
-      (list) => list.userRole !== "owner" && pathName.includes(list.id),
+      (list) =>
+        list.userRole !== "owner" &&
+        !list.parentId &&
+        pathName.includes(list.id),
     );
   }, [lists.data, pathName]);
 
-  // Check if there are any shared lists
+  // Check if there are any shared lists that aren't nested under the user's
+  // own lists
   const hasSharedLists = useMemo(() => {
-    return lists.data.some((list) => list.userRole !== "owner");
+    return lists.data.some(
+      (list) => list.userRole !== "owner" && !list.parentId,
+    );
   }, [lists.data]);
 
   const [sharedListsOpen, setSharedListsOpen] = useState(isViewingSharedList);

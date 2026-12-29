@@ -87,10 +87,27 @@ export abstract class List {
       userRole: this.list.userRole,
       hasCollaborators: this.list.hasCollaborators,
 
-      // Hide parentId as it is not relevant to the user
-      parentId: null,
+      // For collaborators, this is where they placed the list in their own
+      // hierarchy (see `withMembership`), never the owner's parent.
+      parentId: this.list.parentId,
       // Hide whether the list is public or not.
       public: false,
+    };
+  }
+
+  /**
+   * The list as seen by a collaborator: their role, and where they placed it
+   * in their own hierarchy instead of the owner's parent.
+   */
+  private static withMembership<T extends { parentId: string | null }>(
+    list: T,
+    membership: { role: "viewer" | "editor"; parentId: string | null },
+  ) {
+    return {
+      ...list,
+      parentId: membership.parentId,
+      userRole: membership.role,
+      hasCollaborators: true, // If you're a collaborator, the list has collaborators
     };
   }
 
@@ -158,11 +175,7 @@ export abstract class List {
       });
 
       if (collaborator) {
-        list = {
-          ...collaborator.list,
-          userRole: collaborator.role,
-          hasCollaborators: true, // If you're a collaborator, the list has collaborators
-        };
+        list = List.withMembership(collaborator.list, collaborator);
         collaboratorEntry = {
           membershipId: collaborator.id,
         };
@@ -229,8 +242,9 @@ export abstract class List {
 
   /**
    * Ensures that the parent is a list owned by the user, and that
-   * making it the parent of `listId` doesn't introduce a cycle in the
-   * hierarchy. Must run in the same transaction as the write it guards.
+   * making it the parent of `listId` doesn't introduce a cycle in the user's
+   * hierarchy, which includes the shared lists they placed in it. Must run in
+   * the same transaction as the write it guards.
    */
   private static ensureValidParent(
     tx: KarakeepDBTransaction,
@@ -238,18 +252,30 @@ export abstract class List {
     parentId: string,
     listId?: string,
   ) {
-    const lists = tx
+    const ownedLists = tx
       .select({ id: bookmarkLists.id, parentId: bookmarkLists.parentId })
       .from(bookmarkLists)
       .where(eq(bookmarkLists.userId, userId))
       .all();
-    const parentById = new Map(lists.map((l) => [l.id, l.parentId]));
+    // Shared lists can't be picked as parents, but legacy links can still have
+    // owned lists nested under them.
+    const sharedLists = tx
+      .select({
+        id: listCollaborators.listId,
+        parentId: listCollaborators.parentId,
+      })
+      .from(listCollaborators)
+      .where(eq(listCollaborators.userId, userId))
+      .all();
+    const parentById = new Map(
+      [...ownedLists, ...sharedLists].map((l) => [l.id, l.parentId]),
+    );
     // Keeping the current parent can't introduce a new cycle. Skipping the
     // check also keeps lists with legacy parent links editable.
     if (listId && parentById.get(listId) === parentId) {
       return;
     }
-    if (!parentById.has(parentId)) {
+    if (!ownedLists.some((l) => l.id === parentId)) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Parent list not found",
@@ -463,6 +489,7 @@ export abstract class List {
               columns: {
                 id: true,
                 role: true,
+                parentId: true,
               },
             },
           },
@@ -491,35 +518,29 @@ export abstract class List {
     }
 
     return lists.flatMap((l) => {
-      let userRole: "owner" | "editor" | "viewer" | null;
-      let collaboratorEntry: ListCollaboratorEntry | null = null;
-      if (l.list.collaborators.length > 0) {
-        invariant(l.list.collaborators.length == 1);
-        userRole = l.list.collaborators[0].role;
-        collaboratorEntry = {
-          membershipId: l.list.collaborators[0].id,
-        };
-      } else if (l.list.userId === ctx.user.id) {
-        userRole = "owner";
-      } else {
-        userRole = null;
+      const { collaborators, ...list } = l.list;
+      if (collaborators.length > 0) {
+        invariant(collaborators.length == 1);
+        return [
+          this.fromData(ctx, List.withMembership(list, collaborators[0]), {
+            membershipId: collaborators[0].id,
+          }),
+        ];
       }
-      return userRole
-        ? [
-            this.fromData(
-              ctx,
-              {
-                ...l.list,
-                userRole,
-                hasCollaborators:
-                  userRole !== "owner"
-                    ? true
-                    : listsWithCollaborators.has(l.list.id),
-              },
-              collaboratorEntry,
-            ),
-          ]
-        : [];
+      if (list.userId === ctx.user.id) {
+        return [
+          this.fromData(
+            ctx,
+            {
+              ...list,
+              userRole: "owner",
+              hasCollaborators: listsWithCollaborators.has(list.id),
+            },
+            null,
+          ),
+        ];
+      }
+      return [];
     });
   }
 
@@ -732,6 +753,9 @@ export abstract class List {
   async update(
     input: z.infer<typeof zEditBookmarkListSchemaWithValidation>,
   ): Promise<void> {
+    if (this.list.userRole === "editor" || this.list.userRole === "viewer") {
+      return this.updateCollaboratorParent(input);
+    }
     this.ensureCanManage();
     // The ancestry check and the write share an immediate transaction so
     // that concurrent moves can't both pass the check and form a cycle.
@@ -784,6 +808,45 @@ export abstract class List {
       userRole: "owner",
       hasCollaborators: collaboratorsCount.length > 0,
     };
+  }
+
+  /**
+   * Collaborators can't edit the list itself, but they can choose where it
+   * sits in their own hierarchy.
+   */
+  private async updateCollaboratorParent(
+    input: z.infer<typeof zEditBookmarkListSchemaWithValidation>,
+  ): Promise<void> {
+    const { listId: _listId, parentId, ...rest } = input;
+    if (Object.values(rest).some((v) => v !== undefined)) {
+      this.ensureCanManage();
+    }
+    if (parentId === undefined) {
+      return;
+    }
+    const result = await this.ctx.db.transaction(
+      (tx) => {
+        if (parentId !== null) {
+          List.ensureValidParent(tx, this.ctx.user.id, parentId, this.list.id);
+        }
+        return tx
+          .update(listCollaborators)
+          .set({ parentId })
+          .where(
+            and(
+              eq(listCollaborators.listId, this.list.id),
+              eq(listCollaborators.userId, this.ctx.user.id),
+            ),
+          )
+          .returning({ id: listCollaborators.id })
+          .all();
+      },
+      { behavior: "immediate" },
+    );
+    if (result.length === 0) {
+      throw new TRPCError({ code: "NOT_FOUND" });
+    }
+    this.list = { ...this.list, parentId };
   }
 
   private async setRssToken(token: string | null) {
@@ -1030,17 +1093,9 @@ export abstract class List {
     });
 
     return collaborations.map((c) =>
-      this.fromData(
-        ctx,
-        {
-          ...c.list,
-          userRole: c.role,
-          hasCollaborators: true, // If you're a collaborator, the list has collaborators
-        },
-        {
-          membershipId: c.id,
-        },
-      ),
+      this.fromData(ctx, List.withMembership(c.list, c), {
+        membershipId: c.id,
+      }),
     );
   }
 
