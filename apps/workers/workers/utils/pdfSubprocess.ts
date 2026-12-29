@@ -20,12 +20,16 @@ export async function runPdfParseSubprocess(
   abortSignal: AbortSignal,
 ): Promise<{ text: string; metadata: Record<string, unknown> | null }> {
   const memLimitMb = serverConfig.assetPreprocessing.pdfParserMemLimitMb;
-  const { cmd, args } = getScriptCommand("parsePdfSubprocess", memLimitMb);
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "karakeep-pdf-"));
   const pdfPath = path.join(tmpDir, "input.pdf");
   const outputPath = path.join(tmpDir, "output.json");
   try {
+    const { cmd, args } = await getScriptCommand(
+      "parsePdfSubprocess",
+      memLimitMb,
+      tmpDir,
+    );
     await fs.writeFile(pdfPath, pdf);
     const result = await execa({
       input: JSON.stringify({ pdfPath, outputPath }),
