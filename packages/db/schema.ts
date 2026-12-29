@@ -17,6 +17,7 @@ import { API_KEY_FULL_ACCESS_SCOPE } from "@karakeep/shared/types/apiKeys";
 import { AssetTypes } from "@karakeep/shared/types/assets";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import type { ZReaderViewReason } from "@karakeep/shared/types/bookmarks";
+import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
 
 function createdAtField(colName = "createdAt") {
   return integer(colName, { mode: "timestamp" })
@@ -86,6 +87,9 @@ export const users = sqliteTable("user", {
   })
     .notNull()
     .default("show"),
+  sidebarListOrder: text("sidebarListOrder", {
+    mode: "json",
+  }).$type<ZSidebarListOrder>(),
   timezone: text("timezone").default("UTC"),
 
   // Backup Settings

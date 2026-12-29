@@ -1172,6 +1172,16 @@
   },
   "lists": {
     "all_lists": "All lists",
+    "sort": "Sort lists",
+    "order": {
+      "asc": "Name A–Z",
+      "desc": "Name Z–A",
+      "count": "Most bookmarks",
+      "custom": "Custom order…"
+    },
+    "move_up": "Move {{list}} up",
+    "move_down": "Move {{list}} down",
+    "done": "Done",
     "favourites": "Favourites",
     "shared": "Shared",
     "shared_lists": "Shared lists",
