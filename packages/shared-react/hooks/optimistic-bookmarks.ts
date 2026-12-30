@@ -76,14 +76,20 @@ export function useOptimisticUpdateBookmark(
       for (const filter of lists) {
         queryClient.setQueriesData<
           ZGetBookmarksResponse | { pages: ZGetBookmarksResponse[] }
-        >(
-          filter,
-          (data) =>
-            data &&
-            ("pages" in data
-              ? { ...data, pages: data.pages.map(updatePage) }
-              : updatePage(data)),
-        );
+        >(filter, (data) => {
+          const pages = !data ? [] : "pages" in data ? data.pages : [data];
+          const isListed = pages.some((p) =>
+            p.bookmarks.some((b) => b.id === req.bookmarkId),
+          );
+          // Setting the same data would still mark the list as updated, and
+          // the mobile app stores updated lists on the device again.
+          if (!data || !isListed) {
+            return undefined;
+          }
+          return "pages" in data
+            ? { ...data, pages: data.pages.map(updatePage) }
+            : updatePage(data);
+        });
       }
       queryClient.setQueriesData<ZBookmark>(
         bookmark,

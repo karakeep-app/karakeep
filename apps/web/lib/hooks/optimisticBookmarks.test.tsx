@@ -140,6 +140,27 @@ describe("optimistic bookmark updates", () => {
     expect(result.current.ids).toEqual(["a", "c"]);
   });
 
+  it("doesn't touch cached lists without the bookmark", async () => {
+    const result = await setup();
+    const { api, queryClient } = result.current;
+    const { queryKey } = api.bookmarks.getBookmarks.infiniteQueryOptions({
+      favourited: true,
+    });
+    queryClient.setQueryData(
+      queryKey,
+      { pages: [page("c")], pageParams: [null] } as never,
+      { updatedAt: 1 },
+    );
+    act(() =>
+      result.current.optimistic.mutate({ bookmarkId: "b", archived: true }),
+    );
+    await waitFor(() => answer("updateBookmark").succeed({ id: "b" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(result.current.ids).toEqual(["a", "c"]);
+    // The mobile app stores each list again when this changes
+    expect(queryClient.getQueryState(queryKey)?.dataUpdatedAt).toBe(1);
+  });
+
   it("still refetches a bookmark that isn't on screen", async () => {
     const result = await setup();
     const { api, queryClient } = result.current;
