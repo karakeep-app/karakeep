@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { Text } from "@/components/ui/Text";
 import { useAssetUrl } from "@/lib/hooks";
+import { IMAGE_FADE } from "@/lib/imageFade";
 import { cn } from "@/lib/utils";
 
 interface AvatarProps {
@@ -104,6 +105,7 @@ export function Avatar({
           source={imageUrl}
           style={{ width: "100%", height: "100%" }}
           contentFit="cover"
+          transition={IMAGE_FADE}
           onError={() => setImageError(true)}
         />
       )}

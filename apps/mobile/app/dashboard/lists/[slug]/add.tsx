@@ -14,6 +14,7 @@ import { i18n } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { getBookmarkDisplayTitle, getDisplayHost } from "@/lib/bookmarkDisplay";
 import { useColorScheme } from "@/lib/useColorScheme";
+import { IMAGE_FADE } from "@/lib/imageFade";
 import useAppSettings from "@/lib/settings";
 import { buildApiHeaders } from "@/lib/utils";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ function PickerThumbnail({ bookmark }: { bookmark: ZBookmark }) {
           }
           style={{ width: "100%", height: "100%" }}
           contentFit="cover"
+          transition={IMAGE_FADE}
         />
       )}
     </View>
