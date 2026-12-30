@@ -259,8 +259,7 @@ it(
     await expect(keep).toContainText("Keep this");
     await expect(drop).toContainText("Drop this");
 
-    // The delete button is the only button in a card on this page.
-    await drop.getByRole("button").click();
+    await drop.getByRole("button", { name: "Delete highlight" }).click();
     await expect(page.getByText("Highlight deleted")).toBeVisible();
     await expect(drop).toHaveCount(0);
     await expect(keep).toBeVisible();

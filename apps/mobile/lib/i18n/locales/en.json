@@ -497,6 +497,7 @@
     "delete_article_unaffected": "The article itself won't be affected.",
     "open_in_article_hint": "Opens the article at this highlight",
     "show_in_article": "Show in Article",
+    "share_as_image": "Share as Image",
     "delete_highlight": "Delete Highlight",
     "actions_label": "Highlight actions",
     "dock_choose_color": "Choose a color to save",

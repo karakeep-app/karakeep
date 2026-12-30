@@ -50,6 +50,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkTitle,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -330,6 +331,10 @@ export default function ReaderViewPage() {
                       <HighlightCard
                         key={highlight.id}
                         highlight={highlight}
+                        bookmark={{
+                          title: bookmark ? getBookmarkTitle(bookmark) : null,
+                          url: sourceUrl ?? null,
+                        }}
                         clickable={true}
                         readOnly={!isOwner}
                       />
