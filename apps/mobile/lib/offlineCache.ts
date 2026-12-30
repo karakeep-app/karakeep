@@ -14,6 +14,8 @@ import * as Network from "expo-network";
 import { createMMKV } from "react-native-mmkv";
 import superjson from "superjson";
 
+import { isUnreachableError } from "./pendingBookmarks";
+
 // In-memory garbage collection must not evict entries before persistence does.
 export const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
 
@@ -128,8 +130,8 @@ function writeClient(client: PersistedClient) {
     const { queryHash } = query;
     hashes.push(queryHash);
     live.add(queryHash);
-    // Only successful queries are dehydrated, so data is the thing worth
-    // tracking; a changed error on an already-cached query does not matter.
+    // A failed query only gets here when its data is already on disk, so it is
+    // never written in its error state.
     if (persistedAt.get(queryHash) === query.state.dataUpdatedAt) {
       continue;
     }
@@ -306,12 +308,23 @@ function fetchesArticleContent(queryKey: readonly unknown[]) {
   );
 }
 
+// A failed refetch must not cost the copy on disk, or the next offline start has
+// nothing to show. When the server itself refused (signed out, deleted), the
+// copy is dropped so that the next start shows why.
+function shouldKeepSavedCopy({ queryHash, state }: Query) {
+  return (
+    state.status === "error" &&
+    isUnreachableError(state.error) &&
+    persistedAt.get(queryHash) === state.dataUpdatedAt
+  );
+}
+
 export const dehydrateOptions = {
   // Mutation functions are not serializable, and this app does not register
   // resumable mutation defaults after hydration.
   shouldDehydrateMutation: () => false,
   shouldDehydrateQuery: (query: Query) =>
-    defaultShouldDehydrateQuery(query) &&
+    (defaultShouldDehydrateQuery(query) || shouldKeepSavedCopy(query)) &&
     !fetchesArticleContent(query.queryKey),
 };
 
