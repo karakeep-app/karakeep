@@ -54,11 +54,13 @@ const BookmarkGridItem = memo(function BookmarkGridItem({
   index,
 }: {
   bookmark: ZBookmark;
-  index: number;
+  // Not set once it's leaving the page
+  index?: number;
 }) {
   const isFocused = useKeyboardNavigationStore(
     (state) => state.isNavigating && state.focusedIndex === index,
   );
+  const isLeaving = index === undefined;
 
   return (
     <ErrorBoundary fallback={<UnknownCard bookmark={bookmark} />}>
@@ -66,6 +68,8 @@ const BookmarkGridItem = memo(function BookmarkGridItem({
         className={cn(
           isFocused &&
             "ring-2 ring-primary ring-offset-2 ring-offset-background",
+          isLeaving &&
+            "pointer-events-none duration-150 animate-out fade-out fill-mode-forwards motion-reduce:invisible motion-reduce:animate-none",
         )}
       >
         <BookmarkCard bookmark={bookmark} bookmarkIndex={index} />
@@ -213,6 +217,7 @@ function BookmarkGridKeyboardController({
 
 export default function BookmarksGrid({
   bookmarks,
+  shownBookmarks = bookmarks,
   hasNextPage = false,
   fetchNextPage = () => ({}),
   isFetchingNextPage = false,
@@ -220,6 +225,8 @@ export default function BookmarksGrid({
   isSearch = false,
 }: {
   bookmarks: ZBookmark[];
+  // The bookmarks, along with the ones still fading out
+  shownBookmarks?: ZBookmark[];
   showEditorCard?: boolean;
   isSearch?: boolean;
   hasNextPage?: boolean;
@@ -269,7 +276,7 @@ export default function BookmarksGrid({
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadMoreButtonInView]);
 
-  if (bookmarks.length == 0 && !showEditorCard) {
+  if (shownBookmarks.length == 0 && !showEditorCard) {
     return (
       <>
         <NoBookmarksBanner isSearch={isSearch} />
@@ -286,14 +293,19 @@ export default function BookmarksGrid({
     );
   }
 
+  const indexes = new Map(bookmarks.map((b, index) => [b.id, index]));
   const children = [
     showEditorCard && (
       <StyledBookmarkCard key={"editor"}>
         <EditorCard />
       </StyledBookmarkCard>
     ),
-    ...bookmarks.map((bookmark, index) => (
-      <BookmarkGridItem key={bookmark.id} bookmark={bookmark} index={index} />
+    ...shownBookmarks.map((bookmark) => (
+      <BookmarkGridItem
+        key={bookmark.id}
+        bookmark={bookmark}
+        index={indexes.get(bookmark.id)}
+      />
     )),
   ];
   return (

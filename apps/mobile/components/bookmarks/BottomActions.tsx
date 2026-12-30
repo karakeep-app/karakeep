@@ -45,8 +45,11 @@ import {
 import {
   useDeleteBookmark,
   useRecrawlBookmark,
-  useUpdateBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
+import {
+  useOptimisticBookmark,
+  useOptimisticUpdateBookmark,
+} from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 
@@ -260,19 +263,7 @@ function useToolbarActions(bookmark: ZBookmark, iconSize: number) {
       },
     });
 
-  const { mutate: favouriteBookmark, isPending: isFavouritePending } =
-    useUpdateBookmark({
-      onError: () => {
-        toast({
-          message: strings.somethingWentWrong,
-          variant: "destructive",
-          showProgress: false,
-        });
-      },
-    });
-
-  // Undo only flips the flag back: no navigation and no second undo toast.
-  const { mutate: undoArchive } = useUpdateBookmark({
+  const { mutate: favouriteBookmark } = useOptimisticUpdateBookmark({
     onError: () => {
       toast({
         message: strings.somethingWentWrong,
@@ -282,32 +273,38 @@ function useToolbarActions(bookmark: ZBookmark, iconSize: number) {
     },
   });
 
-  const { mutate: archiveBookmark, isPending: isArchivePending } =
-    useUpdateBookmark({
-      onSuccess: (resp) => {
-        // Taking something out of the archive means you want to keep reading.
-        if (resp.archived) {
-          router.back();
-        }
-        showUndoToast(
-          resp.archived
-            ? t("bookmarks.archived")
-            : t("bookmark_actions.moved_out_of_archive"),
-          () =>
-            undoArchive({
-              bookmarkId: bookmark.id,
-              archived: !resp.archived,
-            }),
-        );
-      },
-      onError: () => {
-        toast({
-          message: strings.somethingWentWrong,
-          variant: "destructive",
-          showProgress: false,
-        });
-      },
-    });
+  // Undo only flips the flag back: no navigation and no second undo toast.
+  const { mutate: undoArchive } = useOptimisticUpdateBookmark({
+    onError: () => {
+      toast({
+        message: strings.somethingWentWrong,
+        variant: "destructive",
+        showProgress: false,
+      });
+    },
+  });
+
+  const { mutate: archiveBookmark } = useOptimisticUpdateBookmark({
+    onSuccess: (resp) => {
+      showUndoToast(
+        resp.archived
+          ? t("bookmarks.archived")
+          : t("bookmark_actions.moved_out_of_archive"),
+        () =>
+          undoArchive({
+            bookmarkId: bookmark.id,
+            archived: !resp.archived,
+          }),
+      );
+    },
+    onError: () => {
+      toast({
+        message: strings.somethingWentWrong,
+        variant: "destructive",
+        showProgress: false,
+      });
+    },
+  });
 
   const { mutate: recrawlBookmark, isPending: isRecrawlPending } =
     useRecrawlBookmark({
@@ -399,7 +396,7 @@ function useToolbarActions(bookmark: ZBookmark, iconSize: number) {
           favourited: !bookmark.favourited,
         });
       },
-      disabled: isFavouritePending,
+      disabled: false,
     },
     archive: {
       id: "archive",
@@ -414,8 +411,12 @@ function useToolbarActions(bookmark: ZBookmark, iconSize: number) {
           bookmarkId: bookmark.id,
           archived: !bookmark.archived,
         });
+        // Taking something out of the archive means you want to keep reading.
+        if (!bookmark.archived) {
+          router.back();
+        }
       },
-      disabled: isArchivePending,
+      disabled: false,
     },
     offline: {
       id: "offline",
@@ -555,7 +556,10 @@ interface BottomActionsProps {
   bookmark: ZBookmark;
 }
 
-export default function BottomActions({ bookmark }: BottomActionsProps) {
+export default function BottomActions({
+  bookmark: savedBookmark,
+}: BottomActionsProps) {
+  const bookmark = useOptimisticBookmark(savedBookmark);
   const insets = useSafeAreaInsets();
   // The reader's own width: the safe-area frame is the dashboard's content
   // column, which is narrower than the window next to the sidebar, and the

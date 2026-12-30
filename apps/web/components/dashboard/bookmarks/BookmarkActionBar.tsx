@@ -17,7 +17,7 @@ import { toast } from "sonner";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import BookmarkOptions from "./BookmarkOptions";
@@ -42,7 +42,7 @@ export function FavouriteButton({
     (state) => state.isBulkEditEnabled,
   );
   // No success toast: the star itself shows the result
-  const { mutate } = useUpdateBookmark({
+  const { mutate } = useOptimisticUpdateBookmark({
     onError: () => {
       toast.error(t("common.something_went_wrong"));
     },

@@ -14,13 +14,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/sonner";
-import LoadingSpinner from "@/components/ui/spinner";
 import { useTranslation } from "@/lib/i18n/client";
 import { PopoverAnchor } from "@radix-ui/react-popover";
 import { Highlighter, MoreHorizontal, Printer, Tags } from "lucide-react";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 
 import { BookmarkTagsEditor } from "../bookmarks/BookmarkTagsEditor";
 import { ArchivedActionIcon, FavouritedActionIcon } from "../bookmarks/icons";
@@ -29,19 +28,16 @@ import { ICON_CONTROL_CLASS, IconTooltip, RestoreTooltip } from "./IconControl";
 
 function useFavouriteAndArchive() {
   const { t } = useTranslation();
-  const { mutate: updateBookmark, isPending: isFavouriting } =
-    useUpdateBookmark({
-      onError: () => {
-        toast({
-          variant: "destructive",
-          title: t("common.something_went_wrong"),
-        });
-      },
-    });
-  const { setArchived, isPending: isArchiving } = useArchiveBookmarkWithUndo();
+  const { mutate: updateBookmark } = useOptimisticUpdateBookmark({
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: t("common.something_went_wrong"),
+      });
+    },
+  });
+  const { setArchived } = useArchiveBookmarkWithUndo();
   return {
-    isFavouriting,
-    isArchiving,
     toggleFavourite: (bookmark: ZBookmark) =>
       updateBookmark({
         bookmarkId: bookmark.id,
@@ -102,8 +98,7 @@ export default function ReaderBarActions({
           aria-label={favouriteLabel}
           aria-pressed={bookmark.favourited}
           className={ICON_CONTROL_CLASS}
-          spinner={<LoadingSpinner className="size-4" />}
-          loading={actions.isFavouriting}
+          loading={false}
           onClick={() => actions.toggleFavourite(bookmark)}
         >
           <FavouritedActionIcon
@@ -121,8 +116,7 @@ export default function ReaderBarActions({
           size="none"
           aria-label={archiveLabel}
           className={ICON_CONTROL_CLASS}
-          spinner={<LoadingSpinner className="size-4" />}
-          loading={actions.isArchiving}
+          loading={false}
           onClick={() => actions.toggleArchived(bookmark)}
         >
           <ArchivedActionIcon className="size-4" archived={bookmark.archived} />
@@ -200,7 +194,6 @@ export function ReaderMoreMenu({
             {bookmark && (
               <>
                 <DropdownMenuItem
-                  disabled={actions.isFavouriting}
                   onSelect={() => actions.toggleFavourite(bookmark)}
                 >
                   <FavouritedActionIcon
@@ -210,7 +203,6 @@ export function ReaderMoreMenu({
                   {actions.favouriteLabel(bookmark)}
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  disabled={actions.isArchiving}
                   onSelect={() => actions.toggleArchived(bookmark)}
                 >
                   <ArchivedActionIcon

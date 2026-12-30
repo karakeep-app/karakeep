@@ -63,6 +63,10 @@ import {
   useSummarizeBookmark,
   useUpdateBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
+import {
+  useOptimisticBookmark,
+  useOptimisticUpdateBookmark,
+} from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 import {
   BookmarkTypes,
@@ -590,7 +594,12 @@ function AISummarySection({
   );
 }
 
-function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
+function BookmarkActionsSection({
+  bookmark: savedBookmark,
+}: {
+  bookmark: ZBookmark;
+}) {
+  const bookmark = useOptimisticBookmark(savedBookmark);
   const { t } = useTranslation();
   const strings = useCommonStrings();
   const { toast } = useToast();
@@ -605,20 +614,7 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
     });
   };
 
-  const { mutate: favoriteBookmark, variables: favoriteVariables } =
-    useUpdateBookmark({
-      onError,
-    });
-
-  const { mutate: archiveBookmark, isPending: isArchivePending } =
-    useUpdateBookmark({
-      onError,
-    });
-
-  const isFavourited =
-    favoriteVariables?.bookmarkId === bookmark.id
-      ? favoriteVariables.favourited
-      : bookmark.favourited;
+  const { mutate: updateFlags } = useOptimisticUpdateBookmark({ onError });
 
   const actionIconColor = colors.icon;
   const offline = useOfflineAvailability(bookmark.id);
@@ -629,9 +625,9 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
         <Pressable
           onPress={() => {
             Haptics.selectionAsync();
-            favoriteBookmark({
+            updateFlags({
               bookmarkId: bookmark.id,
-              favourited: !isFavourited,
+              favourited: !bookmark.favourited,
             });
           }}
           className="flex-row items-center justify-between px-4 py-3 active:opacity-70"
@@ -640,8 +636,8 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
             <AppIcon
               icon={Star}
               size={19}
-              filled={isFavourited}
-              color={isFavourited ? "#ebb434" : actionIconColor}
+              filled={bookmark.favourited}
+              color={bookmark.favourited ? "#ebb434" : actionIconColor}
             />
             <Text className="flex-1" numberOfLines={1}>
               {t("bookmarks.favourited")}
@@ -649,10 +645,10 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
           </View>
           <Switch
             className="shrink-0"
-            value={isFavourited}
+            value={bookmark.favourited}
             onValueChange={(value) => {
               Haptics.selectionAsync();
-              favoriteBookmark({
+              updateFlags({
                 bookmarkId: bookmark.id,
                 favourited: value,
               });
@@ -663,12 +659,11 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
         <Pressable
           onPress={() => {
             Haptics.selectionAsync();
-            archiveBookmark({
+            updateFlags({
               bookmarkId: bookmark.id,
               archived: !bookmark.archived,
             });
           }}
-          disabled={isArchivePending}
           className="flex-row items-center justify-between px-4 py-3 active:opacity-70"
         >
           <View className="flex-1 flex-row items-center gap-3">
@@ -677,21 +672,17 @@ function BookmarkActionsSection({ bookmark }: { bookmark: ZBookmark }) {
               {t("bookmarks.archived")}
             </Text>
           </View>
-          {isArchivePending ? (
-            <ActivityIndicator size="small" />
-          ) : (
-            <Switch
-              className="shrink-0"
-              value={bookmark.archived}
-              onValueChange={(value) => {
-                Haptics.selectionAsync();
-                archiveBookmark({
-                  bookmarkId: bookmark.id,
-                  archived: value,
-                });
-              }}
-            />
-          )}
+          <Switch
+            className="shrink-0"
+            value={bookmark.archived}
+            onValueChange={(value) => {
+              Haptics.selectionAsync();
+              updateFlags({
+                bookmarkId: bookmark.id,
+                archived: value,
+              });
+            }}
+          />
         </Pressable>
         <RowSeparator />
         {bookmark.content.type === BookmarkTypes.LINK && (

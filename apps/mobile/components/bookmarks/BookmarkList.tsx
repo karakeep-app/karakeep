@@ -1,4 +1,5 @@
 import { use, useEffect, useRef } from "react";
+import type { ComponentProps } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,6 +11,7 @@ import {
   FlatList as GestureFlatList,
   RefreshControl,
 } from "react-native-gesture-handler";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import EmptyState from "@/components/ui/EmptyState";
 import { stopSelecting, useIsSelecting } from "@/lib/bulkSelection";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -41,6 +43,26 @@ export interface BookmarkListEmptyState {
   subtitle: string;
   actionLabel?: string;
   onAction?: () => void;
+}
+
+/** Fades a card out when it leaves the list, as the ones below it move up. */
+function AnimatedCell({
+  children,
+  style,
+  onLayout,
+  onFocusCapture,
+}: ComponentProps<typeof Animated.View>) {
+  return (
+    <Animated.View
+      style={style}
+      onLayout={onLayout}
+      onFocusCapture={onFocusCapture}
+      layout={LinearTransition.duration(200)}
+      exiting={FadeOut.duration(150)}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 export default function BookmarkList({
@@ -150,6 +172,8 @@ export default function BookmarkList({
             onAction={emptyState?.onAction}
           />
         }
+        // Rows of several cards don't keep their identity when one leaves.
+        CellRendererComponent={numColumns > 1 ? undefined : AnimatedCell}
         data={bookmarks}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
