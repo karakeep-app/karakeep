@@ -14,6 +14,8 @@ import * as Network from "expo-network";
 import { createMMKV } from "react-native-mmkv";
 import superjson from "superjson";
 
+import { isUnreachableError } from "./pendingBookmarks";
+
 // In-memory garbage collection must not evict entries before persistence does.
 export const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
 
@@ -120,31 +122,35 @@ function parseIndex(value: unknown): PersistedIndex | undefined {
   };
 }
 
-function writeClient(client: PersistedClient) {
-  const hashes: string[] = [];
-  const live = new Set<string>();
-
-  for (const query of client.clientState.queries) {
-    const { queryHash } = query;
-    hashes.push(queryHash);
-    live.add(queryHash);
-    // Only successful queries are dehydrated, so data is the thing worth
-    // tracking; a changed error on an already-cached query does not matter.
-    if (persistedAt.get(queryHash) === query.state.dataUpdatedAt) {
-      continue;
-    }
-    queryCacheStorage.set(shardKey(queryHash), superjson.stringify(query));
-    persistedAt.set(queryHash, query.state.dataUpdatedAt);
-  }
-
-  // Queries that left the cache leave their shard behind: nothing reports a
-  // removal, they simply stop appearing here. Deleting the entry being visited
-  // is well defined for a Map iterator.
+// Queries that left the cache leave their shard behind: nothing reports a
+// removal, they simply stop appearing here. Deleting the entry being visited
+// is well defined for a Map iterator.
+function removeDroppedQueries(client: PersistedClient) {
+  const live = new Set(client.clientState.queries.map((q) => q.queryHash));
   for (const queryHash of persistedAt.keys()) {
     if (!live.has(queryHash)) {
       queryCacheStorage.remove(shardKey(queryHash));
       persistedAt.delete(queryHash);
     }
+  }
+}
+
+function writeClient(client: PersistedClient) {
+  const hashes: string[] = [];
+
+  for (const query of client.clientState.queries) {
+    const { queryHash } = query;
+    hashes.push(queryHash);
+    // A failed query only gets here to keep the copy already on disk, which
+    // must not be replaced with its error state.
+    if (
+      query.state.status === "error" ||
+      persistedAt.get(queryHash) === query.state.dataUpdatedAt
+    ) {
+      continue;
+    }
+    queryCacheStorage.set(shardKey(queryHash), superjson.stringify(query));
+    persistedAt.set(queryHash, query.state.dataUpdatedAt);
   }
 
   const index: PersistedIndex = {
@@ -187,6 +193,9 @@ function discardPersistedCache() {
 // restoring from a key scan would resurrect queries that were evicted.
 export const queryPersister: Persister = {
   persistClient: (client) => {
+    // Not throttled: a refetch that can't connect must not bring back what the
+    // server just refused.
+    removeDroppedQueries(client);
     pendingClient = client;
     if (!flushTimer) {
       flushTimer = setTimeout(flushPendingClient, PERSIST_THROTTLE);
@@ -306,12 +315,23 @@ function fetchesArticleContent(queryKey: readonly unknown[]) {
   );
 }
 
+// A failed refetch must not cost the copy on disk, or the next offline start has
+// nothing to show. When the server itself refused (signed out, deleted), the
+// copy is dropped so that the next start shows why.
+function shouldKeepSavedCopy({ queryHash, state }: Query) {
+  return (
+    state.status === "error" &&
+    isUnreachableError(state.error) &&
+    persistedAt.has(queryHash)
+  );
+}
+
 export const dehydrateOptions = {
   // Mutation functions are not serializable, and this app does not register
   // resumable mutation defaults after hydration.
   shouldDehydrateMutation: () => false,
   shouldDehydrateQuery: (query: Query) =>
-    defaultShouldDehydrateQuery(query) &&
+    (defaultShouldDehydrateQuery(query) || shouldKeepSavedCopy(query)) &&
     !fetchesArticleContent(query.queryKey),
 };
 
