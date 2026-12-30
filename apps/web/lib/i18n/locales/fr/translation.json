@@ -35,7 +35,7 @@
       "media": "Médias"
     },
     "highlights": "Surlignages",
-    "type": "Tapez",
+    "type": "Type",
     "size": "Taille",
     "updated_at": "Mis à jour le",
     "title": "Titre",
@@ -268,24 +268,24 @@
       "image_tagging": "Tagging des images",
       "summarization": "Résumés",
       "tag_style": "Style des tags",
-      "auto_summarization_description": "Générez automatiquement des résumés pour vos favoris à l’aide de l’IA.",
-      "auto_tagging": "Attribution automatique de balises",
+      "auto_summarization_description": "Générez automatiquement des résumés pour vos marque-pages à l’aide de l’IA.",
+      "auto_tagging": "Ajout automatique de tags",
       "titlecase_spaces": "Majuscule en début de mot avec espaces",
       "lowercase_underscores": "Minuscules avec traits de soulignement",
       "inference_language": "Langue d'inférence",
       "titlecase_hyphens": "Majuscule en début de mot avec tirets",
       "lowercase_hyphens": "Minuscules avec tirets",
       "lowercase_spaces": "Minuscules avec espaces",
-      "inference_language_description": "Choisissez la langue pour les balises et les résumés générés par l’IA.",
-      "tag_style_description": "Choisissez le format de vos balises générées automatiquement.",
-      "auto_tagging_description": "Générez automatiquement des balises pour vos favoris à l’aide de l’IA.",
+      "inference_language_description": "Choisissez la langue pour les tags et les résumés générés par l’IA.",
+      "tag_style_description": "Choisissez le format de vos tags générés automatiquement.",
+      "auto_tagging_description": "Générez automatiquement des tags pour vos marque-pages à l’aide de l’IA.",
       "camelCase": "camelCase",
       "auto_summarization": "Résumés automatiques",
       "no_preference": "Aucune préférence",
       "curated_tags": "Tags autorisés",
-      "curated_tags_description": "Restreignez éventuellement le balisage de l’IA pour n’utiliser que les balises de cette liste. Lorsqu’aucune balise n’est sélectionnée, l’IA génère les balises librement.",
+      "curated_tags_description": "Vous pouvez limiter l’IA aux tags de cette liste. Lorsqu’aucun tag n’est sélectionné, l’IA génère les tags librement.",
       "curated_tags_updated": "Tags autorisés mis à jour",
-      "curated_tags_update_failed": "Échec de la mise à jour des balises sélectionnées",
+      "curated_tags_update_failed": "Échec de la mise à jour des tags sélectionnés",
       "preferences_title": "Préférences de l'IA",
       "curated_tags_placeholder": "Sélectionner les tags autorisés",
       "applies_to": "S'applique à",
@@ -395,8 +395,8 @@
             "description": "Gérer les sauvegardes du compte."
           },
           "bookmarks": {
-            "label": "Favoris",
-            "description": "Accéder aux favoris et les gérer."
+            "label": "Marque-pages",
+            "description": "Accéder aux marque-pages et les gérer."
           },
           "feeds": {
             "label": "Flux",
@@ -404,11 +404,11 @@
           },
           "highlights": {
             "label": "Surlignages",
-            "description": "Gérer les surlignages de favoris enregistrés."
+            "description": "Gérer les surlignages de marque-pages enregistrés."
           },
           "lists": {
             "label": "Listes",
-            "description": "Gérer les listes et l'appartenance aux listes."
+            "description": "Gérer les listes et l'appartenance aux listes. Le partage et les listes intelligentes nécessitent aussi l'accès en lecture aux marque-pages."
           },
           "prompts": {
             "label": "Prompts",
@@ -447,8 +447,8 @@
         },
         "admin_resources": {
           "bookmarks": {
-            "label": "Admin : favoris",
-            "description": "Accéder aux outils d'administration des favoris."
+            "label": "Admin : marque-pages",
+            "description": "Accéder aux outils d'administration des marque-pages."
           },
           "jobs": {
             "label": "Admin : tâches",
@@ -479,6 +479,18 @@
       "key_shown_once": "Vous ne pourrez plus revoir cette clé.",
       "copy_failed": "Impossible de copier la clé. Les navigateurs n'autorisent la copie que depuis des pages https : sélectionnez-la et copiez-la vous-même.",
       "your_key": "Votre clé API"
+    },
+    "connected_apps": {
+      "connected_apps": "Applications connectées",
+      "page_description": "Les applications qui peuvent accéder à votre compte Karakeep.",
+      "no_apps": "Aucune application connectée",
+      "no_apps_description": "Les applications que vous autorisez à accéder à votre compte apparaissent ici.",
+      "website": "Site web",
+      "connected": "Connectée le",
+      "disconnect": "Déconnecter",
+      "disconnect_title": "Déconnecter l'application ?",
+      "disconnect_description": "« {{name}} » perd immédiatement l'accès à votre compte. Pour l'utiliser à nouveau, reconnectez-vous depuis l'application.",
+      "disconnected": "Application déconnectée"
     },
     "webhooks": {
       "auth_token": "Jeton d'authentification",
@@ -745,28 +757,48 @@
       "subscription_canceled": "Votre abonnement est annulé et se terminera le {{date}}. Vous pouvez vous réabonner à tout moment.",
       "usage_quotas": "Utilisation et quotas",
       "track_usage": "Suivez votre utilisation actuelle par rapport aux limites de votre forfait.",
-      "total_bookmarks_saved": "Nombre total de signets enregistrés",
+      "total_bookmarks_saved": "Nombre total de marque-pages enregistrés",
       "assets_file_storage": "Stockage des pièces jointes",
       "unlimited_usage": "Utilisation illimitée",
       "quota_limit_reached": "Limite de quota atteinte",
-      "approaching_quota_limit": "Limite de quota atteinte",
+      "approaching_quota_limit": "Limite de quota bientôt atteinte",
       "loading_usage": "Chargement des informations d’utilisation…",
       "free": "Gratuit",
       "paid": "Payant",
       "monthly": "Mensuel",
       "yearly": "Annuel",
       "per_month": "mois",
-      "per_year": "année",
+      "per_year": "an",
       "excl_vat": "HT",
       "yearly_savings": "Économisez {{percent}} %",
-      "pro_feature_bookmarks": "50 000 signets",
+      "pro_feature_bookmarks": "50 000 marque-pages",
       "pro_feature_storage": "50 Go de stockage",
       "pro_feature_ai_tagging": "Marquage assisté par IA",
-      "pro_feature_full_text_search": "Recherche en plein texte"
+      "pro_feature_full_text_search": "Recherche en plein texte",
+      "referrals": {
+        "title": "Parrainer un ami",
+        "description": "Partagez votre lien de parrainage. Lorsqu'un ami souscrit au forfait payant, 1 mois gratuit est ajouté à votre abonnement après {{days}} jours.",
+        "description_short": "Partagez votre lien de parrainage et gagnez des mois gratuits lorsque vos amis s'abonnent.",
+        "your_link": "Votre lien de parrainage",
+        "copy_link": "Copier le lien",
+        "copied": "Copié",
+        "link_copied": "Lien de parrainage copié dans le presse-papiers",
+        "free_months_earned": "Mois gratuits gagnés",
+        "pending_referrals": "En attente",
+        "ineligible_free": "Souscrivez au forfait payant pour obtenir votre lien de parrainage et gagner des mois gratuits.",
+        "ineligible_in_app": "Les liens de parrainage sont pour l'instant réservés aux abonnements facturés sur le web.",
+        "ineligible_custom_tier": "Les récompenses de parrainage ne sont pas disponibles avec les forfaits personnalisés.",
+        "ineligible_payment_failed": "Mettez à jour votre moyen de paiement pour réactiver les récompenses de parrainage.",
+        "ineligible_canceled": "Réabonnez-vous pour réactiver votre lien de parrainage et gagner des mois gratuits.",
+        "invite_page_title": "Vous avez reçu une invitation à Karakeep",
+        "invite_page_description": "L'application pour tout mettre en marque-page, avec tagging par IA et recherche en plein texte.",
+        "invite_page_cta": "Continuer vers l'inscription",
+        "signup_referred_notice": "Un ami vous a parrainé."
+      }
     },
     "import_sessions": {
       "title": "Sessions d'importation",
-      "description": "Consultez et gérez vos sessions d’importation en bloc. Les sessions sont créées automatiquement lorsque vous importez des signets.",
+      "description": "Consultez et gérez vos sessions d’importation en bloc. Les sessions sont créées automatiquement lorsque vous importez des marque-pages.",
       "load_error": "Échec du chargement des sessions d’importation",
       "no_sessions": "Aucune session d’importation pour le moment",
       "no_sessions_detail": "Les sessions d'importation apparaîtront ici automatiquement lorsque vous importerez des marque-pages.",
@@ -817,10 +849,10 @@
         "view_bookmark": "Voir le marque-page",
         "load_more": "Charger plus",
         "no_title": "Pas de titre",
-        "archived_results": "Les résultats de favoris individuels ne sont plus conservés pour les sessions d'importation archivées."
+        "archived_results": "Les résultats de marque-pages individuels ne sont plus conservés pour les sessions d'importation archivées."
       },
       "finalize_dialog_title": "Finaliser la session d'importation",
-      "finalize_dialog_description": "Mettre en file d'attente « {{name}} » pour le traitement en arrière-plan ? L'importation des signets préparés va commencer.",
+      "finalize_dialog_description": "Mettre en file d'attente « {{name}} » pour le traitement en arrière-plan ? L'importation des marque-pages préparés va commencer.",
       "finalize_staging": "Finaliser"
     },
     "backups": {
@@ -966,7 +998,7 @@
         },
         "embeddings": {
           "title": "Tâches d'indexation vectorielle",
-          "description": "Génération d'indexation vectorielle de signets"
+          "description": "Génération d'indexation vectorielle de marque-pages"
         }
       },
       "monitor_and_manage": "Surveillez et gérez les files d'attente des tâches en arrière-plan et les tâches de traitement du système.",
@@ -1022,6 +1054,9 @@
       "delete_user_confirm_description": "Supprimer « {{name}} » ? Cette action est irréversible.",
       "unlimited": "Illimité",
       "edit_user": "Modifier l'utilisateur",
+      "blocked": "Bloqué",
+      "block_user": "Bloquer l'utilisateur",
+      "block_user_description": "Déconnecte l'utilisateur et désactive la connexion, les clés API et les applications connectées jusqu'à ce que vous le débloquiez. Ses données sont conservées.",
       "bookmark_quota": "Quota de marque-pages",
       "storage_quota_bytes": "Quota de stockage (octets)"
     },
@@ -1041,7 +1076,7 @@
     "admin_tools": {
       "admin_tools": "Outils d'administration",
       "bookmark_debugger": "Débogueur de marque-pages",
-      "bookmark_id": "ID de signet",
+      "bookmark_id": "ID de marque-page",
       "bookmark_id_placeholder": "ID du marque-page",
       "lookup": "Rechercher",
       "debug_info": "Informations de débogage",
@@ -1072,7 +1107,7 @@
       "retag_queued": "Nouveau tagging mis en file d'attente",
       "resummarize_queued": "Nouveau résumé mis en file d'attente",
       "view": "Afficher",
-      "fetch_error": "Erreur lors de la récupération du favori",
+      "fetch_error": "Erreur lors de la récupération du marque-page",
       "embedding_status": "État de l'indexation vectorielle",
       "regenerate_embedding": "Régénérer l'indexation vectorielle",
       "regenerate_embedding_queued": "Régénération de l'indexation vectorielle mise en file d'attente"
@@ -1088,6 +1123,21 @@
       "email_address": "Adresse e-mail",
       "send_invitation": "Envoyer l'invitation",
       "revoke_confirmation": "Révoquer l'invitation de {{email}} ? Cette action est irréversible."
+    },
+    "misconfigurations": {
+      "title": "Paramètres recommandés",
+      "description": "Les paramètres que nous recommandons pour ce serveur.",
+      "notice_one": "{{count}} paramètre recommandé n'est pas configuré sur ce serveur.",
+      "notice_other": "{{count}} paramètres recommandés ne sont pas configurés sur ce serveur.",
+      "notice_many": "{{count}} de paramètres recommandés ne sont pas configurés sur ce serveur.",
+      "review": "Vérifier",
+      "all_set": "Tous les paramètres recommandés sont configurés.",
+      "how_to_fix": "Définissez cette variable d'environnement et redémarrez le serveur :",
+      "learn_more": "En savoir plus",
+      "db_wal_mode": {
+        "title": "Mode WAL de la base de données",
+        "description": "Le mode WAL accélère la base de données et permet les lectures pendant les écritures. Activez-le, sauf si la base de données se trouve sur un lecteur réseau."
+      }
     }
   },
   "options": {
@@ -1102,8 +1152,20 @@
   },
   "lists": {
     "all_lists": "Toutes les listes",
+    "sort": "Trier les listes",
+    "order": {
+      "asc": "Nom A–Z",
+      "desc": "Nom Z–A",
+      "count": "Plus de marque-pages",
+      "custom": "Ordre personnalisé…"
+    },
+    "move_up": "Déplacer {{list}} vers le haut",
+    "move_down": "Déplacer {{list}} vers le bas",
+    "done": "Terminé",
     "favourites": "Favoris",
     "new_list": "Nouvelle liste",
+    "create_new": "Créer une liste",
+    "create_named": "Créer « {{name}} »",
     "new_nested_list": "Nouvelle liste imbriquée",
     "search_query_help": "En savoir plus sur le langage de requête de recherche.",
     "edit_list": "Modifier la liste",
@@ -1144,6 +1206,7 @@
       "view": "Voir les collaborateurs",
       "collaborators": "Collaborateurs",
       "add": "Ajouter un collaborateur",
+      "added_by": "Ajouté par {{name}}",
       "current": "Collaborateurs actuels",
       "enter_email": "Entrer l'adresse e-mail",
       "please_enter_email": "Veuillez entrer une adresse e-mail",
@@ -1156,8 +1219,8 @@
       "viewer": "Lecteur",
       "editor": "Éditeur",
       "owner": "Propriétaire",
-      "viewer_description": "Peut afficher les favoris dans la liste",
-      "editor_description": "Peut ajouter et supprimer des favoris",
+      "viewer_description": "Peut afficher les marque-pages dans la liste",
+      "editor_description": "Peut ajouter et supprimer des marque-pages",
       "no_collaborators": "Pas encore de collaborateurs. Ajoutez quelqu'un pour commencer à collaborer.",
       "no_collaborators_readonly": "Pas de collaborateurs pour cette liste.",
       "people_with_access": "Les personnes qui ont accès à cette liste",
@@ -1172,7 +1235,7 @@
     "leave_list": {
       "title": "Quitter la liste",
       "confirm_message": "Quitter {{icon}} {{name}} ?",
-      "warning": "Vous ne pourrez plus visualiser ni accéder aux signets dans cette liste. Le propriétaire de la liste peut vous rajouter si nécessaire.",
+      "warning": "Vous ne pourrez plus visualiser ni accéder aux marque-pages dans cette liste. Le propriétaire de la liste peut vous rajouter si nécessaire.",
       "action": "Quitter la liste",
       "success": "Vous avez quitté la liste"
     },
@@ -1233,6 +1296,8 @@
     },
     "choose_icon": "Choisir une icône",
     "clear_parent": "Retirer la liste parente",
+    "change_parent": "Changer la liste parente",
+    "change_parent_description": "Cela change uniquement l'emplacement de la liste pour vous.",
     "create_list": "Créer la liste",
     "icon_label": "Icône",
     "name_placeholder": "Nom de la liste",
@@ -1284,11 +1349,11 @@
     "none_found": "Aucun tag trouvé",
     "sort_by_usage": "Trier par utilisation",
     "sort_by_relevance": "Trier par pertinence",
-    "no_custom_tags": "Pas encore de balises personnalisées",
-    "no_ai_tags": "Pas encore de balises d'IA",
-    "no_unused_tags": "Vous n'avez pas de balises inutilisées",
-    "no_unused_tags_match_your_search": "Aucune balise inutilisée ne correspond à votre recherche",
-    "no_tags_match_your_search": "Aucune balise ne correspond à votre recherche",
+    "no_custom_tags": "Pas encore de tags personnalisés",
+    "no_ai_tags": "Pas encore de tags d'IA",
+    "no_unused_tags": "Vous n'avez pas de tags inutilisés",
+    "no_unused_tags_match_your_search": "Aucun tag inutilisé ne correspond à votre recherche",
+    "no_tags_match_your_search": "Aucun tag ne correspond à votre recherche",
     "delete_tags": "Supprimer les tags",
     "merge_tag": "Fusionner le tag",
     "search_placeholder": "Rechercher des tags…",
@@ -1345,6 +1410,7 @@
     "lists_search": "Rechercher des listes…",
     "lists_none_found": "Aucune liste trouvée",
     "renderer_error": "Erreur d'affichage",
+    "tweet_unavailable": "Ce post n'est pas disponible sur X.",
     "upload_file": "Téléverser un fichier",
     "saved": "Enregistré",
     "saving": "Enregistrement…",
@@ -1397,7 +1463,7 @@
   },
   "editor": {
     "multiple_urls_dialog_title": "Importer les URL comme marque-pages séparés ?",
-    "multiple_urls_dialog_desc": "L'entrée contient plusieurs URLs sur des lignes séparées. Voulez-vous les importer comme favoris séparés ?",
+    "multiple_urls_dialog_desc": "L'entrée contient plusieurs URLs sur des lignes séparées. Voulez-vous les importer comme marque-pages séparés ?",
     "import_as_text": "Importer comme marque-page texte",
     "import_as_separate_bookmarks": "Importer comme marque-pages séparés",
     "placeholder": "Collez un lien ou une image, écrivez une note ou glissez-déposez une image ici…",
@@ -1473,6 +1539,7 @@
       "deleted": "Pièce jointe supprimée"
     },
     "bookmarks": {
+      "saved": "Marque-page enregistré",
       "updated": "Marque-page mis à jour",
       "deleted": "Marque-page supprimé",
       "refetch": "Réexploration mise en file d'attente",
@@ -1511,6 +1578,13 @@
       "updated": "Tag mis à jour",
       "failed_to_update": "Impossible de mettre à jour le tag"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Vous avez utilisé votre {{count, number}} marque-page gratuit",
+    "free_used_other": "Vous avez utilisé vos {{count, number}} marque-pages gratuits",
+    "free_used_many": "Vous avez utilisé vos {{count, number}} de marque-pages gratuits",
+    "reached": "Vous avez atteint votre limite de {{quota, number}} marque-pages",
+    "upgrade": "Passer au forfait payant"
   },
   "cleanups": {
     "cleanups": "Nettoyages",
@@ -1588,7 +1662,7 @@
     "title_contains": "Le titre contient",
     "title_does_not_contain": "Le titre ne contient pas",
     "is_broken_link": "A un lien brisé",
-    "tags": "Balises",
+    "tags": "Tags",
     "no_suggestions": "Pas de suggestions",
     "filters": "Filtres",
     "is_not_broken_link": "A un lien fonctionnel",
@@ -1597,21 +1671,24 @@
     "is_from_source": "La source est",
     "is_not_from_source": "La source n'est pas",
     "mode_label": "Mode de recherche",
-    "mode_label_description": "Choisissez comment Karakeep trouve les favoris correspondants.",
+    "mode_label_description": "Choisissez comment Karakeep trouve les marque-pages correspondants.",
     "mode_keyword": "Mot-clé",
     "mode_keyword_description": "Faites correspondre des mots exacts dans les titres, le contenu, les URL et les notes. Presque instantané.",
     "mode_hybrid": "Hybride",
     "mode_hybrid_description": "Mélangez les correspondances exactes avec des idées liées pour le meilleur équilibre. Plus lent que la recherche par mots-clés.",
     "mode_semantic": "Sémantique",
-    "mode_semantic_description": "Trouvez des favoris conceptuellement similaires, même sans mots communs. Plus lent que la recherche par mots-clés.",
+    "mode_semantic_description": "Trouvez des marque-pages conceptuellement similaires, même sans mots communs. Plus lent que la recherche par mots-clés.",
     "short_placeholder": "Rechercher…",
+    "in_collection": "Rechercher dans {{name}}",
+    "in_shared_list": "Rechercher vos marque-pages dans {{name}}",
+    "search_all": "Rechercher dans tous les marque-pages",
     "query_language_help": "Aide sur le langage de requête de recherche",
     "not_configured_title": "La recherche n'est pas configurée sur ce serveur",
     "not_configured_description": "La recherche en texte intégral nécessite Meilisearch. Définissez MEILI_ADDR dans la configuration du serveur pour l'activer.",
     "not_configured_docs": "Lire la documentation de configuration",
     "unavailable_title": "La recherche n'est pas disponible sur ce serveur. Contactez votre administrateur.",
     "unavailable_browse": "Vous pouvez toujours parcourir vos tags et vos listes.",
-    "keyword_placeholder": "Rechercher dans les titres, le texte, les URL et les étiquettes…",
+    "keyword_placeholder": "Rechercher dans les titres, le texte, les URL et les tags…",
     "hybrid_placeholder": "Rechercher par mots ou par sens…",
     "semantic_placeholder": "Décrivez ce dont vous vous souvenez…"
   },
@@ -1792,11 +1869,11 @@
     "move_down": "Déplacer vers le bas",
     "move_up": "Déplacer vers le haut",
     "move_right": "Déplacer vers la droite",
-    "open_bookmark": "Ouvrir le signet",
+    "open_bookmark": "Ouvrir le marque-page",
     "clear_focus": "Retirer le focus / quitter l'édition en bloc",
     "toggle_favorite": "Ajouter / retirer des favoris",
     "toggle_archive": "Archiver / restaurer",
-    "delete_bookmark": "Supprimer le signet",
+    "delete_bookmark": "Supprimer le marque-page",
     "toggle_selection": "Basculer la sélection",
     "select_all": "Tout sélectionner",
     "deselect_all": "Tout désélectionner",
@@ -1839,5 +1916,54 @@
     "go_back": "Retour",
     "go_home": "Aller à l'accueil",
     "try_again": "Réessayer"
+  },
+  "oauth": {
+    "authorize_client": "Autoriser {{client}}",
+    "wants_access": "{{client}} souhaite accéder à votre compte Karakeep ({{email}}).",
+    "this_will_allow": "Cette application pourra :",
+    "permissions": {
+      "karakeep": "Lire et modifier vos marque-pages, listes, tags et surlignages, et consulter leurs fichiers joints",
+      "profile": "Voir votre nom et votre photo de profil",
+      "email": "Voir votre adresse e-mail",
+      "offline_access": "Garder l'accès sans vous demander de vous reconnecter"
+    },
+    "application": "Application : {{uri}}",
+    "redirect_to": "Vous serez redirigé vers : {{host}}",
+    "trust_warning": "N'autorisez que les applications auxquelles vous faites confiance.",
+    "allow": "Autoriser",
+    "allowing": "Autorisation...",
+    "deny": "Refuser",
+    "denying": "Refus...",
+    "invalid_request": "Demande invalide",
+    "invalid_request_description": "Cette demande d'autorisation est invalide ou a expiré. Recommencez depuis l'application qui vous a envoyé ici."
+  },
+  "onboarding": {
+    "title": "Comment fonctionne Karakeep",
+    "back": "Retour",
+    "continue": "Continuer",
+    "add_bookmark": "Ajouter un marque-page d'exemple",
+    "page_label": "Page {{page}} sur {{total}}",
+    "save_title": "Gardez ce que vous trouvez",
+    "save_body": "Enregistrez liens, notes, photos et PDF au même endroit, prêts pour le jour où vous en aurez besoin.",
+    "auto_tags_title": "Les tags sont automatiques",
+    "auto_tags_body": "L'IA lit ce que vous enregistrez et y ajoute des tags par sujet. Vous pouvez toujours en ajouter ou en retirer vous-même.",
+    "tags_title": "Des tags par sujet",
+    "tags_body": "Les tags indiquent de quoi parle un marque-page. Si le tagging par IA est activé, Karakeep les ajoute pour vous.",
+    "lists_title": "Les listes, c'est vous qui décidez",
+    "lists_body": "Créez des listes pour vos voyages, projets ou loisirs. Un marque-page peut figurer dans plusieurs listes à la fois.",
+    "smart_lists_title": "Manuelle ou intelligente",
+    "smart_lists_body": "Vous choisissez le contenu d'une liste manuelle. Une liste intelligente se remplit toute seule avec tout ce qui correspond à un filtre, comme #ramen.",
+    "apps_title": "Enregistrez de partout",
+    "apps_body": "Installez l'application mobile et les extensions.",
+    "first_bookmark_title": "Voyez le résultat",
+    "first_bookmark_body": "Ajoutez un marque-page d'exemple et regardez Karakeep enregistrer la page pour vous.",
+    "first_bookmark_auto_tags_body": "Ajoutez un marque-page d'exemple et regardez Karakeep enregistrer la page et y ajouter des tags pour vous.",
+    "sample_bookmark": "Les meilleurs ramen de Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japon",
+    "sample_tag_travel": "voyage",
+    "sample_tag_food": "cuisine",
+    "sample_list_trip": "Voyage au Japon",
+    "sample_list_food": "Bonnes adresses"
   }
 }

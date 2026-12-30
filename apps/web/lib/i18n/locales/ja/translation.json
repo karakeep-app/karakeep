@@ -181,6 +181,9 @@
       "delete_user_confirm_description": "「{{name}}」を削除しますか？この操作は取り消せません。",
       "unlimited": "無制限",
       "edit_user": "ユーザーを編集",
+      "blocked": "ブロック中",
+      "block_user": "ユーザーをブロック",
+      "block_user_description": "ユーザーをサインアウトさせ、ブロックを解除するまでサインイン、API キー、接続済みのアプリを無効にします。データは保持されます。",
       "bookmark_quota": "ブックマークの上限",
       "storage_quota_bytes": "ストレージ上限（バイト）"
     },
@@ -247,6 +250,19 @@
       "email_address": "メールアドレス",
       "send_invitation": "招待を送信",
       "revoke_confirmation": "{{email}} への招待を取り消しますか？この操作は取り消せません。"
+    },
+    "misconfigurations": {
+      "title": "推奨設定",
+      "description": "このサーバーの運用に推奨される設定です。",
+      "notice_other": "このサーバーでは {{count}} 件の推奨設定が未設定です。",
+      "review": "確認する",
+      "all_set": "推奨設定はすべて完了しています。",
+      "how_to_fix": "次の環境変数を設定して、サーバーを再起動してください:",
+      "learn_more": "詳しく見る",
+      "db_wal_mode": {
+        "title": "データベースの WAL モード",
+        "description": "WAL モードにするとデータベースが高速になり、書き込み中でも読み取りができます。データベースがネットワークドライブ上にある場合を除き、有効にしてください。"
+      }
     }
   },
   "settings": {
@@ -473,7 +489,7 @@
           },
           "lists": {
             "label": "リスト",
-            "description": "リストおよびリストメンバーシップを管理します。"
+            "description": "リストおよびリストメンバーシップを管理します。共有とスマートリストには、ブックマークの読み取り権限も必要です。"
           },
           "prompts": {
             "label": "プロンプト",
@@ -544,6 +560,18 @@
       "key_shown_once": "このキーは二度と表示されません。",
       "copy_failed": "キーをコピーできませんでした。ブラウザは https のページからのみコピーを許可しているため、キーを選択して手動でコピーしてください。",
       "your_key": "あなたの API キー"
+    },
+    "connected_apps": {
+      "connected_apps": "接続済みのアプリ",
+      "page_description": "あなたの Karakeep アカウントにアクセスできるアプリです。",
+      "no_apps": "接続済みのアプリはありません",
+      "no_apps_description": "アカウントへのアクセスを許可したアプリがここに表示されます。",
+      "website": "ウェブサイト",
+      "connected": "接続日",
+      "disconnect": "接続を解除",
+      "disconnect_title": "アプリの接続を解除しますか？",
+      "disconnect_description": "「{{name}}」はすぐにアカウントにアクセスできなくなります。もう一度使うには、アプリ側から接続し直してください。",
+      "disconnected": "アプリの接続を解除しました"
     },
     "broken_links": {
       "broken_links": "リンク切れ",
@@ -844,7 +872,27 @@
       "pro_feature_bookmarks": "50,000ブックマーク",
       "pro_feature_storage": "50GBのストレージ",
       "pro_feature_ai_tagging": "AIによるタグ付け",
-      "pro_feature_full_text_search": "全文検索"
+      "pro_feature_full_text_search": "全文検索",
+      "referrals": {
+        "title": "友達を招待",
+        "description": "紹介リンクを共有しましょう。友達が有料プランに登録すると、{{days}} 日後にサブスクリプションが 1 か月分無料で延長されます。",
+        "description_short": "紹介リンクを共有して、友達が登録すると無料期間がもらえます。",
+        "your_link": "あなたの紹介リンク",
+        "copy_link": "リンクをコピー",
+        "copied": "コピーしました",
+        "link_copied": "紹介リンクをクリップボードにコピーしました",
+        "free_months_earned": "獲得した無料月数",
+        "pending_referrals": "保留中",
+        "ineligible_free": "有料プランに登録すると、紹介リンクを取得して無料期間を獲得できます。",
+        "ineligible_in_app": "紹介リンクは現在、ウェブでお支払いのサブスクリプションでのみ利用できます。",
+        "ineligible_custom_tier": "カスタムプランでは紹介特典を利用できません。",
+        "ineligible_payment_failed": "紹介特典を再び有効にするには、支払い方法を更新してください。",
+        "ineligible_canceled": "再登録すると、紹介リンクが再び有効になり、無料期間を獲得できます。",
+        "invite_page_title": "Karakeep に招待されました",
+        "invite_page_description": "AI によるタグ付けと全文検索を備えた、何でも保存できるブックマークアプリです。",
+        "invite_page_cta": "登録に進む",
+        "signup_referred_notice": "友達からの紹介です。"
+      }
     },
     "import_sessions": {
       "title": "インポートセッション",
@@ -1073,6 +1121,16 @@
   "lists": {
     "manual_list": "手動リスト",
     "all_lists": "すべてのリスト",
+    "sort": "リストを並び替え",
+    "order": {
+      "asc": "名前 A–Z",
+      "desc": "名前 Z–A",
+      "count": "ブックマークの多い順",
+      "custom": "カスタム順…"
+    },
+    "move_up": "{{list}} を上へ移動",
+    "move_down": "{{list}} を下へ移動",
+    "done": "完了",
     "favourites": "お気に入り",
     "edit_list": "リストを編集",
     "new_nested_list": "新しいネストされたリスト",
@@ -1080,6 +1138,8 @@
     "no_parent": "親なし",
     "list_type": "リストの種類",
     "new_list": "新しいリスト",
+    "create_new": "新しいリストを作成",
+    "create_named": "「{{name}}」を作成",
     "search_query_help": "検索クエリ言語についてもっと学ぼう。",
     "search_query": "検索クエリ",
     "smart_list": "スマートリスト",
@@ -1114,6 +1174,7 @@
       "view": "コラボレーターの表示",
       "collaborators": "コラボレーター",
       "add": "コラボレーターの追加",
+      "added_by": "追加した人: {{name}}",
       "current": "現在のコラボレーター",
       "enter_email": "メールアドレスを入力",
       "please_enter_email": "メールアドレスを入力してください",
@@ -1200,6 +1261,8 @@
     },
     "choose_icon": "アイコンを選択",
     "clear_parent": "親リストをクリア",
+    "change_parent": "親リストを変更",
+    "change_parent_description": "変わるのは、あなたの画面でのリストの表示場所だけです。",
     "create_list": "リストを作成",
     "icon_label": "アイコン",
     "name_placeholder": "リスト名",
@@ -1337,6 +1400,9 @@
     "mode_semantic": "セマンティック",
     "mode_semantic_description": "共通の単語がなくても、概念的に類似するブックマークを見つけます。キーワード検索よりも低速です。",
     "short_placeholder": "検索…",
+    "in_collection": "{{name}} 内を検索",
+    "in_shared_list": "{{name}} 内の自分のブックマークを検索",
+    "search_all": "すべてのブックマークを検索",
     "query_language_help": "検索クエリ言語のヘルプ",
     "not_configured_title": "このサーバーでは検索が設定されていません",
     "not_configured_description": "全文検索には Meilisearch が必要です。有効にするには、サーバー設定で MEILI_ADDR を設定してください。",
@@ -1393,6 +1459,7 @@
     "lists_search": "リストを検索…",
     "lists_none_found": "リストが見つかりません",
     "renderer_error": "レンダラーのエラー",
+    "tweet_unavailable": "この投稿は X で表示できません。",
     "upload_file": "ファイルをアップロード",
     "saved": "保存しました",
     "saving": "保存中…",
@@ -1538,6 +1605,7 @@
       "deleted": "添付ファイルを削除しました"
     },
     "bookmarks": {
+      "saved": "ブックマークを保存しました",
       "updated": "ブックマークを更新しました",
       "clipboard_copied": "リンクをコピーしました",
       "clipboard_failed": "リンクをコピーできませんでした",
@@ -1570,6 +1638,11 @@
       "updated": "タグを更新しました",
       "failed_to_update": "タグの更新に失敗しました"
     }
+  },
+  "bookmark_limit": {
+    "free_used_other": "無料のブックマーク {{count, number}} 件をすべて使い切りました",
+    "reached": "ブックマークの上限（{{quota, number}} 件）に達しました",
+    "upgrade": "アップグレード"
   },
   "cleanups": {
     "duplicate_tags": {
@@ -1788,5 +1861,54 @@
     "go_back": "戻る",
     "go_home": "ホームへ",
     "try_again": "もう一度試す"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} を承認",
+    "wants_access": "{{client}} があなたの Karakeep アカウント（{{email}}）へのアクセスを求めています。",
+    "this_will_allow": "許可すると、次のことができるようになります:",
+    "permissions": {
+      "karakeep": "ブックマーク、リスト、タグ、ハイライトの読み取りと変更、および添付ファイルの表示",
+      "profile": "名前とプロフィール写真の表示",
+      "email": "メールアドレスの表示",
+      "offline_access": "再度サインインを求めずに接続を維持"
+    },
+    "application": "アプリケーション: {{uri}}",
+    "redirect_to": "戻り先: {{host}}",
+    "trust_warning": "信頼できるアプリケーションのみ許可してください。",
+    "allow": "許可",
+    "allowing": "許可しています...",
+    "deny": "拒否",
+    "denying": "拒否しています...",
+    "invalid_request": "無効なリクエスト",
+    "invalid_request_description": "この承認リクエストは無効か、期限が切れています。元のアプリケーションからもう一度やり直してください。"
+  },
+  "onboarding": {
+    "title": "Karakeep の使い方",
+    "back": "戻る",
+    "continue": "続ける",
+    "add_bookmark": "サンプルのブックマークを追加",
+    "page_label": "{{total}} ページ中 {{page}} ページ目",
+    "save_title": "見つけたものを残そう",
+    "save_body": "リンク、メモ、写真、PDF を 1 か所に保存して、必要なときにすぐ取り出せます。",
+    "auto_tags_title": "タグは自動で付きます",
+    "auto_tags_body": "保存した内容を AI が読み取り、トピックごとにタグを付けます。自分でタグを追加したり削除したりもできます。",
+    "tags_title": "トピックごとにタグ付け",
+    "tags_body": "タグは、ブックマークが何についてのものかを表します。AI によるタグ付けをオンにすると、Karakeep が自動で追加します。",
+    "lists_title": "リストは自由に",
+    "lists_body": "旅行、プロジェクト、趣味などのリストを作りましょう。1 つのブックマークを複数のリストに入れることもできます。",
+    "smart_lists_title": "手動とスマート",
+    "smart_lists_body": "手動リストに入れるものは自分で選びます。スマートリストには、#ラーメン などのフィルターに一致するものがすべて自動で入ります。",
+    "apps_title": "どこからでも保存",
+    "apps_body": "モバイルアプリと拡張機能を入手しましょう。",
+    "first_bookmark_title": "実際に試してみよう",
+    "first_bookmark_body": "サンプルのブックマークを追加して、Karakeep がページを保存する様子を見てみましょう。",
+    "first_bookmark_auto_tags_body": "サンプルのブックマークを追加して、Karakeep がページを保存し、タグを付ける様子を見てみましょう。",
+    "sample_bookmark": "京都のおすすめラーメン",
+    "sample_tag_ramen": "ラーメン",
+    "sample_tag_japan": "日本",
+    "sample_tag_travel": "旅行",
+    "sample_tag_food": "グルメ",
+    "sample_list_trip": "日本旅行",
+    "sample_list_food": "行きたいお店"
   }
 }

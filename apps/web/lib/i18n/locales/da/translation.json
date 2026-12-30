@@ -371,12 +371,12 @@
             "description": "Administrer RSS-feeds og relaterede feed-data."
           },
           "highlights": {
-            "label": "Højdepunkter",
-            "description": "Administrer gemte bogmærkehøjdepunkter."
+            "label": "Fremhævninger",
+            "description": "Administrer gemte fremhævninger i bogmærker."
           },
           "lists": {
             "label": "Lister",
-            "description": "Administrer lister og listemedlemskaber."
+            "description": "Administrer lister og listemedlemskaber. Deling og smarte lister kræver også læseadgang til bogmærker."
           },
           "prompts": {
             "label": "Prompter",
@@ -447,6 +447,18 @@
       "key_shown_once": "Du kan ikke se denne nøgle igen.",
       "copy_failed": "Nøglen kunne ikke kopieres. Browsere tillader kun kopiering fra https-sider, så markér den og kopiér den selv.",
       "your_key": "Din API-nøgle"
+    },
+    "connected_apps": {
+      "connected_apps": "Forbundne apps",
+      "page_description": "Apps, der har adgang til din Karakeep-konto.",
+      "no_apps": "Ingen forbundne apps",
+      "no_apps_description": "Apps, du giver adgang til din konto, vises her.",
+      "website": "Websted",
+      "connected": "Forbundet den",
+      "disconnect": "Afbryd",
+      "disconnect_title": "Afbryd forbindelsen til appen?",
+      "disconnect_description": "\"{{name}}\" mister adgangen til din konto med det samme. Hvis du vil bruge appen igen, skal du oprette forbindelse fra appen.",
+      "disconnected": "Forbindelsen til appen er afbrudt"
     },
     "user_settings": "Indstillinger",
     "webhooks": {
@@ -677,7 +689,27 @@
       "pro_feature_bookmarks": "50.000 bogmærker",
       "pro_feature_storage": "50 GB lagerplads",
       "pro_feature_ai_tagging": "AI-drevet tagging",
-      "pro_feature_full_text_search": "Fuldtekstsøgning"
+      "pro_feature_full_text_search": "Fuldtekstsøgning",
+      "referrals": {
+        "title": "Henvis en ven",
+        "description": "Del dit henvisningslink. Når en ven tegner det betalte abonnement, får du 1 gratis måned føjet til dit abonnement efter {{days}} dage.",
+        "description_short": "Del dit henvisningslink, og få gratis måneder, når dine venner abonnerer.",
+        "your_link": "Dit henvisningslink",
+        "copy_link": "Kopiér link",
+        "copied": "Kopieret",
+        "link_copied": "Henvisningslink kopieret til udklipsholderen",
+        "free_months_earned": "Optjente gratis måneder",
+        "pending_referrals": "Afventer",
+        "ineligible_free": "Tegn det betalte abonnement for at få dit henvisningslink og optjene gratis måneder.",
+        "ineligible_in_app": "Henvisningslinks er i øjeblikket tilgængelige for abonnementer, der faktureres via webappen.",
+        "ineligible_custom_tier": "Henvisningsbelønninger er ikke tilgængelige for tilpassede abonnementer.",
+        "ineligible_payment_failed": "Opdater din betalingsmetode for at genaktivere henvisningsbelønninger.",
+        "ineligible_canceled": "Genabonner for at genaktivere dit henvisningslink og optjene gratis måneder.",
+        "invite_page_title": "Du er inviteret til Karakeep",
+        "invite_page_description": "Appen, hvor du kan gemme alt som bogmærker, med AI-tagging og fuldtekstsøgning.",
+        "invite_page_cta": "Fortsæt til oprettelse",
+        "signup_referred_notice": "Du er blevet henvist af en ven."
+      }
     },
     "import_sessions": {
       "title": "Importsessioner",
@@ -937,6 +969,9 @@
       "delete_user_confirm_description": "Slet \"{{name}}\"? Dette kan ikke fortrydes.",
       "unlimited": "Ubegrænset",
       "edit_user": "Rediger bruger",
+      "blocked": "Blokeret",
+      "block_user": "Bloker bruger",
+      "block_user_description": "Logger brugeren ud og deaktiverer login, API-nøgler og forbundne apps, indtil du fjerner blokeringen. Brugerens data bevares.",
       "bookmark_quota": "Bogmærkekvote",
       "storage_quota_bytes": "Lagerkvote (bytes)"
     },
@@ -1003,6 +1038,20 @@
       "email_address": "E-mailadresse",
       "send_invitation": "Send invitation",
       "revoke_confirmation": "Tilbagekald invitationen til {{email}}? Dette kan ikke fortrydes."
+    },
+    "misconfigurations": {
+      "title": "Anbefalede indstillinger",
+      "description": "Indstillinger, vi anbefaler til drift af denne server.",
+      "notice_one": "{{count}} anbefalet indstilling er ikke sat op på denne server.",
+      "notice_other": "{{count}} anbefalede indstillinger er ikke sat op på denne server.",
+      "review": "Gennemgå",
+      "all_set": "Alle anbefalede indstillinger er sat op.",
+      "how_to_fix": "Angiv denne miljøvariabel, og genstart serveren:",
+      "learn_more": "Læs mere",
+      "db_wal_mode": {
+        "title": "WAL-tilstand for databasen",
+        "description": "WAL-tilstand gør databasen hurtigere og tillader læsning, mens der skrives. Slå den til, medmindre databasen ligger på et netværksdrev."
+      }
     }
   },
   "tags": {
@@ -1026,11 +1075,11 @@
     "none_found": "Ingen tags fundet",
     "sort_by_usage": "Sortér efter brug",
     "sort_by_relevance": "Sortér efter relevans",
-    "no_custom_tags": "Ingen brugerdefinerede mærker endnu",
-    "no_ai_tags": "Ingen AI-mærker endnu",
-    "no_unused_tags": "Du har ikke nogen ubrugte mærker",
-    "no_unused_tags_match_your_search": "Ingen ubrugte mærker matcher din søgning",
-    "no_tags_match_your_search": "Ingen mærker matcher din søgning",
+    "no_custom_tags": "Ingen brugerdefinerede tags endnu",
+    "no_ai_tags": "Ingen AI-tags endnu",
+    "no_unused_tags": "Du har ikke nogen ubrugte tags",
+    "no_unused_tags_match_your_search": "Ingen ubrugte tags matcher din søgning",
+    "no_tags_match_your_search": "Ingen tags matcher din søgning",
     "delete_tags": "Slet tags",
     "merge_tag": "Sammenflet tag",
     "search_placeholder": "Søg efter tags...",
@@ -1142,7 +1191,7 @@
     "note": "Note",
     "url": "URL",
     "email": "E-mail",
-    "password": "Adganskode",
+    "password": "Adgangskode",
     "video": "Video",
     "home": "Hjem",
     "bookmark_types": {
@@ -1194,8 +1243,20 @@
   },
   "lists": {
     "all_lists": "Alle lister",
+    "sort": "Sortér lister",
+    "order": {
+      "asc": "Navn A–Z",
+      "desc": "Navn Z–A",
+      "count": "Flest bogmærker",
+      "custom": "Brugerdefineret rækkefølge…"
+    },
+    "move_up": "Flyt {{list}} op",
+    "move_down": "Flyt {{list}} ned",
+    "done": "Færdig",
     "favourites": "Stjernemarkeringer",
     "new_list": "Ny liste",
+    "create_new": "Opret ny liste",
+    "create_named": "Opret \"{{name}}\"",
     "new_nested_list": "Ny underliste",
     "edit_list": "Rediger liste",
     "list_type": "Listetype",
@@ -1236,6 +1297,7 @@
       "view": "Vis samarbejdspartnere",
       "collaborators": "Samarbejdspartnere",
       "add": "Tilføj samarbejdspartner",
+      "added_by": "Tilføjet af {{name}}",
       "current": "Nuværende samarbejdspartnere",
       "enter_email": "Indtast e-mailadresse",
       "please_enter_email": "Angiv en e-mailadresse",
@@ -1322,6 +1384,8 @@
     },
     "choose_icon": "Vælg et ikon",
     "clear_parent": "Ryd overordnet liste",
+    "change_parent": "Skift overordnet liste",
+    "change_parent_description": "Dette ændrer kun, hvor listen vises for dig.",
     "create_list": "Opret liste",
     "icon_label": "Ikon",
     "name_placeholder": "Listenavn",
@@ -1397,6 +1461,7 @@
     "lists_search": "Søg i lister…",
     "lists_none_found": "Ingen lister fundet",
     "renderer_error": "Fejl i visningen",
+    "tweet_unavailable": "Dette opslag er ikke tilgængeligt på X.",
     "upload_file": "Upload fil",
     "saved": "Gemt",
     "saving": "Gemmer…",
@@ -1459,6 +1524,7 @@
       "deleted": "Vedhæftning slettet"
     },
     "bookmarks": {
+      "saved": "Bogmærke gemt",
       "refetch": "Ny gennemsøgning sat i kø",
       "full_page_archive": "Gemmer en kopi",
       "delete_from_list": "Bogmærke fjernet fra listen",
@@ -1494,6 +1560,12 @@
       "updated": "Tag opdateret",
       "failed_to_update": "Kunne ikke opdatere tag"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Du har brugt dit {{count, number}} gratis bogmærke",
+    "free_used_other": "Du har brugt dine {{count, number}} gratis bogmærker",
+    "reached": "Du har nået din grænse på {{quota, number}} bogmærker",
+    "upgrade": "Opgrader"
   },
   "cleanups": {
     "cleanups": "Oprydning",
@@ -1604,6 +1676,9 @@
     "mode_semantic": "Semantisk",
     "mode_semantic_description": "Find konceptuelt lignende bogmærker, selv uden fælles ord. Langsommere end nøgleordssøgning.",
     "short_placeholder": "Søg…",
+    "in_collection": "Søg i {{name}}",
+    "in_shared_list": "Søg i dine bogmærker i {{name}}",
+    "search_all": "Søg i alle bogmærker",
     "query_language_help": "Hjælp til søgesproget",
     "not_configured_title": "Søgning er ikke konfigureret på denne server",
     "not_configured_description": "Fuldtekstsøgning kræver Meilisearch. Angiv MEILI_ADDR i serverkonfigurationen for at slå det til.",
@@ -1812,5 +1887,54 @@
     "go_back": "Gå tilbage",
     "go_home": "Gå til forsiden",
     "try_again": "Prøv igen"
+  },
+  "oauth": {
+    "authorize_client": "Godkend {{client}}",
+    "wants_access": "{{client}} vil have adgang til din Karakeep-konto ({{email}}).",
+    "this_will_allow": "Det giver tilladelse til at:",
+    "permissions": {
+      "karakeep": "Læse og ændre dine bogmærker, lister, tags og fremhævninger samt se de vedhæftede filer",
+      "profile": "Se dit navn og profilbillede",
+      "email": "Se din e-mailadresse",
+      "offline_access": "Forblive forbundet, uden at du skal logge ind igen"
+    },
+    "application": "Program: {{uri}}",
+    "redirect_to": "Du sendes tilbage til: {{host}}",
+    "trust_warning": "Giv kun adgang til programmer, du har tillid til.",
+    "allow": "Tillad",
+    "allowing": "Tillader...",
+    "deny": "Afvis",
+    "denying": "Afviser...",
+    "invalid_request": "Ugyldig anmodning",
+    "invalid_request_description": "Denne godkendelsesanmodning er ugyldig eller udløbet. Start forfra fra det program, der sendte dig hertil."
+  },
+  "onboarding": {
+    "title": "Sådan fungerer Karakeep",
+    "back": "Tilbage",
+    "continue": "Fortsæt",
+    "add_bookmark": "Tilføj et eksempel på et bogmærke",
+    "page_label": "Side {{page}} af {{total}}",
+    "save_title": "Gem det, du finder",
+    "save_body": "Gem links, noter, fotos og PDF'er ét sted, klar til når du skal bruge dem.",
+    "auto_tags_title": "Tags kommer automatisk",
+    "auto_tags_body": "AI læser det, du gemmer, og tagger det efter emne. Du kan stadig selv tilføje eller fjerne tags.",
+    "tags_title": "Tag efter emne",
+    "tags_body": "Tags fortæller, hvad et bogmærke handler om. Når AI-tagging er slået til, tilføjer Karakeep dem for dig.",
+    "lists_title": "Listerne bestemmer du selv",
+    "lists_body": "Lav lister til rejser, projekter eller hobbyer. Et bogmærke kan være på flere lister på én gang.",
+    "smart_lists_title": "Manuel eller smart",
+    "smart_lists_body": "Du vælger selv, hvad der kommer på en manuel liste. En smart liste fylder sig selv med alt, der matcher et filter, f.eks. #ramen.",
+    "apps_title": "Gem hvor som helst fra",
+    "apps_body": "Hent mobilappen og udvidelserne.",
+    "first_bookmark_title": "Se det i praksis",
+    "first_bookmark_body": "Tilføj et eksempel på et bogmærke, og se Karakeep gemme siden for dig.",
+    "first_bookmark_auto_tags_body": "Tilføj et eksempel på et bogmærke, og se Karakeep gemme siden og tagge den for dig.",
+    "sample_bookmark": "Den bedste ramen i Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "rejser",
+    "sample_tag_food": "mad",
+    "sample_list_trip": "Rejse til Japan",
+    "sample_list_food": "Spisesteder"
   }
 }

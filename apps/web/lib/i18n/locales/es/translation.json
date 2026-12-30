@@ -29,7 +29,7 @@
     "note": "Nota",
     "highlights": "Destacados",
     "source": "Fuente",
-    "type": "Escribe",
+    "type": "Tipo",
     "size": "Tamaño",
     "bookmark_types": {
       "title": "Tipo de marcador",
@@ -326,35 +326,35 @@
           },
           "lists": {
             "label": "Listas",
-            "description": "Administre las listas y la pertenencia a ellas."
+            "description": "Gestionar listas y la pertenencia a ellas. Para compartir listas y usar listas inteligentes también se necesita acceso de lectura a los marcadores."
           },
           "prompts": {
             "label": "Prompts",
-            "description": "Administre la configuración de prompts de IA guardados."
+            "description": "Gestionar la configuración de prompts de IA guardados."
           },
           "rules": {
             "label": "Reglas",
-            "description": "Acceda a las reglas de automatización."
+            "description": "Acceder a las reglas de automatización."
           },
           "tags": {
             "label": "Etiquetas",
-            "description": "Acceda a las etiquetas y modifíquelas."
+            "description": "Acceder a las etiquetas y modificarlas."
           },
           "users": {
             "label": "Cuenta de usuario",
-            "description": "Acceda al perfil y a la configuración de la cuenta."
+            "description": "Acceder al perfil y a la configuración de la cuenta."
           },
           "webhooks": {
             "label": "Webhooks",
-            "description": "Acceda a la configuración de webhooks."
+            "description": "Acceder a la configuración de webhooks."
           },
           "subscriptions": {
             "label": "Suscripciones",
-            "description": "Acceda a la gestión de suscripciones."
+            "description": "Acceder a la gestión de suscripciones."
           },
           "importSessions": {
             "label": "Sesiones de importación",
-            "description": "Acceda a las sesiones de importación."
+            "description": "Acceder a las sesiones de importación."
           }
         },
         "groups": {
@@ -366,19 +366,19 @@
         "admin_resources": {
           "bookmarks": {
             "label": "Admin: marcadores",
-            "description": "Acceda a las herramientas administrativas de marcadores."
+            "description": "Acceder a las herramientas administrativas de marcadores."
           },
           "jobs": {
             "label": "Admin: tareas",
-            "description": "Acceda a los controles de tareas en segundo plano."
+            "description": "Acceder a los controles de tareas en segundo plano."
           },
           "system": {
             "label": "Admin: sistema",
-            "description": "Acceda al estado y diagnósticos del sistema."
+            "description": "Acceder al estado y diagnósticos del sistema."
           },
           "users": {
             "label": "Admin: usuarios",
-            "description": "Acceda a la gestión administrativa de usuarios."
+            "description": "Acceder a la gestión administrativa de usuarios."
           },
           "subscriptions": {
             "label": "Administrador: suscripciones",
@@ -397,6 +397,18 @@
       "key_shown_once": "No podrás volver a ver esta clave.",
       "copy_failed": "No se pudo copiar la clave. Los navegadores solo permiten copiar desde páginas https, así que selecciónala y cópiala manualmente.",
       "your_key": "Tu clave de API"
+    },
+    "connected_apps": {
+      "connected_apps": "Aplicaciones conectadas",
+      "page_description": "Aplicaciones que pueden acceder a tu cuenta de Karakeep.",
+      "no_apps": "No hay aplicaciones conectadas",
+      "no_apps_description": "Las aplicaciones a las que permitas acceder a tu cuenta aparecerán aquí.",
+      "website": "Sitio web",
+      "connected": "Conectada el",
+      "disconnect": "Desconectar",
+      "disconnect_title": "¿Desconectar la aplicación?",
+      "disconnect_description": "\"{{name}}\" perderá el acceso a tu cuenta de inmediato. Para volver a usarla, conéctala desde la aplicación.",
+      "disconnected": "Aplicación desconectada"
     },
     "broken_links": {
       "broken_links": "Enlaces rotos",
@@ -680,7 +692,27 @@
       "pro_feature_bookmarks": "50.000 marcadores",
       "pro_feature_storage": "50GB de almacenamiento",
       "pro_feature_ai_tagging": "Etiquetado con IA",
-      "pro_feature_full_text_search": "Búsqueda de texto completo"
+      "pro_feature_full_text_search": "Búsqueda de texto completo",
+      "referrals": {
+        "title": "Invita a un amigo",
+        "description": "Comparte tu enlace de invitación. Cuando un amigo se suscriba al plan de pago, se añadirá 1 mes gratis a tu suscripción después de {{days}} días.",
+        "description_short": "Comparte tu enlace de invitación y consigue meses gratis cuando tus amigos se suscriban.",
+        "your_link": "Tu enlace de invitación",
+        "copy_link": "Copiar enlace",
+        "copied": "Copiado",
+        "link_copied": "Enlace de invitación copiado al portapapeles",
+        "free_months_earned": "Meses gratis conseguidos",
+        "pending_referrals": "Pendientes",
+        "ineligible_free": "Suscríbete al plan de pago para obtener tu enlace de invitación y conseguir meses gratis.",
+        "ineligible_in_app": "Por ahora, los enlaces de invitación solo están disponibles para las suscripciones facturadas a través de la web.",
+        "ineligible_custom_tier": "Las recompensas por invitación no están disponibles en los planes personalizados.",
+        "ineligible_payment_failed": "Actualiza tu método de pago para reactivar las recompensas por invitación.",
+        "ineligible_canceled": "Vuelve a suscribirte para reactivar tu enlace de invitación y conseguir meses gratis.",
+        "invite_page_title": "Te han invitado a Karakeep",
+        "invite_page_description": "La app para guardarlo todo, con etiquetado con IA y búsqueda de texto completo.",
+        "invite_page_cta": "Continuar al registro",
+        "signup_referred_notice": "Vienes por invitación de un amigo."
+      }
     },
     "import_sessions": {
       "title": "Sesiones de importación",
@@ -1022,6 +1054,9 @@
       "delete_user_confirm_description": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
       "unlimited": "Ilimitado",
       "edit_user": "Editar usuario",
+      "blocked": "Bloqueado",
+      "block_user": "Bloquear usuario",
+      "block_user_description": "Cierra la sesión del usuario y desactiva el inicio de sesión, las claves de API y las aplicaciones conectadas hasta que lo desbloquees. Sus datos se conservan.",
       "bookmark_quota": "Cuota de marcadores",
       "storage_quota_bytes": "Cuota de almacenamiento (bytes)"
     },
@@ -1088,6 +1123,21 @@
       "email_address": "Dirección de email",
       "send_invitation": "Enviar invitación",
       "revoke_confirmation": "¿Revocar la invitación de {{email}}? Esta acción no se puede deshacer."
+    },
+    "misconfigurations": {
+      "title": "Ajustes recomendados",
+      "description": "Ajustes que recomendamos para este servidor.",
+      "notice_one": "{{count}} ajuste recomendado no está configurado en este servidor.",
+      "notice_other": "{{count}} ajustes recomendados no están configurados en este servidor.",
+      "notice_many": "{{count}} de ajustes recomendados no están configurados en este servidor.",
+      "review": "Revisar",
+      "all_set": "Todos los ajustes recomendados están configurados.",
+      "how_to_fix": "Define esta variable de entorno y reinicia el servidor:",
+      "learn_more": "Más información",
+      "db_wal_mode": {
+        "title": "Modo WAL de la base de datos",
+        "description": "El modo WAL hace que la base de datos sea más rápida y permite leer mientras se escribe. Actívalo salvo que la base de datos esté en una unidad de red."
+      }
     }
   },
   "options": {
@@ -1102,8 +1152,20 @@
   },
   "lists": {
     "all_lists": "Todas las listas",
+    "sort": "Ordenar listas",
+    "order": {
+      "asc": "Nombre A–Z",
+      "desc": "Nombre Z–A",
+      "count": "Más marcadores",
+      "custom": "Orden personalizado…"
+    },
+    "move_up": "Subir {{list}}",
+    "move_down": "Bajar {{list}}",
+    "done": "Listo",
     "favourites": "Favoritos",
     "new_list": "Nueva lista",
+    "create_new": "Crear nueva lista",
+    "create_named": "Crear \"{{name}}\"",
     "new_nested_list": "Nueva lista anidada",
     "list_type": "Tipo de lista",
     "manual_list": "Lista manual",
@@ -1144,6 +1206,7 @@
       "view": "Ver colaboradores",
       "collaborators": "Colaboradores",
       "add": "Añadir colaborador",
+      "added_by": "Añadido por {{name}}",
       "current": "Colaboradores actuales",
       "enter_email": "Introduce la dirección de correo electrónico",
       "please_enter_email": "Por favor, introduce una dirección de correo electrónico",
@@ -1233,6 +1296,8 @@
     },
     "choose_icon": "Elige un icono",
     "clear_parent": "Quitar lista principal",
+    "change_parent": "Cambiar lista principal",
+    "change_parent_description": "Esto solo cambia dónde te aparece la lista a ti.",
     "create_list": "Crear lista",
     "icon_label": "Icono",
     "name_placeholder": "Nombre de la lista",
@@ -1345,6 +1410,7 @@
     "lists_search": "Buscar listas…",
     "lists_none_found": "No se encontraron listas",
     "renderer_error": "Error del renderizador",
+    "tweet_unavailable": "Esta publicación no está disponible en X.",
     "upload_file": "Subir archivo",
     "saved": "Guardado",
     "saving": "Guardando…",
@@ -1473,6 +1539,7 @@
       "deleted": "Adjunto eliminado"
     },
     "bookmarks": {
+      "saved": "Marcador guardado",
       "updated": "Marcador actualizado",
       "refetch": "Nuevo rastreo en cola",
       "deleted": "Marcador eliminado",
@@ -1511,6 +1578,13 @@
       "updated": "Etiqueta actualizada",
       "failed_to_update": "Error al actualizar la etiqueta"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Has usado tu {{count, number}} marcador gratuito",
+    "free_used_other": "Has usado tus {{count, number}} marcadores gratuitos",
+    "free_used_many": "Has usado tus {{count, number}} de marcadores gratuitos",
+    "reached": "Has alcanzado tu límite de marcadores: {{quota, number}}",
+    "upgrade": "Mejorar plan"
   },
   "cleanups": {
     "cleanups": "Limpiezas",
@@ -1615,7 +1689,7 @@
     "is_from_source": "El origen es",
     "is_not_from_source": "El origen no es",
     "mode_label": "Modo de búsqueda",
-    "mode_label_description": "Elija cómo Karakeep encuentra marcadores coincidentes.",
+    "mode_label_description": "Elige cómo Karakeep encuentra marcadores coincidentes.",
     "mode_keyword": "Palabra clave",
     "mode_keyword_description": "Busca coincidencias exactas en títulos, contenido, URL y notas. Casi instantáneo.",
     "mode_hybrid": "Híbrido",
@@ -1623,6 +1697,9 @@
     "mode_semantic": "Semántico",
     "mode_semantic_description": "Encuentra marcadores conceptualmente similares, incluso sin palabras compartidas. Más lento que la búsqueda por palabra clave.",
     "short_placeholder": "Buscar…",
+    "in_collection": "Buscar en {{name}}",
+    "in_shared_list": "Buscar tus marcadores en {{name}}",
+    "search_all": "Buscar en todos los marcadores",
     "query_language_help": "Ayuda sobre el lenguaje de consultas de búsqueda",
     "not_configured_title": "La búsqueda no está configurada en este servidor",
     "not_configured_description": "La búsqueda de texto completo necesita Meilisearch. Configura MEILI_ADDR en la configuración del servidor para activarla.",
@@ -1631,7 +1708,7 @@
     "unavailable_browse": "Aún puedes explorar tus etiquetas y listas.",
     "keyword_placeholder": "Buscar títulos, texto, URL y etiquetas…",
     "hybrid_placeholder": "Buscar por palabras o por significado…",
-    "semantic_placeholder": "Describa lo que recuerda…"
+    "semantic_placeholder": "Describe lo que recuerdas…"
   },
   "dialogs": {
     "bookmarks": {
@@ -1839,5 +1916,54 @@
     "go_back": "Volver",
     "go_home": "Ir al inicio",
     "try_again": "Intentar de nuevo"
+  },
+  "oauth": {
+    "authorize_client": "Autorizar {{client}}",
+    "wants_access": "{{client}} quiere acceder a tu cuenta de Karakeep ({{email}}).",
+    "this_will_allow": "Esto le permitirá:",
+    "permissions": {
+      "karakeep": "Leer y modificar tus marcadores, listas, etiquetas y destacados, y ver sus archivos adjuntos",
+      "profile": "Ver tu nombre y tu foto de perfil",
+      "email": "Ver tu dirección de correo electrónico",
+      "offline_access": "Mantener la conexión sin pedirte que vuelvas a iniciar sesión"
+    },
+    "application": "Aplicación: {{uri}}",
+    "redirect_to": "Volverás a: {{host}}",
+    "trust_warning": "Permite solo aplicaciones en las que confíes.",
+    "allow": "Permitir",
+    "allowing": "Permitiendo...",
+    "deny": "Denegar",
+    "denying": "Denegando...",
+    "invalid_request": "Solicitud no válida",
+    "invalid_request_description": "Esta solicitud de autorización no es válida o ha caducado. Vuelve a empezar desde la aplicación que te ha traído aquí."
+  },
+  "onboarding": {
+    "title": "Cómo funciona Karakeep",
+    "back": "Atrás",
+    "continue": "Continuar",
+    "add_bookmark": "Añadir un marcador de ejemplo",
+    "page_label": "Página {{page}} de {{total}}",
+    "save_title": "Guarda lo que encuentres",
+    "save_body": "Guarda enlaces, notas, fotos y PDF en un solo lugar, listos para cuando los necesites.",
+    "auto_tags_title": "Las etiquetas son automáticas",
+    "auto_tags_body": "La IA lee lo que guardas y lo etiqueta por tema. Aun así, puedes añadir o quitar etiquetas.",
+    "tags_title": "Etiqueta por tema",
+    "tags_body": "Las etiquetas indican de qué trata un marcador. Con el etiquetado con IA activado, Karakeep las añade por ti.",
+    "lists_title": "Las listas las decides tú",
+    "lists_body": "Crea listas para viajes, proyectos o aficiones. Un marcador puede estar en varias listas a la vez.",
+    "smart_lists_title": "Manuales o inteligentes",
+    "smart_lists_body": "Tú eliges qué va en una lista manual. Una lista inteligente se llena sola con todo lo que coincide con un filtro, como #ramen.",
+    "apps_title": "Guarda desde cualquier lugar",
+    "apps_body": "Consigue la aplicación móvil y las extensiones.",
+    "first_bookmark_title": "Míralo en acción",
+    "first_bookmark_body": "Añade un marcador de ejemplo y mira cómo Karakeep guarda la página por ti.",
+    "first_bookmark_auto_tags_body": "Añade un marcador de ejemplo y mira cómo Karakeep guarda y etiqueta la página por ti.",
+    "sample_bookmark": "El mejor ramen de Kioto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japón",
+    "sample_tag_travel": "viajes",
+    "sample_tag_food": "comida",
+    "sample_list_trip": "Viaje a Japón",
+    "sample_list_food": "Sitios para comer"
   }
 }
