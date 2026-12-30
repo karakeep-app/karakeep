@@ -93,16 +93,18 @@ export default function BookmarkView() {
   );
 
   const {
-    data: bookmark,
+    data: cachedBookmark,
     error,
     refetch,
+    isFetching,
+    isFetchedAfterMount,
   } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
+      // The same input as BookmarkCard, so this opens with what the card shows.
+      { bookmarkId: slug },
       {
-        bookmarkId: slug,
-        includeContent: false,
-      },
-      {
+        // The card can be older than its cache entry says.
+        refetchOnMount: "always",
         refetchInterval: (query) => {
           const data = query.state.data;
           if (!data) return false;
@@ -111,10 +113,18 @@ export default function BookmarkView() {
       },
     ),
   );
-  const displayedBookmark = bookmark ?? offlineArticle?.bookmark;
   const isOffline =
     connectionStatus === "device-offline" ||
     connectionStatus === "server-unreachable";
+  // The card's copy outlives a bookmark deleted elsewhere, and offline it can
+  // be stuck waiting for a crawl that has since finished.
+  const isCachedBookmarkUsable =
+    cachedBookmark &&
+    error?.data?.code !== "NOT_FOUND" &&
+    !(isOffline && isBookmarkStillCrawling(cachedBookmark));
+  const displayedBookmark = isCachedBookmarkUsable
+    ? cachedBookmark
+    : offlineArticle?.bookmark;
   let defaultLinkType: BookmarkLinkType =
     settings.defaultBookmarkView === "externalBrowser"
       ? "browser"
@@ -154,7 +164,13 @@ export default function BookmarkView() {
     case BookmarkTypes.TEXT:
       // An untitled note's first line is right there in the body.
       title = displayedBookmark.title?.trim() || t("bookmarks.note_title");
-      comp = <BookmarkTextView bookmark={displayedBookmark} />;
+      comp = (
+        <BookmarkTextView
+          bookmark={displayedBookmark}
+          // Editing the card's copy could save over newer text.
+          canEdit={isFetchedAfterMount || !isFetching}
+        />
+      );
       break;
     case BookmarkTypes.ASSET:
       title = displayedBookmark.title ?? displayedBookmark.content.fileName;

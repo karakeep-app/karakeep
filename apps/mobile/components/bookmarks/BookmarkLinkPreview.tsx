@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -53,6 +54,7 @@ import {
 } from "@/lib/readerSettings";
 import { READABLE_CONTENT_MAX_WIDTH, useShowSidebar } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
+import { useConnectionStatus } from "@/lib/useConnectionStatus";
 import {
   useCommonActions,
   useCommonStrings,
@@ -203,23 +205,16 @@ export function BookmarkLinkReaderPreview({
       includeContent: true,
     }),
   );
-  // The offline body is stored on its own, so fold it back into the bookmark
-  // this component was already handed rather than reading the saved metadata.
-  const displayedBookmarkWithContent = useMemo(() => {
-    if (bookmarkWithContent) {
-      return bookmarkWithContent;
-    }
-    if (
-      offlineHtmlContent === undefined ||
-      bookmark.content.type !== BookmarkTypes.LINK
-    ) {
-      return undefined;
-    }
-    return {
-      ...bookmark,
-      content: { ...bookmark.content, htmlContent: offlineHtmlContent },
-    };
-  }, [bookmark, bookmarkWithContent, offlineHtmlContent]);
+  // Undefined until it loads. The heading shows in the meantime.
+  const htmlContent =
+    bookmarkWithContent?.content.type === BookmarkTypes.LINK
+      ? (bookmarkWithContent.content.htmlContent ?? "")
+      : offlineHtmlContent;
+  const isContentLoaded = htmlContent !== undefined;
+  const connectionStatus = useConnectionStatus();
+  const isOffline =
+    connectionStatus === "device-offline" ||
+    connectionStatus === "server-unreachable";
 
   const { data: highlights } = useQuery(
     api.highlights.getForBookmark.queryOptions({
@@ -334,15 +329,15 @@ export function BookmarkLinkReaderPreview({
     setViewingImage(src);
   }, []);
 
-  if (!displayedBookmarkWithContent) {
+  if (!isContentLoaded && (error || isOffline)) {
     return <QueryPageState error={error} onRetry={refetch} />;
   }
 
-  if (displayedBookmarkWithContent.content.type !== BookmarkTypes.LINK) {
+  if (bookmark.content.type !== BookmarkTypes.LINK) {
     throw new Error("Wrong content type rendered");
   }
 
-  const link = displayedBookmarkWithContent.content;
+  const link = bookmark.content;
   const headerInset = hasImage ? headerHeight : 0;
 
   // Same as the screen behind it, so short articles don't end in a seam.
@@ -380,7 +375,7 @@ export function BookmarkLinkReaderPreview({
         doubleTapToZoomEnabled={true}
         images={viewingImage ? [{ uri: viewingImage }] : []}
       />
-      {showBanner && !highlightId && (
+      {isContentLoaded && showBanner && !highlightId && (
         <View
           className={cn(
             "flex-row items-center gap-2 px-4 py-2",
@@ -411,7 +406,7 @@ export function BookmarkLinkReaderPreview({
         </View>
       )}
       <BookmarkHtmlHighlighterDom
-        htmlContent={displayedBookmarkWithContent.content.htmlContent ?? ""}
+        htmlContent={htmlContent}
         contentStyle={contentStyle}
         isDark={isDark}
         highlights={highlights?.highlights ?? []}
@@ -430,7 +425,8 @@ export function BookmarkLinkReaderPreview({
           date: formatSavedDate(bookmark.createdAt),
           tags: bookmark.tags.map(({ id, name }) => ({ id, name })),
           canOpenTags: currentUser?.id === bookmark.userId,
-          description: link.description ?? null,
+          // Left out when the article repeats it, which takes the article to tell.
+          description: isContentLoaded ? (link.description ?? null) : null,
           imageUrl: image?.url ?? null,
         }}
         headerInset={headerInset}
@@ -504,6 +500,15 @@ export function BookmarkLinkReaderPreview({
           style: { backgroundColor: readerBackground },
         }}
       />
+      {/* The web view is empty until it has started and rendered the title. */}
+      {titlePosition === null && (
+        <View
+          className="absolute inset-0 items-center justify-center"
+          pointerEvents="none"
+        >
+          <ActivityIndicator />
+        </View>
+      )}
     </View>
   );
 }
