@@ -1346,7 +1346,7 @@
     "add_tag": "+ Tag hinzufügen",
     "rename_tag": "Tag umbenennen",
     "items_count": "{{count}} Elemente",
-    "attached_by_you": "{{count}} von Ihnen",
+    "attached_by_you": "{{count}} von dir",
     "attached_by_ai": "{{count}} von KI"
   },
   "preview": {

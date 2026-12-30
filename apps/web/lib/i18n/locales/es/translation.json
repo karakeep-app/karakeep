@@ -1689,7 +1689,7 @@
     "is_from_source": "El origen es",
     "is_not_from_source": "El origen no es",
     "mode_label": "Modo de búsqueda",
-    "mode_label_description": "Elija cómo Karakeep encuentra marcadores coincidentes.",
+    "mode_label_description": "Elige cómo Karakeep encuentra marcadores coincidentes.",
     "mode_keyword": "Palabra clave",
     "mode_keyword_description": "Busca coincidencias exactas en títulos, contenido, URL y notas. Casi instantáneo.",
     "mode_hybrid": "Híbrido",
@@ -1708,7 +1708,7 @@
     "unavailable_browse": "Aún puedes explorar tus etiquetas y listas.",
     "keyword_placeholder": "Buscar títulos, texto, URL y etiquetas…",
     "hybrid_placeholder": "Buscar por palabras o por significado…",
-    "semantic_placeholder": "Describa lo que recuerda…"
+    "semantic_placeholder": "Describe lo que recuerdas…"
   },
   "dialogs": {
     "bookmarks": {

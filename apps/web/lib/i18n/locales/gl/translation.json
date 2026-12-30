@@ -159,7 +159,7 @@
     "create_tag": "Nova etiqueta",
     "create_tag_description": "Crea unha etiqueta nova sen engadila a ningún marcador.",
     "tag_name": "Nome da etiqueta",
-    "enter_tag_name": "Introduza o nome da etiqueta",
+    "enter_tag_name": "Introduce o nome da etiqueta",
     "create_named": "Crear \"{{name}}\"",
     "remove_named": "Quitar {{name}}",
     "none_found": "Non se atoparon etiquetas",
@@ -737,7 +737,7 @@
       "delete_rule_confirmation": "Eliminar esta regra? Isto non se pode desfacer.",
       "whenever": "Sempre que ...",
       "if": "Se ...",
-      "enter_rule_name": "Introduza o nome da regra",
+      "enter_rule_name": "Introduce o nome da regra",
       "describe_what_this_rule_does": "Describe o que fai esta regra",
       "rule_has_been_created": "Regra creada",
       "rule_has_been_updated": "Regra actualizada",
@@ -1334,8 +1334,8 @@
       "add": "Engadir colaborador",
       "added_by": "Engadido por {{name}}",
       "current": "Colaboradores actuais",
-      "enter_email": "Introduza o enderezo de correo electrónico",
-      "please_enter_email": "Introduza un enderezo de correo electrónico",
+      "enter_email": "Introduce o enderezo de correo electrónico",
+      "please_enter_email": "Introduce un enderezo de correo electrónico",
       "added_successfully": "Colaborador engadido correctamente",
       "failed_to_add": "Non se puido engadir o colaborador",
       "removed": "Colaborador eliminado",
@@ -1687,7 +1687,7 @@
     "unavailable_browse": "Aínda podes navegar polas túas etiquetas e listas.",
     "keyword_placeholder": "Buscar títulos, texto, enderezos URL e etiquetas…",
     "hybrid_placeholder": "Buscar por palabras ou significado…",
-    "semantic_placeholder": "Describa o que lembra…"
+    "semantic_placeholder": "Describe o que lembras…"
   },
   "dialogs": {
     "bookmarks": {
