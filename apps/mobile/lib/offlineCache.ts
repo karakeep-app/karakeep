@@ -122,14 +122,25 @@ function parseIndex(value: unknown): PersistedIndex | undefined {
   };
 }
 
+// Queries that left the cache leave their shard behind: nothing reports a
+// removal, they simply stop appearing here. Deleting the entry being visited
+// is well defined for a Map iterator.
+function removeDroppedQueries(client: PersistedClient) {
+  const live = new Set(client.clientState.queries.map((q) => q.queryHash));
+  for (const queryHash of persistedAt.keys()) {
+    if (!live.has(queryHash)) {
+      queryCacheStorage.remove(shardKey(queryHash));
+      persistedAt.delete(queryHash);
+    }
+  }
+}
+
 function writeClient(client: PersistedClient) {
   const hashes: string[] = [];
-  const live = new Set<string>();
 
   for (const query of client.clientState.queries) {
     const { queryHash } = query;
     hashes.push(queryHash);
-    live.add(queryHash);
     // A failed query only gets here to keep the copy already on disk, which
     // must not be replaced with its error state.
     if (
@@ -140,16 +151,6 @@ function writeClient(client: PersistedClient) {
     }
     queryCacheStorage.set(shardKey(queryHash), superjson.stringify(query));
     persistedAt.set(queryHash, query.state.dataUpdatedAt);
-  }
-
-  // Queries that left the cache leave their shard behind: nothing reports a
-  // removal, they simply stop appearing here. Deleting the entry being visited
-  // is well defined for a Map iterator.
-  for (const queryHash of persistedAt.keys()) {
-    if (!live.has(queryHash)) {
-      queryCacheStorage.remove(shardKey(queryHash));
-      persistedAt.delete(queryHash);
-    }
   }
 
   const index: PersistedIndex = {
@@ -192,6 +193,9 @@ function discardPersistedCache() {
 // restoring from a key scan would resurrect queries that were evicted.
 export const queryPersister: Persister = {
   persistClient: (client) => {
+    // Not throttled: a refetch that can't connect must not bring back what the
+    // server just refused.
+    removeDroppedQueries(client);
     pendingClient = client;
     if (!flushTimer) {
       flushTimer = setTimeout(flushPendingClient, PERSIST_THROTTLE);
