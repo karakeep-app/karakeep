@@ -6,7 +6,7 @@ export function canShareFiles() {
   );
 }
 
-/** Opens the system's share sheet, or downloads the image where there isn't one. */
+/** Opens the system's share sheet, or downloads the image where that isn't possible. */
 export async function shareOrDownloadImage({
   dataUrl,
   fileName,
@@ -22,13 +22,19 @@ export async function shareOrDownloadImage({
     if (navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title });
+        return;
       } catch (e) {
+        const reason = e instanceof DOMException ? e.name : null;
         // Dismissing the share sheet isn't an error worth reporting.
-        if (!(e instanceof DOMException && e.name === "AbortError")) {
+        if (reason === "AbortError") {
+          return;
+        }
+        // The browser refuses when drawing the image took too long after the
+        // click, so download it instead.
+        if (reason !== "NotAllowedError") {
           throw e;
         }
       }
-      return;
     }
   }
 
