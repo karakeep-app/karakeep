@@ -102,22 +102,27 @@ function BannerTags({ bookmark }: { bookmark: ZBookmark }) {
     return null;
   }
   const tagClass =
-    "block max-w-full truncate rounded-full border border-white/30 bg-black/45 px-2.5 py-1 text-[13px] leading-4 text-white";
-  const interactiveClass =
-    "outline-none transition-colors hover:bg-black/70 focus-visible:ring-[3px] focus-visible:ring-white/60 max-sm:py-2";
+    "block min-w-0 max-w-full truncate rounded-full border border-white/30 bg-black/45 px-2.5 py-1 text-[13px] leading-4 text-white max-sm:py-2";
+  // 44px to tap on phones, without the tag itself looking that big.
+  const targetClass =
+    "group/tag flex max-w-full items-center outline-none max-sm:h-11 max-sm:min-w-11";
+  const interactiveTagClass = cn(
+    tagClass,
+    "transition-colors group-hover/tag:bg-black/70 group-focus-visible/tag:ring-[3px] group-focus-visible/tag:ring-white/60",
+  );
   return (
-    <div className="flex flex-wrap gap-1.5 font-sans print:hidden">
+    <div className="flex flex-wrap gap-1.5 font-sans max-sm:gap-y-0 print:hidden">
       {tags.map((tag) =>
         isOwner ? (
           <Link
             key={tag.id}
             href={`/dashboard/tags/${tag.id}`}
-            className={cn(tagClass, interactiveClass)}
+            className={targetClass}
           >
-            {tag.name}
+            <span className={interactiveTagClass}>{tag.name}</span>
           </Link>
         ) : (
-          <span key={tag.id} className={tagClass}>
+          <span key={tag.id} className={cn(tagClass, "max-sm:my-1.5")}>
             {tag.name}
           </span>
         ),
@@ -125,10 +130,10 @@ function BannerTags({ bookmark }: { bookmark: ZBookmark }) {
       {hiddenCount > 0 && (
         <button
           type="button"
-          className={cn(tagClass, interactiveClass)}
+          className={targetClass}
           onClick={() => setShowAll(true)}
         >
-          +{hiddenCount}
+          <span className={interactiveTagClass}>+{hiddenCount}</span>
         </button>
       )}
     </div>
