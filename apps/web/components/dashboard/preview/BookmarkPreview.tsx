@@ -573,7 +573,7 @@ export default function BookmarkPreview({
       )}
       <Separator />
       <NoteEditor key={bookmark.id} bookmark={bookmark} disabled={!isOwner} />
-      <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
+      <HighlightsBox bookmark={bookmark} readOnly={!isOwner} />
       <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
     </div>

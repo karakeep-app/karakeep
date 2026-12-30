@@ -1651,6 +1651,9 @@ importers:
       lucide-react:
         specifier: ^0.501.0
         version: 0.501.0(react@19.3.0)
+      modern-screenshot:
+        specifier: ^4.6.7
+        version: 4.6.7
       react:
         specifier: 19.3.0
         version: 19.3.0

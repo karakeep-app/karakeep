@@ -2,20 +2,13 @@
 
 import { RefObject, useState } from "react";
 import { useTranslation } from "@/lib/i18n/client";
+import { canShareFiles, shareOrDownloadImage } from "@/lib/shareImage";
 import { cn } from "@/lib/utils";
 import { Download, Loader2, Share2 } from "lucide-react";
 import { domToPng } from "modern-screenshot";
 
 // Cards are exported at the size stories and phone wallpapers use.
 const EXPORT_WIDTH = 1080;
-
-function canShareFiles() {
-  return (
-    typeof navigator !== "undefined" &&
-    typeof navigator.share !== "undefined" &&
-    typeof navigator.canShare !== "undefined"
-  );
-}
 
 export function ShareButton({
   contentRef,
@@ -43,31 +36,11 @@ export function ShareButton({
         scale: (EXPORT_WIDTH + 0.5) / node.getBoundingClientRect().width,
       });
 
-      if (nativeShare) {
-        const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], fileName, { type: "image/png" });
-        if (navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: t("wrapped.share_text", { year }),
-            });
-          } catch (e) {
-            // Dismissing the share sheet isn't an error worth reporting.
-            if (!(e instanceof DOMException && e.name === "AbortError")) {
-              throw e;
-            }
-          }
-          return;
-        }
-      }
-
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      await shareOrDownloadImage({
+        dataUrl,
+        fileName,
+        title: t("wrapped.share_text", { year }),
+      });
     } catch (error) {
       console.error("Failed to capture or share the card:", error);
     } finally {
