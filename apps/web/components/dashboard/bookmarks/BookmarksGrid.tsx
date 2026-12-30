@@ -276,7 +276,8 @@ export default function BookmarksGrid({
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadMoreButtonInView]);
 
-  if (shownBookmarks.length == 0 && !showEditorCard) {
+  // Archiving all the loaded ones leaves none until the next page is there
+  if (shownBookmarks.length == 0 && !hasNextPage && !showEditorCard) {
     return (
       <>
         <NoBookmarksBanner isSearch={isSearch} />
