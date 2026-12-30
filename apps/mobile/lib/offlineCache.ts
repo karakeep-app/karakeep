@@ -130,9 +130,12 @@ function writeClient(client: PersistedClient) {
     const { queryHash } = query;
     hashes.push(queryHash);
     live.add(queryHash);
-    // A failed query only gets here when its data is already on disk, so it is
-    // never written in its error state.
-    if (persistedAt.get(queryHash) === query.state.dataUpdatedAt) {
+    // A failed query only gets here to keep the copy already on disk, which
+    // must not be replaced with its error state.
+    if (
+      query.state.status === "error" ||
+      persistedAt.get(queryHash) === query.state.dataUpdatedAt
+    ) {
       continue;
     }
     queryCacheStorage.set(shardKey(queryHash), superjson.stringify(query));
@@ -315,7 +318,7 @@ function shouldKeepSavedCopy({ queryHash, state }: Query) {
   return (
     state.status === "error" &&
     isUnreachableError(state.error) &&
-    persistedAt.get(queryHash) === state.dataUpdatedAt
+    persistedAt.has(queryHash)
   );
 }
 
