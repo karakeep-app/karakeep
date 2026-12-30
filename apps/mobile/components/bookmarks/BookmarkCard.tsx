@@ -5,6 +5,7 @@ import {
   useBulkSelection,
   useIsSelecting,
 } from "@/lib/bulkSelection";
+import { IMAGE_FADE } from "@/lib/imageFade";
 import useAppSettings from "@/lib/settings";
 import { buildApiHeaders } from "@/lib/utils";
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
@@ -112,6 +113,10 @@ function ExpandedLinkImage({ source }: { source: ImageSource }) {
         source={source}
         style={{ width: "100%", height: "100%" }}
         contentFit={fits ? "contain" : "cover"}
+        // iOS reloads the image to switch to "contain", and would crossfade from
+        // the cropped one. Android doesn't reload, and dropping the transition
+        // there can leave the image blank if it's resized during the fade.
+        transition={fits && Platform.OS === "ios" ? null : IMAGE_FADE}
         onLoad={({ source: { width, height } }) => {
           setFits(width / height < 1.3);
         }}
@@ -170,6 +175,7 @@ function useLinkCardContext({
             source={source}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
+            transition={IMAGE_FADE}
           />
         ) : isCrawling ? (
           <Skeleton className="h-full w-full rounded-none" />

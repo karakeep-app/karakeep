@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Image, ImageContentFit, ImageContentPosition } from "expo-image";
 import { useAssetUrl } from "@/lib/hooks";
+import { IMAGE_FADE } from "@/lib/imageFade";
 
 export default function BookmarkAssetImage({
   assetId,
@@ -22,6 +23,7 @@ export default function BookmarkAssetImage({
         style={{ width: "100%", height: "100%" }}
         contentFit={contentFit}
         contentPosition={contentPosition}
+        transition={IMAGE_FADE}
       />
     </View>
   );
