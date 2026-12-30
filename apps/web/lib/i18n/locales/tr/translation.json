@@ -422,7 +422,7 @@
           },
           "lists": {
             "label": "Listeler",
-            "description": "Listeleri ve liste üyeliklerini yönetin."
+            "description": "Listeleri ve liste üyeliklerini yönetin. Paylaşım ve akıllı listeler için yer işaretlerine okuma erişimi de gerekir."
           },
           "prompts": {
             "label": "Komutlar",
@@ -493,6 +493,18 @@
       "key_shown_once": "Bu anahtarı bir daha göremeyeceksin.",
       "copy_failed": "Anahtar kopyalanamadı. Tarayıcılar yalnızca https sayfalarından kopyalamaya izin verir; anahtarı seçip kendin kopyala.",
       "your_key": "API anahtarın"
+    },
+    "connected_apps": {
+      "connected_apps": "Bağlı uygulamalar",
+      "page_description": "Karakeep hesabına erişebilen uygulamalar.",
+      "no_apps": "Bağlı uygulama yok",
+      "no_apps_description": "Hesabına erişmesine izin verdiğin uygulamalar burada görünür.",
+      "website": "Web sitesi",
+      "connected": "Bağlanma tarihi",
+      "disconnect": "Bağlantıyı kes",
+      "disconnect_title": "Uygulamanın bağlantısı kesilsin mi?",
+      "disconnect_description": "\"{{name}}\" hesabına erişimini hemen kaybeder. Tekrar kullanmak için uygulamadan yeniden bağla.",
+      "disconnected": "Uygulamanın bağlantısı kesildi"
     },
     "broken_links": {
       "broken_links": "Bozuk bağlantılar",
@@ -770,7 +782,27 @@
       "pro_feature_bookmarks": "50.000 yer imi",
       "pro_feature_storage": "50 GB depolama alanı",
       "pro_feature_ai_tagging": "Yapay zeka destekli etiketleme",
-      "pro_feature_full_text_search": "Tam metin arama"
+      "pro_feature_full_text_search": "Tam metin arama",
+      "referrals": {
+        "title": "Arkadaşını davet et",
+        "description": "Davet bağlantını paylaş. Bir arkadaşın Ücretli plana abone olduğunda, {{days}} gün sonra aboneliğine 1 ücretsiz ay eklenir.",
+        "description_short": "Davet bağlantını paylaş, arkadaşların abone olduğunda ücretsiz ay kazan.",
+        "your_link": "Davet bağlantın",
+        "copy_link": "Bağlantıyı kopyala",
+        "copied": "Kopyalandı",
+        "link_copied": "Davet bağlantısı panoya kopyalandı",
+        "free_months_earned": "Kazanılan ücretsiz aylar",
+        "pending_referrals": "Bekleyen",
+        "ineligible_free": "Davet bağlantını almak ve ücretsiz ay kazanmak için Ücretli plana abone ol.",
+        "ineligible_in_app": "Davet bağlantıları şu anda web üzerinden faturalandırılan aboneliklerde kullanılabilir.",
+        "ineligible_custom_tier": "Davet ödülleri özel planlarda kullanılamaz.",
+        "ineligible_payment_failed": "Davet ödüllerini yeniden etkinleştirmek için ödeme yöntemini güncelle.",
+        "ineligible_canceled": "Davet bağlantını yeniden etkinleştirmek ve ücretsiz ay kazanmak için tekrar abone ol.",
+        "invite_page_title": "Karakeep'e davet edildin",
+        "invite_page_description": "Yapay zeka ile etiketleme ve tam metin araması sunan, her şeyi kaydedebileceğin yer işareti uygulaması.",
+        "invite_page_cta": "Kayıt olmaya devam et",
+        "signup_referred_notice": "Bir arkadaşın seni davet etti."
+      }
     },
     "import_sessions": {
       "title": "İçe aktarma oturumları",
@@ -1030,6 +1062,9 @@
       "delete_user_confirm_description": "\"{{name}}\" silinsin mi? Bu işlem geri alınamaz.",
       "unlimited": "Sınırsız",
       "edit_user": "Kullanıcıyı düzenle",
+      "blocked": "Engellendi",
+      "block_user": "Kullanıcıyı engelle",
+      "block_user_description": "Kullanıcının oturumunu kapatır; engeli kaldırana kadar girişi, API anahtarlarını ve bağlı uygulamaları devre dışı bırakır. Verileri korunur.",
       "bookmark_quota": "Yer işareti kotası",
       "storage_quota_bytes": "Depolama kotası (bayt)"
     },
@@ -1096,6 +1131,20 @@
       "email_address": "E-posta adresi",
       "send_invitation": "Daveti gönder",
       "revoke_confirmation": "{{email}} için gönderilen davet iptal edilsin mi? Bu işlem geri alınamaz."
+    },
+    "misconfigurations": {
+      "title": "Önerilen ayarlar",
+      "description": "Bu sunucuyu çalıştırmak için önerdiğimiz ayarlar.",
+      "notice_one": "Bu sunucuda önerilen {{count}} ayar yapılmamış.",
+      "notice_other": "Bu sunucuda önerilen {{count}} ayar yapılmamış.",
+      "review": "İncele",
+      "all_set": "Önerilen tüm ayarlar yapılmış.",
+      "how_to_fix": "Bu ortam değişkenini ayarla ve sunucuyu yeniden başlat:",
+      "learn_more": "Daha fazla bilgi",
+      "db_wal_mode": {
+        "title": "Veritabanı WAL modu",
+        "description": "WAL modu veritabanını hızlandırır ve yazma işlemleri sürerken okuma yapılmasını sağlar. Veritabanı bir ağ sürücüsünde değilse bu modu aç."
+      }
     }
   },
   "options": {
@@ -1110,8 +1159,20 @@
   },
   "lists": {
     "all_lists": "Tüm listeler",
+    "sort": "Listeleri sırala",
+    "order": {
+      "asc": "Ad A–Z",
+      "desc": "Ad Z–A",
+      "count": "En çok yer işareti",
+      "custom": "Özel sıralama…"
+    },
+    "move_up": "{{list}} listesini yukarı taşı",
+    "move_down": "{{list}} listesini aşağı taşı",
+    "done": "Bitti",
     "favourites": "Favoriler",
     "new_list": "Yeni liste",
+    "create_new": "Yeni liste oluştur",
+    "create_named": "\"{{name}}\" oluştur",
     "new_nested_list": "Yeni iç içe liste",
     "no_parent": "Üst liste yok",
     "list_type": "Liste türü",
@@ -1152,6 +1213,7 @@
       "view": "Ortak çalışanları görüntüle",
       "collaborators": "Ortak Çalışanlar",
       "add": "Ortak çalışan ekle",
+      "added_by": "Ekleyen: {{name}}",
       "current": "Mevcut ortak çalışanlar",
       "enter_email": "E-posta adresini girin",
       "please_enter_email": "Lütfen bir e-posta adresi girin",
@@ -1238,6 +1300,8 @@
     },
     "choose_icon": "Bir simge seç",
     "clear_parent": "Üst listeyi temizle",
+    "change_parent": "Üst listeyi değiştir",
+    "change_parent_description": "Bu yalnızca listenin sende nerede göründüğünü değiştirir.",
     "create_list": "Liste oluştur",
     "icon_label": "Simge",
     "name_placeholder": "Liste adı",
@@ -1349,6 +1413,7 @@
     "lists_search": "Listelerde ara…",
     "lists_none_found": "Liste bulunamadı",
     "renderer_error": "Görüntüleyici hatası",
+    "tweet_unavailable": "Bu gönderi X'te mevcut değil.",
     "upload_file": "Dosya yükle",
     "saved": "Kaydedildi",
     "saving": "Kaydediliyor…",
@@ -1477,6 +1542,7 @@
       "deleted": "Ek silindi"
     },
     "bookmarks": {
+      "saved": "Yer işareti kaydedildi",
       "updated": "Yer işareti güncellendi",
       "deleted": "Yer işareti silindi",
       "refetch": "Yeniden tarama sıraya alındı",
@@ -1512,6 +1578,12 @@
       "updated": "Etiket güncellendi",
       "failed_to_update": "Etiket güncellenemedi"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "{{count, number}} ücretsiz yer işareti hakkını kullandın",
+    "free_used_other": "{{count, number}} ücretsiz yer işareti hakkını kullandın",
+    "reached": "{{quota, number}} yer işareti sınırına ulaştın",
+    "upgrade": "Yükselt"
   },
   "cleanups": {
     "cleanups": "Temizleme",
@@ -1604,6 +1676,9 @@
     "mode_semantic": "Anlamsal",
     "mode_semantic_description": "Ortak kelimeler olmasa bile kavramsal olarak benzer yer işaretlerini bulun. Anahtar kelime aramasından daha yavaştır.",
     "short_placeholder": "Ara…",
+    "in_collection": "{{name}} içinde ara",
+    "in_shared_list": "{{name}} içinde kendi yer işaretlerini ara",
+    "search_all": "Tüm yer işaretlerinde ara",
     "query_language_help": "Arama sorgu dili yardımı",
     "not_configured_title": "Bu sunucuda arama yapılandırılmamış",
     "not_configured_description": "Tam metin araması için Meilisearch gerekir. Etkinleştirmek için sunucu yapılandırmasında MEILI_ADDR değerini ayarla.",
@@ -1812,5 +1887,54 @@
     "go_back": "Geri dön",
     "go_home": "Ana sayfaya git",
     "try_again": "Tekrar dene"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} uygulamasını yetkilendir",
+    "wants_access": "{{client}}, Karakeep hesabına ({{email}}) erişmek istiyor.",
+    "this_will_allow": "İzin verirsen şunları yapabilir:",
+    "permissions": {
+      "karakeep": "Yer işaretlerini, listelerini, etiketlerini ve öne çıkanlarını okuma ve değiştirme, bunlara ekli dosyaları görüntüleme",
+      "profile": "Adını ve profil resmini görme",
+      "email": "E-posta adresini görme",
+      "offline_access": "Tekrar oturum açmanı istemeden bağlı kalma"
+    },
+    "application": "Uygulama: {{uri}}",
+    "redirect_to": "Geri yönlendirileceğin adres: {{host}}",
+    "trust_warning": "Yalnızca güvendiğin uygulamalara izin ver.",
+    "allow": "İzin ver",
+    "allowing": "İzin veriliyor...",
+    "deny": "Reddet",
+    "denying": "Reddediliyor...",
+    "invalid_request": "Geçersiz istek",
+    "invalid_request_description": "Bu yetkilendirme isteği geçersiz veya süresi dolmuş. Seni buraya yönlendiren uygulamadan yeniden başla."
+  },
+  "onboarding": {
+    "title": "Karakeep nasıl çalışır?",
+    "back": "Geri",
+    "continue": "Devam et",
+    "add_bookmark": "Örnek yer işareti ekle",
+    "page_label": "Sayfa {{page}} / {{total}}",
+    "save_title": "Bulduklarını sakla",
+    "save_body": "Bağlantıları, notları, fotoğrafları ve PDF'leri tek bir yere kaydet, ihtiyacın olduğunda hazır olsun.",
+    "auto_tags_title": "Etiketler otomatik",
+    "auto_tags_body": "Yapay zeka kaydettiklerini okur ve konusuna göre etiketler. İstersen yine kendin etiket ekleyip kaldırabilirsin.",
+    "tags_title": "Konuya göre etiketle",
+    "tags_body": "Etiketler, bir yer işaretinin ne hakkında olduğunu gösterir. Yapay zeka ile etiketleme açıkken Karakeep bunları senin için ekler.",
+    "lists_title": "Listeler sana kalmış",
+    "lists_body": "Geziler, projeler veya hobiler için listeler oluştur. Bir yer işareti aynı anda birden fazla listede olabilir.",
+    "smart_lists_title": "Manuel veya akıllı",
+    "smart_lists_body": "Manuel listeye ne ekleneceğini sen seçersin. Akıllı liste ise #ramen gibi bir filtreyle eşleşen her şeyle kendiliğinden dolar.",
+    "apps_title": "Her yerden kaydet",
+    "apps_body": "Mobil uygulamayı ve uzantıları edin.",
+    "first_bookmark_title": "Nasıl çalıştığını gör",
+    "first_bookmark_body": "Örnek bir yer işareti ekle ve Karakeep'in sayfayı senin için kaydedişini izle.",
+    "first_bookmark_auto_tags_body": "Örnek bir yer işareti ekle ve Karakeep'in sayfayı senin için kaydedip etiketleyişini izle.",
+    "sample_bookmark": "Kyoto'nun En İyi Ramenleri",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japonya",
+    "sample_tag_travel": "seyahat",
+    "sample_tag_food": "yemek",
+    "sample_list_trip": "Japonya Gezisi",
+    "sample_list_food": "Yemek Mekânları"
   }
 }

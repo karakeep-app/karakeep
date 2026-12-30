@@ -457,7 +457,7 @@
           },
           "lists": {
             "label": "Luettelot",
-            "description": "Hallitse luetteloita ja luetteloiden jäsenyyksiä."
+            "description": "Hallitse luetteloita ja luetteloiden jäsenyyksiä. Jakaminen ja älykkäät luettelot vaativat myös lukuoikeuden kirjanmerkkeihin."
           },
           "prompts": {
             "label": "Kehotteet",
@@ -528,6 +528,18 @@
       "key_shown_once": "Et näe tätä avainta enää uudelleen.",
       "copy_failed": "Avaimen kopiointi epäonnistui. Selaimet sallivat kopioinnin vain https-sivuilta, joten valitse ja kopioi avain itse.",
       "your_key": "API-avaimesi"
+    },
+    "connected_apps": {
+      "connected_apps": "Yhdistetyt sovellukset",
+      "page_description": "Sovellukset, joilla on pääsy Karakeep-tiliisi.",
+      "no_apps": "Ei yhdistettyjä sovelluksia",
+      "no_apps_description": "Sovellukset, joille annat pääsyn tiliisi, näkyvät täällä.",
+      "website": "Verkkosivusto",
+      "connected": "Yhdistetty",
+      "disconnect": "Katkaise yhteys",
+      "disconnect_title": "Katkaistaanko yhteys sovellukseen?",
+      "disconnect_description": "\"{{name}}\" menettää pääsyn tiliisi heti. Jos haluat käyttää sitä uudelleen, yhdistä se sovelluksesta.",
+      "disconnected": "Yhteys sovellukseen katkaistu"
     },
     "broken_links": {
       "broken_links": "Rikkinäiset linkit",
@@ -770,7 +782,27 @@
       "pro_feature_bookmarks": "50 000 kirjanmerkkiä",
       "pro_feature_storage": "50 Gt tallennustilaa",
       "pro_feature_ai_tagging": "Tekoälypohjainen tunnisteiden luonti",
-      "pro_feature_full_text_search": "Koko tekstin haku"
+      "pro_feature_full_text_search": "Koko tekstin haku",
+      "referrals": {
+        "title": "Suosittele ystävälle",
+        "description": "Jaa suosittelulinkkisi. Kun ystäväsi tilaa maksullisen suunnitelman, saat tilaukseesi 1 ilmaisen kuukauden {{days}} päivän kuluttua.",
+        "description_short": "Jaa suosittelulinkkisi ja ansaitse ilmaisia kuukausia, kun ystäväsi tekevät tilauksen.",
+        "your_link": "Suosittelulinkkisi",
+        "copy_link": "Kopioi linkki",
+        "copied": "Kopioitu",
+        "link_copied": "Suosittelulinkki kopioitu leikepöydälle",
+        "free_months_earned": "Ansaitut ilmaiset kuukaudet",
+        "pending_referrals": "Odottaa",
+        "ineligible_free": "Tilaa maksullinen suunnitelma, niin saat suosittelulinkin ja voit ansaita ilmaisia kuukausia.",
+        "ineligible_in_app": "Suosittelulinkit ovat tällä hetkellä saatavilla verkossa laskutettaville tilauksille.",
+        "ineligible_custom_tier": "Suosittelupalkkiot eivät ole saatavilla mukautetuissa suunnitelmissa.",
+        "ineligible_payment_failed": "Päivitä maksutapasi, niin suosittelupalkkiot aktivoituvat uudelleen.",
+        "ineligible_canceled": "Tee tilaus uudelleen, niin suosittelulinkkisi aktivoituu ja voit ansaita ilmaisia kuukausia.",
+        "invite_page_title": "Sinut on kutsuttu Karakeepiin",
+        "invite_page_description": "Sovellus, jolla tallennat kirjanmerkiksi mitä vain. Mukana tekoälytunnisteet ja kokotekstihaku.",
+        "invite_page_cta": "Jatka rekisteröitymiseen",
+        "signup_referred_notice": "Ystäväsi suositteli Karakeepia sinulle."
+      }
     },
     "import_sessions": {
       "title": "Tuontisessiot",
@@ -1030,6 +1062,9 @@
       "delete_user_confirm_description": "Poistetaanko \"{{name}}\"? Tätä ei voi perua.",
       "unlimited": "Rajoittamaton",
       "edit_user": "Muokkaa käyttäjää",
+      "blocked": "Estetty",
+      "block_user": "Estä käyttäjä",
+      "block_user_description": "Kirjaa käyttäjän ulos ja poistaa käytöstä kirjautumisen, API-avaimet ja yhdistetyt sovellukset, kunnes poistat eston. Käyttäjän tiedot säilytetään.",
       "bookmark_quota": "Kirjanmerkkikiintiö",
       "storage_quota_bytes": "Tallennustilan kiintiö (tavua)"
     },
@@ -1096,6 +1131,20 @@
       "email_address": "Sähköpostiosoite",
       "send_invitation": "Lähetä kutsu",
       "revoke_confirmation": "Perutaanko osoitteelle {{email}} lähetetty kutsu? Tätä ei voi perua."
+    },
+    "misconfigurations": {
+      "title": "Suositellut asetukset",
+      "description": "Asetukset, joita suosittelemme tälle palvelimelle.",
+      "notice_one": "{{count}} suositeltua asetusta ei ole määritetty tällä palvelimella.",
+      "notice_other": "{{count}} suositeltua asetusta ei ole määritetty tällä palvelimella.",
+      "review": "Tarkista",
+      "all_set": "Kaikki suositellut asetukset ovat kunnossa.",
+      "how_to_fix": "Aseta tämä ympäristömuuttuja ja käynnistä palvelin uudelleen:",
+      "learn_more": "Lue lisää",
+      "db_wal_mode": {
+        "title": "Tietokannan WAL-tila",
+        "description": "WAL-tila nopeuttaa tietokantaa ja sallii lukemisen kirjoitusten aikana. Ota se käyttöön, ellei tietokanta ole verkkolevyllä."
+      }
     }
   },
   "options": {
@@ -1110,8 +1159,20 @@
   },
   "lists": {
     "all_lists": "Kaikki listat",
+    "sort": "Lajittele listat",
+    "order": {
+      "asc": "Nimi A–Z",
+      "desc": "Nimi Z–A",
+      "count": "Eniten kirjanmerkkejä",
+      "custom": "Mukautettu järjestys…"
+    },
+    "move_up": "Siirrä {{list}} ylös",
+    "move_down": "Siirrä {{list}} alas",
+    "done": "Valmis",
     "favourites": "Suosikit",
     "new_list": "Uusi lista",
+    "create_new": "Luo uusi lista",
+    "create_named": "Luo \"{{name}}\"",
     "edit_list": "Muokkaa listaa",
     "new_nested_list": "Uusi alilista",
     "parent_list": "Ylälista",
@@ -1152,6 +1213,7 @@
       "view": "Näytä yhteistyökumppanit",
       "collaborators": "Avustajat",
       "add": "Lisää yhteistyökumppani",
+      "added_by": "Lisääjä: {{name}}",
       "current": "Nykyiset yhteistyökumppanit",
       "enter_email": "Syötä sähköpostiosoite",
       "please_enter_email": "Syötä sähköpostiosoite",
@@ -1238,6 +1300,8 @@
     },
     "choose_icon": "Valitse kuvake",
     "clear_parent": "Tyhjennä ylälista",
+    "change_parent": "Vaihda ylälistaa",
+    "change_parent_description": "Tämä muuttaa vain sitä, missä lista näkyy sinulle.",
     "create_list": "Luo lista",
     "icon_label": "Kuvake",
     "name_placeholder": "Listan nimi",
@@ -1366,6 +1430,9 @@
     "mode_semantic": "Semanttinen",
     "mode_semantic_description": "Löydä käsitteellisesti samankaltaisia kirjanmerkkejä, vaikka niillä ei olisi yhteisiä sanoja. Hitaampi kuin avainsanahaku.",
     "short_placeholder": "Hae…",
+    "in_collection": "Hae kohteesta {{name}}",
+    "in_shared_list": "Hae omista kirjanmerkeistäsi listalla {{name}}",
+    "search_all": "Hae kaikista kirjanmerkeistä",
     "query_language_help": "Hakukyselykielen ohje",
     "not_configured_title": "Hakua ei ole määritetty tällä palvelimella",
     "not_configured_description": "Kokotekstihaku vaatii Meilisearchin. Ota se käyttöön asettamalla MEILI_ADDR palvelimen määrityksissä.",
@@ -1422,6 +1489,7 @@
     "lists_search": "Hae listoja…",
     "lists_none_found": "Listoja ei löytynyt",
     "renderer_error": "Renderöintivirhe",
+    "tweet_unavailable": "Tämä julkaisu ei ole saatavilla X:ssä.",
     "upload_file": "Lataa tiedosto",
     "saved": "Tallennettu",
     "saving": "Tallennetaan…",
@@ -1568,6 +1636,7 @@
       "deleted": "Liite poistettu"
     },
     "bookmarks": {
+      "saved": "Kirjanmerkki tallennettu",
       "updated": "Kirjanmerkki päivitetty",
       "deleted": "Kirjanmerkki poistettu",
       "refetch": "Uudelleenindeksointi lisätty jonoon",
@@ -1603,6 +1672,12 @@
       "updated": "Tunniste päivitetty",
       "failed_to_update": "Tunnisteen päivitys epäonnistui"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Olet käyttänyt {{count, number}} ilmaisen kirjanmerkkisi",
+    "free_used_other": "Olet käyttänyt {{count, number}} ilmaista kirjanmerkkiäsi",
+    "reached": "Olet saavuttanut kirjanmerkkirajasi ({{quota, number}})",
+    "upgrade": "Päivitä"
   },
   "banners": {
     "no_bookmarks": {
@@ -1812,5 +1887,54 @@
     "go_back": "Palaa takaisin",
     "go_home": "Siirry etusivulle",
     "try_again": "Yritä uudelleen"
+  },
+  "oauth": {
+    "authorize_client": "Valtuuta {{client}}",
+    "wants_access": "{{client}} haluaa pääsyn Karakeep-tiliisi ({{email}}).",
+    "this_will_allow": "Sovellus saa luvan:",
+    "permissions": {
+      "karakeep": "Lukea ja muokata kirjanmerkkejäsi, listojasi, tunnisteitasi ja kohokohtiasi sekä katsoa niiden liitetiedostoja",
+      "profile": "Nähdä nimesi ja profiilikuvasi",
+      "email": "Nähdä sähköpostiosoitteesi",
+      "offline_access": "Pysyä yhdistettynä pyytämättä sinua kirjautumaan uudelleen"
+    },
+    "application": "Sovellus: {{uri}}",
+    "redirect_to": "Sinut ohjataan takaisin osoitteeseen: {{host}}",
+    "trust_warning": "Salli vain sovellukset, joihin luotat.",
+    "allow": "Salli",
+    "allowing": "Sallitaan...",
+    "deny": "Hylkää",
+    "denying": "Hylätään...",
+    "invalid_request": "Virheellinen pyyntö",
+    "invalid_request_description": "Tämä valtuutuspyyntö on virheellinen tai vanhentunut. Aloita alusta sovelluksesta, joka ohjasi sinut tänne."
+  },
+  "onboarding": {
+    "title": "Näin Karakeep toimii",
+    "back": "Takaisin",
+    "continue": "Jatka",
+    "add_bookmark": "Lisää esimerkkikirjanmerkki",
+    "page_label": "Sivu {{page}}/{{total}}",
+    "save_title": "Pidä löytösi tallessa",
+    "save_body": "Tallenna linkit, muistiinpanot, kuvat ja PDF-tiedostot yhteen paikkaan, josta löydät ne aina tarvittaessa.",
+    "auto_tags_title": "Tunnisteet lisätään automaattisesti",
+    "auto_tags_body": "Tekoäly lukee tallentamasi sisällön ja lisää siihen aiheen mukaiset tunnisteet. Voit silti lisätä ja poistaa tunnisteita myös itse.",
+    "tags_title": "Tunnisteet aiheen mukaan",
+    "tags_body": "Tunnisteet kertovat, mitä kirjanmerkki käsittelee. Kun tekoälytunnisteet ovat käytössä, Karakeep lisää ne puolestasi.",
+    "lists_title": "Listoista päätät sinä",
+    "lists_body": "Tee listoja matkoille, projekteille tai harrastuksille. Kirjanmerkki voi olla usealla listalla yhtä aikaa.",
+    "smart_lists_title": "Manuaalinen tai älykäs",
+    "smart_lists_body": "Manuaaliseen listaan valitset sisällön itse. Älykäs lista täyttyy automaattisesti kaikella, mikä vastaa suodatinta, kuten #ramen.",
+    "apps_title": "Tallenna mistä tahansa",
+    "apps_body": "Hanki mobiilisovellus ja laajennukset.",
+    "first_bookmark_title": "Katso, miten se toimii",
+    "first_bookmark_body": "Lisää esimerkkikirjanmerkki ja katso, kun Karakeep tallentaa sivun puolestasi.",
+    "first_bookmark_auto_tags_body": "Lisää esimerkkikirjanmerkki ja katso, kun Karakeep tallentaa sivun ja lisää siihen tunnisteet puolestasi.",
+    "sample_bookmark": "Kioton paras ramen",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japani",
+    "sample_tag_travel": "matkailu",
+    "sample_tag_food": "ruoka",
+    "sample_list_trip": "Japanin-matka",
+    "sample_list_food": "Ruokapaikat"
   }
 }

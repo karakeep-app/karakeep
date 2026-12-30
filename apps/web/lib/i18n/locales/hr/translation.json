@@ -18,6 +18,9 @@
       "delete_user_confirm_description": "Izbrisati \"{{name}}\"? Ovo se ne može poništiti.",
       "unlimited": "Neograničeno",
       "edit_user": "Uredi korisnika",
+      "blocked": "Blokiran",
+      "block_user": "Blokiraj korisnika",
+      "block_user_description": "Odjavljuje korisnika i onemogućuje mu prijavu, API ključeve i povezane aplikacije dok ga ne odblokiraš. Njegovi podaci ostaju sačuvani.",
       "bookmark_quota": "Kvota oznaka",
       "storage_quota_bytes": "Kvota pohrane (bajtovi)"
     },
@@ -171,6 +174,21 @@
       "email_address": "E-mail adresa",
       "send_invitation": "Pošalji pozivnicu",
       "revoke_confirmation": "Opozvati pozivnicu za {{email}}? Ovo se ne može poništiti."
+    },
+    "misconfigurations": {
+      "title": "Preporučene postavke",
+      "description": "Postavke koje preporučujemo za rad ovog poslužitelja.",
+      "notice_one": "{{count}} preporučena postavka nije postavljena na ovom poslužitelju.",
+      "notice_other": "{{count}} preporučenih postavki nije postavljeno na ovom poslužitelju.",
+      "notice_few": "{{count}} preporučene postavke nisu postavljene na ovom poslužitelju.",
+      "review": "Pregledaj",
+      "all_set": "Sve preporučene postavke su postavljene.",
+      "how_to_fix": "Postavi ovu varijablu okruženja i ponovno pokreni poslužitelj:",
+      "learn_more": "Saznaj više",
+      "db_wal_mode": {
+        "title": "WAL način rada baze podataka",
+        "description": "WAL način rada ubrzava bazu podataka i omogućuje čitanje tijekom pisanja. Uključi ga, osim ako je baza podataka na mrežnom disku."
+      }
     }
   },
   "layouts": {
@@ -479,7 +497,7 @@
           },
           "lists": {
             "label": "Popisi",
-            "description": "Upravljajte popisima i članstvom u popisima."
+            "description": "Upravljanje popisima i njihovim sadržajem. Za dijeljenje i pametne popise potreban je i pristup za čitanje knjižnih oznaka."
           },
           "prompts": {
             "label": "Upiti",
@@ -550,6 +568,18 @@
       "key_shown_once": "Ovaj ključ više nećeš moći vidjeti.",
       "copy_failed": "Kopiranje ključa nije uspjelo. Preglednici dopuštaju kopiranje samo s https stranica, pa ga označi i kopiraj sam.",
       "your_key": "Tvoj API ključ"
+    },
+    "connected_apps": {
+      "connected_apps": "Povezane aplikacije",
+      "page_description": "Aplikacije koje mogu pristupiti tvojem Karakeep računu.",
+      "no_apps": "Nema povezanih aplikacija",
+      "no_apps_description": "Ovdje se pojavljuju aplikacije kojima dopustiš pristup svom računu.",
+      "website": "Web-stranica",
+      "connected": "Povezano",
+      "disconnect": "Prekini vezu",
+      "disconnect_title": "Prekinuti vezu s aplikacijom?",
+      "disconnect_description": "\"{{name}}\" odmah gubi pristup tvom računu. Ako je želiš ponovno koristiti, poveži je iz same aplikacije.",
+      "disconnected": "Veza s aplikacijom je prekinuta"
     },
     "broken_links": {
       "broken_links": "Neispravne veze",
@@ -860,7 +890,27 @@
       "pro_feature_bookmarks": "50.000 oznaka",
       "pro_feature_storage": "50 GB prostora",
       "pro_feature_ai_tagging": "Označavanje pomoću umjetne inteligencije",
-      "pro_feature_full_text_search": "Pretraživanje cijelog teksta"
+      "pro_feature_full_text_search": "Pretraživanje cijelog teksta",
+      "referrals": {
+        "title": "Preporuči prijatelju",
+        "description": "Podijeli svoju poveznicu za preporuku. Kad se prijatelj pretplati na plaćeni paket, nakon {{days}} dana tvojoj pretplati dodajemo 1 besplatan mjesec.",
+        "description_short": "Podijeli svoju poveznicu za preporuku i osvoji besplatne mjesece kad se prijatelji pretplate.",
+        "your_link": "Tvoja poveznica za preporuku",
+        "copy_link": "Kopiraj poveznicu",
+        "copied": "Kopirano",
+        "link_copied": "Poveznica za preporuku kopirana je u međuspremnik",
+        "free_months_earned": "Osvojeni besplatni mjeseci",
+        "pending_referrals": "Na čekanju",
+        "ineligible_free": "Pretplati se na plaćeni paket da dobiješ svoju poveznicu za preporuku i osvajaš besplatne mjesece.",
+        "ineligible_in_app": "Poveznice za preporuku trenutno su dostupne za pretplate naplaćene putem weba.",
+        "ineligible_custom_tier": "Nagrade za preporuke nisu dostupne za prilagođene pakete.",
+        "ineligible_payment_failed": "Ažuriraj način plaćanja da ponovno aktiviraš nagrade za preporuke.",
+        "ineligible_canceled": "Ponovno se pretplati da opet aktiviraš svoju poveznicu za preporuku i osvajaš besplatne mjesece.",
+        "invite_page_title": "Imaš pozivnicu za Karakeep",
+        "invite_page_description": "Aplikacija za spremanje svega, s AI označavanjem i pretraživanjem cijelog teksta.",
+        "invite_page_cta": "Nastavi na registraciju",
+        "signup_referred_notice": "Dolaziš na preporuku prijatelja."
+      }
     },
     "import_sessions": {
       "title": "Sesije uvoza",
@@ -1120,8 +1170,20 @@
   },
   "lists": {
     "all_lists": "Svi popisi",
+    "sort": "Sortiraj popise",
+    "order": {
+      "asc": "Naziv A–Z",
+      "desc": "Naziv Z–A",
+      "count": "Najviše knjižnih oznaka",
+      "custom": "Prilagođeni redoslijed…"
+    },
+    "move_up": "Pomakni {{list}} gore",
+    "move_down": "Pomakni {{list}} dolje",
+    "done": "Gotovo",
     "favourites": "Omiljeni",
     "new_list": "Novi popis",
+    "create_new": "Stvori novi popis",
+    "create_named": "Stvori \"{{name}}\"",
     "new_nested_list": "Novi ugniježđeni popis",
     "edit_list": "Uredi popis",
     "manual_list": "Ručni popis",
@@ -1162,6 +1224,7 @@
       "view": "Prikaži suradnike",
       "collaborators": "Suradnici",
       "add": "Dodaj suradnika",
+      "added_by": "Dodao/la: {{name}}",
       "current": "Trenutni suradnici",
       "enter_email": "Unesi e-mail adresu",
       "please_enter_email": "Molim te, unesi e-mail adresu",
@@ -1251,6 +1314,8 @@
     },
     "choose_icon": "Odaberi ikonu",
     "clear_parent": "Ukloni nadređeni popis",
+    "change_parent": "Promijeni nadređeni popis",
+    "change_parent_description": "Ovo mijenja samo gdje se popis prikazuje tebi.",
     "create_list": "Stvori popis",
     "icon_label": "Ikona",
     "name_placeholder": "Naziv popisa",
@@ -1363,6 +1428,7 @@
     "lists_search": "Pretraži popise…",
     "lists_none_found": "Nema pronađenih popisa",
     "renderer_error": "Greška pri prikazu",
+    "tweet_unavailable": "Ova objava nije dostupna na mreži X.",
     "upload_file": "Učitaj datoteku",
     "saved": "Spremljeno",
     "saving": "Spremanje…",
@@ -1491,6 +1557,7 @@
       "deleted": "Privitak je izbrisan"
     },
     "bookmarks": {
+      "saved": "Knjižna oznaka je spremljena",
       "updated": "Oznaka je ažurirana",
       "deleted": "Oznaka je izbrisana",
       "refetch": "Ponovno pregledavanje je u redu čekanja",
@@ -1529,6 +1596,13 @@
       "updated": "Oznaka je ažurirana",
       "failed_to_update": "Ažuriranje oznake nije uspjelo"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Iskorištena je tvoja {{count, number}} besplatna knjižna oznaka",
+    "free_used_other": "Iskorišteno je tvojih {{count, number}} besplatnih knjižnih oznaka",
+    "free_used_few": "Iskorištene su tvoje {{count, number}} besplatne knjižne oznake",
+    "reached": "Dosegnuto je ograničenje broja knjižnih oznaka: {{quota, number}}",
+    "upgrade": "Nadogradi"
   },
   "cleanups": {
     "cleanups": "Čišćenje",
@@ -1623,6 +1697,9 @@
     "mode_semantic": "Semantičko",
     "mode_semantic_description": "Pronađite konceptualno slične knjižne oznake, čak i bez zajedničkih riječi. Sporije od pretraživanja po ključnim riječima.",
     "short_placeholder": "Pretraži…",
+    "in_collection": "Traži u {{name}}",
+    "in_shared_list": "Traži svoje knjižne oznake u {{name}}",
+    "search_all": "Pretraži sve knjižne oznake",
     "query_language_help": "Pomoć za jezik upita pretraživanja",
     "not_configured_title": "Pretraživanje nije konfigurirano na ovom poslužitelju",
     "not_configured_description": "Pretraživanje cijelog teksta zahtijeva Meilisearch. Postavi MEILI_ADDR u konfiguraciji poslužitelja da ga uključiš.",
@@ -1839,5 +1916,54 @@
     "go_back": "Natrag",
     "go_home": "Na početnu",
     "try_again": "Pokušaj ponovno"
+  },
+  "oauth": {
+    "authorize_client": "Autoriziraj {{client}}",
+    "wants_access": "{{client}} traži pristup tvom Karakeep računu ({{email}}).",
+    "this_will_allow": "Time dopuštaš:",
+    "permissions": {
+      "karakeep": "Čitanje i mijenjanje tvojih knjižnih oznaka, popisa, oznaka i istaknutih dijelova te pregled njihovih privitaka",
+      "profile": "Uvid u tvoje ime i profilnu sliku",
+      "email": "Uvid u tvoju e-mail adresu",
+      "offline_access": "Zadržavanje veze bez ponovne prijave"
+    },
+    "application": "Aplikacija: {{uri}}",
+    "redirect_to": "Preusmjerit ćemo te natrag na: {{host}}",
+    "trust_warning": "Dopusti samo aplikacije kojima vjeruješ.",
+    "allow": "Dopusti",
+    "allowing": "Dopuštanje...",
+    "deny": "Odbij",
+    "denying": "Odbijanje...",
+    "invalid_request": "Nevažeći zahtjev",
+    "invalid_request_description": "Ovaj zahtjev za autorizaciju nije valjan ili je istekao. Počni ispočetka u aplikaciji koja te poslala ovamo."
+  },
+  "onboarding": {
+    "title": "Kako Karakeep radi",
+    "back": "Natrag",
+    "continue": "Nastavi",
+    "add_bookmark": "Dodaj oglednu knjižnu oznaku",
+    "page_label": "Stranica {{page}} od {{total}}",
+    "save_title": "Sačuvaj što pronađeš",
+    "save_body": "Spremaj poveznice, bilješke, fotografije i PDF-ove na jednom mjestu, spremne kad ti zatrebaju.",
+    "auto_tags_title": "Oznake se dodaju same",
+    "auto_tags_body": "AI čita ono što spremiš i označava prema temi. Oznake i dalje možeš dodavati i uklanjati i ručno.",
+    "tags_title": "Označavaj prema temi",
+    "tags_body": "Oznake govore o čemu je knjižna oznaka. Kad je AI označavanje uključeno, Karakeep ih dodaje umjesto tebe.",
+    "lists_title": "Popise slažeš ti",
+    "lists_body": "Izradi popise za putovanja, projekte ili hobije. Knjižna oznaka može biti na više popisa odjednom.",
+    "smart_lists_title": "Ručni ili pametni",
+    "smart_lists_body": "Ti biraš što ide na ručni popis. Pametni popis sam se puni svime što odgovara filtru, na primjer #ramen.",
+    "apps_title": "Spremaj s bilo kojeg mjesta",
+    "apps_body": "Preuzmi mobilnu aplikaciju i proširenja.",
+    "first_bookmark_title": "Pogledaj kako to radi",
+    "first_bookmark_body": "Dodaj oglednu knjižnu oznaku i gledaj kako Karakeep sprema stranicu umjesto tebe.",
+    "first_bookmark_auto_tags_body": "Dodaj oglednu knjižnu oznaku i gledaj kako Karakeep sprema i označava stranicu umjesto tebe.",
+    "sample_bookmark": "Najbolji ramen u Kyotu",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "putovanja",
+    "sample_tag_food": "hrana",
+    "sample_list_trip": "Put u Japan",
+    "sample_list_food": "Gdje jesti"
   }
 }

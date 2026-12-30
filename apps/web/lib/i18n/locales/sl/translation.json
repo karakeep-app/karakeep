@@ -52,7 +52,7 @@
           },
           "lists": {
             "label": "Seznami",
-            "description": "Upravljajte sezname in članstvo v seznamih."
+            "description": "Upravljanje seznamov in njihove vsebine. Deljenje in pametni seznami potrebujejo tudi dostop za branje zaznamkov."
           },
           "prompts": {
             "label": "Pozivi",
@@ -123,6 +123,18 @@
       "key_shown_once": "Tega ključa ne boš mogel več videti.",
       "copy_failed": "Ključa ni bilo mogoče kopirati. Brskalniki dovolijo kopiranje samo s strani https, zato ga označi in kopiraj sam.",
       "your_key": "Tvoj API ključ"
+    },
+    "connected_apps": {
+      "connected_apps": "Povezane aplikacije",
+      "page_description": "Aplikacije, ki lahko dostopajo do tvojega računa Karakeep.",
+      "no_apps": "Ni povezanih aplikacij",
+      "no_apps_description": "Tukaj se prikažejo aplikacije, ki jim dovoliš dostop do svojega računa.",
+      "website": "Spletno mesto",
+      "connected": "Povezano",
+      "disconnect": "Prekini povezavo",
+      "disconnect_title": "Želiš prekiniti povezavo z aplikacijo?",
+      "disconnect_description": "»{{name}}« takoj izgubi dostop do tvojega računa. Če jo želiš znova uporabljati, jo poveži iz same aplikacije.",
+      "disconnected": "Povezava z aplikacijo je prekinjena"
     },
     "import": {
       "import_bookmarks_from_karakeep_export": "Uvozi zaznamke iz izvoza Karakeep",
@@ -615,7 +627,27 @@
       "pro_feature_bookmarks": "50.000 zaznamkov",
       "pro_feature_storage": "50 GB prostora za shranjevanje",
       "pro_feature_ai_tagging": "Označevanje s pomočjo umetne inteligence",
-      "pro_feature_full_text_search": "Iskanje po celotnem besedilu"
+      "pro_feature_full_text_search": "Iskanje po celotnem besedilu",
+      "referrals": {
+        "title": "Priporoči prijatelju",
+        "description": "Deli svojo priporočilno povezavo. Ko se prijatelj naroči na plačljiv paket, ti po {{days}} dneh k naročnini dodamo 1 brezplačen mesec.",
+        "description_short": "Deli svojo priporočilno povezavo in prejmi brezplačne mesece, ko se prijatelji naročijo.",
+        "your_link": "Tvoja priporočilna povezava",
+        "copy_link": "Kopiraj povezavo",
+        "copied": "Kopirano",
+        "link_copied": "Priporočilna povezava je kopirana v odložišče",
+        "free_months_earned": "Prisluženi brezplačni meseci",
+        "pending_referrals": "Na čakanju",
+        "ineligible_free": "Naroči se na plačljiv paket, da dobiš svojo priporočilno povezavo in služiš brezplačne mesece.",
+        "ineligible_in_app": "Priporočilne povezave so trenutno na voljo za naročnine, obračunane prek spleta.",
+        "ineligible_custom_tier": "Nagrade za priporočila niso na voljo za pakete po meri.",
+        "ineligible_payment_failed": "Posodobi način plačila, da znova vklopiš nagrade za priporočila.",
+        "ineligible_canceled": "Znova se naroči, da ponovno vklopiš svojo priporočilno povezavo in služiš brezplačne mesece.",
+        "invite_page_title": "Vabimo te v Karakeep",
+        "invite_page_description": "Aplikacija za shranjevanje vsega, z označevanjem z AI in iskanjem po celotnem besedilu.",
+        "invite_page_cta": "Nadaljuj na registracijo",
+        "signup_referred_notice": "Prihajaš po priporočilu prijatelja."
+      }
     },
     "import_sessions": {
       "title": "Seje uvoza",
@@ -794,6 +826,9 @@
       "delete_user_confirm_description": "Želiš izbrisati »{{name}}«? Tega ni mogoče razveljaviti.",
       "unlimited": "Neomejeno",
       "edit_user": "Uredi uporabnika",
+      "blocked": "Blokiran",
+      "block_user": "Blokiraj uporabnika",
+      "block_user_description": "Uporabnika odjavi in mu onemogoči prijavo, API ključe in povezane aplikacije, dokler ga ne odblokiraš. Njegovi podatki se ohranijo.",
       "bookmark_quota": "Kvota zaznamkov",
       "storage_quota_bytes": "Kvota prostora (bajti)"
     },
@@ -941,6 +976,22 @@
       "email_address": "E-poštni naslov",
       "send_invitation": "Pošlji povabilo",
       "revoke_confirmation": "Želiš preklicati povabilo za {{email}}? Tega ni mogoče razveljaviti."
+    },
+    "misconfigurations": {
+      "title": "Priporočene nastavitve",
+      "description": "Nastavitve, ki jih priporočamo za delovanje tega strežnika.",
+      "notice_one": "{{count}} priporočena nastavitev na tem strežniku ni nastavljena.",
+      "notice_other": "{{count}} priporočenih nastavitev na tem strežniku ni nastavljenih.",
+      "notice_two": "{{count}} priporočeni nastavitvi na tem strežniku nista nastavljeni.",
+      "notice_few": "{{count}} priporočene nastavitve na tem strežniku niso nastavljene.",
+      "review": "Preglej",
+      "all_set": "Vse priporočene nastavitve so nastavljene.",
+      "how_to_fix": "Nastavi to okoljsko spremenljivko in znova zaženi strežnik:",
+      "learn_more": "Več o tem",
+      "db_wal_mode": {
+        "title": "Način WAL zbirke podatkov",
+        "description": "Način WAL pohitri zbirko podatkov in omogoča branje med pisanjem. Vklopi ga, razen če je zbirka podatkov na omrežnem pogonu."
+      }
     }
   },
   "search": {
@@ -1006,6 +1057,9 @@
     "mode_semantic": "Semantično",
     "mode_semantic_description": "Iskanje konceptualno podobnih zaznamkov, tudi brez skupnih besed. Počasneje od iskanja po ključnih besedah.",
     "short_placeholder": "Iskanje…",
+    "in_collection": "Išči v {{name}}",
+    "in_shared_list": "Išči svoje zaznamke v {{name}}",
+    "search_all": "Išči po vseh zaznamkih",
     "query_language_help": "Pomoč za jezik iskalnih poizvedb",
     "not_configured_title": "Iskanje na tem strežniku ni nastavljeno",
     "not_configured_description": "Iskanje po celotnem besedilu potrebuje Meilisearch. Za vklop nastavi MEILI_ADDR v konfiguraciji strežnika.",
@@ -1216,8 +1270,20 @@
     "edit_list": "Uredi seznam",
     "search_query": "Iskalna poizvedba",
     "all_lists": "Vsi seznami",
+    "sort": "Razvrsti sezname",
+    "order": {
+      "asc": "Ime A–Z",
+      "desc": "Ime Z–A",
+      "count": "Največ zaznamkov",
+      "custom": "Vrstni red po meri …"
+    },
+    "move_up": "Premakni {{list}} gor",
+    "move_down": "Premakni {{list}} dol",
+    "done": "Končano",
     "manual_list": "Ročni seznam",
     "new_list": "Nov seznam",
+    "create_new": "Ustvari nov seznam",
+    "create_named": "Ustvari »{{name}}«",
     "favourites": "Priljubljene",
     "parent_list": "Nadrejeni seznam",
     "no_parent": "Brez nadrejenega",
@@ -1253,6 +1319,7 @@
       "view": "Prikaži sodelavce",
       "collaborators": "Sodelavci",
       "add": "Dodaj sodelavca",
+      "added_by": "Dodal/-a: {{name}}",
       "current": "Trenutni sodelavci",
       "enter_email": "Vnesi e-poštni naslov",
       "please_enter_email": "Prosim, vnesi e-poštni naslov",
@@ -1345,6 +1412,8 @@
     },
     "choose_icon": "Izberi ikono",
     "clear_parent": "Počisti nadrejeni seznam",
+    "change_parent": "Spremeni nadrejeni seznam",
+    "change_parent_description": "Spremeni se samo to, kje se seznam prikazuje tebi.",
     "create_list": "Ustvari seznam",
     "icon_label": "Ikona",
     "name_placeholder": "Ime seznama",
@@ -1464,6 +1533,7 @@
       "deleted": "Priponka je izbrisana"
     },
     "bookmarks": {
+      "saved": "Zaznamek je shranjen",
       "deleted": "Zaznamek je izbrisan",
       "delete_from_list": "Zaznamek je odstranjen s seznama",
       "moved_to_list": "Premaknjeno na seznam {{list}}",
@@ -1505,6 +1575,14 @@
       "updated": "Oznaka je posodobljena",
       "failed_to_update": "Posodobitev oznake ni uspela"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Porabljen je tvoj {{count, number}} brezplačni zaznamek",
+    "free_used_other": "Porabljenih je tvojih {{count, number}} brezplačnih zaznamkov",
+    "free_used_two": "Porabljena sta tvoja {{count, number}} brezplačna zaznamka",
+    "free_used_few": "Porabljeni so tvoji {{count, number}} brezplačni zaznamki",
+    "reached": "Dosežena je tvoja omejitev {{quota, number}} zaznamkov",
+    "upgrade": "Nadgradi"
   },
   "dialogs": {
     "bookmarks": {
@@ -1604,6 +1682,7 @@
     "lists_search": "Išči sezname…",
     "lists_none_found": "Ni najdenih seznamov",
     "renderer_error": "Napaka upodabljalnika",
+    "tweet_unavailable": "Ta objava na X ni na voljo.",
     "upload_file": "Naloži datoteko",
     "saved": "Shranjeno",
     "saving": "Shranjevanje…",
@@ -1866,5 +1945,54 @@
     "go_back": "Nazaj",
     "go_home": "Na domačo stran",
     "try_again": "Poskusi znova"
+  },
+  "oauth": {
+    "authorize_client": "Pooblasti {{client}}",
+    "wants_access": "{{client}} želi dostop do tvojega računa Karakeep ({{email}}).",
+    "this_will_allow": "S tem dovoliš:",
+    "permissions": {
+      "karakeep": "Branje in spreminjanje tvojih zaznamkov, seznamov, oznak in poudarkov ter ogled njihovih priloženih datotek",
+      "profile": "Ogled tvojega imena in profilne slike",
+      "email": "Ogled tvojega e-poštnega naslova",
+      "offline_access": "Ohranitev povezave brez vnovične prijave"
+    },
+    "application": "Aplikacija: {{uri}}",
+    "redirect_to": "Preusmerili te bomo nazaj na: {{host}}",
+    "trust_warning": "Dovoli samo aplikacije, ki jim zaupaš.",
+    "allow": "Dovoli",
+    "allowing": "Dovoljevanje ...",
+    "deny": "Zavrni",
+    "denying": "Zavračanje ...",
+    "invalid_request": "Neveljavna zahteva",
+    "invalid_request_description": "Ta zahteva za pooblastitev ni veljavna ali je potekla. Začni znova v aplikaciji, ki te je poslala sem."
+  },
+  "onboarding": {
+    "title": "Kako deluje Karakeep",
+    "back": "Nazaj",
+    "continue": "Nadaljuj",
+    "add_bookmark": "Dodaj vzorčni zaznamek",
+    "page_label": "Stran {{page}} od {{total}}",
+    "save_title": "Shrani, kar najdeš",
+    "save_body": "Povezave, opombe, fotografije in PDF-je shranjuj na enem mestu, da so pri roki, ko jih potrebuješ.",
+    "auto_tags_title": "Oznake se dodajo same",
+    "auto_tags_body": "AI prebere, kar shraniš, in to označi po temi. Oznake lahko še vedno dodajaš ali odstranjuješ tudi ročno.",
+    "tags_title": "Označuj po temah",
+    "tags_body": "Oznake povedo, o čem je zaznamek. Ko je vklopljeno označevanje z AI, jih Karakeep doda namesto tebe.",
+    "lists_title": "Sezname urejaš ti",
+    "lists_body": "Ustvari sezname za potovanja, projekte ali hobije. Zaznamek je lahko na več seznamih hkrati.",
+    "smart_lists_title": "Ročni ali pametni",
+    "smart_lists_body": "Kaj gre na ročni seznam, izbereš ti. Pametni seznam se sam napolni z vsem, kar ustreza filtru, na primer #ramen.",
+    "apps_title": "Shranjuj od koder koli",
+    "apps_body": "Namesti mobilno aplikacijo in razširitve.",
+    "first_bookmark_title": "Poglej, kako deluje",
+    "first_bookmark_body": "Dodaj vzorčni zaznamek in opazuj, kako Karakeep shrani stran namesto tebe.",
+    "first_bookmark_auto_tags_body": "Dodaj vzorčni zaznamek in opazuj, kako Karakeep shrani in označi stran namesto tebe.",
+    "sample_bookmark": "Najboljši ramen v Kjotu",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japonska",
+    "sample_tag_travel": "potovanja",
+    "sample_tag_food": "hrana",
+    "sample_list_trip": "Potovanje na Japonsko",
+    "sample_list_food": "Kam na hrano"
   }
 }

@@ -403,7 +403,7 @@
           },
           "lists": {
             "label": "Listor",
-            "description": "Hantera listor och medlemskap i listor."
+            "description": "Hantera listor och medlemskap i listor. Delning och smarta listor kräver även läsåtkomst till bokmärken."
           },
           "prompts": {
             "label": "Prompter",
@@ -474,6 +474,18 @@
       "key_shown_once": "Du kommer inte att kunna se den här nyckeln igen.",
       "copy_failed": "Det gick inte att kopiera nyckeln. Webbläsare tillåter bara kopiering från https-sidor, så markera den och kopiera den själv.",
       "your_key": "Din API-nyckel"
+    },
+    "connected_apps": {
+      "connected_apps": "Anslutna appar",
+      "page_description": "Appar som har åtkomst till ditt Karakeep-konto.",
+      "no_apps": "Inga anslutna appar",
+      "no_apps_description": "Appar som du ger åtkomst till ditt konto visas här.",
+      "website": "Webbplats",
+      "connected": "Anslöts",
+      "disconnect": "Koppla från",
+      "disconnect_title": "Koppla från appen?",
+      "disconnect_description": "\"{{name}}\" förlorar åtkomsten till ditt konto direkt. Anslut igen från appen om du vill använda den på nytt.",
+      "disconnected": "Appen har kopplats från"
     },
     "user_settings": "Inställningar",
     "webhooks": {
@@ -752,7 +764,27 @@
       "pro_feature_bookmarks": "50 000 bokmärken",
       "pro_feature_storage": "50 GB lagring",
       "pro_feature_ai_tagging": "AI-driven taggning",
-      "pro_feature_full_text_search": "Fulltextsökning"
+      "pro_feature_full_text_search": "Fulltextsökning",
+      "referrals": {
+        "title": "Värva en vän",
+        "description": "Dela din värvningslänk. När en vän prenumererar på betalplanen läggs 1 gratis månad till i din prenumeration efter {{days}} dagar.",
+        "description_short": "Dela din värvningslänk och få gratis månader när vänner prenumererar.",
+        "your_link": "Din värvningslänk",
+        "copy_link": "Kopiera länk",
+        "copied": "Kopierad",
+        "link_copied": "Värvningslänken har kopierats till urklipp",
+        "free_months_earned": "Intjänade gratismånader",
+        "pending_referrals": "Väntar",
+        "ineligible_free": "Prenumerera på betalplanen för att få din värvningslänk och tjäna in gratismånader.",
+        "ineligible_in_app": "Värvningslänkar är för närvarande tillgängliga för prenumerationer som betalas via webben.",
+        "ineligible_custom_tier": "Värvningsbelöningar är inte tillgängliga för anpassade planer.",
+        "ineligible_payment_failed": "Uppdatera din betalningsmetod för att återaktivera värvningsbelöningar.",
+        "ineligible_canceled": "Prenumerera igen för att återaktivera din värvningslänk och tjäna in gratismånader.",
+        "invite_page_title": "Du är inbjuden till Karakeep",
+        "invite_page_description": "Appen för att bokmärka allt, med AI-taggning och fulltextsökning.",
+        "invite_page_cta": "Fortsätt till registreringen",
+        "signup_referred_notice": "Du har blivit värvad av en vän."
+      }
     },
     "import_sessions": {
       "title": "Importsessioner",
@@ -1012,6 +1044,9 @@
       "delete_user_confirm_description": "Radera \"{{name}}\"? Detta kan inte ångras.",
       "unlimited": "Obegränsat",
       "edit_user": "Redigera användare",
+      "blocked": "Blockerad",
+      "block_user": "Blockera användare",
+      "block_user_description": "Loggar ut användaren och inaktiverar inloggning, API-nycklar och anslutna appar tills du häver blockeringen. Användarens data behålls.",
       "bookmark_quota": "Bokmärkeskvot",
       "storage_quota_bytes": "Lagringskvot (byte)"
     },
@@ -1078,6 +1113,20 @@
       "email_address": "E-postadress",
       "send_invitation": "Skicka inbjudan",
       "revoke_confirmation": "Återkalla inbjudan för {{email}}? Detta kan inte ångras."
+    },
+    "misconfigurations": {
+      "title": "Rekommenderade inställningar",
+      "description": "Inställningar som vi rekommenderar för att köra den här servern.",
+      "notice_one": "{{count}} rekommenderad inställning är inte konfigurerad på den här servern.",
+      "notice_other": "{{count}} rekommenderade inställningar är inte konfigurerade på den här servern.",
+      "review": "Granska",
+      "all_set": "Alla rekommenderade inställningar är på plats.",
+      "how_to_fix": "Ange den här miljövariabeln och starta om servern:",
+      "learn_more": "Läs mer",
+      "db_wal_mode": {
+        "title": "WAL-läge för databasen",
+        "description": "WAL-läget gör databasen snabbare och tillåter läsningar medan skrivningar pågår. Aktivera det om databasen inte ligger på en nätverksenhet."
+      }
     }
   },
   "options": {
@@ -1093,8 +1142,20 @@
   "lists": {
     "new_nested_list": "Ny nästlad lista",
     "all_lists": "Alla listor",
+    "sort": "Sortera listor",
+    "order": {
+      "asc": "Namn A–Z",
+      "desc": "Namn Z–A",
+      "count": "Flest bokmärken",
+      "custom": "Anpassad ordning…"
+    },
+    "move_up": "Flytta upp {{list}}",
+    "move_down": "Flytta ned {{list}}",
+    "done": "Klar",
     "favourites": "Favoriter",
     "new_list": "Ny lista",
+    "create_new": "Skapa ny lista",
+    "create_named": "Skapa \"{{name}}\"",
     "search_query_help": "Lär dig mer om sökspråket.",
     "edit_list": "Redigera lista",
     "smart_list": "Smart lista",
@@ -1134,6 +1195,7 @@
       "view": "Visa medarbetare",
       "collaborators": "Medarbetare",
       "add": "Lägg till medarbetare",
+      "added_by": "Tillagt av {{name}}",
       "current": "Nuvarande medarbetare",
       "enter_email": "Ange e-postadress",
       "please_enter_email": "Vänligen ange en e-postadress",
@@ -1220,6 +1282,8 @@
     },
     "choose_icon": "Välj en ikon",
     "clear_parent": "Rensa överordnad lista",
+    "change_parent": "Byt överordnad lista",
+    "change_parent_description": "Det här ändrar bara var listan visas för dig.",
     "create_list": "Skapa lista",
     "icon_label": "Ikon",
     "name_placeholder": "Listnamn",
@@ -1363,6 +1427,7 @@
       "deleted": "Bilagan har raderats"
     },
     "bookmarks": {
+      "saved": "Bokmärket har sparats",
       "updated": "Bokmärket har uppdaterats",
       "full_page_archive": "Sparar en kopia",
       "deleted": "Bokmärket har raderats",
@@ -1398,6 +1463,12 @@
       "updated": "Taggen har uppdaterats",
       "failed_to_update": "Misslyckades med att uppdatera taggen"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Du har använt ditt {{count, number}} gratisbokmärke",
+    "free_used_other": "Du har använt dina {{count, number}} gratisbokmärken",
+    "reached": "Du har nått din gräns på {{quota, number}} bokmärken",
+    "upgrade": "Uppgradera"
   },
   "cleanups": {
     "duplicate_tags": {
@@ -1473,6 +1544,7 @@
     "lists_search": "Sök listor…",
     "lists_none_found": "Inga listor hittades",
     "renderer_error": "Renderingsfel",
+    "tweet_unavailable": "Det här inlägget är inte tillgängligt på X.",
     "upload_file": "Ladda upp fil",
     "saved": "Sparat",
     "saving": "Sparar…",
@@ -1604,6 +1676,9 @@
     "mode_semantic": "Semantisk",
     "mode_semantic_description": "Hitta konceptuellt liknande bokmärken, även utan gemensamma ord. Långsammare än nyckelordssökning.",
     "short_placeholder": "Sök…",
+    "in_collection": "Sök i {{name}}",
+    "in_shared_list": "Sök bland dina bokmärken i {{name}}",
+    "search_all": "Sök bland alla bokmärken",
     "query_language_help": "Hjälp om sökspråket",
     "not_configured_title": "Sökning är inte konfigurerad på den här servern",
     "not_configured_description": "Fulltextsökning kräver Meilisearch. Ange MEILI_ADDR i serverkonfigurationen för att aktivera den.",
@@ -1812,5 +1887,54 @@
     "go_back": "Gå tillbaka",
     "go_home": "Gå till startsidan",
     "try_again": "Försök igen"
+  },
+  "oauth": {
+    "authorize_client": "Auktorisera {{client}}",
+    "wants_access": "{{client}} vill få åtkomst till ditt Karakeep-konto ({{email}}).",
+    "this_will_allow": "Det ger appen möjlighet att:",
+    "permissions": {
+      "karakeep": "Läsa och ändra dina bokmärken, listor, taggar och höjdpunkter samt visa deras bifogade filer",
+      "profile": "Se ditt namn och din profilbild",
+      "email": "Se din e-postadress",
+      "offline_access": "Förbli ansluten utan att du behöver logga in igen"
+    },
+    "application": "App: {{uri}}",
+    "redirect_to": "Du skickas tillbaka till: {{host}}",
+    "trust_warning": "Tillåt bara appar som du litar på.",
+    "allow": "Tillåt",
+    "allowing": "Tillåter...",
+    "deny": "Neka",
+    "denying": "Nekar...",
+    "invalid_request": "Ogiltig begäran",
+    "invalid_request_description": "Den här auktoriseringsbegäran är ogiltig eller har gått ut. Börja om från appen som skickade dig hit."
+  },
+  "onboarding": {
+    "title": "Så fungerar Karakeep",
+    "back": "Tillbaka",
+    "continue": "Fortsätt",
+    "add_bookmark": "Lägg till ett exempelbokmärke",
+    "page_label": "Sida {{page}} av {{total}}",
+    "save_title": "Behåll det du hittar",
+    "save_body": "Spara länkar, anteckningar, foton och PDF:er på ett ställe, redo när du behöver dem.",
+    "auto_tags_title": "Taggarna sköter sig själva",
+    "auto_tags_body": "AI läser det du sparar och taggar det efter ämne. Du kan fortfarande lägga till och ta bort taggar själv.",
+    "tags_title": "Tagga efter ämne",
+    "tags_body": "Taggar visar vad ett bokmärke handlar om. Med AI-taggning aktiverad lägger Karakeep till dem åt dig.",
+    "lists_title": "Listorna bestämmer du själv",
+    "lists_body": "Skapa listor för resor, projekt eller hobbyer. Ett bokmärke kan finnas i flera listor samtidigt.",
+    "smart_lists_title": "Manuell eller smart",
+    "smart_lists_body": "Du väljer vad som hamnar i en manuell lista. En smart lista fylls automatiskt med allt som matchar ett filter, till exempel #ramen.",
+    "apps_title": "Spara varifrån som helst",
+    "apps_body": "Skaffa mobilappen och tilläggen.",
+    "first_bookmark_title": "Se hur det fungerar",
+    "first_bookmark_body": "Lägg till ett exempelbokmärke och se hur Karakeep sparar sidan åt dig.",
+    "first_bookmark_auto_tags_body": "Lägg till ett exempelbokmärke och se hur Karakeep sparar sidan och taggar den åt dig.",
+    "sample_bookmark": "Kyotos bästa ramen",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "resor",
+    "sample_tag_food": "mat",
+    "sample_list_trip": "Japanresa",
+    "sample_list_food": "Matställen"
   }
 }

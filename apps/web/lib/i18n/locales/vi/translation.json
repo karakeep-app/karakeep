@@ -230,7 +230,7 @@
           },
           "lists": {
             "label": "Danh sách",
-            "description": "Quản lý các danh sách và thành viên trong danh sách."
+            "description": "Quản lý các danh sách và thành viên trong danh sách. Tính năng chia sẻ và danh sách thông minh cũng cần quyền đọc dấu trang."
           },
           "prompts": {
             "label": "Câu lệnh",
@@ -301,6 +301,18 @@
       "key_shown_once": "Bạn sẽ không thể xem lại khóa này.",
       "copy_failed": "Không thể sao chép khóa. Trình duyệt chỉ cho phép sao chép từ các trang https, vì vậy hãy tự chọn và sao chép nó.",
       "your_key": "Khóa API của bạn"
+    },
+    "connected_apps": {
+      "connected_apps": "Ứng dụng đã kết nối",
+      "page_description": "Các ứng dụng có thể truy cập tài khoản Karakeep của bạn.",
+      "no_apps": "Chưa có ứng dụng nào được kết nối",
+      "no_apps_description": "Các ứng dụng bạn cho phép truy cập tài khoản sẽ xuất hiện ở đây.",
+      "website": "Trang web",
+      "connected": "Kết nối lúc",
+      "disconnect": "Ngắt kết nối",
+      "disconnect_title": "Ngắt kết nối ứng dụng?",
+      "disconnect_description": "\"{{name}}\" sẽ mất quyền truy cập vào tài khoản của bạn ngay lập tức. Để dùng lại, hãy kết nối từ ứng dụng đó.",
+      "disconnected": "Đã ngắt kết nối ứng dụng"
     },
     "ai": {
       "tagging_rule_description": "Các gợi ý mà bạn thêm vào đây sẽ được đưa vào làm quy tắc cho mô hình trong quá trình tạo nhãn. Bạn có thể xem các gợi ý cuối cùng trong phần xem trước gợi ý.",
@@ -676,7 +688,27 @@
       "pro_feature_bookmarks": "50.000 dấu trang",
       "pro_feature_storage": "50GB dung lượng lưu trữ",
       "pro_feature_ai_tagging": "Gắn thẻ bằng AI",
-      "pro_feature_full_text_search": "Tìm kiếm toàn văn"
+      "pro_feature_full_text_search": "Tìm kiếm toàn văn",
+      "referrals": {
+        "title": "Giới thiệu bạn bè",
+        "description": "Chia sẻ liên kết giới thiệu của bạn. Khi bạn bè đăng ký gói Trả phí, gói đăng ký của bạn sẽ được cộng thêm 1 tháng miễn phí sau {{days}} ngày.",
+        "description_short": "Chia sẻ liên kết giới thiệu và nhận tháng miễn phí khi bạn bè đăng ký.",
+        "your_link": "Liên kết giới thiệu của bạn",
+        "copy_link": "Sao chép liên kết",
+        "copied": "Đã sao chép",
+        "link_copied": "Đã sao chép liên kết giới thiệu vào bộ nhớ tạm",
+        "free_months_earned": "Số tháng miễn phí đã nhận",
+        "pending_referrals": "Đang chờ",
+        "ineligible_free": "Đăng ký gói Trả phí để nhận liên kết giới thiệu và tháng miễn phí.",
+        "ineligible_in_app": "Liên kết giới thiệu hiện chỉ dành cho gói đăng ký thanh toán qua web.",
+        "ineligible_custom_tier": "Phần thưởng giới thiệu không áp dụng cho gói tùy chỉnh.",
+        "ineligible_payment_failed": "Cập nhật phương thức thanh toán để kích hoạt lại phần thưởng giới thiệu.",
+        "ineligible_canceled": "Đăng ký lại để kích hoạt lại liên kết giới thiệu và nhận tháng miễn phí.",
+        "invite_page_title": "Bạn được mời tham gia Karakeep",
+        "invite_page_description": "Ứng dụng dấu trang lưu được mọi thứ, có gắn thẻ bằng AI và tìm kiếm toàn văn.",
+        "invite_page_cta": "Tiếp tục đăng ký",
+        "signup_referred_notice": "Bạn được một người bạn giới thiệu."
+      }
     },
     "import_sessions": {
       "title": "Phiên nhập",
@@ -936,6 +968,9 @@
       "delete_user_confirm_description": "Xóa \"{{name}}\"? Không thể hoàn tác thao tác này.",
       "unlimited": "Không giới hạn",
       "edit_user": "Sửa người dùng",
+      "blocked": "Đã chặn",
+      "block_user": "Chặn người dùng",
+      "block_user_description": "Đăng xuất người dùng và vô hiệu hóa đăng nhập, khóa API và các ứng dụng đã kết nối cho đến khi bạn bỏ chặn. Dữ liệu của họ vẫn được giữ lại.",
       "bookmark_quota": "Hạn ngạch dấu trang",
       "storage_quota_bytes": "Hạn ngạch lưu trữ (byte)"
     },
@@ -1002,6 +1037,19 @@
       "email_address": "Địa chỉ email",
       "send_invitation": "Gửi lời mời",
       "revoke_confirmation": "Thu hồi lời mời gửi tới {{email}}? Không thể hoàn tác thao tác này."
+    },
+    "misconfigurations": {
+      "title": "Cài đặt được đề xuất",
+      "description": "Các cài đặt chúng tôi đề xuất để vận hành máy chủ này.",
+      "notice_other": "{{count}} cài đặt được đề xuất chưa được thiết lập trên máy chủ này.",
+      "review": "Xem lại",
+      "all_set": "Tất cả cài đặt được đề xuất đã được thiết lập.",
+      "how_to_fix": "Đặt biến môi trường này và khởi động lại máy chủ:",
+      "learn_more": "Tìm hiểu thêm",
+      "db_wal_mode": {
+        "title": "Chế độ WAL của cơ sở dữ liệu",
+        "description": "Chế độ WAL giúp cơ sở dữ liệu nhanh hơn và cho phép đọc trong khi đang ghi. Hãy bật chế độ này, trừ khi cơ sở dữ liệu nằm trên ổ đĩa mạng."
+      }
     }
   },
   "common": {
@@ -1090,7 +1138,19 @@
   },
   "lists": {
     "all_lists": "Tất cả danh sách",
+    "sort": "Sắp xếp danh sách",
+    "order": {
+      "asc": "Tên A–Z",
+      "desc": "Tên Z–A",
+      "count": "Nhiều dấu trang nhất",
+      "custom": "Thứ tự tùy chỉnh…"
+    },
+    "move_up": "Di chuyển {{list}} lên",
+    "move_down": "Di chuyển {{list}} xuống",
+    "done": "Xong",
     "new_list": "Danh sách mới",
+    "create_new": "Tạo danh sách mới",
+    "create_named": "Tạo \"{{name}}\"",
     "edit_list": "Sửa danh sách",
     "list_type": "Loại danh sách",
     "manual_list": "Danh sách thủ công",
@@ -1132,6 +1192,7 @@
       "view": "Xem cộng tác viên",
       "collaborators": "Cộng tác viên",
       "add": "Thêm cộng tác viên",
+      "added_by": "Được thêm bởi {{name}}",
       "current": "Cộng tác viên hiện tại",
       "enter_email": "Nhập địa chỉ email",
       "please_enter_email": "Vui lòng nhập địa chỉ email",
@@ -1218,6 +1279,8 @@
     },
     "choose_icon": "Chọn biểu tượng",
     "clear_parent": "Bỏ danh sách cha",
+    "change_parent": "Đổi danh sách cha",
+    "change_parent_description": "Thao tác này chỉ thay đổi vị trí danh sách hiển thị với bạn.",
     "create_list": "Tạo danh sách",
     "icon_label": "Biểu tượng",
     "name_placeholder": "Tên danh sách",
@@ -1309,6 +1372,9 @@
     "mode_semantic": "Ngữ nghĩa",
     "mode_semantic_description": "Tìm các dấu trang có nội dung tương tự, ngay cả khi không có từ ngữ chung. Chậm hơn tìm kiếm theo từ khóa.",
     "short_placeholder": "Tìm kiếm…",
+    "in_collection": "Tìm trong {{name}}",
+    "in_shared_list": "Tìm dấu trang của bạn trong {{name}}",
+    "search_all": "Tìm tất cả dấu trang",
     "query_language_help": "Trợ giúp ngôn ngữ truy vấn tìm kiếm",
     "not_configured_title": "Tìm kiếm chưa được cấu hình trên máy chủ này",
     "not_configured_description": "Tìm kiếm toàn văn cần Meilisearch. Đặt MEILI_ADDR trong cấu hình máy chủ để bật tính năng này.",
@@ -1486,6 +1552,7 @@
       "deleted": "Đã xóa tệp đính kèm"
     },
     "bookmarks": {
+      "saved": "Đã lưu dấu trang",
       "updated": "Đã cập nhật dấu trang",
       "deleted": "Đã xóa dấu trang",
       "refetch": "Đã đưa yêu cầu quét lại vào hàng đợi",
@@ -1518,6 +1585,11 @@
       "updated": "Đã cập nhật thẻ",
       "failed_to_update": "Cập nhật thẻ thất bại"
     }
+  },
+  "bookmark_limit": {
+    "free_used_other": "Bạn đã dùng hết {{count, number}} dấu trang miễn phí",
+    "reached": "Bạn đã đạt giới hạn {{quota, number}} dấu trang",
+    "upgrade": "Nâng cấp"
   },
   "preview": {
     "view_original": "Xem bản gốc",
@@ -1565,6 +1637,7 @@
     "lists_search": "Tìm danh sách…",
     "lists_none_found": "Không tìm thấy danh sách nào",
     "renderer_error": "Lỗi trình hiển thị",
+    "tweet_unavailable": "Bài đăng này không khả dụng trên X.",
     "upload_file": "Tải tệp lên",
     "saved": "Đã lưu",
     "saving": "Đang lưu…",
@@ -1788,5 +1861,54 @@
     "go_back": "Quay lại",
     "go_home": "Về trang chủ",
     "try_again": "Thử lại"
+  },
+  "oauth": {
+    "authorize_client": "Cấp quyền cho {{client}}",
+    "wants_access": "{{client}} muốn truy cập tài khoản Karakeep của bạn ({{email}}).",
+    "this_will_allow": "Ứng dụng này sẽ có thể:",
+    "permissions": {
+      "karakeep": "Đọc và sửa đổi dấu trang, danh sách, thẻ và đánh dấu của bạn, đồng thời xem các tệp đính kèm",
+      "profile": "Xem tên và ảnh hồ sơ của bạn",
+      "email": "Xem địa chỉ email của bạn",
+      "offline_access": "Duy trì kết nối mà không yêu cầu bạn đăng nhập lại"
+    },
+    "application": "Ứng dụng: {{uri}}",
+    "redirect_to": "Bạn sẽ được chuyển về: {{host}}",
+    "trust_warning": "Chỉ cho phép những ứng dụng bạn tin tưởng.",
+    "allow": "Cho phép",
+    "allowing": "Đang cho phép...",
+    "deny": "Từ chối",
+    "denying": "Đang từ chối...",
+    "invalid_request": "Yêu cầu không hợp lệ",
+    "invalid_request_description": "Yêu cầu cấp quyền này không hợp lệ hoặc đã hết hạn. Hãy bắt đầu lại từ ứng dụng đã đưa bạn đến đây."
+  },
+  "onboarding": {
+    "title": "Cách Karakeep hoạt động",
+    "back": "Quay lại",
+    "continue": "Tiếp tục",
+    "add_bookmark": "Thêm dấu trang mẫu",
+    "page_label": "Trang {{page}} trên {{total}}",
+    "save_title": "Giữ lại những gì bạn tìm thấy",
+    "save_body": "Lưu liên kết, ghi chú, ảnh và PDF ở một nơi, sẵn sàng khi bạn cần.",
+    "auto_tags_title": "Thẻ được gắn tự động",
+    "auto_tags_body": "AI đọc những gì bạn lưu và gắn thẻ theo chủ đề. Bạn vẫn có thể tự thêm hoặc xóa thẻ.",
+    "tags_title": "Gắn thẻ theo chủ đề",
+    "tags_body": "Thẻ cho biết dấu trang nói về điều gì. Khi bật gắn thẻ bằng AI, Karakeep sẽ tự thêm thẻ cho bạn.",
+    "lists_title": "Danh sách là tùy bạn",
+    "lists_body": "Tạo danh sách cho chuyến đi, dự án hoặc sở thích. Một dấu trang có thể nằm trong nhiều danh sách cùng lúc.",
+    "smart_lists_title": "Thủ công hoặc thông minh",
+    "smart_lists_body": "Bạn chọn những gì đưa vào danh sách thủ công. Danh sách thông minh tự thêm mọi thứ khớp với bộ lọc, chẳng hạn như #ramen.",
+    "apps_title": "Lưu từ mọi nơi",
+    "apps_body": "Tải ứng dụng di động và tiện ích mở rộng.",
+    "first_bookmark_title": "Xem thử cách hoạt động",
+    "first_bookmark_body": "Thêm một dấu trang mẫu và xem Karakeep lưu trang cho bạn.",
+    "first_bookmark_auto_tags_body": "Thêm một dấu trang mẫu và xem Karakeep lưu trang và gắn thẻ cho bạn.",
+    "sample_bookmark": "Quán ramen ngon nhất Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "nhật bản",
+    "sample_tag_travel": "du lịch",
+    "sample_tag_food": "ẩm thực",
+    "sample_list_trip": "Chuyến đi Nhật Bản",
+    "sample_list_food": "Quán ăn muốn thử"
   }
 }

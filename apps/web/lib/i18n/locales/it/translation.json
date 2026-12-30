@@ -454,7 +454,7 @@
           },
           "lists": {
             "label": "Liste",
-            "description": "Gestisci le liste e l'appartenenza alle liste."
+            "description": "Gestisci le liste e l'appartenenza alle liste. La condivisione e le liste intelligenti richiedono anche l'accesso in lettura ai segnalibri."
           },
           "prompts": {
             "label": "Prompt",
@@ -525,6 +525,18 @@
       "key_shown_once": "Non potrai più visualizzare questa chiave.",
       "copy_failed": "Impossibile copiare la chiave. I browser consentono di copiare solo dalle pagine https, quindi selezionala e copiala manualmente.",
       "your_key": "La tua chiave API"
+    },
+    "connected_apps": {
+      "connected_apps": "App collegate",
+      "page_description": "Le app che possono accedere al tuo account Karakeep.",
+      "no_apps": "Nessuna app collegata",
+      "no_apps_description": "Le app a cui consenti di accedere al tuo account compaiono qui.",
+      "website": "Sito web",
+      "connected": "Collegata il",
+      "disconnect": "Scollega",
+      "disconnect_title": "Scollegare l'app?",
+      "disconnect_description": "\"{{name}}\" perde subito l'accesso al tuo account. Per usarla di nuovo, ricollegala dall'app.",
+      "disconnected": "App scollegata"
     },
     "manage_assets": {
       "no_assets": "Ancora nessun allegato",
@@ -756,7 +768,27 @@
       "pro_feature_bookmarks": "50.000 segnalibri",
       "pro_feature_storage": "50 GB di spazio di archiviazione",
       "pro_feature_ai_tagging": "Tagging basato su IA",
-      "pro_feature_full_text_search": "Ricerca full-text"
+      "pro_feature_full_text_search": "Ricerca full-text",
+      "referrals": {
+        "title": "Invita un amico",
+        "description": "Condividi il tuo link di invito. Quando un amico si abbona al piano a pagamento, dopo {{days}} giorni ricevi 1 mese gratuito in più sul tuo abbonamento.",
+        "description_short": "Condividi il tuo link di invito e ottieni mesi gratuiti quando i tuoi amici si abbonano.",
+        "your_link": "Il tuo link di invito",
+        "copy_link": "Copia link",
+        "copied": "Copiato",
+        "link_copied": "Link di invito copiato negli appunti",
+        "free_months_earned": "Mesi gratuiti ottenuti",
+        "pending_referrals": "In sospeso",
+        "ineligible_free": "Abbonati al piano a pagamento per avere il tuo link di invito e ottenere mesi gratuiti.",
+        "ineligible_in_app": "Al momento i link di invito sono disponibili per gli abbonamenti fatturati sul web.",
+        "ineligible_custom_tier": "I premi per gli inviti non sono disponibili con i piani personalizzati.",
+        "ineligible_payment_failed": "Aggiorna il metodo di pagamento per riattivare i premi per gli inviti.",
+        "ineligible_canceled": "Riabbonati per riattivare il tuo link di invito e ottenere mesi gratuiti.",
+        "invite_page_title": "Hai ricevuto un invito a Karakeep",
+        "invite_page_description": "L'app per salvare qualsiasi cosa nei segnalibri, con tag AI e ricerca full-text.",
+        "invite_page_cta": "Continua con la registrazione",
+        "signup_referred_notice": "Hai ricevuto l'invito di un amico."
+      }
     },
     "import_sessions": {
       "title": "Sessioni di importazione",
@@ -1088,6 +1120,9 @@
       "delete_user_confirm_description": "Eliminare \"{{name}}\"? Questa operazione non può essere annullata.",
       "unlimited": "Illimitato",
       "edit_user": "Modifica utente",
+      "blocked": "Bloccato",
+      "block_user": "Blocca utente",
+      "block_user_description": "Disconnette l'utente e disattiva l'accesso, le chiavi API e le app collegate finché non lo sblocchi. I suoi dati vengono conservati.",
       "bookmark_quota": "Quota segnalibri",
       "storage_quota_bytes": "Quota di archiviazione (byte)"
     },
@@ -1154,6 +1189,21 @@
       "email_address": "Indirizzo email",
       "send_invitation": "Invia invito",
       "revoke_confirmation": "Revocare l'invito per {{email}}? Questa operazione non può essere annullata."
+    },
+    "misconfigurations": {
+      "title": "Impostazioni consigliate",
+      "description": "Le impostazioni che consigliamo per questo server.",
+      "notice_one": "{{count}} impostazione consigliata non è configurata su questo server.",
+      "notice_other": "{{count}} impostazioni consigliate non sono configurate su questo server.",
+      "notice_many": "{{count}} di impostazioni consigliate non sono configurate su questo server.",
+      "review": "Controlla",
+      "all_set": "Tutte le impostazioni consigliate sono configurate.",
+      "how_to_fix": "Imposta questa variabile d'ambiente e riavvia il server:",
+      "learn_more": "Scopri di più",
+      "db_wal_mode": {
+        "title": "Modalità WAL del database",
+        "description": "La modalità WAL rende il database più veloce e consente le letture durante le scritture. Attivala, a meno che il database non si trovi su un'unità di rete."
+      }
     }
   },
   "options": {
@@ -1168,8 +1218,20 @@
   },
   "lists": {
     "all_lists": "Tutte le liste",
+    "sort": "Ordina liste",
+    "order": {
+      "asc": "Nome A–Z",
+      "desc": "Nome Z–A",
+      "count": "Più segnalibri",
+      "custom": "Ordine personalizzato…"
+    },
+    "move_up": "Sposta {{list}} in alto",
+    "move_down": "Sposta {{list}} in basso",
+    "done": "Fine",
     "favourites": "Preferiti",
     "new_list": "Nuova lista",
+    "create_new": "Crea nuova lista",
+    "create_named": "Crea \"{{name}}\"",
     "new_nested_list": "Nuova sottolista",
     "search_query_help": "Ulteriori informazioni sul linguaggio delle query di ricerca.",
     "manual_list": "Lista manuale",
@@ -1210,6 +1272,7 @@
       "view": "Visualizza collaboratori",
       "collaborators": "Collaboratori",
       "add": "Aggiungi collaboratore",
+      "added_by": "Aggiunto da {{name}}",
       "current": "Collaboratori attuali",
       "enter_email": "Inserisci indirizzo email",
       "please_enter_email": "Inserisci un indirizzo email",
@@ -1299,6 +1362,8 @@
     },
     "choose_icon": "Scegli un'icona",
     "clear_parent": "Rimuovi lista principale",
+    "change_parent": "Cambia lista principale",
+    "change_parent_description": "Cambia solo la posizione in cui vedi tu la lista.",
     "create_list": "Crea lista",
     "icon_label": "Icona",
     "name_placeholder": "Nome della lista",
@@ -1411,6 +1476,7 @@
     "lists_search": "Cerca liste…",
     "lists_none_found": "Nessuna lista trovata",
     "renderer_error": "Errore di rendering",
+    "tweet_unavailable": "Questo post non è disponibile su X.",
     "upload_file": "Carica file",
     "saved": "Salvato",
     "saving": "Salvataggio…",
@@ -1473,6 +1539,7 @@
       "deleted": "Allegato eliminato"
     },
     "bookmarks": {
+      "saved": "Segnalibro salvato",
       "updated": "Segnalibro aggiornato",
       "deleted": "Segnalibro eliminato",
       "refetch": "Nuova scansione messa in coda",
@@ -1511,6 +1578,13 @@
       "updated": "Tag aggiornato",
       "failed_to_update": "Impossibile aggiornare il tag"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Hai usato il tuo {{count, number}} segnalibro gratuito",
+    "free_used_other": "Hai usato i tuoi {{count, number}} segnalibri gratuiti",
+    "free_used_many": "Hai usato i tuoi {{count, number}} di segnalibri gratuiti",
+    "reached": "Hai raggiunto il tuo limite di {{quota, number}} segnalibri",
+    "upgrade": "Esegui l'upgrade"
   },
   "cleanups": {
     "cleanups": "Pulizie",
@@ -1605,6 +1679,9 @@
     "mode_semantic": "Semantica",
     "mode_semantic_description": "Trova segnalibri concettualmente simili, anche senza parole condivise. Più lenta della ricerca per parola chiave.",
     "short_placeholder": "Cerca…",
+    "in_collection": "Cerca in {{name}}",
+    "in_shared_list": "Cerca i tuoi segnalibri in {{name}}",
+    "search_all": "Cerca in tutti i segnalibri",
     "query_language_help": "Guida al linguaggio delle query di ricerca",
     "not_configured_title": "La ricerca non è configurata su questo server",
     "not_configured_description": "La ricerca full-text richiede Meilisearch. Imposta MEILI_ADDR nella configurazione del server per attivarla.",
@@ -1839,5 +1916,54 @@
     "go_back": "Torna indietro",
     "go_home": "Vai alla home",
     "try_again": "Riprova"
+  },
+  "oauth": {
+    "authorize_client": "Autorizza {{client}}",
+    "wants_access": "{{client}} vuole accedere al tuo account Karakeep ({{email}}).",
+    "this_will_allow": "Potrà:",
+    "permissions": {
+      "karakeep": "Leggere e modificare i tuoi segnalibri, liste, tag ed evidenziazioni, e visualizzare i relativi file allegati",
+      "profile": "Vedere il tuo nome e la tua immagine del profilo",
+      "email": "Vedere il tuo indirizzo email",
+      "offline_access": "Mantenere l'accesso senza chiederti di accedere di nuovo"
+    },
+    "application": "Applicazione: {{uri}}",
+    "redirect_to": "Verrai reindirizzato a: {{host}}",
+    "trust_warning": "Consenti l'accesso solo alle applicazioni di cui ti fidi.",
+    "allow": "Consenti",
+    "allowing": "Autorizzazione in corso...",
+    "deny": "Rifiuta",
+    "denying": "Rifiuto in corso...",
+    "invalid_request": "Richiesta non valida",
+    "invalid_request_description": "Questa richiesta di autorizzazione non è valida o è scaduta. Ricomincia dall'applicazione che ti ha portato qui."
+  },
+  "onboarding": {
+    "title": "Come funziona Karakeep",
+    "back": "Indietro",
+    "continue": "Continua",
+    "add_bookmark": "Aggiungi un segnalibro di esempio",
+    "page_label": "Pagina {{page}} di {{total}}",
+    "save_title": "Conserva ciò che trovi",
+    "save_body": "Salva link, note, foto e PDF in un unico posto, pronti per quando ti servono.",
+    "auto_tags_title": "I tag sono automatici",
+    "auto_tags_body": "L'AI legge ciò che salvi e assegna i tag in base all'argomento. Puoi sempre aggiungere o rimuovere tag da te.",
+    "tags_title": "Tag per argomento",
+    "tags_body": "I tag dicono di cosa parla un segnalibro. Se i tag AI sono attivi, Karakeep li aggiunge per te.",
+    "lists_title": "Le liste le decidi tu",
+    "lists_body": "Crea liste per viaggi, progetti o hobby. Un segnalibro può stare in più liste contemporaneamente.",
+    "smart_lists_title": "Manuale o intelligente",
+    "smart_lists_body": "In una lista manuale scegli tu cosa inserire. Una lista intelligente si riempie da sola con tutto ciò che corrisponde a un filtro, come #ramen.",
+    "apps_title": "Salva da qualsiasi posto",
+    "apps_body": "Scarica l'app mobile e le estensioni.",
+    "first_bookmark_title": "Guardalo in azione",
+    "first_bookmark_body": "Aggiungi un segnalibro di esempio e guarda Karakeep salvare la pagina per te.",
+    "first_bookmark_auto_tags_body": "Aggiungi un segnalibro di esempio e guarda Karakeep salvare la pagina e assegnarle i tag per te.",
+    "sample_bookmark": "Il miglior ramen di Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "giappone",
+    "sample_tag_travel": "viaggi",
+    "sample_tag_food": "cibo",
+    "sample_list_trip": "Viaggio in Giappone",
+    "sample_list_food": "Dove mangiare"
   }
 }

@@ -400,7 +400,7 @@
           },
           "lists": {
             "label": "列表",
-            "description": "管理列表和列表成员身份。"
+            "description": "管理列表和列表成员身份。共享和智能列表还需要书签的读取权限。"
           },
           "prompts": {
             "label": "提示词",
@@ -1002,6 +1002,9 @@
       "delete_user_confirm_description": "删除“{{name}}”？此操作无法撤销。",
       "unlimited": "无限制",
       "edit_user": "编辑用户",
+      "blocked": "已封禁",
+      "block_user": "封禁用户",
+      "block_user_description": "将该用户退出登录，并在解除封禁前停用其登录、API 密钥和已连接的应用。用户数据会保留。",
       "bookmark_quota": "书签配额",
       "storage_quota_bytes": "存储配额（字节）"
     },
@@ -1082,6 +1085,16 @@
   },
   "lists": {
     "all_lists": "所有列表",
+    "sort": "列表排序",
+    "order": {
+      "asc": "名称 A–Z",
+      "desc": "名称 Z–A",
+      "count": "书签最多",
+      "custom": "自定义顺序…"
+    },
+    "move_up": "上移 {{list}}",
+    "move_down": "下移 {{list}}",
+    "done": "完成",
     "favourites": "收藏",
     "new_list": "新建列表",
     "new_nested_list": "新建嵌套列表",
@@ -1210,6 +1223,8 @@
     },
     "choose_icon": "选择图标",
     "clear_parent": "清除父级列表",
+    "change_parent": "更改父级列表",
+    "change_parent_description": "这只会改变该列表在你这里的显示位置。",
     "create_list": "创建列表",
     "icon_label": "图标",
     "name_placeholder": "列表名称",
@@ -1448,6 +1463,7 @@
       "deleted": "附件已删除"
     },
     "bookmarks": {
+      "saved": "书签已保存",
       "updated": "书签已更新",
       "deleted": "书签已删除",
       "refetch": "重新抓取已加入队列",
@@ -1480,6 +1496,11 @@
       "updated": "标签已更新",
       "failed_to_update": "更新标签失败"
     }
+  },
+  "bookmark_limit": {
+    "free_used_other": "你已用完 {{count, number}} 个免费书签",
+    "reached": "你已达到 {{quota, number}} 个书签的上限",
+    "upgrade": "升级"
   },
   "cleanups": {
     "cleanups": "清理",
@@ -1788,5 +1809,34 @@
     "go_back": "返回",
     "go_home": "返回主页",
     "try_again": "重试"
+  },
+  "onboarding": {
+    "title": "Karakeep 使用指南",
+    "back": "返回",
+    "continue": "继续",
+    "add_bookmark": "添加示例书签",
+    "page_label": "第 {{page}} 页，共 {{total}} 页",
+    "save_title": "留住你的发现",
+    "save_body": "将链接、笔记、照片和 PDF 保存在一处，需要时随时可用。",
+    "auto_tags_title": "自动添加标签",
+    "auto_tags_body": "AI 会阅读你保存的内容，并按主题添加标签。你仍可自行添加或移除标签。",
+    "tags_title": "按主题添加标签",
+    "tags_body": "标签说明书签的主题。开启 AI 标签后，Karakeep 会自动为你添加。",
+    "lists_title": "列表由你决定",
+    "lists_body": "为旅行、项目或爱好创建列表。一个书签可以同时放在多个列表中。",
+    "smart_lists_title": "手动或智能",
+    "smart_lists_body": "手动列表的内容由你选择。智能列表会自动收入所有符合筛选条件的内容，例如 #拉面。",
+    "apps_title": "随处保存",
+    "apps_body": "获取移动应用和浏览器扩展。",
+    "first_bookmark_title": "实际体验一下",
+    "first_bookmark_body": "添加一个示例书签，看看 Karakeep 如何为你保存页面。",
+    "first_bookmark_auto_tags_body": "添加一个示例书签，看看 Karakeep 如何为你保存页面并添加标签。",
+    "sample_bookmark": "京都最好吃的拉面",
+    "sample_tag_ramen": "拉面",
+    "sample_tag_japan": "日本",
+    "sample_tag_travel": "旅行",
+    "sample_tag_food": "美食",
+    "sample_list_trip": "日本之旅",
+    "sample_list_food": "想去的餐厅"
   }
 }

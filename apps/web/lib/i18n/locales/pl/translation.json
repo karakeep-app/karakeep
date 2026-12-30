@@ -406,7 +406,7 @@
           },
           "lists": {
             "label": "Listy",
-            "description": "Zarządzaj listami i członkostwem w listach."
+            "description": "Zarządzaj listami i członkostwem w listach. Udostępnianie i listy inteligentne wymagają też dostępu do odczytu zakładek."
           },
           "prompts": {
             "label": "Polecenia",
@@ -477,6 +477,18 @@
       "key_shown_once": "Nie będzie można ponownie zobaczyć tego klucza.",
       "copy_failed": "Nie udało się skopiować klucza. Przeglądarki pozwalają kopiować tylko na stronach https, więc zaznacz go i skopiuj ręcznie.",
       "your_key": "Twój klucz API"
+    },
+    "connected_apps": {
+      "connected_apps": "Połączone aplikacje",
+      "page_description": "Aplikacje, które mają dostęp do Twojego konta Karakeep.",
+      "no_apps": "Brak połączonych aplikacji",
+      "no_apps_description": "Tutaj pojawią się aplikacje, którym zezwolisz na dostęp do konta.",
+      "website": "Witryna",
+      "connected": "Połączono",
+      "disconnect": "Odłącz",
+      "disconnect_title": "Odłączyć aplikację?",
+      "disconnect_description": "„{{name}}” od razu utraci dostęp do Twojego konta. Aby znów korzystać z tej aplikacji, połącz ją ponownie z jej poziomu.",
+      "disconnected": "Odłączono aplikację"
     },
     "broken_links": {
       "broken_links": "Uszkodzone linki",
@@ -766,7 +778,27 @@
       "pro_feature_bookmarks": "50 000 zakładek",
       "pro_feature_storage": "50 GB miejsca",
       "pro_feature_ai_tagging": "Tagowanie oparte na AI",
-      "pro_feature_full_text_search": "Przeszukiwanie pełnotekstowe"
+      "pro_feature_full_text_search": "Przeszukiwanie pełnotekstowe",
+      "referrals": {
+        "title": "Poleć znajomemu",
+        "description": "Udostępnij swój link polecający. Gdy znajomy wykupi plan płatny, po {{days}} dniach dodamy 1 darmowy miesiąc do Twojej subskrypcji.",
+        "description_short": "Udostępniaj swój link polecający i zyskuj darmowe miesiące, gdy znajomi wykupią subskrypcję.",
+        "your_link": "Twój link polecający",
+        "copy_link": "Kopiuj link",
+        "copied": "Skopiowano",
+        "link_copied": "Skopiowano link polecający do schowka",
+        "free_months_earned": "Zdobyte darmowe miesiące",
+        "pending_referrals": "Oczekujące",
+        "ineligible_free": "Wykup plan płatny, aby otrzymać link polecający i zyskiwać darmowe miesiące.",
+        "ineligible_in_app": "Linki polecające są obecnie dostępne tylko dla subskrypcji opłacanych przez stronę internetową.",
+        "ineligible_custom_tier": "Nagrody za polecenia nie są dostępne w planach niestandardowych.",
+        "ineligible_payment_failed": "Zaktualizuj metodę płatności, aby znów otrzymywać nagrody za polecenia.",
+        "ineligible_canceled": "Wznów subskrypcję, aby ponownie aktywować link polecający i zyskiwać darmowe miesiące.",
+        "invite_page_title": "Masz zaproszenie do Karakeep",
+        "invite_page_description": "Aplikacja, w której zapiszesz w zakładkach wszystko, z tagowaniem AI i wyszukiwaniem pełnotekstowym.",
+        "invite_page_cta": "Przejdź do rejestracji",
+        "signup_referred_notice": "Masz zaproszenie od znajomego."
+      }
     },
     "import_sessions": {
       "title": "Sesje importu",
@@ -939,6 +971,9 @@
       "delete_user_confirm_description": "Usunąć „{{name}}”? Tej operacji nie można cofnąć.",
       "unlimited": "Nielimitowane",
       "edit_user": "Edytuj użytkownika",
+      "blocked": "Zablokowany",
+      "block_user": "Zablokuj użytkownika",
+      "block_user_description": "Wylogowuje użytkownika i wyłącza logowanie, klucze API oraz połączone aplikacje do czasu odblokowania. Dane użytkownika zostają zachowane.",
       "bookmark_quota": "Limit zakładek",
       "storage_quota_bytes": "Limit miejsca (bajty)"
     },
@@ -1092,6 +1127,22 @@
       "email_address": "Adres e-mail",
       "send_invitation": "Wyślij zaproszenie",
       "revoke_confirmation": "Unieważnić zaproszenie dla {{email}}? Tej operacji nie można cofnąć."
+    },
+    "misconfigurations": {
+      "title": "Zalecane ustawienia",
+      "description": "Ustawienia, które zalecamy dla tego serwera.",
+      "notice_one": "{{count}} zalecane ustawienie nie jest skonfigurowane na tym serwerze.",
+      "notice_other": "{{count}} zalecanego ustawienia nie jest skonfigurowane na tym serwerze.",
+      "notice_few": "{{count}} zalecane ustawienia nie są skonfigurowane na tym serwerze.",
+      "notice_many": "{{count}} zalecanych ustawień nie jest skonfigurowanych na tym serwerze.",
+      "review": "Sprawdź",
+      "all_set": "Wszystkie zalecane ustawienia są skonfigurowane.",
+      "how_to_fix": "Ustaw tę zmienną środowiskową i uruchom serwer ponownie:",
+      "learn_more": "Dowiedz się więcej",
+      "db_wal_mode": {
+        "title": "Tryb WAL bazy danych",
+        "description": "Tryb WAL przyspiesza bazę danych i pozwala odczytywać dane w trakcie zapisu. Włącz go, chyba że baza danych znajduje się na dysku sieciowym."
+      }
     }
   },
   "tags": {
@@ -1246,6 +1297,7 @@
       "deleted": "Usunięto listę"
     },
     "bookmarks": {
+      "saved": "Zapisano zakładkę",
       "updated": "Zaktualizowano zakładkę",
       "deleted": "Usunięto zakładkę",
       "refetch": "Ponowne skanowanie dodane do kolejki",
@@ -1282,6 +1334,14 @@
       "failed_to_update": "Nie udało się zaktualizować tagu"
     }
   },
+  "bookmark_limit": {
+    "free_used_one": "Wykorzystano {{count, number}} darmową zakładkę",
+    "free_used_other": "Wykorzystano {{count, number}} darmowej zakładki",
+    "free_used_few": "Wykorzystano {{count, number}} darmowe zakładki",
+    "free_used_many": "Wykorzystano {{count, number}} darmowych zakładek",
+    "reached": "Osiągnięto limit zakładek: {{quota, number}}",
+    "upgrade": "Ulepsz plan"
+  },
   "layouts": {
     "masonry": "Mozaika",
     "grid": "Siatka",
@@ -1300,8 +1360,20 @@
   },
   "lists": {
     "all_lists": "Wszystkie listy",
+    "sort": "Sortuj listy",
+    "order": {
+      "asc": "Nazwa A–Z",
+      "desc": "Nazwa Z–A",
+      "count": "Najwięcej zakładek",
+      "custom": "Własna kolejność…"
+    },
+    "move_up": "Przenieś listę {{list}} w górę",
+    "move_down": "Przenieś listę {{list}} w dół",
+    "done": "Gotowe",
     "favourites": "Ulubione",
     "new_list": "Nowa lista",
+    "create_new": "Utwórz nową listę",
+    "create_named": "Utwórz „{{name}}”",
     "new_nested_list": "Nowa zagnieżdżona lista",
     "manual_list": "Lista ręczna",
     "smart_list": "Inteligentna lista",
@@ -1342,6 +1414,7 @@
       "view": "Pokaż współpracowników",
       "collaborators": "Współpracownicy",
       "add": "Dodaj współpracownika",
+      "added_by": "Dodane przez: {{name}}",
       "current": "Obecni współpracownicy",
       "enter_email": "Wprowadź adres e-mail",
       "please_enter_email": "Wprowadź adres e-mail.",
@@ -1434,6 +1507,8 @@
     },
     "choose_icon": "Wybierz ikonę",
     "clear_parent": "Wyczyść listę nadrzędną",
+    "change_parent": "Zmień listę nadrzędną",
+    "change_parent_description": "Zmienia to położenie listy tylko u Ciebie.",
     "create_list": "Utwórz listę",
     "icon_label": "Ikona",
     "name_placeholder": "Nazwa listy",
@@ -1511,6 +1586,7 @@
     "lists_search": "Szukaj list…",
     "lists_none_found": "Nie znaleziono list",
     "renderer_error": "Błąd renderowania",
+    "tweet_unavailable": "Ten post jest niedostępny w serwisie X.",
     "upload_file": "Prześlij plik",
     "saved": "Zapisano",
     "saving": "Zapisywanie…",
@@ -1642,6 +1718,9 @@
     "mode_semantic": "Semantyczny",
     "mode_semantic_description": "Znajdź zakładki podobne koncepcyjnie, nawet bez wspólnych słów. Wolniejsze niż wyszukiwanie słów kluczowych.",
     "short_placeholder": "Szukaj…",
+    "in_collection": "Szukaj w {{name}}",
+    "in_shared_list": "Szukaj swoich zakładek w {{name}}",
+    "search_all": "Szukaj we wszystkich zakładkach",
     "query_language_help": "Pomoc dotycząca języka zapytań",
     "not_configured_title": "Wyszukiwanie nie jest skonfigurowane na tym serwerze",
     "not_configured_description": "Wyszukiwanie pełnotekstowe wymaga Meilisearch. Ustaw MEILI_ADDR w konfiguracji serwera, aby je włączyć.",
@@ -1866,5 +1945,54 @@
     "go_back": "Wróć",
     "go_home": "Przejdź do strony głównej",
     "try_again": "Spróbuj ponownie"
+  },
+  "oauth": {
+    "authorize_client": "Autoryzuj: {{client}}",
+    "wants_access": "{{client}} prosi o dostęp do Twojego konta Karakeep ({{email}}).",
+    "this_will_allow": "Aplikacja będzie mogła:",
+    "permissions": {
+      "karakeep": "Odczytywać i zmieniać Twoje zakładki, listy, tagi i wyróżnienia oraz wyświetlać załączone do nich pliki",
+      "profile": "Zobaczyć Twoje imię i zdjęcie profilowe",
+      "email": "Zobaczyć Twój adres e-mail",
+      "offline_access": "Zachować połączenie bez ponownego logowania"
+    },
+    "application": "Aplikacja: {{uri}}",
+    "redirect_to": "Potem nastąpi powrót do: {{host}}",
+    "trust_warning": "Zezwalaj tylko aplikacjom, którym ufasz.",
+    "allow": "Zezwól",
+    "allowing": "Zezwalanie...",
+    "deny": "Odmów",
+    "denying": "Odmawianie...",
+    "invalid_request": "Nieprawidłowe żądanie",
+    "invalid_request_description": "To żądanie autoryzacji jest nieprawidłowe lub wygasło. Zacznij od nowa w aplikacji, która Cię tu skierowała."
+  },
+  "onboarding": {
+    "title": "Jak działa Karakeep",
+    "back": "Wstecz",
+    "continue": "Kontynuuj",
+    "add_bookmark": "Dodaj przykładową zakładkę",
+    "page_label": "Strona {{page}} z {{total}}",
+    "save_title": "Zachowaj to, co znajdziesz",
+    "save_body": "Zapisuj linki, notatki, zdjęcia i pliki PDF w jednym miejscu, aby mieć je zawsze pod ręką.",
+    "auto_tags_title": "Tagi dodają się same",
+    "auto_tags_body": "AI czyta to, co zapisujesz, i dodaje tagi według tematu. Nadal możesz samodzielnie dodawać i usuwać tagi.",
+    "tags_title": "Tagi według tematów",
+    "tags_body": "Tagi mówią, czego dotyczy zakładka. Gdy tagowanie AI jest włączone, Karakeep doda je za Ciebie.",
+    "lists_title": "Listy zależą od Ciebie",
+    "lists_body": "Twórz listy dla podróży, projektów lub hobby. Zakładka może być na kilku listach jednocześnie.",
+    "smart_lists_title": "Ręczne lub inteligentne",
+    "smart_lists_body": "Do listy ręcznej zakładki dodajesz samodzielnie. Lista inteligentna sama zbiera wszystko, co pasuje do filtra, na przykład #ramen.",
+    "apps_title": "Zapisuj z dowolnego miejsca",
+    "apps_body": "Pobierz aplikację mobilną i rozszerzenia.",
+    "first_bookmark_title": "Zobacz, jak to działa",
+    "first_bookmark_body": "Dodaj przykładową zakładkę i zobacz, jak Karakeep zapisuje stronę.",
+    "first_bookmark_auto_tags_body": "Dodaj przykładową zakładkę i zobacz, jak Karakeep zapisuje stronę i dodaje tagi.",
+    "sample_bookmark": "Najlepszy ramen w Kioto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japonia",
+    "sample_tag_travel": "podróże",
+    "sample_tag_food": "jedzenie",
+    "sample_list_trip": "Podróż do Japonii",
+    "sample_list_food": "Gdzie zjeść"
   }
 }

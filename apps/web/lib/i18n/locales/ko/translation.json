@@ -246,6 +246,9 @@
     "mode_semantic": "시맨틱",
     "mode_semantic_description": "공통 단어가 없어도 개념적으로 유사한 북마크를 찾습니다. 키워드 검색보다 느립니다.",
     "short_placeholder": "검색…",
+    "in_collection": "{{name}}에서 검색",
+    "in_shared_list": "{{name}}에서 내 북마크 검색",
+    "search_all": "모든 북마크 검색",
     "query_language_help": "검색 쿼리 언어 도움말",
     "not_configured_title": "이 서버에 검색이 구성되어 있지 않습니다",
     "not_configured_description": "전체 텍스트 검색에는 Meilisearch가 필요합니다. 서버 구성에서 MEILI_ADDR을 설정하여 활성화하세요.",
@@ -302,6 +305,7 @@
     "lists_search": "목록 검색…",
     "lists_none_found": "목록을 찾을 수 없습니다",
     "renderer_error": "렌더러 오류",
+    "tweet_unavailable": "이 게시물은 X에서 볼 수 없습니다.",
     "upload_file": "파일 업로드",
     "saved": "저장됨",
     "saving": "저장 중…",
@@ -447,6 +451,7 @@
       "deleted": "첨부 파일이 삭제되었습니다"
     },
     "bookmarks": {
+      "saved": "북마크를 저장했습니다",
       "updated": "북마크가 업데이트되었습니다",
       "deleted": "북마크가 삭제되었습니다",
       "refetch": "다시 크롤링이 대기열에 추가되었습니다",
@@ -479,6 +484,11 @@
       "updated": "태그가 업데이트되었습니다",
       "failed_to_update": "태그 업데이트 실패"
     }
+  },
+  "bookmark_limit": {
+    "free_used_other": "무료 북마크 {{count, number}}개를 모두 사용했습니다",
+    "reached": "북마크 한도 {{quota, number}}개에 도달했습니다",
+    "upgrade": "업그레이드"
   },
   "cleanups": {
     "cleanups": "정리",
@@ -559,7 +569,7 @@
           },
           "lists": {
             "label": "리스트",
-            "description": "리스트 및 리스트 구성원을 관리합니다."
+            "description": "리스트 및 리스트 구성원을 관리합니다. 공유 및 스마트 리스트에는 북마크 읽기 권한도 필요합니다."
           },
           "prompts": {
             "label": "프롬프트",
@@ -630,6 +640,18 @@
       "key_shown_once": "이 키는 다시 볼 수 없습니다.",
       "copy_failed": "키를 복사하지 못했습니다. 브라우저는 https 페이지에서만 복사를 허용하므로 키를 선택해 직접 복사하세요.",
       "your_key": "내 API 키"
+    },
+    "connected_apps": {
+      "connected_apps": "연결된 앱",
+      "page_description": "내 Karakeep 계정에 액세스할 수 있는 앱입니다.",
+      "no_apps": "연결된 앱 없음",
+      "no_apps_description": "계정 액세스를 허용한 앱이 여기에 표시됩니다.",
+      "website": "웹사이트",
+      "connected": "연결 날짜",
+      "disconnect": "연결 해제",
+      "disconnect_title": "앱 연결을 해제할까요?",
+      "disconnect_description": "\"{{name}}\" 앱이 즉시 계정에 액세스할 수 없게 됩니다. 다시 사용하려면 해당 앱에서 연결하세요.",
+      "disconnected": "앱 연결이 해제되었습니다"
     },
     "webhooks": {
       "events": {
@@ -1101,7 +1123,27 @@
       "pro_feature_bookmarks": "북마크 50,000개",
       "pro_feature_storage": "50GB 저장 공간",
       "pro_feature_ai_tagging": "AI 기반 태그 지정",
-      "pro_feature_full_text_search": "전체 텍스트 검색"
+      "pro_feature_full_text_search": "전체 텍스트 검색",
+      "referrals": {
+        "title": "친구 추천",
+        "description": "추천 링크를 공유하세요. 친구가 유료 플랜을 구독하면 {{days}}일 후 내 구독에 무료 1개월이 추가됩니다.",
+        "description_short": "추천 링크를 공유하고 친구가 구독하면 무료 이용 기간을 받으세요.",
+        "your_link": "내 추천 링크",
+        "copy_link": "링크 복사",
+        "copied": "복사됨",
+        "link_copied": "추천 링크가 클립보드에 복사되었습니다",
+        "free_months_earned": "받은 무료 개월 수",
+        "pending_referrals": "대기 중",
+        "ineligible_free": "유료 플랜을 구독하면 추천 링크를 받고 무료 이용 기간을 얻을 수 있습니다.",
+        "ineligible_in_app": "추천 링크는 현재 웹에서 결제한 구독에만 제공됩니다.",
+        "ineligible_custom_tier": "맞춤형 플랜에서는 추천 보상을 받을 수 없습니다.",
+        "ineligible_payment_failed": "추천 보상을 다시 활성화하려면 결제 수단을 업데이트하세요.",
+        "ineligible_canceled": "다시 구독하면 추천 링크가 활성화되고 무료 이용 기간을 얻을 수 있습니다.",
+        "invite_page_title": "Karakeep에 초대받으셨습니다",
+        "invite_page_description": "AI 태그 지정과 전체 텍스트 검색을 갖춘, 무엇이든 저장하는 북마크 앱입니다.",
+        "invite_page_cta": "가입 계속하기",
+        "signup_referred_notice": "친구의 추천으로 오셨습니다."
+      }
     },
     "import_sessions": {
       "title": "가져오기 세션",
@@ -1274,6 +1316,9 @@
       "delete_user_confirm_description": "\"{{name}}\"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
       "unlimited": "무제한",
       "edit_user": "사용자 수정",
+      "blocked": "차단됨",
+      "block_user": "사용자 차단",
+      "block_user_description": "사용자를 로그아웃시키고, 차단을 해제할 때까지 로그인, API 키, 연결된 앱을 사용할 수 없게 합니다. 데이터는 유지됩니다.",
       "bookmark_quota": "북마크 할당량",
       "storage_quota_bytes": "저장 공간 할당량 (바이트)"
     },
@@ -1427,14 +1472,39 @@
       "email_address": "이메일 주소",
       "send_invitation": "초대장 보내기",
       "revoke_confirmation": "{{email}}에 대한 초대를 취소할까요? 이 작업은 되돌릴 수 없습니다."
+    },
+    "misconfigurations": {
+      "title": "권장 설정",
+      "description": "이 서버를 운영할 때 권장하는 설정입니다.",
+      "notice_other": "이 서버에 권장 설정 {{count}}개가 설정되어 있지 않습니다.",
+      "review": "검토하기",
+      "all_set": "모든 권장 설정이 완료되었습니다.",
+      "how_to_fix": "다음 환경 변수를 설정하고 서버를 다시 시작하세요:",
+      "learn_more": "자세히 알아보기",
+      "db_wal_mode": {
+        "title": "데이터베이스 WAL 모드",
+        "description": "WAL 모드를 사용하면 데이터베이스가 빨라지고 쓰는 중에도 읽을 수 있습니다. 데이터베이스가 네트워크 드라이브에 있는 경우가 아니라면 켜세요."
+      }
     }
   },
   "lists": {
     "smart_list": "스마트 목록",
     "search_query_help": "검색 질의어에 대해 더 알아보기.",
     "all_lists": "모든 목록",
+    "sort": "목록 정렬",
+    "order": {
+      "asc": "이름 A–Z",
+      "desc": "이름 Z–A",
+      "count": "북마크 많은 순",
+      "custom": "사용자 지정 순서…"
+    },
+    "move_up": "{{list}} 위로 이동",
+    "move_down": "{{list}} 아래로 이동",
+    "done": "완료",
     "favourites": "즐겨찾기",
     "new_list": "새 목록",
+    "create_new": "새 목록 만들기",
+    "create_named": "\"{{name}}\" 만들기",
     "edit_list": "목록 수정",
     "new_nested_list": "새 하위 목록",
     "parent_list": "상위 목록",
@@ -1473,6 +1543,7 @@
       "view": "협력자 보기",
       "collaborators": "협력자",
       "add": "협력자 추가",
+      "added_by": "추가한 사람: {{name}}",
       "current": "현재 협력자",
       "enter_email": "이메일 주소 입력",
       "please_enter_email": "이메일 주소를 입력해 주세요",
@@ -1559,6 +1630,8 @@
     },
     "choose_icon": "아이콘 선택",
     "clear_parent": "상위 목록 지우기",
+    "change_parent": "상위 목록 변경",
+    "change_parent_description": "내 화면에서 목록이 표시되는 위치만 바뀝니다.",
     "create_list": "목록 만들기",
     "icon_label": "아이콘",
     "name_placeholder": "목록 이름",
@@ -1788,5 +1861,54 @@
     "go_back": "뒤로 가기",
     "go_home": "홈으로 가기",
     "try_again": "다시 시도"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} 승인",
+    "wants_access": "{{client}}에서 내 Karakeep 계정({{email}})에 액세스하려고 합니다.",
+    "this_will_allow": "허용하면 다음 작업을 할 수 있습니다:",
+    "permissions": {
+      "karakeep": "북마크, 목록, 태그, 하이라이트 읽기 및 수정, 첨부 파일 보기",
+      "profile": "이름 및 프로필 사진 보기",
+      "email": "이메일 주소 보기",
+      "offline_access": "다시 로그인하지 않고 연결 유지"
+    },
+    "application": "애플리케이션: {{uri}}",
+    "redirect_to": "돌아갈 위치: {{host}}",
+    "trust_warning": "신뢰하는 애플리케이션만 허용하세요.",
+    "allow": "허용",
+    "allowing": "허용하는 중...",
+    "deny": "거부",
+    "denying": "거부하는 중...",
+    "invalid_request": "잘못된 요청",
+    "invalid_request_description": "이 승인 요청은 유효하지 않거나 만료되었습니다. 원래 애플리케이션에서 다시 시작하세요."
+  },
+  "onboarding": {
+    "title": "Karakeep 사용 방법",
+    "back": "뒤로",
+    "continue": "계속",
+    "add_bookmark": "샘플 북마크 추가",
+    "page_label": "{{total}}페이지 중 {{page}}페이지",
+    "save_title": "발견한 것을 간직하세요",
+    "save_body": "링크, 노트, 사진, PDF를 한곳에 저장하고 필요할 때 꺼내 보세요.",
+    "auto_tags_title": "태그는 자동으로",
+    "auto_tags_body": "AI가 저장한 내용을 읽고 주제별로 태그를 지정합니다. 직접 태그를 추가하거나 제거할 수도 있습니다.",
+    "tags_title": "주제별 태그",
+    "tags_body": "태그는 북마크가 무엇에 관한 것인지 알려 줍니다. AI 태그 지정을 켜면 Karakeep이 알아서 추가합니다.",
+    "lists_title": "목록은 원하는 대로",
+    "lists_body": "여행, 프로젝트, 취미 등 원하는 목록을 만드세요. 북마크 하나를 여러 목록에 넣을 수 있습니다.",
+    "smart_lists_title": "수동 또는 스마트",
+    "smart_lists_body": "수동 목록에 넣을 항목은 직접 고릅니다. 스마트 목록은 #라멘 같은 필터와 일치하는 모든 항목으로 자동으로 채워집니다.",
+    "apps_title": "어디서나 저장",
+    "apps_body": "모바일 앱과 확장 프로그램을 받으세요.",
+    "first_bookmark_title": "직접 확인해 보세요",
+    "first_bookmark_body": "샘플 북마크를 추가하고 Karakeep이 페이지를 저장하는 모습을 확인해 보세요.",
+    "first_bookmark_auto_tags_body": "샘플 북마크를 추가하고 Karakeep이 페이지를 저장하고 태그를 지정하는 모습을 확인해 보세요.",
+    "sample_bookmark": "교토 최고의 라멘 맛집",
+    "sample_tag_ramen": "라멘",
+    "sample_tag_japan": "일본",
+    "sample_tag_travel": "여행",
+    "sample_tag_food": "음식",
+    "sample_list_trip": "일본 여행",
+    "sample_list_food": "가 볼 맛집"
   }
 }

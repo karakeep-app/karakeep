@@ -87,6 +87,9 @@
       "delete_user_confirm_description": "Slette «{{name}}»? Dette kan ikke angres.",
       "unlimited": "Ubegrenset",
       "edit_user": "Rediger bruker",
+      "blocked": "Blokkert",
+      "block_user": "Blokker bruker",
+      "block_user_description": "Logger brukeren ut og deaktiverer innlogging, API-nøkler og tilkoblede apper til du opphever blokkeringen. Brukerens data beholdes.",
       "bookmark_quota": "Bokmerkekvote",
       "storage_quota_bytes": "Lagringskvote (byte)"
     },
@@ -240,6 +243,20 @@
       "email_address": "E-postadresse",
       "send_invitation": "Send invitasjon",
       "revoke_confirmation": "Trekke tilbake invitasjonen til {{email}}? Dette kan ikke angres."
+    },
+    "misconfigurations": {
+      "title": "Anbefalte innstillinger",
+      "description": "Innstillinger vi anbefaler for drift av denne serveren.",
+      "notice_one": "{{count}} anbefalt innstilling er ikke satt opp på denne serveren.",
+      "notice_other": "{{count}} anbefalte innstillinger er ikke satt opp på denne serveren.",
+      "review": "Se gjennom",
+      "all_set": "Alle anbefalte innstillinger er satt opp.",
+      "how_to_fix": "Angi denne miljøvariabelen og start serveren på nytt:",
+      "learn_more": "Finn ut mer",
+      "db_wal_mode": {
+        "title": "WAL-modus for databasen",
+        "description": "WAL-modus gjør databasen raskere og tillater lesing mens det skrives. Slå den på med mindre databasen ligger på en nettverksstasjon."
+      }
     }
   },
   "actions": {
@@ -543,7 +560,7 @@
           },
           "lists": {
             "label": "Lister",
-            "description": "Administrer lister og medlemskap i lister."
+            "description": "Administrer lister og medlemskap i lister. Deling og smartlister krever også lesetilgang til bokmerker."
           },
           "prompts": {
             "label": "Prompter",
@@ -614,6 +631,18 @@
       "key_shown_once": "Du vil ikke kunne se denne nøkkelen igjen.",
       "copy_failed": "Kunne ikke kopiere nøkkelen. Nettlesere tillater bare kopiering fra https-sider, så merk den og kopier den selv.",
       "your_key": "API-nøkkelen din"
+    },
+    "connected_apps": {
+      "connected_apps": "Tilkoblede apper",
+      "page_description": "Apper som har tilgang til Karakeep-kontoen din.",
+      "no_apps": "Ingen tilkoblede apper",
+      "no_apps_description": "Apper du gir tilgang til kontoen din, vises her.",
+      "website": "Nettsted",
+      "connected": "Tilkoblet",
+      "disconnect": "Koble fra",
+      "disconnect_title": "Koble fra appen?",
+      "disconnect_description": "«{{name}}» mister tilgangen til kontoen din med en gang. Hvis du vil bruke appen igjen, må du koble til fra appen.",
+      "disconnected": "Appen er koblet fra"
     },
     "webhooks": {
       "edit_webhook": "Rediger webhook",
@@ -920,7 +949,27 @@
       "pro_feature_bookmarks": "50 000 bokmerker",
       "pro_feature_storage": "50 GB lagring",
       "pro_feature_ai_tagging": "AI-drevet tagging",
-      "pro_feature_full_text_search": "Fulltekstsøk"
+      "pro_feature_full_text_search": "Fulltekstsøk",
+      "referrals": {
+        "title": "Verv en venn",
+        "description": "Del vervelenken din. Når en venn tegner Betalt-abonnementet, får du 1 gratis måned lagt til abonnementet ditt etter {{days}} dager.",
+        "description_short": "Del vervelenken din og få gratis måneder når venner abonnerer.",
+        "your_link": "Vervelenken din",
+        "copy_link": "Kopier lenke",
+        "copied": "Kopiert",
+        "link_copied": "Vervelenken er kopiert til utklippstavlen",
+        "free_months_earned": "Opptjente gratis måneder",
+        "pending_referrals": "Venter",
+        "ineligible_free": "Tegn Betalt-abonnementet for å få vervelenken din og tjene opp gratis måneder.",
+        "ineligible_in_app": "Vervelenker er for øyeblikket tilgjengelige for abonnementer som faktureres på nettet.",
+        "ineligible_custom_tier": "Vervebelønninger er ikke tilgjengelige for tilpassede abonnementer.",
+        "ineligible_payment_failed": "Oppdater betalingsmåten din for å aktivere vervebelønninger på nytt.",
+        "ineligible_canceled": "Abonner på nytt for å aktivere vervelenken din igjen og tjene opp gratis måneder.",
+        "invite_page_title": "Du er invitert til Karakeep",
+        "invite_page_description": "Appen der du kan bokmerke alt, med AI-merking og fulltekstsøk.",
+        "invite_page_cta": "Fortsett til registrering",
+        "signup_referred_notice": "Du er vervet av en venn."
+      }
     },
     "import_sessions": {
       "title": "Importøkter",
@@ -1086,11 +1135,23 @@
   },
   "lists": {
     "all_lists": "Alle lister",
+    "sort": "Sorter lister",
+    "order": {
+      "asc": "Navn A–Z",
+      "desc": "Navn Z–A",
+      "count": "Flest bokmerker",
+      "custom": "Egendefinert rekkefølge…"
+    },
+    "move_up": "Flytt {{list}} opp",
+    "move_down": "Flytt {{list}} ned",
+    "done": "Ferdig",
     "no_parent": "Ingen overordnet",
     "list_type": "Listetype",
     "search_query_help": "Lær mer om søkespråket.",
     "favourites": "Favoritter",
     "new_list": "Ny liste",
+    "create_new": "Opprett ny liste",
+    "create_named": "Opprett «{{name}}»",
     "edit_list": "Rediger liste",
     "new_nested_list": "Ny underliste",
     "search_query": "Søkespørring",
@@ -1128,6 +1189,7 @@
       "view": "Vis samarbeidspartnere",
       "collaborators": "Samarbeidspartnere",
       "add": "Legg til samarbeidspartner",
+      "added_by": "Lagt til av {{name}}",
       "current": "Nåværende samarbeidspartnere",
       "enter_email": "Skriv inn e-postadresse",
       "please_enter_email": "Vennligst skriv inn en e-postadresse",
@@ -1214,6 +1276,8 @@
     },
     "choose_icon": "Velg et ikon",
     "clear_parent": "Fjern overordnet liste",
+    "change_parent": "Endre overordnet liste",
+    "change_parent_description": "Dette endrer bare hvor listen vises for deg.",
     "create_list": "Opprett liste",
     "icon_label": "Ikon",
     "name_placeholder": "Navn på liste",
@@ -1342,6 +1406,9 @@
     "mode_semantic": "Semantisk",
     "mode_semantic_description": "Finn konseptuelt lignende bokmerker, selv uten felles ord. Tregere enn nøkkelordsøk.",
     "short_placeholder": "Søk…",
+    "in_collection": "Søk i {{name}}",
+    "in_shared_list": "Søk i bokmerkene dine i {{name}}",
+    "search_all": "Søk i alle bokmerker",
     "query_language_help": "Hjelp til søkespråket",
     "not_configured_title": "Søk er ikke konfigurert på denne serveren",
     "not_configured_description": "Fulltekstsøk krever Meilisearch. Angi MEILI_ADDR i serverkonfigurasjonen for å slå det på.",
@@ -1430,6 +1497,7 @@
       "deleted": "Vedlegget er slettet"
     },
     "bookmarks": {
+      "saved": "Bokmerket er lagret",
       "full_page_archive": "Lagrer en kopi",
       "refetch": "Ny gjennomsøking er satt i kø",
       "delete_from_list": "Bokmerket er fjernet fra listen",
@@ -1465,6 +1533,12 @@
       "updated": "Merket er oppdatert",
       "failed_to_update": "Kunne ikke oppdatere etikett"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Du har brukt det {{count, number}} gratis bokmerket ditt",
+    "free_used_other": "Du har brukt de {{count, number}} gratis bokmerkene dine",
+    "reached": "Du har nådd grensen din på {{quota, number}} bokmerker",
+    "upgrade": "Oppgrader"
   },
   "cleanups": {
     "cleanups": "Opprydninger",
@@ -1564,6 +1638,7 @@
     "lists_search": "Søk i lister…",
     "lists_none_found": "Fant ingen lister",
     "renderer_error": "Feil i visningsmotoren",
+    "tweet_unavailable": "Dette innlegget er ikke tilgjengelig på X.",
     "upload_file": "Last opp fil",
     "saved": "Lagret",
     "saving": "Lagrer…",
@@ -1812,5 +1887,54 @@
     "go_back": "Gå tilbake",
     "go_home": "Gå til Hjem",
     "try_again": "Prøv igjen"
+  },
+  "oauth": {
+    "authorize_client": "Autoriser {{client}}",
+    "wants_access": "{{client}} ønsker tilgang til Karakeep-kontoen din ({{email}}).",
+    "this_will_allow": "Dette gir tillatelse til å:",
+    "permissions": {
+      "karakeep": "Lese og endre bokmerkene, listene, merkene og høydepunktene dine, og se vedlagte filer",
+      "profile": "Se navnet og profilbildet ditt",
+      "email": "Se e-postadressen din",
+      "offline_access": "Forbli tilkoblet uten at du må logge inn på nytt"
+    },
+    "application": "Applikasjon: {{uri}}",
+    "redirect_to": "Du sendes tilbake til: {{host}}",
+    "trust_warning": "Gi bare tilgang til applikasjoner du stoler på.",
+    "allow": "Tillat",
+    "allowing": "Tillater...",
+    "deny": "Avslå",
+    "denying": "Avslår...",
+    "invalid_request": "Ugyldig forespørsel",
+    "invalid_request_description": "Denne autorisasjonsforespørselen er ugyldig eller utløpt. Start på nytt fra applikasjonen som sendte deg hit."
+  },
+  "onboarding": {
+    "title": "Slik fungerer Karakeep",
+    "back": "Tilbake",
+    "continue": "Fortsett",
+    "add_bookmark": "Legg til et eksempelbokmerke",
+    "page_label": "Side {{page}} av {{total}}",
+    "save_title": "Ta vare på det du finner",
+    "save_body": "Lagre lenker, notater, bilder og PDF-er på ett sted, klare til når du trenger dem.",
+    "auto_tags_title": "Merker kommer automatisk",
+    "auto_tags_body": "AI leser det du lagrer, og merker det etter tema. Du kan fortsatt legge til eller fjerne merker selv.",
+    "tags_title": "Merk etter tema",
+    "tags_body": "Merker sier hva et bokmerke handler om. Når AI-merking er på, legger Karakeep dem til for deg.",
+    "lists_title": "Listene bestemmer du selv",
+    "lists_body": "Lag lister for reiser, prosjekter eller hobbyer. Et bokmerke kan være i flere lister samtidig.",
+    "smart_lists_title": "Manuell eller smart",
+    "smart_lists_body": "Du velger selv hva som havner i en manuell liste. En smartliste fyller seg selv med alt som samsvarer med et filter, for eksempel #ramen.",
+    "apps_title": "Lagre fra hvor som helst",
+    "apps_body": "Skaff deg mobilappen og utvidelsene.",
+    "first_bookmark_title": "Se det i praksis",
+    "first_bookmark_body": "Legg til et eksempelbokmerke og se Karakeep lagre siden for deg.",
+    "first_bookmark_auto_tags_body": "Legg til et eksempelbokmerke og se Karakeep lagre siden og merke den for deg.",
+    "sample_bookmark": "Den beste ramenen i Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "reise",
+    "sample_tag_food": "mat",
+    "sample_list_trip": "Japantur",
+    "sample_list_food": "Spisesteder"
   }
 }

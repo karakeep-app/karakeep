@@ -154,7 +154,19 @@
     "favourites": "Obľúbené",
     "edit_list": "Upraviť zoznam",
     "all_lists": "Všetky zoznamy",
+    "sort": "Zoradiť zoznamy",
+    "order": {
+      "asc": "Názov A–Z",
+      "desc": "Názov Z–A",
+      "count": "Najviac záložiek",
+      "custom": "Vlastné poradie…"
+    },
+    "move_up": "Posunúť {{list}} nahor",
+    "move_down": "Posunúť {{list}} nadol",
+    "done": "Hotovo",
     "new_list": "Nový zoznam",
+    "create_new": "Vytvoriť nový zoznam",
+    "create_named": "Vytvoriť „{{name}}“",
     "new_nested_list": "Nový vnorený zoznam",
     "parent_list": "Nadradený zoznam",
     "list_type": "Typ zoznamu",
@@ -194,6 +206,7 @@
       "view": "Zobraziť spolupracovníkov",
       "collaborators": "Spolupracovníci",
       "add": "Pridať spolupracovníka",
+      "added_by": "Pridal/a: {{name}}",
       "current": "Súčasní spolupracovníci",
       "enter_email": "Zadaj e-mailovú adresu",
       "please_enter_email": "Zadaj e-mailovú adresu",
@@ -286,6 +299,8 @@
     },
     "choose_icon": "Vyber ikonu",
     "clear_parent": "Zrušiť nadradený zoznam",
+    "change_parent": "Zmeniť nadradený zoznam",
+    "change_parent_description": "Zmení sa len to, kde sa zoznam zobrazuje tebe.",
     "create_list": "Vytvoriť zoznam",
     "icon_label": "Ikona",
     "name_placeholder": "Názov zoznamu",
@@ -581,7 +596,7 @@
           },
           "lists": {
             "label": "Zoznamy",
-            "description": "Spravujte zoznamy a členstvo v zoznamoch."
+            "description": "Spravovať zoznamy a ich obsah. Zdieľanie a automatické zoznamy vyžadujú aj prístup na čítanie záložiek."
           },
           "prompts": {
             "label": "Výzvy",
@@ -652,6 +667,18 @@
       "key_shown_once": "Tento kľúč už znova neuvidíš.",
       "copy_failed": "Kľúč sa nepodarilo skopírovať. Prehliadače povoľujú kopírovanie len zo stránok https, preto ho označ a skopíruj sám.",
       "your_key": "Tvoj API kľúč"
+    },
+    "connected_apps": {
+      "connected_apps": "Pripojené aplikácie",
+      "page_description": "Aplikácie, ktoré majú prístup k tvojmu účtu Karakeep.",
+      "no_apps": "Žiadne pripojené aplikácie",
+      "no_apps_description": "Tu sa zobrazia aplikácie, ktorým povolíš prístup k svojmu účtu.",
+      "website": "Web",
+      "connected": "Pripojené",
+      "disconnect": "Odpojiť",
+      "disconnect_title": "Odpojiť aplikáciu?",
+      "disconnect_description": "„{{name}}“ okamžite stratí prístup k tvojmu účtu. Ak ju budeš chcieť znova používať, pripoj ju priamo z aplikácie.",
+      "disconnected": "Aplikácia bola odpojená"
     },
     "manage_assets": {
       "asset_link": "Odkaz na prílohu",
@@ -933,7 +960,27 @@
       "pro_feature_bookmarks": "50 000 záložiek",
       "pro_feature_storage": "50 GB úložisko",
       "pro_feature_ai_tagging": "Tagovanie pomocou AI",
-      "pro_feature_full_text_search": "Fulltextové vyhľadávanie"
+      "pro_feature_full_text_search": "Fulltextové vyhľadávanie",
+      "referrals": {
+        "title": "Odporuč priateľovi",
+        "description": "Zdieľaj svoj odporúčací odkaz. Keď si priateľ predplatí plán Paid, po {{days}} dňoch ti k predplatnému pridáme 1 mesiac zadarmo.",
+        "description_short": "Zdieľaj svoj odporúčací odkaz a získaj mesiace zadarmo, keď si priatelia zaplatia predplatné.",
+        "your_link": "Tvoj odporúčací odkaz",
+        "copy_link": "Kopírovať odkaz",
+        "copied": "Skopírované",
+        "link_copied": "Odporúčací odkaz bol skopírovaný do schránky",
+        "free_months_earned": "Získané mesiace zadarmo",
+        "pending_referrals": "Čakajúce",
+        "ineligible_free": "Predplať si plán Paid, získaj svoj odporúčací odkaz a zbieraj mesiace zadarmo.",
+        "ineligible_in_app": "Odporúčacie odkazy sú zatiaľ dostupné len pre predplatné fakturované cez web.",
+        "ineligible_custom_tier": "Odmeny za odporúčanie nie sú dostupné pri vlastných plánoch.",
+        "ineligible_payment_failed": "Ak chceš znova získavať odmeny za odporúčanie, aktualizuj spôsob platby.",
+        "ineligible_canceled": "Obnov si predplatné, aby tvoj odporúčací odkaz znova fungoval a prinášal ti mesiace zadarmo.",
+        "invite_page_title": "Máš pozvánku do Karakeep",
+        "invite_page_description": "Aplikácia na ukladanie čohokoľvek s označovaním pomocou AI a fulltextovým vyhľadávaním.",
+        "invite_page_cta": "Pokračovať na registráciu",
+        "signup_referred_notice": "Prichádzaš na odporúčanie priateľa."
+      }
     },
     "import_sessions": {
       "title": "Relácie importu",
@@ -1150,6 +1197,9 @@
     "mode_semantic": "Sémantický",
     "mode_semantic_description": "Nájsť koncepčne podobné záložky, a to aj bez spoločných slov. Pomalšie ako vyhľadávanie podľa kľúčových slov.",
     "short_placeholder": "Hľadať…",
+    "in_collection": "Hľadať v {{name}}",
+    "in_shared_list": "Hľadať svoje záložky v {{name}}",
+    "search_all": "Hľadať vo všetkých záložkách",
     "query_language_help": "Pomocník pre jazyk vyhľadávacích reťazcov",
     "not_configured_title": "Vyhľadávanie nie je na tomto serveri nakonfigurované",
     "not_configured_description": "Fulltextové vyhľadávanie vyžaduje Meilisearch. Ak ho chceš zapnúť, nastav MEILI_ADDR v konfigurácii servera.",
@@ -1185,6 +1235,9 @@
       "delete_user_confirm_description": "Odstrániť „{{name}}“? Túto akciu nie je možné vrátiť späť.",
       "unlimited": "Neobmedzené",
       "edit_user": "Upraviť používateľa",
+      "blocked": "Zablokovaný",
+      "block_user": "Zablokovať používateľa",
+      "block_user_description": "Odhlási používateľa a vypne prihlasovanie, API kľúče a pripojené aplikácie, kým ho neodblokuješ. Jeho dáta zostanú zachované.",
       "bookmark_quota": "Kvóta záložiek",
       "storage_quota_bytes": "Kvóta úložiska (bajty)"
     },
@@ -1338,6 +1391,22 @@
       "email_address": "E-mailová adresa",
       "send_invitation": "Odoslať pozvánku",
       "revoke_confirmation": "Zrušiť pozvánku pre {{email}}? Túto akciu nie je možné vrátiť späť."
+    },
+    "misconfigurations": {
+      "title": "Odporúčané nastavenia",
+      "description": "Nastavenia, ktoré odporúčame pre prevádzku tohto servera.",
+      "notice_one": "{{count}} odporúčané nastavenie nie je na tomto serveri nastavené.",
+      "notice_other": "{{count}} odporúčaných nastavení nie je na tomto serveri nastavených.",
+      "notice_few": "{{count}} odporúčané nastavenia nie sú na tomto serveri nastavené.",
+      "notice_many": "{{count}} odporúčaného nastavenia nie je na tomto serveri nastavených.",
+      "review": "Skontrolovať",
+      "all_set": "Všetky odporúčané nastavenia sú nastavené.",
+      "how_to_fix": "Nastav túto premennú prostredia a reštartuj server:",
+      "learn_more": "Zistiť viac",
+      "db_wal_mode": {
+        "title": "Režim WAL databázy",
+        "description": "Režim WAL zrýchľuje databázu a umožňuje čítať aj počas zápisu. Zapni ho, ak databáza nie je na sieťovom disku."
+      }
     }
   },
   "options": {
@@ -1498,6 +1567,7 @@
     "lists_search": "Hľadať zoznamy…",
     "lists_none_found": "Nenašli sa žiadne zoznamy",
     "renderer_error": "Chyba vykresľovania",
+    "tweet_unavailable": "Tento príspevok nie je na X dostupný.",
     "upload_file": "Nahrať súbor",
     "saved": "Uložené",
     "saving": "Ukladá sa…",
@@ -1560,6 +1630,7 @@
       "deleted": "Príloha bola odstránená"
     },
     "bookmarks": {
+      "saved": "Záložka bola uložená",
       "clipboard_copied": "Odkaz bol skopírovaný",
       "clipboard_failed": "Odkaz sa nepodarilo skopírovať",
       "archived": "Záložka bola archivovaná",
@@ -1601,6 +1672,14 @@
       "updated": "Značka bola aktualizovaná",
       "failed_to_update": "Značku sa nepodarilo aktualizovať"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Tvoja {{count, number}} bezplatná záložka je využitá",
+    "free_used_other": "Tvojich {{count, number}} bezplatných záložiek je využitých",
+    "free_used_few": "Tvoje {{count, number}} bezplatné záložky sú využité",
+    "free_used_many": "Využité: {{count, number}} bezplatnej záložky",
+    "reached": "Tvoj limit {{quota, number}} záložiek je vyčerpaný",
+    "upgrade": "Prejsť na vyšší plán"
   },
   "cleanups": {
     "cleanups": "Čistenie",
@@ -1866,5 +1945,54 @@
     "go_back": "Späť",
     "go_home": "Prejsť domov",
     "try_again": "Skúsiť znova"
+  },
+  "oauth": {
+    "authorize_client": "Autorizovať {{client}}",
+    "wants_access": "{{client}} žiada o prístup k tvojmu účtu Karakeep ({{email}}).",
+    "this_will_allow": "Získa tým tieto oprávnenia:",
+    "permissions": {
+      "karakeep": "Čítať a upravovať tvoje záložky, zoznamy, značky a zvýraznenia a zobrazovať ich priložené súbory",
+      "profile": "Vidieť tvoje meno a profilovú fotku",
+      "email": "Vidieť tvoju e-mailovú adresu",
+      "offline_access": "Zostať pripojená bez opätovného prihlasovania"
+    },
+    "application": "Aplikácia: {{uri}}",
+    "redirect_to": "Presmerujeme ťa späť na: {{host}}",
+    "trust_warning": "Povoľuj len aplikácie, ktorým dôveruješ.",
+    "allow": "Povoliť",
+    "allowing": "Povoľuje sa...",
+    "deny": "Zamietnuť",
+    "denying": "Zamieta sa...",
+    "invalid_request": "Neplatná požiadavka",
+    "invalid_request_description": "Táto žiadosť o autorizáciu je neplatná alebo jej vypršala platnosť. Začni znova v aplikácii, ktorá ťa sem poslala."
+  },
+  "onboarding": {
+    "title": "Ako funguje Karakeep",
+    "back": "Späť",
+    "continue": "Pokračovať",
+    "add_bookmark": "Pridať ukážkovú záložku",
+    "page_label": "Strana {{page}} z {{total}}",
+    "save_title": "Odlož si, čo nájdeš",
+    "save_body": "Ukladaj odkazy, poznámky, fotky a PDF na jedno miesto a maj ich poruke, keď ich budeš potrebovať.",
+    "auto_tags_title": "Značky sa pridávajú samy",
+    "auto_tags_body": "AI prečíta, čo si uložíš, a označí to podľa témy. Značky môžeš stále pridávať a odstraňovať aj sám.",
+    "tags_title": "Označuj podľa témy",
+    "tags_body": "Značky hovoria, o čom záložka je. Keď je zapnuté označovanie pomocou AI, Karakeep ich pridá za teba.",
+    "lists_title": "Zoznamy sú na tebe",
+    "lists_body": "Vytvor si zoznamy na výlety, projekty či záľuby. Záložka môže byť naraz vo viacerých zoznamoch.",
+    "smart_lists_title": "Manuálny alebo automatický",
+    "smart_lists_body": "Čo patrí do manuálneho zoznamu, vyberáš ty. Automatický zoznam sa sám naplní všetkým, čo zodpovedá filtru, napríklad #ramen.",
+    "apps_title": "Ukladaj odkiaľkoľvek",
+    "apps_body": "Stiahni si mobilnú aplikáciu a rozšírenia.",
+    "first_bookmark_title": "Pozri si to v praxi",
+    "first_bookmark_body": "Pridaj ukážkovú záložku a sleduj, ako ti Karakeep stránku uloží.",
+    "first_bookmark_auto_tags_body": "Pridaj ukážkovú záložku a sleduj, ako ti Karakeep stránku uloží a označí.",
+    "sample_bookmark": "Najlepší ramen v Kjóte",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japonsko",
+    "sample_tag_travel": "cestovanie",
+    "sample_tag_food": "jedlo",
+    "sample_list_trip": "Cesta do Japonska",
+    "sample_list_food": "Kam na jedlo"
   }
 }
