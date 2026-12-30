@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { useOptimisticBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkRefreshInterval } from "@karakeep/shared/utils/bookmarkUtils";
@@ -19,7 +20,7 @@ export default function BookmarkCard({
   bookmarkIndex?: number;
 }) {
   const api = useTRPC();
-  const { data: bookmark } = useQuery(
+  const { data } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
       {
         bookmarkId: initialData.id,
@@ -36,6 +37,8 @@ export default function BookmarkCard({
       },
     ),
   );
+
+  const bookmark = useOptimisticBookmark(data);
 
   switch (bookmark.content.type) {
     case BookmarkTypes.LINK:

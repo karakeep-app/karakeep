@@ -59,7 +59,6 @@ vi.mock("sonner", () => ({
 
 vi.mock("@karakeep/shared-react/hooks/bookmarks", () => ({
   useUpdateBookmark: () => ({
-    mutate: mocks.updateMutate,
     mutateAsync: mocks.updateMutateAsync,
     isPending: false,
   }),
@@ -72,6 +71,10 @@ vi.mock("@karakeep/shared-react/hooks/bookmarks", () => ({
     mutateAsync: mocks.recrawlMutateAsync,
     isPending: false,
   }),
+}));
+
+vi.mock("@karakeep/shared-react/hooks/optimistic-bookmarks", () => ({
+  useOptimisticUpdateBookmark: () => ({ mutate: mocks.updateMutate }),
 }));
 
 vi.mock("@karakeep/shared-react/hooks/lists", () => ({

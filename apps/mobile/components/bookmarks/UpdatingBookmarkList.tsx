@@ -1,8 +1,13 @@
+import { useMemo } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import useAppSettings from "@/lib/settings";
 import QueryPageState from "@/components/QueryPageState";
 
 import type { ZGetBookmarksRequest } from "@karakeep/shared/types/bookmarks";
+import {
+  staysOnPage,
+  useOptimisticBookmarks,
+} from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
@@ -50,6 +55,10 @@ export default function UpdatingBookmarkList({
     ),
   );
 
+  const bookmarks = useOptimisticBookmarks(
+    useMemo(() => data?.pages.flatMap((p) => p.bookmarks) ?? [], [data]),
+  );
+
   if (!data) {
     return (
       <QueryPageState
@@ -74,9 +83,9 @@ export default function UpdatingBookmarkList({
 
   return (
     <BookmarkList
-      bookmarks={data.pages
-        .flatMap((p) => p.bookmarks)
-        .filter((b) => b.content.type != BookmarkTypes.UNKNOWN)}
+      bookmarks={bookmarks.filter(
+        (b) => b.content.type != BookmarkTypes.UNKNOWN && staysOnPage(b, query),
+      )}
       header={header}
       emptyState={emptyState}
       scrollToTopOnSave={scrollToTopOnSave}

@@ -1,7 +1,7 @@
 import { useTranslation } from "@/lib/i18n/client";
 import { toast } from "sonner";
 
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 
 /**
  * Archives or restores a bookmark and offers to undo it from the toast. The
@@ -25,14 +25,14 @@ export function useArchiveBookmarkWithUndo({
     );
   };
 
-  const { mutate: undo } = useUpdateBookmark({
+  const { mutate: undo } = useOptimisticUpdateBookmark({
     onSuccess: (_res, req) => {
       toast.success(getMessage(req.archived));
     },
     onError,
   });
 
-  const { mutate, isPending } = useUpdateBookmark({
+  const { mutate } = useOptimisticUpdateBookmark({
     onSuccess: (_res, req) => {
       toast.success(getMessage(req.archived), {
         action: {
@@ -47,7 +47,6 @@ export function useArchiveBookmarkWithUndo({
   });
 
   return {
-    isPending,
     setArchived: (bookmarkId: string, archived: boolean) =>
       mutate({ bookmarkId, archived }),
   };

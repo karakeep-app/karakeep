@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import UploadDropzone from "@/components/dashboard/UploadDropzone";
 import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
 import {
@@ -10,13 +10,52 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import type {
+  ZBookmark,
   ZGetBookmarksRequest,
   ZGetBookmarksResponse,
 } from "@karakeep/shared/types/bookmarks";
 import { BookmarkGridContextProvider } from "@karakeep/shared-react/hooks/bookmark-grid-context";
+import {
+  staysOnPage,
+  useOptimisticBookmarks,
+} from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 
 import BookmarksGrid from "./BookmarksGrid";
+
+const FADE_OUT_MS = 150;
+
+/**
+ * Splits off the bookmarks that no longer belong on the page, like the ones just
+ * archived from the homepage, and keeps showing them until they've faded out.
+ */
+function useLeavingBookmarks(
+  bookmarks: ZBookmark[],
+  query: Pick<ZGetBookmarksRequest, "archived" | "favourited">,
+) {
+  const { archived, favourited } = query;
+  const staying = useMemo(
+    () => bookmarks.filter((b) => staysOnPage(b, { archived, favourited })),
+    [bookmarks, archived, favourited],
+  );
+
+  const leavingIds = bookmarks
+    .filter((b) => !staysOnPage(b, query))
+    .map((b) => b.id)
+    .join();
+  const [fadedOutIds, setFadedOutIds] = useState("");
+  useEffect(() => {
+    // Not cleared, as another one leaving shouldn't hold up the earlier ones.
+    setTimeout(() => setFadedOutIds(leavingIds), FADE_OUT_MS);
+  }, [leavingIds]);
+
+  return {
+    staying,
+    shown: bookmarks.filter(
+      (b) => staysOnPage(b, query) || !fadedOutIds.split(",").includes(b.id),
+    ),
+  };
+}
 
 export default function UpdatableBookmarksGrid({
   query,
@@ -75,9 +114,15 @@ export default function UpdatableBookmarksGrid({
     refetch();
   }, [sortOrder, refetch]);
 
+  const bookmarks = useOptimisticBookmarks(
+    useMemo(() => data.pages.flatMap((b) => b.bookmarks), [data]),
+  );
+  const { staying, shown } = useLeavingBookmarks(bookmarks, finalQuery);
+
   const grid = (
     <BookmarksGrid
-      bookmarks={data.pages.flatMap((b) => b.bookmarks)}
+      bookmarks={staying}
+      shownBookmarks={shown}
       hasNextPage={hasNextPage}
       fetchNextPage={fetchNextPage}
       isFetchingNextPage={isFetchingNextPage}

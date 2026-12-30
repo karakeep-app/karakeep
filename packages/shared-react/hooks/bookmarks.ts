@@ -100,33 +100,35 @@ export function useDeleteBookmark(
   );
 }
 
-export function useUpdateBookmark(
-  opts?: Parameters<
-    TRPCApi["bookmarks"]["updateBookmark"]["mutationOptions"]
-  >[0],
-) {
+type UpdateBookmarkOptions = Parameters<
+  TRPCApi["bookmarks"]["updateBookmark"]["mutationOptions"]
+>[0];
+
+export function useUpdateBookmark(opts?: UpdateBookmarkOptions) {
+  return useMutation(useUpdateBookmarkOptions(opts));
+}
+
+export function useUpdateBookmarkOptions(opts?: UpdateBookmarkOptions) {
   const api = useTRPC();
   const queryClient = useQueryClient();
-  return useMutation(
-    api.bookmarks.updateBookmark.mutationOptions({
-      ...opts,
-      onSuccess: (res, req, meta, context) => {
-        scheduleInvalidateQueries(
-          queryClient,
-          api.bookmarks.getBookmarks.pathFilter(),
-        );
-        scheduleInvalidateQueries(
-          queryClient,
-          api.bookmarks.searchBookmarks.pathFilter(),
-        );
-        queryClient.invalidateQueries(
-          api.bookmarks.getBookmark.queryFilter({ bookmarkId: req.bookmarkId }),
-        );
-        scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
-        return opts?.onSuccess?.(res, req, meta, context);
-      },
-    }),
-  );
+  return api.bookmarks.updateBookmark.mutationOptions({
+    ...opts,
+    onSuccess: (res, req, meta, context) => {
+      scheduleInvalidateQueries(
+        queryClient,
+        api.bookmarks.getBookmarks.pathFilter(),
+      );
+      scheduleInvalidateQueries(
+        queryClient,
+        api.bookmarks.searchBookmarks.pathFilter(),
+      );
+      queryClient.invalidateQueries(
+        api.bookmarks.getBookmark.queryFilter({ bookmarkId: req.bookmarkId }),
+      );
+      scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
+      return opts?.onSuccess?.(res, req, meta, context);
+    },
+  });
 }
 
 export function useSummarizeBookmark(
