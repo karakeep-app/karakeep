@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "@/lib/auth/client";
 import { formatLocalDate } from "@/lib/date-format";
 import { useTranslation } from "@/lib/i18n/client";
 import { useReaderSettings } from "@/lib/readerSettings";
@@ -13,9 +15,12 @@ import {
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
+import ArticleBanner, { useBannerImage } from "./ArticleBanner";
 import { hostname } from "./SavedPageOverview";
 
 const WORDS_READ_PER_MINUTE = 200;
+// Enough to tell a few topics apart without covering up the image.
+const MAX_COLLAPSED_TAGS = 6;
 
 function estimateReadingMinutes(html: string) {
   const words = html
@@ -85,23 +90,79 @@ export function useTitleScrolledAway(chromeHeight = 0) {
   return { titleRef: setTitle, isTitleAway: isAway };
 }
 
+function BannerTags({ bookmark }: { bookmark: ZBookmark }) {
+  const { data: session } = useSession();
+  const [showAll, setShowAll] = useState(false);
+  const isOwner = session?.user?.id === bookmark.userId;
+  const tags = showAll
+    ? bookmark.tags
+    : bookmark.tags.slice(0, MAX_COLLAPSED_TAGS);
+  const hiddenCount = bookmark.tags.length - tags.length;
+  if (tags.length === 0) {
+    return null;
+  }
+  const tagClass =
+    "block max-w-full truncate rounded-full border border-white/30 bg-black/45 px-2.5 py-1 text-[13px] leading-4 text-white";
+  const interactiveClass =
+    "outline-none transition-colors hover:bg-black/70 focus-visible:ring-[3px] focus-visible:ring-white/60 max-sm:py-2";
+  return (
+    <div className="flex flex-wrap gap-1.5 font-sans print:hidden">
+      {tags.map((tag) =>
+        isOwner ? (
+          <Link
+            key={tag.id}
+            href={`/dashboard/tags/${tag.id}`}
+            className={cn(tagClass, interactiveClass)}
+          >
+            {tag.name}
+          </Link>
+        ) : (
+          <span key={tag.id} className={tagClass}>
+            {tag.name}
+          </span>
+        ),
+      )}
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className={cn(tagClass, interactiveClass)}
+          onClick={() => setShowAll(true)}
+        >
+          +{hiddenCount}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The title, source and byline at the top of a reading column. Sizes itself in
- * em, so it follows the font size set on the column around it.
+ * em, so it follows the font size set on the column. A link with a usable image
+ * gets them on top of it, in a banner that reaches past the column.
  */
 export default function ArticleTitleBlock({
   bookmark,
   compactOnPhone,
   titleRef,
+  column,
+  bannerClassName,
+  showBannerTags,
 }: {
   bookmark: ZBookmark;
   compactOnPhone?: boolean;
   titleRef?: (title: HTMLHeadingElement | null) => void;
+  /** The font and width of the article below, which the text lines up with. */
+  column?: { fontFamily: string; fontSize: string; maxWidth: string };
+  /** For undoing the padding around it, so it's full width on phones. */
+  bannerClassName?: string;
+  /** For places that don't show the bookmark's tags next to the article. */
+  showBannerTags?: boolean;
 }) {
   const { t } = useTranslation();
   const { settings } = useReaderSettings();
   const link =
     bookmark.content.type == BookmarkTypes.LINK ? bookmark.content : null;
+  const image = useBannerImage(bookmark);
   const readingMinutes = useReadingMinutes(bookmark.id, !!link);
   const publishedDay = useLocalDay(link?.datePublished);
   const sourceUrl = getSourceUrl(bookmark);
@@ -113,7 +174,12 @@ export default function ArticleTitleBlock({
         target="_blank"
         rel="noopener noreferrer"
         title={t("preview.view_original")}
-        className="inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:min-h-11"
+        className={cn(
+          "inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:min-h-11",
+          image
+            ? "hover:text-white focus-visible:ring-white/60"
+            : "hover:text-foreground",
+        )}
       >
         {hostname(sourceUrl)}
         <ExternalLink className="size-4" />
@@ -124,11 +190,13 @@ export default function ArticleTitleBlock({
     readingMinutes && t("preview.reading_time", { minutes: readingMinutes }),
   ].filter(Boolean);
 
-  return (
+  const marginClass = cn("mb-8", compactOnPhone && "max-sm:mb-4");
+  const heading = (
     <header
       className={cn(
-        "mb-8 space-y-4 lining-nums",
-        compactOnPhone && "max-sm:mb-4 max-sm:space-y-1",
+        "space-y-4 lining-nums",
+        compactOnPhone && "max-sm:space-y-1",
+        !image && marginClass,
       )}
     >
       <h1
@@ -136,17 +204,26 @@ export default function ArticleTitleBlock({
         className={cn(
           "break-words text-[2.25em] font-semibold max-sm:text-[1.875em]",
           compactOnPhone && "max-sm:text-[1.5em]",
+          image && "text-white print:text-foreground",
         )}
         style={{ lineHeight: settings.lineHeight * 0.8 }}
       >
         {getBookmarkDisplayTitle(bookmark) ?? t("common.untitled")}
       </h1>
+      {image && showBannerTags && <BannerTags bookmark={bookmark} />}
       {details.length > 0 && (
         // Every item leads with its dot, and the row starts a dot's width to the
         // left of the clipped edge, so the dot opening each line is cut off. The
         // 4px left inside the edge is room for the link's focus ring.
         <div className="-ml-1 overflow-x-clip pl-1">
-          <div className="-ml-5 flex flex-wrap items-center gap-y-1 font-sans text-sm text-muted-foreground max-sm:gap-y-0">
+          <div
+            className={cn(
+              "-ml-5 flex flex-wrap items-center gap-y-1 font-sans text-sm max-sm:gap-y-0",
+              image
+                ? "text-white/90 print:text-muted-foreground"
+                : "text-muted-foreground",
+            )}
+          >
             {details.map((detail, i) => (
               <span key={i} className="flex min-w-0 items-center">
                 <span aria-hidden className="w-5 shrink-0 text-center">
@@ -159,5 +236,32 @@ export default function ArticleTitleBlock({
         </div>
       )}
     </header>
+  );
+  const text = column ? (
+    <div className="mx-auto" style={column}>
+      {heading}
+    </div>
+  ) : (
+    heading
+  );
+
+  return image ? (
+    <ArticleBanner
+      image={image}
+      className={cn("sm:mx-auto sm:rounded-xl", marginClass, bannerClassName)}
+      // Has the column's font as well, for its width in ch. That can get wider
+      // than the banner usually is, plus the banner's own padding.
+      style={{
+        ...column,
+        maxWidth: column
+          ? `max(56rem, calc(${column.maxWidth} + 3rem))`
+          : "56rem",
+      }}
+      contentClassName={cn("px-4 sm:px-6", compactOnPhone && "max-sm:px-3")}
+    >
+      {text}
+    </ArticleBanner>
+  ) : (
+    text
   );
 }
