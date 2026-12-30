@@ -161,21 +161,25 @@ export default function BookmarkView() {
       comp = <BookmarkAssetView bookmark={displayedBookmark} />;
       break;
   }
+  // These views open under the bookmark's image, with its title on top.
+  const hasOwnHeading =
+    displayedBookmark.content.type === BookmarkTypes.LINK &&
+    (displayedBookmarkLinkType === "reader" ||
+      displayedBookmarkLinkType === "overview");
   // A live web page has its own fixed footers and banners, which a floating
   // toolbar would cover, so it gets its own space instead.
   const hostsThirdPartyPage =
-    displayedBookmark.content.type === BookmarkTypes.LINK &&
-    displayedBookmarkLinkType !== "reader";
+    displayedBookmark.content.type === BookmarkTypes.LINK && !hasOwnHeading;
 
   // Known before the reader opens: making the header transparent later would
   // resize the page, which loses its scroll position on Android.
   const linkImage =
     displayedBookmark.content.type === BookmarkTypes.LINK &&
-    displayedBookmarkLinkType === "reader" &&
+    hasOwnHeading &&
     !isBookmarkStillCrawling(displayedBookmark)
       ? getBookmarkLinkImageUrl(displayedBookmark.content)
       : null;
-  const readerImage = linkImage?.url === unusableImageUrl ? null : linkImage;
+  const headingImage = linkImage?.url === unusableImageUrl ? null : linkImage;
 
   // A light sidebar shares the status bar with the image, so next to one the
   // image fades to light instead of dark.
@@ -199,17 +203,14 @@ export default function BookmarkView() {
       )}
       <Stack.Screen
         options={{
-          // The reader shows the title itself once the article's heading scrolls away.
-          ...(displayedBookmark.content.type === BookmarkTypes.LINK &&
-          displayedBookmarkLinkType === "reader"
-            ? {}
-            : { headerTitle: title ?? "" }),
-          headerTransparent: !!readerImage,
+          // These show the title themselves once their heading scrolls away.
+          ...(hasOwnHeading ? {} : { headerTitle: title ?? "" }),
+          headerTransparent: !!headingImage,
           // Before iOS 26, the app's transparent headers blur what's below them.
           headerBlurEffect: isIOS26 ? undefined : "none",
           // A background colour set through headerStyle is see-through on iOS 26.
           headerBackground:
-            readerImage && !isHeaderOverImage
+            headingImage && !isHeaderOverImage
               ? () => <View className="flex-1 bg-background" />
               : undefined,
           ...(Platform.OS === "ios" && {
@@ -255,8 +256,8 @@ export default function BookmarkView() {
       />
       <ReaderChromeContext.Provider
         value={{
-          image: readerImage,
-          onImageUnusable: () => setUnusableImageUrl(readerImage?.url ?? null),
+          image: headingImage,
+          onImageUnusable: () => setUnusableImageUrl(headingImage?.url ?? null),
           setHeaderOverImage: setIsHeaderOverImage,
           setToolbarHidden: setIsChromeHidden,
         }}

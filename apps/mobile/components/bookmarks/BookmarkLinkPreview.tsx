@@ -1,3 +1,4 @@
+import type { HostInstance } from "react-native";
 import {
   createContext,
   useCallback,
@@ -12,6 +13,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Text as RNText,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -27,7 +29,6 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
 import QueryPageState from "@/components/QueryPageState";
-import { AppIcon } from "@/components/ui/AppIcon";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -45,7 +46,11 @@ import {
   getOfflineLibraryScope,
   useOfflineArticleContent,
 } from "@/lib/offlineLibrary";
-import { useReaderSettings, WEBVIEW_FONT_FAMILIES } from "@/lib/readerSettings";
+import {
+  MOBILE_FONT_FAMILIES,
+  useReaderSettings,
+  WEBVIEW_FONT_FAMILIES,
+} from "@/lib/readerSettings";
 import { READABLE_CONTENT_MAX_WIDTH, useShowSidebar } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import {
@@ -55,7 +60,7 @@ import {
 } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Globe, X } from "lucide-react-native";
+import { BookOpen, X } from "lucide-react-native";
 
 import {
   useCreateHighlight,
@@ -72,9 +77,10 @@ import type { ReadingPosition } from "@karakeep/shared/utils/reading-progress-do
 import type { BookmarkLinkType } from "./BookmarkLinkTypeSelector";
 import type { ReaderTitlePosition } from "./ReaderHeading";
 import BookmarkHtmlHighlighterDom from "./BookmarkHtmlHighlighterDom";
+import OverviewHeading from "./OverviewHeading";
 import { PDFViewer } from "./PDFViewer";
 
-/** What the reader and the screen around it tell each other. */
+/** What the reader or overview and the screen around it tell each other. */
 export const ReaderChromeContext = createContext<{
   /** Shown behind the title, with the header floating over it. */
   image: ReturnType<typeof getBookmarkLinkImageUrl>;
@@ -313,6 +319,9 @@ export function BookmarkLinkReaderPreview({
     setHeaderOverImage(hasImage && titlePosition === "visible");
     return () => setHeaderOverImage(false);
   }, [hasImage, titlePosition, setHeaderOverImage]);
+
+  // Other views don't scroll the toolbar back in, so don't leave it hidden.
+  useEffect(() => () => setToolbarHidden(false), [setToolbarHidden]);
 
   const lastOffsetForDirection = useRef(0);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
@@ -625,100 +634,124 @@ export function BookmarkLinkOverview({
   onChangePreviewType: (type: BookmarkLinkType) => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useColorScheme();
-  const { settings } = useAppSettings();
-  const [faviconFailed, setFaviconFailed] = useState(false);
-  // Like the cards: fill with wide banners, keep tall images and logos whole.
-  const [imageFits, setImageFits] = useState(false);
+  const { settings: readerSettings } = useReaderSettings();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const { image, onImageUnusable, setHeaderOverImage } =
+    useContext(ReaderChromeContext);
+  const [titlePosition, setTitlePosition] =
+    useState<ReaderTitlePosition>("visible");
+  const scrollOffset = useRef(0);
+  const contentRef = useRef<HostInstance>(null);
+  const titleRef = useRef<HostInstance>(null);
+
+  const hasImage = !!image;
+  const headerInset = hasImage ? headerHeight : 0;
+  useEffect(() => {
+    setHeaderOverImage(hasImage && titlePosition === "visible");
+    return () => setHeaderOverImage(false);
+  }, [hasImage, titlePosition, setHeaderOverImage]);
+
   if (bookmark.content.type !== BookmarkTypes.LINK) {
     throw new Error("Wrong content type rendered");
   }
   const link = bookmark.content;
+  const description = link.description?.trim();
+  const fontFamily = MOBILE_FONT_FAMILIES[readerSettings.fontFamily];
 
-  const image = getBookmarkLinkImageUrl(link);
-  const imageSource = image
-    ? image.localAsset
-      ? {
-          uri: `${settings.address}${image.url}`,
-          headers: buildApiHeaders(settings.apiKey, settings.customHeaders),
-        }
-      : { uri: image.url }
-    : undefined;
+  const updateTitlePosition = () => {
+    if (!contentRef.current) {
+      return;
+    }
+    titleRef.current?.measureLayout(
+      contentRef.current,
+      (_left, titleTop, _width, height) => {
+        const top = titleTop - scrollOffset.current;
+        setTitlePosition(
+          top + height <= headerInset
+            ? "away"
+            : top < headerInset
+              ? "under-header"
+              : "visible",
+        );
+      },
+    );
+  };
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="p-4"
-      contentContainerStyle={{
-        width: "100%",
-        maxWidth: READABLE_CONTENT_MAX_WIDTH,
-        alignSelf: "center",
-      }}
-    >
-      <View
-        className="overflow-hidden rounded-xl bg-card"
-        style={{ borderCurve: "continuous" }}
+    <>
+      <Stack.Screen
+        options={{
+          headerTitle:
+            titlePosition === "away" ? getBookmarkDisplayTitle(bookmark) : "",
+        }}
+      />
+      <ScrollView
+        className="flex-1 bg-background"
+        // The heading makes room for the header itself, to run under it.
+        contentInsetAdjustmentBehavior="never"
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => {
+          scrollOffset.current = nativeEvent.contentOffset.y;
+          updateTitlePosition();
+        }}
       >
-        <View className="h-48 w-full items-center justify-center bg-muted/40">
-          {imageSource ? (
-            <Image
-              source={imageSource}
-              style={{ width: "100%", height: "100%" }}
-              contentFit={imageFits ? "contain" : "cover"}
-              onLoad={({ source: { width, height } }) => {
-                setImageFits(width / height < 1.3);
-              }}
-            />
-          ) : (
-            <AppIcon icon={Globe} size={32} color={colors.grey} />
-          )}
-        </View>
-        <View className="gap-3 p-5">
-          <View className="flex-row items-center gap-2">
-            {link.favicon && !faviconFailed ? (
-              <Image
-                source={{ uri: link.favicon }}
-                style={{ width: 16, height: 16, borderRadius: 3 }}
-                onError={() => setFaviconFailed(true)}
-              />
+        <View
+          ref={contentRef}
+          onLayout={updateTitlePosition}
+          // Clears the floating toolbar, which overlays the content.
+          style={{
+            paddingBottom: shouldUseGlassPill ? insets.bottom + 84 : 16,
+          }}
+        >
+          <OverviewHeading
+            bookmark={bookmark}
+            image={image}
+            headerInset={headerInset}
+            fontFamily={fontFamily}
+            titleRef={titleRef}
+            onImageUnusable={onImageUnusable}
+          />
+          <View
+            className="w-full gap-4 self-center px-4 pt-4"
+            style={{ maxWidth: READABLE_CONTENT_MAX_WIDTH }}
+          >
+            {description ? (
+              <View className="rounded-2xl bg-card p-4">
+                <RNText
+                  className="text-gray-700 dark:text-gray-200"
+                  style={{
+                    fontFamily,
+                    fontSize: readerSettings.fontSize,
+                    lineHeight:
+                      readerSettings.fontSize * readerSettings.lineHeight,
+                  }}
+                >
+                  {description}
+                </RNText>
+              </View>
             ) : null}
-            <Text
-              variant="footnote"
-              color="tertiary"
-              className="shrink font-medium uppercase tracking-wider"
-              numberOfLines={1}
-            >
-              {getDisplayHost(link.url)}
-            </Text>
-          </View>
-          <Text variant="title2" className="font-semibold">
-            {bookmark.title || link.title || getDisplayHost(link.url)}
-          </Text>
-          {link.description ? (
-            <Text variant="subhead" color="secondary">
-              {link.description}
-            </Text>
-          ) : null}
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            <Button
-              variant="tonal"
-              onPress={() => onChangePreviewType("browser")}
-            >
-              <Text>{t("bookmarks.view_original")}</Text>
-            </Button>
-            {link.readerViewStatus !== "unavailable" ? (
+            <View className="flex-row flex-wrap gap-2 px-2">
               <Button
-                variant="plain"
-                onPress={() => onChangePreviewType("reader")}
+                variant="tonal"
+                onPress={() => onChangePreviewType("browser")}
               >
-                <Text className="text-primary">
-                  {t("bookmarks.try_reader_view")}
-                </Text>
+                <Text>{t("bookmarks.view_original")}</Text>
               </Button>
-            ) : null}
+              {link.readerViewStatus !== "unavailable" ? (
+                <Button
+                  variant="plain"
+                  onPress={() => onChangePreviewType("reader")}
+                >
+                  <Text className="text-primary">
+                    {t("bookmarks.try_reader_view")}
+                  </Text>
+                </Button>
+              ) : null}
+            </View>
           </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </>
   );
 }
