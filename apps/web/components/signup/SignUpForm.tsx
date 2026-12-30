@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signUp } from "@/lib/auth/client";
+import { reloadTo, signUp } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -164,7 +164,7 @@ export default function SignUpForm({
               if (isMobileAppRedirect(redirectUrl)) {
                 window.location.href = redirectUrl;
               } else {
-                router.replace(redirectUrl);
+                reloadTo(redirectUrl);
               }
             })}
             className="space-y-4"

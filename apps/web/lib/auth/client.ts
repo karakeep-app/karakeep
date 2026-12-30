@@ -74,7 +74,7 @@ export interface AuthResult {
   // better-auth's error code, e.g. "EMAIL_NOT_VERIFIED".
   code?: string;
   // Whether better-auth is navigating away, e.g. to continue authorizing an
-  // MCP client after signing in or up.
+  // MCP client after signing in or up, or to the OAuth provider's logout page.
   redirected?: boolean;
 }
 
@@ -117,8 +117,21 @@ export async function signIn(
   );
 }
 
+// Use this instead of the router after the signed in user changes. A full page
+// load drops everything held in memory (the query and router caches, stores),
+// which would otherwise show the previous user's data to the next one.
+export function reloadTo(url: string) {
+  window.location.replace(url);
+}
+
 export async function signOut(): Promise<AuthResult> {
-  return toAuthResult(await authClient.signOut());
+  const result = await authClient.signOut();
+  return {
+    ...toAuthResult(result),
+    // Not part of the type, since only the OAuth provider's logout returns it.
+    redirected:
+      !!result.data && "redirect" in result.data && !!result.data.redirect,
+  };
 }
 
 export async function signUp(input: {

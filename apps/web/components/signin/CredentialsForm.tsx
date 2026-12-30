@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signIn } from "@/lib/auth/client";
+import { reloadTo, signIn } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Lock } from "lucide-react";
@@ -106,7 +106,7 @@ export default function CredentialsForm({
             } else if (isMobileAppRedirect(redirectUrl)) {
               window.location.href = redirectUrl;
             } else {
-              router.replace(redirectUrl);
+              reloadTo(redirectUrl);
             }
           })}
           className="space-y-4"
