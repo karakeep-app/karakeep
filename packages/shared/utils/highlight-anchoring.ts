@@ -225,7 +225,8 @@ function resolve(
   return exact ? toRawRange(norm, exact.start, exact.end) : null;
 
   function recoverFromContext() {
-    if (normPrefix.length < 8 || normSuffix.length < 8) {
+    const length = (context: string) => context.replace(/\s+/g, " ").length;
+    if (length(prefix.trimStart()) < 8 || length(suffix.trimEnd()) < 8) {
       // Not enough context to confidently relocate.
       return null;
     }

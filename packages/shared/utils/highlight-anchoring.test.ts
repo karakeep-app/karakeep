@@ -114,6 +114,13 @@ describe("resolveHighlightRange", () => {
     expect(resolvedText(updated, anchor)).toBe("observed the fox");
   });
 
+  test("recovers an edited quote with little context", () => {
+    const original = "It is a wonderful day with clear skies.";
+    const anchor = anchorFor(original, "wonderful day");
+    const updated = original.replace("wonderful", "beautiful");
+    expect(resolvedText(updated, anchor)).toBe("beautiful day");
+  });
+
   test("returns null when the quote and its context are gone", () => {
     const anchor = anchorFor(ORIGINAL, "watched the fox");
     expect(resolveHighlightRange("Completely different content.", anchor)).toBe(
