@@ -743,6 +743,13 @@
       "when": 1798545890016,
       "tag": "0105_add_parent_to_list_collaborators",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "6",
+      "when": 1798633642071,
+      "tag": "0106_bookmark_custom_metadata",
+      "breakpoints": true
     }
   ]
 }
