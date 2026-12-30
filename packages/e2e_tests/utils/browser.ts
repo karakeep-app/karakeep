@@ -94,6 +94,9 @@ export async function signIn(page: Page, email: string, password = "test1234") {
   // dashboard. While other test files are hashing passwords for their users,
   // this can take well over the default 5s expect timeout.
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
+  // The dashboard is a full page load, so it can't be used right away.
+  await waitForHydration(bookmarkEditor(page));
+  await waitForStreamedContent(page);
 }
 
 // The bookmark cards on screen. Hidden card elements can still be in the DOM,

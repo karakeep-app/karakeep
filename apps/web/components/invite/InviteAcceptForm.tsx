@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signIn } from "@/lib/auth/client";
+import { reloadTo, signIn } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
@@ -221,7 +221,7 @@ export default function InviteAcceptForm({ token }: InviteAcceptFormProps) {
                   return;
                 }
 
-                router.replace("/");
+                reloadTo("/");
               } catch (e) {
                 if (e instanceof TRPCClientError) {
                   setErrorMessage(e.message);
