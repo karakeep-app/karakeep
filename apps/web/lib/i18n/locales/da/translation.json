@@ -371,8 +371,8 @@
             "description": "Administrer RSS-feeds og relaterede feed-data."
           },
           "highlights": {
-            "label": "Højdepunkter",
-            "description": "Administrer gemte bogmærkehøjdepunkter."
+            "label": "Fremhævninger",
+            "description": "Administrer gemte fremhævninger i bogmærker."
           },
           "lists": {
             "label": "Lister",
@@ -1075,11 +1075,11 @@
     "none_found": "Ingen tags fundet",
     "sort_by_usage": "Sortér efter brug",
     "sort_by_relevance": "Sortér efter relevans",
-    "no_custom_tags": "Ingen brugerdefinerede mærker endnu",
-    "no_ai_tags": "Ingen AI-mærker endnu",
-    "no_unused_tags": "Du har ikke nogen ubrugte mærker",
-    "no_unused_tags_match_your_search": "Ingen ubrugte mærker matcher din søgning",
-    "no_tags_match_your_search": "Ingen mærker matcher din søgning",
+    "no_custom_tags": "Ingen brugerdefinerede tags endnu",
+    "no_ai_tags": "Ingen AI-tags endnu",
+    "no_unused_tags": "Du har ikke nogen ubrugte tags",
+    "no_unused_tags_match_your_search": "Ingen ubrugte tags matcher din søgning",
+    "no_tags_match_your_search": "Ingen tags matcher din søgning",
     "delete_tags": "Slet tags",
     "merge_tag": "Sammenflet tag",
     "search_placeholder": "Søg efter tags...",
@@ -1191,7 +1191,7 @@
     "note": "Note",
     "url": "URL",
     "email": "E-mail",
-    "password": "Adganskode",
+    "password": "Adgangskode",
     "video": "Video",
     "home": "Hjem",
     "bookmark_types": {

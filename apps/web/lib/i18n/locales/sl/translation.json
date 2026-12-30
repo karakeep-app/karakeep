@@ -1329,7 +1329,7 @@
       "failed_to_remove": "Odstranjevanje sodelavca ni uspelo",
       "role_updated": "Vloga posodobljena",
       "failed_to_update_role": "Posodabljanje vloge ni uspelo",
-      "viewer": "Pregledovalnik",
+      "viewer": "Ogledovalec",
       "editor": "Urednik",
       "owner": "Lastnik",
       "viewer_description": "Lahko si ogleda zaznamke na seznamu",

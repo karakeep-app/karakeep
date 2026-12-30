@@ -445,11 +445,11 @@
           },
           "subscriptions": {
             "label": "Admin: Abonnements",
-            "description": "Verwalten Sie die Abonnementstufen der Benutzer."
+            "description": "Abonnementstufen der Benutzer verwalten."
           }
         },
         "scopes": "Berechtigungen",
-        "choose_at_least_one": "Wählen Sie mindestens eine Berechtigung aus oder wählen Sie den Vollzugriff.",
+        "choose_at_least_one": "Wähle mindestens eine Berechtigung oder den Vollzugriff aus.",
         "access": {
           "none": "Keine",
           "read": "Lesen",
@@ -461,7 +461,7 @@
         },
         "limited_scopes": {
           "label": "Eingeschränkte Berechtigungen",
-          "description": "Wählen Sie die Ressourcentypen aus, auf die dieser Schlüssel zugreifen kann."
+          "description": "Wähle die Ressourcentypen aus, auf die dieser Schlüssel zugreifen kann."
         }
       },
       "no_keys": "Noch keine API-Schlüssel",
@@ -760,7 +760,7 @@
       "per_month": "Monat",
       "per_year": "Jahr",
       "excl_vat": "zzgl. MwSt.",
-      "yearly_savings": "Sparen Sie {{percent}}%",
+      "yearly_savings": "Spare {{percent}}%",
       "pro_feature_bookmarks": "50.000 Lesezeichen",
       "pro_feature_storage": "50 GB Speicherplatz",
       "pro_feature_ai_tagging": "KI-gestützte Verschlagwortung",
@@ -1686,13 +1686,13 @@
     "is_from_source": "Quelle ist",
     "is_not_from_source": "Quelle ist nicht",
     "mode_label": "Suchmodus",
-    "mode_label_description": "Wählen Sie aus, wie Karakeep passende Lesezeichen findet.",
+    "mode_label_description": "Wähle aus, wie Karakeep passende Lesezeichen findet.",
     "mode_keyword": "Stichwort",
     "mode_keyword_description": "Exakte Wörter in Titeln, Inhalten, URLs und Notizen abgleichen. Nahezu sofort.",
     "mode_hybrid": "Hybrid",
     "mode_hybrid_description": "Kombiniert exakte Treffer mit verwandten Konzepten für die beste Balance. Langsamer als die Stichwortsuche.",
     "mode_semantic": "Semantisch",
-    "mode_semantic_description": "Finden Sie konzeptionell ähnliche Lesezeichen, selbst ohne gemeinsame Wörter. Langsamer als die Stichwortsuche.",
+    "mode_semantic_description": "Finde konzeptionell ähnliche Lesezeichen, selbst ohne gemeinsame Wörter. Langsamer als die Stichwortsuche.",
     "short_placeholder": "Suchen…",
     "in_collection": "In {{name}} suchen",
     "in_shared_list": "Deine Lesezeichen in {{name}} durchsuchen",
@@ -1705,7 +1705,7 @@
     "unavailable_browse": "Du kannst deine Tags und Listen trotzdem durchstöbern.",
     "keyword_placeholder": "Suche in Titeln, Texten, URLs und Tags…",
     "hybrid_placeholder": "Suche nach Wörtern oder Bedeutung…",
-    "semantic_placeholder": "Beschreiben Sie, woran Sie sich erinnern…"
+    "semantic_placeholder": "Beschreibe, woran du dich erinnerst…"
   },
   "bookmark_editor": {
     "subtitle": "Aktualisiere die mit diesem Lesezeichen gespeicherten Details.",

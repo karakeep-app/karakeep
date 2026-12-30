@@ -442,7 +442,7 @@
     "add_bookmarks": "Adaugă semne de carte",
     "delete_named_title": "Ștergi „{{name}}”?",
     "delete_title_question": "Ștergi lista?",
-    "delete_keeps_bookmarks": "Semnele de carte rămân în bibliotecă. Listele încuibate în ea se mută la nivelul superior.",
+    "delete_keeps_bookmarks": "Semnele de carte rămân în bibliotecă. Listele imbricate în ea se mută la nivelul superior.",
     "leave_named_title": "Părăsești „{{name}}”?",
     "leave_title_question": "Părăsești lista?",
     "leave_lose_access": "Vei pierde accesul până vei fi invitat din nou.",

@@ -29,7 +29,7 @@
     "note": "Nota",
     "highlights": "Destacados",
     "source": "Fuente",
-    "type": "Escribe",
+    "type": "Tipo",
     "size": "Tamaño",
     "bookmark_types": {
       "title": "Tipo de marcador",
@@ -330,31 +330,31 @@
           },
           "prompts": {
             "label": "Prompts",
-            "description": "Administre la configuración de prompts de IA guardados."
+            "description": "Gestionar la configuración de prompts de IA guardados."
           },
           "rules": {
             "label": "Reglas",
-            "description": "Acceda a las reglas de automatización."
+            "description": "Acceder a las reglas de automatización."
           },
           "tags": {
             "label": "Etiquetas",
-            "description": "Acceda a las etiquetas y modifíquelas."
+            "description": "Acceder a las etiquetas y modificarlas."
           },
           "users": {
             "label": "Cuenta de usuario",
-            "description": "Acceda al perfil y a la configuración de la cuenta."
+            "description": "Acceder al perfil y a la configuración de la cuenta."
           },
           "webhooks": {
             "label": "Webhooks",
-            "description": "Acceda a la configuración de webhooks."
+            "description": "Acceder a la configuración de webhooks."
           },
           "subscriptions": {
             "label": "Suscripciones",
-            "description": "Acceda a la gestión de suscripciones."
+            "description": "Acceder a la gestión de suscripciones."
           },
           "importSessions": {
             "label": "Sesiones de importación",
-            "description": "Acceda a las sesiones de importación."
+            "description": "Acceder a las sesiones de importación."
           }
         },
         "groups": {
@@ -366,19 +366,19 @@
         "admin_resources": {
           "bookmarks": {
             "label": "Admin: marcadores",
-            "description": "Acceda a las herramientas administrativas de marcadores."
+            "description": "Acceder a las herramientas administrativas de marcadores."
           },
           "jobs": {
             "label": "Admin: tareas",
-            "description": "Acceda a los controles de tareas en segundo plano."
+            "description": "Acceder a los controles de tareas en segundo plano."
           },
           "system": {
             "label": "Admin: sistema",
-            "description": "Acceda al estado y diagnósticos del sistema."
+            "description": "Acceder al estado y diagnósticos del sistema."
           },
           "users": {
             "label": "Admin: usuarios",
-            "description": "Acceda a la gestión administrativa de usuarios."
+            "description": "Acceder a la gestión administrativa de usuarios."
           },
           "subscriptions": {
             "label": "Administrador: suscripciones",

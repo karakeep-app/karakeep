@@ -1210,7 +1210,7 @@
       "add_or_remove": "Legg til eller fjern personer som har tilgang til denne listen.",
       "invitation_sent": "Invitasjonen er sendt!",
       "invitation_revoked": "Invitasjonen er tilbakekalt",
-      "failed_to_revoke": "Kunne ikke tilbakekalle inviasjonen",
+      "failed_to_revoke": "Kunne ikke tilbakekalle invitasjonen",
       "pending": "Venter",
       "revoke": "Tilbakekall",
       "declined": "Avslått"
@@ -1531,7 +1531,7 @@
       "created": "Merket er opprettet",
       "failed_to_create": "Klarte ikke å opprette taggen",
       "updated": "Merket er oppdatert",
-      "failed_to_update": "Kunne ikke oppdatere etikett"
+      "failed_to_update": "Kunne ikke oppdatere merket"
     }
   },
   "bookmark_limit": {

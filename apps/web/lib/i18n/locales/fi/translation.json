@@ -29,7 +29,7 @@
     "source": "Lähde",
     "screenshot": "Kuvakaappaus",
     "video": "Video",
-    "archive": "Arkistoi",
+    "archive": "Arkisto",
     "home": "Koti",
     "title": "Otsikko",
     "description": "Kuvaus",
@@ -297,7 +297,7 @@
       "auto_summarization": "Automaattinen yhteenveto",
       "no_preference": "Ei toiveita",
       "curated_tags": "Kuratoidut tunnisteet",
-      "curated_tags_description": "Voit halutessasi rajoittaa tekoälyn tunnistuksen käyttämään vain tämän luettelon tunnisteita. Jos tunnisteita ei ole valittu, tekoäly luo tunnisteita vapaasti.",
+      "curated_tags_description": "Voit halutessasi rajoittaa tekoälyn käyttämään vain tämän listan tunnisteita. Jos tunnisteita ei ole valittu, tekoäly luo tunnisteita vapaasti.",
       "curated_tags_updated": "Kuratoidut tunnisteet päivitetty",
       "curated_tags_update_failed": "Kuratoitujen tunnisteiden päivitys epäonnistui",
       "preferences_title": "Tekoälyasetukset",
@@ -456,8 +456,8 @@
             "description": "Hallitse tallennettuja kirjanmerkkien korostuksia."
           },
           "lists": {
-            "label": "Luettelot",
-            "description": "Hallitse luetteloita ja luetteloiden jäsenyyksiä. Jakaminen ja älykkäät luettelot vaativat myös lukuoikeuden kirjanmerkkeihin."
+            "label": "Listat",
+            "description": "Hallitse listoja ja niiden jäsenyyksiä. Jakaminen ja älykkäät listat vaativat myös lukuoikeuden kirjanmerkkeihin."
           },
           "prompts": {
             "label": "Kehotteet",
@@ -655,8 +655,8 @@
       },
       "events_types": {
         "tag_removed": "Tämä tunnus poistetaan kirjanmerkistä",
-        "added_to_list": "Kirjanmerkki lisätään tähän luetteloon",
-        "removed_from_list": "Kirjanmerkki poistetaan tästä luettelosta",
+        "added_to_list": "Kirjanmerkki lisätään tähän listaan",
+        "removed_from_list": "Kirjanmerkki poistetaan tästä listasta",
         "archived": "Kirjanmerkki on arkistoitu",
         "bookmark_added": "Kirjanmerkki on lisätty",
         "tag_added": "Tämä tagi on lisätty kirjanmerkkiin",
@@ -1187,7 +1187,7 @@
     "move_from": "Listalta {{list}}",
     "already_in": "Jo listalla",
     "destination_list": "Kohdelista",
-    "delete_after_merge": "Poista alkuperäinen luettelo yhdistämisen jälkeen",
+    "delete_after_merge": "Poista alkuperäinen lista yhdistämisen jälkeen",
     "no_destination": "Ei kohdetta",
     "rss": {
       "title": "RSS-syöte",
@@ -1226,7 +1226,7 @@
       "viewer": "Katsoja",
       "editor": "Muokkaaja",
       "owner": "Omistaja",
-      "viewer_description": "Voi tarkastella kirjanmerkkejä luettelossa",
+      "viewer_description": "Voi tarkastella kirjanmerkkejä listassa",
       "editor_description": "Voi lisätä ja poistaa kirjanmerkkejä",
       "no_collaborators": "Ei vielä yhteistyökumppaneita. Lisää joku aloittaaksesi yhteistyön.",
       "no_collaborators_readonly": "Ei tällä listalla ole muita tekijöitä.",
@@ -1346,7 +1346,7 @@
     "create_tag": "Uusi tunniste",
     "create_tag_description": "Luo uusi tunniste liittämättä sitä mihinkään kirjanmerkkiin.",
     "tag_name": "Tunnisteen nimi",
-    "enter_tag_name": "Kirjoita tunnuksen nimi",
+    "enter_tag_name": "Kirjoita tunnisteen nimi",
     "create_named": "Luo \"{{name}}\"",
     "remove_named": "Poista {{name}}",
     "none_found": "Tunnisteita ei löytynyt",
@@ -1420,7 +1420,7 @@
     "lists": "Listat",
     "feeds": "Syötteet",
     "is_from_source": "Lähde on",
-    "is_not_from_source": "Lähdettä ei ole",
+    "is_not_from_source": "Lähde ei ole",
     "mode_label": "Hakutila",
     "mode_label_description": "Valitse, miten Karakeep löytää vastaavia kirjanmerkkejä.",
     "mode_keyword": "Avainsana",
@@ -1668,7 +1668,7 @@
     },
     "tags": {
       "created": "Tunniste luotu",
-      "failed_to_create": "Tunnuksen luominen epäonnistui",
+      "failed_to_create": "Tunnisteen luominen epäonnistui",
       "updated": "Tunniste päivitetty",
       "failed_to_update": "Tunnisteen päivitys epäonnistui"
     }

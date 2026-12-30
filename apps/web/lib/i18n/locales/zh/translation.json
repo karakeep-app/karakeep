@@ -260,7 +260,7 @@
       "all_tagging": "所有标记",
       "summarization_prompt": "摘要提示",
       "tag_style": "标签样式",
-      "auto_summarization_description": "使用 AI 自动为你的书签生成摘要。",
+      "auto_summarization_description": "使用 AI 自动为您的书签生成摘要。",
       "auto_tagging": "自动添加标签",
       "titlecase_spaces": "带空格的首字母大写",
       "lowercase_underscores": "带下划线的小写",
@@ -270,7 +270,7 @@
       "lowercase_spaces": "带空格的小写",
       "inference_language_description": "为 AI 生成的标签和摘要选择语言。",
       "tag_style_description": "选择自动生成的标签应如何格式化。",
-      "auto_tagging_description": "使用 AI 自动为你的书签生成标签。",
+      "auto_tagging_description": "使用 AI 自动为您的书签生成标签。",
       "camelCase": "驼峰式命名",
       "auto_summarization": "自动摘要",
       "no_preference": "无偏好",
@@ -472,6 +472,18 @@
       "copy_failed": "无法复制密钥。浏览器仅允许在 https 页面上复制，请手动选中并复制。",
       "your_key": "您的 API 密钥"
     },
+    "connected_apps": {
+      "connected_apps": "已连接的应用",
+      "page_description": "可以访问您 Karakeep 账户的应用。",
+      "no_apps": "没有已连接的应用",
+      "no_apps_description": "您允许访问账户的应用会显示在这里。",
+      "website": "网站",
+      "connected": "连接时间",
+      "disconnect": "断开连接",
+      "disconnect_title": "断开应用连接？",
+      "disconnect_description": "“{{name}}”将立即失去对您账户的访问权限。如需再次使用，请从该应用重新连接。",
+      "disconnected": "应用已断开连接"
+    },
     "broken_links": {
       "broken_links": "失效链接",
       "last_crawled_at": "上次检查",
@@ -643,7 +655,7 @@
     },
     "stats": {
       "usage_statistics": "使用统计",
-      "insights_description": "深入了解你的书签习惯和收藏",
+      "insights_description": "深入了解您的书签习惯和收藏",
       "empty_title": "暂无统计数据",
       "empty_description": "保存或导入一些书签后，您的使用习惯就会显示在这里。",
       "empty_action": "导入书签",
@@ -742,11 +754,31 @@
       "pro_feature_bookmarks": "50,000 个书签",
       "pro_feature_storage": "50GB 存储空间",
       "pro_feature_ai_tagging": "AI 驱动的标签功能",
-      "pro_feature_full_text_search": "全文检索"
+      "pro_feature_full_text_search": "全文检索",
+      "referrals": {
+        "title": "推荐给朋友",
+        "description": "分享您的推荐链接。朋友订阅付费计划 {{days}} 天后，您的订阅将增加 1 个月免费时长。",
+        "description_short": "分享您的推荐链接，朋友订阅后即可获得免费月份。",
+        "your_link": "您的推荐链接",
+        "copy_link": "复制链接",
+        "copied": "已复制",
+        "link_copied": "推荐链接已复制到剪贴板",
+        "free_months_earned": "已获得的免费月份",
+        "pending_referrals": "待生效",
+        "ineligible_free": "订阅付费计划即可获取推荐链接并获得免费月份。",
+        "ineligible_in_app": "推荐链接目前仅适用于通过网页付款的订阅。",
+        "ineligible_custom_tier": "自定义计划不支持推荐奖励。",
+        "ineligible_payment_failed": "请更新付款方式以重新启用推荐奖励。",
+        "ineligible_canceled": "重新订阅即可重新启用推荐链接并获得免费月份。",
+        "invite_page_title": "邀请您使用 Karakeep",
+        "invite_page_description": "万物皆可收藏的书签应用，支持 AI 标签和全文搜索。",
+        "invite_page_cta": "继续注册",
+        "signup_referred_notice": "您由朋友推荐而来。"
+      }
     },
     "import_sessions": {
       "title": "导入会话",
-      "description": "查看和管理你的批量导入会话。当你导入书签时，会自动创建会话。",
+      "description": "查看和管理您的批量导入会话。当您导入书签时，会自动创建会话。",
       "load_error": "加载导入会话失败",
       "no_sessions": "还没有导入会话",
       "no_sessions_detail": "导入书签时，导入会话会自动显示在这里。",
@@ -960,7 +992,7 @@
         },
         "unprocessed": {
           "title": "未处理",
-          "description": "尚未处理的书签。如果它们没有排队，它们很可能已经在排队等待处理，如果没有，你可能需要手动重新将它们加入队列。"
+          "description": "尚未处理的书签。如果它们没有排队，它们很可能已经在排队等待处理，如果没有，您可能需要手动重新将它们加入队列。"
         },
         "failed": {
           "title": "失败",
@@ -1071,6 +1103,19 @@
       "email_address": "电子邮件地址",
       "send_invitation": "发送邀请",
       "revoke_confirmation": "撤销对 {{email}} 的邀请？此操作无法撤销。"
+    },
+    "misconfigurations": {
+      "title": "推荐设置",
+      "description": "我们建议在此服务器上使用的设置。",
+      "notice_other": "此服务器有 {{count}} 项推荐设置尚未配置。",
+      "review": "查看",
+      "all_set": "所有推荐设置均已配置。",
+      "how_to_fix": "设置此环境变量并重启服务器：",
+      "learn_more": "了解更多",
+      "db_wal_mode": {
+        "title": "数据库 WAL 模式",
+        "description": "WAL 模式可以提升数据库速度，并允许在写入的同时进行读取。除非数据库位于网络驱动器上，否则建议开启。"
+      }
     }
   },
   "options": {
@@ -1097,6 +1142,8 @@
     "done": "完成",
     "favourites": "收藏",
     "new_list": "新建列表",
+    "create_new": "创建新列表",
+    "create_named": "创建“{{name}}”",
     "new_nested_list": "新建嵌套列表",
     "merge_list": "合并列表",
     "move_from": "从 {{list}}",
@@ -1137,6 +1184,7 @@
       "view": "查看协作者",
       "collaborators": "协作者",
       "add": "添加协作者",
+      "added_by": "由 {{name}} 添加",
       "current": "当前协作者",
       "enter_email": "输入电子邮件地址",
       "please_enter_email": "请输入一个电子邮件地址",
@@ -1224,7 +1272,7 @@
     "choose_icon": "选择图标",
     "clear_parent": "清除父级列表",
     "change_parent": "更改父级列表",
-    "change_parent_description": "这只会改变该列表在你这里的显示位置。",
+    "change_parent_description": "这只会改变该列表在您这里的显示位置。",
     "create_list": "创建列表",
     "icon_label": "图标",
     "name_placeholder": "列表名称",
@@ -1276,9 +1324,9 @@
     "sort_by_relevance": "按相关性排序",
     "no_custom_tags": "还没有自定义标签",
     "no_ai_tags": "还没有 AI 标签呢",
-    "no_unused_tags": "你没有未使用的标签",
-    "no_unused_tags_match_your_search": "没有未使用的标签符合你的搜索",
-    "no_tags_match_your_search": "没有标签符合你的搜索内容",
+    "no_unused_tags": "您没有未使用的标签",
+    "no_unused_tags_match_your_search": "没有未使用的标签符合您的搜索",
+    "no_tags_match_your_search": "没有标签符合您的搜索内容",
     "delete_tags": "删除标签",
     "merge_tag": "合并标签",
     "search_placeholder": "搜索标签...",
@@ -1335,6 +1383,7 @@
     "lists_search": "搜索列表…",
     "lists_none_found": "未找到列表",
     "renderer_error": "渲染器错误",
+    "tweet_unavailable": "此帖子在 X 上不可用。",
     "upload_file": "上传文件",
     "saved": "已保存",
     "saving": "正在保存…",
@@ -1498,8 +1547,8 @@
     }
   },
   "bookmark_limit": {
-    "free_used_other": "你已用完 {{count, number}} 个免费书签",
-    "reached": "你已达到 {{quota, number}} 个书签的上限",
+    "free_used_other": "您已用完 {{count, number}} 个免费书签",
+    "reached": "您已达到 {{quota, number}} 个书签的上限",
     "upgrade": "升级"
   },
   "cleanups": {
@@ -1591,6 +1640,9 @@
     "mode_semantic": "语义",
     "mode_semantic_description": "即使没有共同的词汇，也能找到概念相似的书签。比关键词搜索慢。",
     "short_placeholder": "搜索…",
+    "in_collection": "在 {{name}} 中搜索",
+    "in_shared_list": "在 {{name}} 中搜索您的书签",
+    "search_all": "搜索所有书签",
     "query_language_help": "搜索查询语言帮助",
     "not_configured_title": "此服务器未配置搜索",
     "not_configured_description": "全文搜索需要 Meilisearch。请在服务器配置中设置 MEILI_ADDR 以启用。",
@@ -1599,7 +1651,7 @@
     "unavailable_browse": "您仍然可以浏览标签和列表。",
     "keyword_placeholder": "搜索标题、文本、URL 和标签…",
     "hybrid_placeholder": "按词汇或含义搜索…",
-    "semantic_placeholder": "描述你记忆中的内容…"
+    "semantic_placeholder": "描述您记忆中的内容…"
   },
   "dialogs": {
     "bookmarks": {
@@ -1619,7 +1671,7 @@
     }
   },
   "highlights": {
-    "no_highlights": "你目前没有高亮的地方。",
+    "no_highlights": "您目前没有高亮的地方。",
     "empty_title": "还没有高亮",
     "empty_description": "在书签的阅读器视图中选择文本并选取一种颜色，即可将其保存在这里。",
     "clear_filter": "清除筛选",
@@ -1639,7 +1691,7 @@
   "banners": {
     "no_bookmarks": {
       "title": "还没有书签",
-      "description": "保存你感兴趣的文章、链接和页面，以便稍后快速访问。"
+      "description": "保存您感兴趣的文章、链接和页面，以便稍后快速访问。"
     }
   },
   "bookmark_editor": {
@@ -1680,40 +1732,40 @@
   },
   "wrapped": {
     "sidebar_link": "{{year}} 年度报告",
-    "title": "你的 {{year}} 年终报告",
-    "view": "查看你的 {{year}} 年度报告",
-    "loading": "正在整理你的这一年…",
-    "failed_to_load": "无法加载你的 {{year}} 年度报告。请稍后重试。",
+    "title": "您的 {{year}} 年终报告",
+    "view": "查看您的 {{year}} 年度报告",
+    "loading": "正在整理您的这一年…",
+    "failed_to_load": "无法加载您的 {{year}} 年度报告。请稍后重试。",
     "retry": "重试",
     "footer": "用 Karakeep 制作",
     "cover": {
-      "title": "你的这一年，已保存。",
+      "title": "您的这一年，已保存。",
       "hint": "点按即可翻看。"
     },
     "total": {
-      "before": "{{year}} 年，你保存了",
+      "before": "{{year}} 年，您保存了",
       "after_other": "件值得留下的东西。",
       "links": "链接",
       "notes": "笔记",
       "files": "文件"
     },
     "calendar": {
-      "after_other": "天里，你至少保存了一项内容。",
-      "streak_other": "你最长连续保存了 {{count}} 天。",
-      "busiest_other": "你最忙的一天是 {{date}}，保存了 {{count}} 项。",
+      "after_other": "天里，您至少保存了一项内容。",
+      "streak_other": "您最长连续保存了 {{count}} 天。",
+      "busiest_other": "您最忙的一天是 {{date}}，保存了 {{count}} 项。",
       "day": "{{date}}：{{count}} 项"
     },
     "rhythm": {
-      "after": "是你保存最多的时段。",
-      "weekday": "{{day}}是你一周中最忙的一天。",
+      "after": "是您保存最多的时段。",
+      "weekday": "{{day}}是您一周中最忙的一天。",
       "chart": "按小时统计的保存数"
     },
     "sites": {
-      "title": "你一再回访的网站",
+      "title": "您一再回访的网站",
       "count_other": "{{count}} 次保存"
     },
     "tags": {
-      "title": "你关注的话题"
+      "title": "您关注的话题"
     },
     "sources": {
       "title": "内容从哪里来",
@@ -1810,27 +1862,47 @@
     "go_home": "返回主页",
     "try_again": "重试"
   },
+  "oauth": {
+    "authorize_client": "授权 {{client}}",
+    "wants_access": "{{client}} 想要访问您的 Karakeep 账户（{{email}}）。",
+    "this_will_allow": "这将允许它：",
+    "permissions": {
+      "karakeep": "读取和修改您的书签、列表、标签和高亮，并查看其附件",
+      "profile": "查看您的名称和头像",
+      "email": "查看您的电子邮件地址",
+      "offline_access": "保持连接，无需您再次登录"
+    },
+    "application": "应用：{{uri}}",
+    "redirect_to": "您将返回到：{{host}}",
+    "trust_warning": "请仅允许您信任的应用。",
+    "allow": "允许",
+    "allowing": "正在允许...",
+    "deny": "拒绝",
+    "denying": "正在拒绝...",
+    "invalid_request": "请求无效",
+    "invalid_request_description": "此授权请求无效或已过期。请从跳转前的应用重新开始。"
+  },
   "onboarding": {
     "title": "Karakeep 使用指南",
     "back": "返回",
     "continue": "继续",
     "add_bookmark": "添加示例书签",
     "page_label": "第 {{page}} 页，共 {{total}} 页",
-    "save_title": "留住你的发现",
+    "save_title": "留住您的发现",
     "save_body": "将链接、笔记、照片和 PDF 保存在一处，需要时随时可用。",
     "auto_tags_title": "自动添加标签",
-    "auto_tags_body": "AI 会阅读你保存的内容，并按主题添加标签。你仍可自行添加或移除标签。",
+    "auto_tags_body": "AI 会阅读您保存的内容，并按主题添加标签。您仍可自行添加或移除标签。",
     "tags_title": "按主题添加标签",
-    "tags_body": "标签说明书签的主题。开启 AI 标签后，Karakeep 会自动为你添加。",
-    "lists_title": "列表由你决定",
+    "tags_body": "标签说明书签的主题。开启 AI 标签后，Karakeep 会自动为您添加。",
+    "lists_title": "列表由您决定",
     "lists_body": "为旅行、项目或爱好创建列表。一个书签可以同时放在多个列表中。",
     "smart_lists_title": "手动或智能",
-    "smart_lists_body": "手动列表的内容由你选择。智能列表会自动收入所有符合筛选条件的内容，例如 #拉面。",
+    "smart_lists_body": "手动列表的内容由您选择。智能列表会自动收入所有符合筛选条件的内容，例如 #拉面。",
     "apps_title": "随处保存",
     "apps_body": "获取移动应用和浏览器扩展。",
     "first_bookmark_title": "实际体验一下",
-    "first_bookmark_body": "添加一个示例书签，看看 Karakeep 如何为你保存页面。",
-    "first_bookmark_auto_tags_body": "添加一个示例书签，看看 Karakeep 如何为你保存页面并添加标签。",
+    "first_bookmark_body": "添加一个示例书签，看看 Karakeep 如何为您保存页面。",
+    "first_bookmark_auto_tags_body": "添加一个示例书签，看看 Karakeep 如何为您保存页面并添加标签。",
     "sample_bookmark": "京都最好吃的拉面",
     "sample_tag_ramen": "拉面",
     "sample_tag_japan": "日本",

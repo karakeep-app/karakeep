@@ -894,7 +894,7 @@
     "revoke_invitation_message": "Visszavonod {{name}} meghívóját?",
     "no_collaborators": "Még nincsenek közreműködők.",
     "invitations_header": "Meghívók",
-    "invited_by": "Meghívott: {{name}}. ",
+    "invited_by": "{{name}} meghívott. ",
     "role_editor_note": "Megtekinthetsz, hozzáadhatsz és eltávolíthatsz könyvjelzőket.",
     "role_viewer_note": "Megtekintheted a könyvjelzőket.",
     "accept_invitation_label": "{{name}} meghívójának elfogadása",

@@ -36,7 +36,7 @@
     "type": "Typ",
     "size": "Rozmiar",
     "source": "Źródło",
-    "highlights": "Najważniejsze",
+    "highlights": "Wyróżnienia",
     "updated_at": "Zaktualizowano",
     "title": "Tytuł",
     "description": "Opis",
@@ -687,7 +687,7 @@
         "archived": "Zarchiwizowane",
         "tags": "Tagi",
         "lists": "Listy",
-        "highlights": "Podświetlenia",
+        "highlights": "Wyróżnienia",
         "storage_used": "Wykorzystane miejsce",
         "bookmarks_added": "Dodano zakładki"
       },
@@ -1450,7 +1450,7 @@
     "invitations": {
       "pending": "Oczekujące zaproszenia",
       "description": "Przejrzyj zaproszenia do współpracy nad listami i odpowiedz na nie.",
-      "invited_by": "Zaprosił(-a) przez",
+      "invited_by": "Zaproszenie od",
       "accept": "Akceptuj",
       "decline": "Odrzuć",
       "accepted": "Zaproszenie zaakceptowane",

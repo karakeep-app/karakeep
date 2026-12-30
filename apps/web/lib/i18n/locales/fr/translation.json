@@ -35,7 +35,7 @@
       "media": "Médias"
     },
     "highlights": "Surlignages",
-    "type": "Tapez",
+    "type": "Type",
     "size": "Taille",
     "updated_at": "Mis à jour le",
     "title": "Titre",
@@ -268,24 +268,24 @@
       "image_tagging": "Tagging des images",
       "summarization": "Résumés",
       "tag_style": "Style des tags",
-      "auto_summarization_description": "Générez automatiquement des résumés pour vos favoris à l’aide de l’IA.",
-      "auto_tagging": "Attribution automatique de balises",
+      "auto_summarization_description": "Générez automatiquement des résumés pour vos marque-pages à l’aide de l’IA.",
+      "auto_tagging": "Ajout automatique de tags",
       "titlecase_spaces": "Majuscule en début de mot avec espaces",
       "lowercase_underscores": "Minuscules avec traits de soulignement",
       "inference_language": "Langue d'inférence",
       "titlecase_hyphens": "Majuscule en début de mot avec tirets",
       "lowercase_hyphens": "Minuscules avec tirets",
       "lowercase_spaces": "Minuscules avec espaces",
-      "inference_language_description": "Choisissez la langue pour les balises et les résumés générés par l’IA.",
-      "tag_style_description": "Choisissez le format de vos balises générées automatiquement.",
-      "auto_tagging_description": "Générez automatiquement des balises pour vos favoris à l’aide de l’IA.",
+      "inference_language_description": "Choisissez la langue pour les tags et les résumés générés par l’IA.",
+      "tag_style_description": "Choisissez le format de vos tags générés automatiquement.",
+      "auto_tagging_description": "Générez automatiquement des tags pour vos marque-pages à l’aide de l’IA.",
       "camelCase": "camelCase",
       "auto_summarization": "Résumés automatiques",
       "no_preference": "Aucune préférence",
       "curated_tags": "Tags autorisés",
-      "curated_tags_description": "Restreignez éventuellement le balisage de l’IA pour n’utiliser que les balises de cette liste. Lorsqu’aucune balise n’est sélectionnée, l’IA génère les balises librement.",
+      "curated_tags_description": "Vous pouvez limiter l’IA aux tags de cette liste. Lorsqu’aucun tag n’est sélectionné, l’IA génère les tags librement.",
       "curated_tags_updated": "Tags autorisés mis à jour",
-      "curated_tags_update_failed": "Échec de la mise à jour des balises sélectionnées",
+      "curated_tags_update_failed": "Échec de la mise à jour des tags sélectionnés",
       "preferences_title": "Préférences de l'IA",
       "curated_tags_placeholder": "Sélectionner les tags autorisés",
       "applies_to": "S'applique à",
@@ -395,8 +395,8 @@
             "description": "Gérer les sauvegardes du compte."
           },
           "bookmarks": {
-            "label": "Favoris",
-            "description": "Accéder aux favoris et les gérer."
+            "label": "Marque-pages",
+            "description": "Accéder aux marque-pages et les gérer."
           },
           "feeds": {
             "label": "Flux",
@@ -404,7 +404,7 @@
           },
           "highlights": {
             "label": "Surlignages",
-            "description": "Gérer les surlignages de favoris enregistrés."
+            "description": "Gérer les surlignages de marque-pages enregistrés."
           },
           "lists": {
             "label": "Listes",
@@ -447,8 +447,8 @@
         },
         "admin_resources": {
           "bookmarks": {
-            "label": "Admin : favoris",
-            "description": "Accéder aux outils d'administration des favoris."
+            "label": "Admin : marque-pages",
+            "description": "Accéder aux outils d'administration des marque-pages."
           },
           "jobs": {
             "label": "Admin : tâches",
@@ -757,21 +757,21 @@
       "subscription_canceled": "Votre abonnement est annulé et se terminera le {{date}}. Vous pouvez vous réabonner à tout moment.",
       "usage_quotas": "Utilisation et quotas",
       "track_usage": "Suivez votre utilisation actuelle par rapport aux limites de votre forfait.",
-      "total_bookmarks_saved": "Nombre total de signets enregistrés",
+      "total_bookmarks_saved": "Nombre total de marque-pages enregistrés",
       "assets_file_storage": "Stockage des pièces jointes",
       "unlimited_usage": "Utilisation illimitée",
       "quota_limit_reached": "Limite de quota atteinte",
-      "approaching_quota_limit": "Limite de quota atteinte",
+      "approaching_quota_limit": "Limite de quota bientôt atteinte",
       "loading_usage": "Chargement des informations d’utilisation…",
       "free": "Gratuit",
       "paid": "Payant",
       "monthly": "Mensuel",
       "yearly": "Annuel",
       "per_month": "mois",
-      "per_year": "année",
+      "per_year": "an",
       "excl_vat": "HT",
       "yearly_savings": "Économisez {{percent}} %",
-      "pro_feature_bookmarks": "50 000 signets",
+      "pro_feature_bookmarks": "50 000 marque-pages",
       "pro_feature_storage": "50 Go de stockage",
       "pro_feature_ai_tagging": "Marquage assisté par IA",
       "pro_feature_full_text_search": "Recherche en plein texte",
@@ -798,7 +798,7 @@
     },
     "import_sessions": {
       "title": "Sessions d'importation",
-      "description": "Consultez et gérez vos sessions d’importation en bloc. Les sessions sont créées automatiquement lorsque vous importez des signets.",
+      "description": "Consultez et gérez vos sessions d’importation en bloc. Les sessions sont créées automatiquement lorsque vous importez des marque-pages.",
       "load_error": "Échec du chargement des sessions d’importation",
       "no_sessions": "Aucune session d’importation pour le moment",
       "no_sessions_detail": "Les sessions d'importation apparaîtront ici automatiquement lorsque vous importerez des marque-pages.",
@@ -849,10 +849,10 @@
         "view_bookmark": "Voir le marque-page",
         "load_more": "Charger plus",
         "no_title": "Pas de titre",
-        "archived_results": "Les résultats de favoris individuels ne sont plus conservés pour les sessions d'importation archivées."
+        "archived_results": "Les résultats de marque-pages individuels ne sont plus conservés pour les sessions d'importation archivées."
       },
       "finalize_dialog_title": "Finaliser la session d'importation",
-      "finalize_dialog_description": "Mettre en file d'attente « {{name}} » pour le traitement en arrière-plan ? L'importation des signets préparés va commencer.",
+      "finalize_dialog_description": "Mettre en file d'attente « {{name}} » pour le traitement en arrière-plan ? L'importation des marque-pages préparés va commencer.",
       "finalize_staging": "Finaliser"
     },
     "backups": {
@@ -998,7 +998,7 @@
         },
         "embeddings": {
           "title": "Tâches d'indexation vectorielle",
-          "description": "Génération d'indexation vectorielle de signets"
+          "description": "Génération d'indexation vectorielle de marque-pages"
         }
       },
       "monitor_and_manage": "Surveillez et gérez les files d'attente des tâches en arrière-plan et les tâches de traitement du système.",
@@ -1076,7 +1076,7 @@
     "admin_tools": {
       "admin_tools": "Outils d'administration",
       "bookmark_debugger": "Débogueur de marque-pages",
-      "bookmark_id": "ID de signet",
+      "bookmark_id": "ID de marque-page",
       "bookmark_id_placeholder": "ID du marque-page",
       "lookup": "Rechercher",
       "debug_info": "Informations de débogage",
@@ -1107,7 +1107,7 @@
       "retag_queued": "Nouveau tagging mis en file d'attente",
       "resummarize_queued": "Nouveau résumé mis en file d'attente",
       "view": "Afficher",
-      "fetch_error": "Erreur lors de la récupération du favori",
+      "fetch_error": "Erreur lors de la récupération du marque-page",
       "embedding_status": "État de l'indexation vectorielle",
       "regenerate_embedding": "Régénérer l'indexation vectorielle",
       "regenerate_embedding_queued": "Régénération de l'indexation vectorielle mise en file d'attente"
@@ -1219,8 +1219,8 @@
       "viewer": "Lecteur",
       "editor": "Éditeur",
       "owner": "Propriétaire",
-      "viewer_description": "Peut afficher les favoris dans la liste",
-      "editor_description": "Peut ajouter et supprimer des favoris",
+      "viewer_description": "Peut afficher les marque-pages dans la liste",
+      "editor_description": "Peut ajouter et supprimer des marque-pages",
       "no_collaborators": "Pas encore de collaborateurs. Ajoutez quelqu'un pour commencer à collaborer.",
       "no_collaborators_readonly": "Pas de collaborateurs pour cette liste.",
       "people_with_access": "Les personnes qui ont accès à cette liste",
@@ -1235,7 +1235,7 @@
     "leave_list": {
       "title": "Quitter la liste",
       "confirm_message": "Quitter {{icon}} {{name}} ?",
-      "warning": "Vous ne pourrez plus visualiser ni accéder aux signets dans cette liste. Le propriétaire de la liste peut vous rajouter si nécessaire.",
+      "warning": "Vous ne pourrez plus visualiser ni accéder aux marque-pages dans cette liste. Le propriétaire de la liste peut vous rajouter si nécessaire.",
       "action": "Quitter la liste",
       "success": "Vous avez quitté la liste"
     },
@@ -1349,11 +1349,11 @@
     "none_found": "Aucun tag trouvé",
     "sort_by_usage": "Trier par utilisation",
     "sort_by_relevance": "Trier par pertinence",
-    "no_custom_tags": "Pas encore de balises personnalisées",
-    "no_ai_tags": "Pas encore de balises d'IA",
-    "no_unused_tags": "Vous n'avez pas de balises inutilisées",
-    "no_unused_tags_match_your_search": "Aucune balise inutilisée ne correspond à votre recherche",
-    "no_tags_match_your_search": "Aucune balise ne correspond à votre recherche",
+    "no_custom_tags": "Pas encore de tags personnalisés",
+    "no_ai_tags": "Pas encore de tags d'IA",
+    "no_unused_tags": "Vous n'avez pas de tags inutilisés",
+    "no_unused_tags_match_your_search": "Aucun tag inutilisé ne correspond à votre recherche",
+    "no_tags_match_your_search": "Aucun tag ne correspond à votre recherche",
     "delete_tags": "Supprimer les tags",
     "merge_tag": "Fusionner le tag",
     "search_placeholder": "Rechercher des tags…",
@@ -1463,7 +1463,7 @@
   },
   "editor": {
     "multiple_urls_dialog_title": "Importer les URL comme marque-pages séparés ?",
-    "multiple_urls_dialog_desc": "L'entrée contient plusieurs URLs sur des lignes séparées. Voulez-vous les importer comme favoris séparés ?",
+    "multiple_urls_dialog_desc": "L'entrée contient plusieurs URLs sur des lignes séparées. Voulez-vous les importer comme marque-pages séparés ?",
     "import_as_text": "Importer comme marque-page texte",
     "import_as_separate_bookmarks": "Importer comme marque-pages séparés",
     "placeholder": "Collez un lien ou une image, écrivez une note ou glissez-déposez une image ici…",
@@ -1662,7 +1662,7 @@
     "title_contains": "Le titre contient",
     "title_does_not_contain": "Le titre ne contient pas",
     "is_broken_link": "A un lien brisé",
-    "tags": "Balises",
+    "tags": "Tags",
     "no_suggestions": "Pas de suggestions",
     "filters": "Filtres",
     "is_not_broken_link": "A un lien fonctionnel",
@@ -1671,13 +1671,13 @@
     "is_from_source": "La source est",
     "is_not_from_source": "La source n'est pas",
     "mode_label": "Mode de recherche",
-    "mode_label_description": "Choisissez comment Karakeep trouve les favoris correspondants.",
+    "mode_label_description": "Choisissez comment Karakeep trouve les marque-pages correspondants.",
     "mode_keyword": "Mot-clé",
     "mode_keyword_description": "Faites correspondre des mots exacts dans les titres, le contenu, les URL et les notes. Presque instantané.",
     "mode_hybrid": "Hybride",
     "mode_hybrid_description": "Mélangez les correspondances exactes avec des idées liées pour le meilleur équilibre. Plus lent que la recherche par mots-clés.",
     "mode_semantic": "Sémantique",
-    "mode_semantic_description": "Trouvez des favoris conceptuellement similaires, même sans mots communs. Plus lent que la recherche par mots-clés.",
+    "mode_semantic_description": "Trouvez des marque-pages conceptuellement similaires, même sans mots communs. Plus lent que la recherche par mots-clés.",
     "short_placeholder": "Rechercher…",
     "in_collection": "Rechercher dans {{name}}",
     "in_shared_list": "Rechercher vos marque-pages dans {{name}}",
@@ -1688,7 +1688,7 @@
     "not_configured_docs": "Lire la documentation de configuration",
     "unavailable_title": "La recherche n'est pas disponible sur ce serveur. Contactez votre administrateur.",
     "unavailable_browse": "Vous pouvez toujours parcourir vos tags et vos listes.",
-    "keyword_placeholder": "Rechercher dans les titres, le texte, les URL et les étiquettes…",
+    "keyword_placeholder": "Rechercher dans les titres, le texte, les URL et les tags…",
     "hybrid_placeholder": "Rechercher par mots ou par sens…",
     "semantic_placeholder": "Décrivez ce dont vous vous souvenez…"
   },
@@ -1869,11 +1869,11 @@
     "move_down": "Déplacer vers le bas",
     "move_up": "Déplacer vers le haut",
     "move_right": "Déplacer vers la droite",
-    "open_bookmark": "Ouvrir le signet",
+    "open_bookmark": "Ouvrir le marque-page",
     "clear_focus": "Retirer le focus / quitter l'édition en bloc",
     "toggle_favorite": "Ajouter / retirer des favoris",
     "toggle_archive": "Archiver / restaurer",
-    "delete_bookmark": "Supprimer le signet",
+    "delete_bookmark": "Supprimer le marque-page",
     "toggle_selection": "Basculer la sélection",
     "select_all": "Tout sélectionner",
     "deselect_all": "Tout désélectionner",

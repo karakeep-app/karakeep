@@ -35,7 +35,7 @@
       "link": "Ligazón",
       "media": "Multimedia"
     },
-    "type": "Escribe",
+    "type": "Tipo",
     "size": "Tamaño",
     "updated_at": "Actualizado o",
     "title": "Título",
@@ -104,7 +104,7 @@
     "fetch_now": "Obter agora",
     "summarize_with_ai": "Resumir con IA",
     "sign_out": "Pechar sesión",
-    "close": "Cerrar",
+    "close": "Pechar",
     "merge": "Unir",
     "close_bulk_edit": "Pechar a edición en masa",
     "bulk_edit": "Edición en masa",
@@ -478,15 +478,15 @@
       "new_api_key": "Nova chave API",
       "new_api_key_desc": "Dálle á túa chave API un nome único.",
       "key_success": "Chave creada correctamente",
-      "key_success_please_copy": "Copia a chave e garda a nun lugar seguro. Unha vez cerres este mensaxe, non o poderás volver a ver.",
+      "key_success_please_copy": "Copia a chave e gárdaa nun lugar seguro. Unha vez peches esta mensaxe, non poderás volver vela.",
       "regenerate_api_key": "Rexenerar a chave API",
       "key_regenerated": "A chave rexenerouse correctamente",
       "key_regenerated_please_copy": "Gárdaa nalgún lugar seguro. A chave antiga está revogada e xa non funciona.",
       "regenerate_warning": "Rexenerar \"{{name}}\"? Isto non se pode desfacer.",
-      "regenerate_confirmation": "Isto revogará a clave actual e xerará unha nova. Calquera aplicación que use a clave actual deixará de funcionar.",
+      "regenerate_confirmation": "Isto revogará a chave actual e xerará unha nova. Calquera aplicación que use a chave actual deixará de funcionar.",
       "scopes": {
         "scopes": "Ámbitos",
-        "choose_at_least_one": "Escolla polo menos un ámbito ou seleccione o acceso completo.",
+        "choose_at_least_one": "Escolle polo menos un ámbito ou selecciona o acceso completo.",
         "access": {
           "none": "Ningún",
           "read": "Lectura",
@@ -498,7 +498,7 @@
         },
         "limited_scopes": {
           "label": "Ámbitos limitados",
-          "description": "Escolla os tipos de recursos aos que esta clave pode acceder."
+          "description": "Escolle os tipos de recursos aos que esta chave pode acceder."
         },
         "resources": {
           "assets": {
@@ -1668,13 +1668,13 @@
     "is_from_source": "Orixe é",
     "is_not_from_source": "A orixe non é",
     "mode_label": "Modo de busca",
-    "mode_label_description": "Escolla como Karakeep atopa marcadores coincidentes.",
+    "mode_label_description": "Escolle como Karakeep atopa marcadores coincidentes.",
     "mode_keyword": "Palabra clave",
     "mode_keyword_description": "Busca palabras exactas en títulos, contido, enderezos URL e notas. Case instantánea.",
     "mode_hybrid": "Híbrida",
     "mode_hybrid_description": "Combina coincidencias exactas con ideas relacionadas para o mellor equilibrio. Máis lenta que a busca por palabra clave.",
     "mode_semantic": "Semántica",
-    "mode_semantic_description": "Atope marcadores conceptualmente similares, mesmo sen palabras compartidas. Máis lenta que a busca por palabra clave.",
+    "mode_semantic_description": "Atopa marcadores conceptualmente similares, mesmo sen palabras compartidas. Máis lenta que a busca por palabra clave.",
     "short_placeholder": "Buscar…",
     "in_collection": "Buscar en {{name}}",
     "in_shared_list": "Buscar os teus marcadores en {{name}}",

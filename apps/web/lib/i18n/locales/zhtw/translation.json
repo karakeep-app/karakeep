@@ -395,8 +395,8 @@
             "description": "管理 RSS 饋送及相關饋送資料。"
           },
           "highlights": {
-            "label": "重點畫記",
-            "description": "管理儲存的書籤重點畫記。"
+            "label": "標記重點",
+            "description": "管理已儲存的書籤標記重點。"
           },
           "lists": {
             "label": "清單",
@@ -1173,7 +1173,7 @@
     },
     "delete_list": {
       "title": "刪除清單",
-      "description": "刪除清單唔會刪除個清單入面嘅任何書籤。",
+      "description": "刪除清單不會刪除該清單中的任何書籤。",
       "delete_children": "一併刪除巢狀清單",
       "delete_children_description": "否則，巢狀清單會移至最上層。",
       "confirm": "要刪除 {{icon}} {{name}} 嗎？"

@@ -298,24 +298,24 @@
       "image_tagging": "وسم الصور",
       "summarization": "التلخيص",
       "tag_style": "نمط الوسوم",
-      "auto_summarization_description": "إنشاء ملخصات تلقائيًا لعلاماتك المرجعية باستخدام الذكاء الاصطناعي.",
-      "auto_tagging": "وضع العلامات التلقائي",
+      "auto_summarization_description": "إنشاء ملخصات تلقائيًا لإشاراتك المرجعية باستخدام الذكاء الاصطناعي.",
+      "auto_tagging": "الوسم التلقائي",
       "titlecase_spaces": "أحرف استهلالية مع مسافات",
       "lowercase_underscores": "أحرف صغيرة مع شرطات سفلية",
       "inference_language": "لغة الاستنتاج",
       "titlecase_hyphens": "أحرف استهلالية مع واصلات",
       "lowercase_hyphens": "أحرف صغيرة مع واصلات",
       "lowercase_spaces": "أحرف صغيرة مع مسافات",
-      "inference_language_description": "اختر اللغة الخاصة بالعلامات والملخصات التي تم إنشاؤها بواسطة الذكاء الاصطناعي.",
-      "tag_style_description": "اختر كيف ينبغي تنسيق علاماتك التي تم إنشاؤها تلقائيًا.",
-      "auto_tagging_description": "إنشاء علامات تلقائيًا لعلاماتك المرجعية باستخدام الذكاء الاصطناعي.",
+      "inference_language_description": "اختر لغة الوسوم والملخصات التي ينشئها الذكاء الاصطناعي.",
+      "tag_style_description": "اختر كيف ينبغي تنسيق الوسوم التي تم إنشاؤها تلقائيًا.",
+      "auto_tagging_description": "إنشاء وسوم تلقائيًا لإشاراتك المرجعية باستخدام الذكاء الاصطناعي.",
       "camelCase": "camelCase",
       "auto_summarization": "التلخيص التلقائي",
       "no_preference": "لا يوجد تفضيل",
       "curated_tags": "الوسوم المنسقة",
-      "curated_tags_description": "بشكل اختياري، قم بتقييد وضع علامات الذكاء الاصطناعي لاستخدام العلامات من هذه القائمة فقط. عندما لا يتم تحديد أي علامات، يقوم الذكاء الاصطناعي بإنشاء علامات بحرية.",
+      "curated_tags_description": "يمكنك اختياريًا تقييد الوسم بالذكاء الاصطناعي ليستخدم الوسوم من هذه القائمة فقط. عند عدم تحديد أي وسوم، ينشئ الذكاء الاصطناعي الوسوم بحرية.",
       "curated_tags_updated": "تم تحديث الوسوم المنسقة",
-      "curated_tags_update_failed": "فشل تحديث العلامات المنسقة",
+      "curated_tags_update_failed": "فشل تحديث الوسوم المنسقة",
       "preferences_title": "تفضيلات الذكاء الاصطناعي",
       "curated_tags_placeholder": "اختر الوسوم المنسقة",
       "applies_to": "ينطبق على",
@@ -464,8 +464,8 @@
             "description": "الوصول إلى الإشارات المرجعية وإدارتها."
           },
           "feeds": {
-            "label": "الخلاصات",
-            "description": "إدارة خلاصات RSS وبيانات الخلاصات ذات الصلة."
+            "label": "الموجزات",
+            "description": "إدارة موجزات RSS وبيانات الموجزات ذات الصلة."
           },
           "highlights": {
             "label": "التمييزات",
@@ -484,8 +484,8 @@
             "description": "الوصول إلى قواعد الأتمتة."
           },
           "tags": {
-            "label": "العلامات",
-            "description": "الوصول إلى العلامات وتعديلها."
+            "label": "الوسوم",
+            "description": "الوصول إلى الوسوم وتعديلها."
           },
           "users": {
             "label": "حساب المستخدم",
@@ -705,7 +705,7 @@
       "create_your_first_rule": "ابدأ بقاعدة واحدة، مثل وسم كل ما يُحفظ من موقع معيّن.",
       "events_types": {
         "bookmark_added": "تمت إضافة إشارة مرجعية",
-        "tag_added": "تمت إضافة هذه العلامة إلى إشارة مرجعية",
+        "tag_added": "تمت إضافة هذا الوسم إلى إشارة مرجعية",
         "tag_removed": "تمت إزالة هذا الوسم من إشارة مرجعية",
         "added_to_list": "تمت إضافة إشارة مرجعية إلى هذه القائمة",
         "removed_from_list": "تمت إزالة إشارة مرجعية من هذه القائمة",
@@ -727,7 +727,7 @@
         "total_bookmarks": "إجمالي الإشارات المرجعية",
         "favorites": "المفضلة",
         "archived": "مؤرشف",
-        "tags": "العلامات",
+        "tags": "الوسوم",
         "lists": "قوائم",
         "highlights": "أبرز النقاط",
         "storage_used": "التخزين المستخدم",
@@ -750,7 +750,7 @@
       },
       "most_used_tags": {
         "title": "الوسوم الأكثر استخدامًا",
-        "no_tags_found": "لم يتم العثور على علامات"
+        "no_tags_found": "لم يتم العثور على وسوم"
       },
       "activity_patterns": {
         "title": "أنماط النشاط",
@@ -900,7 +900,7 @@
         "archived_results": "لم يعد يتم الاحتفاظ بنتائج الإشارات المرجعية الفردية لجلسات الاستيراد المؤرشفة."
       },
       "finalize_dialog_title": "إنهاء جلسة الاستيراد",
-      "finalize_dialog_description": "هل تريد وضع \"{{name}}\" في قائمة الانتظار للمعالجة الخلفية؟ سيبدأ استيراد العلامات المرجعية المُجهزة.",
+      "finalize_dialog_description": "هل تريد وضع \"{{name}}\" في قائمة الانتظار للمعالجة الخلفية؟ سيبدأ استيراد الإشارات المرجعية المُجهزة.",
       "finalize_staging": "إنهاء"
     },
     "backups": {
@@ -928,7 +928,7 @@
         "create_backup_now": "إنشاء نسخة احتياطية",
         "table": {
           "created_at": "تاريخ الإنشاء",
-          "bookmarks": "العلامات المرجعية",
+          "bookmarks": "الإشارات المرجعية",
           "size": "الحجم",
           "status": "الحالة",
           "actions": "الإجراءات"
@@ -1064,7 +1064,7 @@
         },
         "failed": {
           "title": "فشل",
-          "description": "علامات مرجعية واجهت أخطاء أثناء المعالجة. قد تحتاج هذه إلى اهتمام يدوي."
+          "description": "إشارات مرجعية واجهت أخطاء أثناء المعالجة. قد تحتاج هذه إلى اهتمام يدوي."
         }
       },
       "actions": {
@@ -1255,7 +1255,7 @@
     "collaborators": {
       "manage": "إدارة المتعاونين",
       "view": "عرض المتعاونين",
-      "collaborators": "المتعاونين",
+      "collaborators": "المتعاونون",
       "add": "إضافة متعاون",
       "added_by": "تمت الإضافة بواسطة {{name}}",
       "current": "المتعاونون الحاليون",
@@ -1406,21 +1406,21 @@
     "create_tag": "وسم جديد",
     "create_tag_description": "أنشئ وسمًا جديدًا دون إرفاقه بأي إشارة مرجعية.",
     "tag_name": "اسم الوسم",
-    "enter_tag_name": "أدخل اسم العلامة",
+    "enter_tag_name": "أدخل اسم الوسم",
     "create_named": "إنشاء \"{{name}}\"",
     "remove_named": "إزالة {{name}}",
     "none_found": "لم يتم العثور على وسوم",
     "sort_by_usage": "الترتيب حسب الاستخدام",
     "sort_by_relevance": "الترتيب حسب الصلة",
-    "no_custom_tags": "لا توجد علامات مخصصة حتى الآن",
-    "no_ai_tags": "لا توجد علامات ذكاء اصطناعي حتى الآن",
-    "no_unused_tags": "ليس لديك أية علامات غير مستخدمة",
-    "no_unused_tags_match_your_search": "لا توجد علامات غير مستخدمة تطابق بحثك",
-    "no_tags_match_your_search": "لا توجد علامات تطابق بحثك",
+    "no_custom_tags": "لا توجد وسوم مخصصة حتى الآن",
+    "no_ai_tags": "لا توجد وسوم ذكاء اصطناعي حتى الآن",
+    "no_unused_tags": "ليس لديك أي وسوم غير مستخدمة",
+    "no_unused_tags_match_your_search": "لا توجد وسوم غير مستخدمة تطابق بحثك",
+    "no_tags_match_your_search": "لا توجد وسوم تطابق بحثك",
     "delete_tags": "حذف الوسوم",
     "merge_tag": "دمج الوسم",
-    "search_placeholder": "البحث عن العلامات...",
-    "search_or_create_placeholder": "البحث عن العلامات أو إنشائها...",
+    "search_placeholder": "البحث عن الوسوم...",
+    "search_or_create_placeholder": "البحث عن الوسوم أو إنشاؤها...",
     "add_tag": "+ إضافة وسم",
     "rename_tag": "إعادة تسمية الوسم",
     "items_count": "{{count}} عناصر",
@@ -1473,12 +1473,12 @@
     "title_contains": "العنوان يحتوي على",
     "title_does_not_contain": "العنوان لا يحتوي على",
     "is_broken_link": "رابطها معطّل",
-    "tags": "العلامات",
+    "tags": "الوسوم",
     "no_suggestions": "لا توجد اقتراحات",
     "filters": "الفلاتر",
     "is_not_broken_link": "رابطها يعمل",
     "lists": "القوائم",
-    "feeds": "خلاصات الأخبار",
+    "feeds": "الموجزات",
     "is_from_source": "المصدر هو",
     "is_not_from_source": "المصدر ليس",
     "mode_label": "وسيلة البحث",
@@ -1722,7 +1722,7 @@
       "preserve_pdf": "جارٍ حفظ ملف PDF",
       "preserve_video": "تمت إضافة تنزيل الفيديو إلى قائمة الانتظار",
       "update_banner": "تم تحديث صورة الغلاف",
-      "uploading_banner": "جاري رفع البانر...",
+      "uploading_banner": "جاري رفع صورة الغلاف...",
       "bulk_added_to_list_zero": "لم تُضف أي إشارة مرجعية إلى القائمة",
       "bulk_added_to_list_two": "تمت إضافة إشارتين مرجعيتين إلى القائمة",
       "bulk_added_to_list_few": "تمت إضافة {{count}} إشارات مرجعية إلى القائمة",
@@ -1744,9 +1744,9 @@
     },
     "tags": {
       "created": "تم إنشاء الوسم",
-      "failed_to_create": "فشل إنشاء العلامة",
+      "failed_to_create": "فشل إنشاء الوسم",
       "updated": "تم تحديث الوسم",
-      "failed_to_update": "فشل تحديث العلامة"
+      "failed_to_update": "فشل تحديث الوسم"
     }
   },
   "bookmark_limit": {

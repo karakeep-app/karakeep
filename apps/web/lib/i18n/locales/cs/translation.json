@@ -24,13 +24,13 @@
     "tags": "Štítky",
     "note": "Poznámka",
     "attachments": "Přílohy",
-    "highlights": "Hlavní body",
+    "highlights": "Zvýraznění",
     "source": "Zdroj",
     "screenshot": "Snímek obrazovky",
     "video": "Video",
     "updated_at": "Upraveno",
     "role": "Role",
-    "archive": "Archivovat",
+    "archive": "Archiv",
     "home": "Domů",
     "title": "Název",
     "description": "Popis",
@@ -152,7 +152,7 @@
   },
   "settings": {
     "ai": {
-      "tagging_rule_description": "Dotazy, které sem přidáš, budou během generování tagů zahrnuty jako pravidla do modelu. Finální dotazy si můžeš prohlédnout v sekci náhledu výzev.",
+      "tagging_rule_description": "Dotazy, které sem přidáš, budou během generování štítků zahrnuty jako pravidla do modelu. Finální dotazy si můžeš prohlédnout v sekci náhledu výzev.",
       "ai_settings": "Nastavení AI",
       "page_description": "Nastav, jak AI štítkuje a shrnuje tvé záložky.",
       "prompt_required": "Zadej text promptu",
@@ -292,8 +292,8 @@
             "description": "Přístup k automatizačním pravidlům."
           },
           "tags": {
-            "label": "Tagy",
-            "description": "Přístup k tagům a jejich úprava."
+            "label": "Štítky",
+            "description": "Přístup ke štítkům a jejich úprava."
           },
           "users": {
             "label": "Uživatelský účet",
@@ -1167,7 +1167,7 @@
     "add_tag": "+ Přidat štítek",
     "rename_tag": "Přejmenovat štítek",
     "items_count": "{{count}} položek",
-    "attached_by_you": "{{count}} vámi",
+    "attached_by_you": "{{count}} tebou",
     "attached_by_ai": "{{count}} umělou inteligencí"
   },
   "search": {

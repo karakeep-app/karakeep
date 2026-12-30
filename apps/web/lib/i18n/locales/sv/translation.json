@@ -398,8 +398,8 @@
             "description": "Hantera RSS-flöden och relaterad flödesdata."
           },
           "highlights": {
-            "label": "Markeringsfärger",
-            "description": "Hantera sparade bokmärkesmarkeringar."
+            "label": "Höjdpunkter",
+            "description": "Hantera sparade höjdpunkter i bokmärken."
           },
           "lists": {
             "label": "Listor",
@@ -675,7 +675,7 @@
         "archived": "Arkiverad",
         "tags": "Taggar",
         "lists": "Listor",
-        "highlights": "Markeringar",
+        "highlights": "Höjdpunkter",
         "storage_used": "Använt lagringsutrymme",
         "bookmarks_added": "Bokmärken tillagda"
       },
@@ -1690,7 +1690,7 @@
     "semantic_placeholder": "Beskriv vad du kommer ihåg…"
   },
   "highlights": {
-    "no_highlights": "Du har inga markeringar ännu.",
+    "no_highlights": "Du har inga höjdpunkter ännu.",
     "empty_title": "Inga höjdpunkter ännu",
     "empty_description": "Markera text i ett bokmärkes läsarvy och välj en färg för att spara den här.",
     "clear_filter": "Rensa filter",
