@@ -96,6 +96,7 @@ export default function BookmarkView() {
     data: cachedBookmark,
     error,
     refetch,
+    isError,
     isFetching,
     isFetchedAfterMount,
   } = useQuery(
@@ -167,8 +168,11 @@ export default function BookmarkView() {
       comp = (
         <BookmarkTextView
           bookmark={displayedBookmark}
-          // Editing the card's copy could save over newer text.
-          canEdit={isFetchedAfterMount || !isFetching}
+          // Editing the card's copy could save over newer text, so wait for a
+          // successful refresh unless there's no connection to get one.
+          canEdit={
+            (isFetchedAfterMount && !isError) || (isOffline && !isFetching)
+          }
         />
       );
       break;
