@@ -44,15 +44,29 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState("");
 
-  const { mutate: addToList } = useAddBookmarkToList();
+  const {
+    mutate: addToList,
+    error: addError,
+    reset: resetAdd,
+  } = useAddBookmarkToList({
+    // Passed here rather than to `mutate`, whose callbacks are dropped when the
+    // mutation is reset or called again.
+    onSettled: (_resp, _err, req) => currentlyUpdating.delete(req.listId),
+  });
   const { mutate: removeFromList } = useRemoveBookmarkFromList();
-  const { mutate: createList, error: createError } = useCreateBookmarkList({
-    onSuccess: (list) => {
-      setInput("");
+  const {
+    mutate: createList,
+    error: createError,
+    reset: resetCreate,
+  } = useCreateBookmarkList({
+    onSuccess: (list, req) => {
+      // Keep anything typed since the request was sent.
+      setInput((current) => (current.trim() === req.name ? "" : current));
       addToList({ bookmarkId, listId: list.id });
     },
     onSettled: () => currentlyUpdating.delete(CREATE_LIST_VALUE),
   });
+  const error = createError ?? addError;
   const { data: existingLists } = useQuery(
     api.lists.getListsOfBookmark.queryOptions({
       bookmarkId,
@@ -99,12 +113,7 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
         },
       );
     } else {
-      addToList(
-        { bookmarkId, listId },
-        {
-          onSettled: (_resp, _err, req) => currentlyUpdating.delete(req.listId),
-        },
-      );
+      addToList({ bookmarkId, listId });
     }
   };
 
@@ -115,6 +124,8 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
         setOpen(nextOpen);
         if (!nextOpen) {
           setInput("");
+          resetCreate();
+          resetAdd();
         }
       }}
     >
@@ -141,9 +152,9 @@ export function ListsSelector({ bookmarkId }: { bookmarkId: string }) {
             maxLength={MAX_LIST_NAME_LENGTH}
             placeholder="Search or create a list…"
           />
-          {createError && (
+          {error && (
             <p role="alert" className="px-3 pt-2 text-xs text-destructive">
-              {createError.message || "Failed to create list"}
+              {error.message || "Something went wrong"}
             </p>
           )}
           <CommandList>
