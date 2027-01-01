@@ -151,6 +151,17 @@ INFERENCE_OUTPUT_SCHEMA=json
 ```
 
 
+### BetterToken
+
+[BetterToken](https://bettertoken.ai/en/) provides a paid OpenAI-compatible API gateway covering text, image, and video models through a single API key.
+
+```
+OPENAI_BASE_URL=https://bettertoken.ai/v1
+OPENAI_API_KEY=your_bettertoken_api_key
+INFERENCE_TEXT_MODEL=deepseek-pro
+```
+
+
 ## Embedding Models
 
 Karakeep uses embedding models for stuff like semantic search and refining tag suggestions. Typically, when you configure an embedding model, you'll want to configure its default num dimensions and context length. Those are done via:
