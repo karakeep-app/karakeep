@@ -212,7 +212,6 @@ export const verificationTokens = sqliteTable(
       verification.identifier,
       verification.value,
     ),
-    index("verificationTokens_identifier_idx").on(verification.identifier),
     index("verificationTokens_value_idx").on(verification.value),
   ],
 );
@@ -699,7 +698,6 @@ export const userReadingProgress = sqliteTable(
   },
   (tb) => [
     unique().on(tb.bookmarkId, tb.userId),
-    index("userReadingProgress_bookmarkId_idx").on(tb.bookmarkId),
     index("userReadingProgress_userId_idx").on(tb.userId),
   ],
 );
@@ -948,7 +946,6 @@ export const chatSessions = sqliteTable(
     modifiedAt: modifiedAtMsField(),
   },
   (cs) => [
-    index("chatSessions_userId_idx").on(cs.userId),
     index("chatSessions_userId_modifiedAt_idx").on(cs.userId, cs.modifiedAt),
   ],
 );
@@ -969,7 +966,6 @@ export const chatMessages = sqliteTable(
     createdAt: createdAtMsField(),
   },
   (cm) => [
-    index("chatMessages_chatId_idx").on(cm.chatId),
     index("chatMessages_chatId_createdAt_idx").on(cm.chatId, cm.createdAt),
   ],
 );
@@ -1039,7 +1035,6 @@ export const rssFeedImportsTable = sqliteTable(
     }),
   },
   (bl) => [
-    index("rssFeedImports_feedIdIdx_idx").on(bl.rssFeedId),
     index("rssFeedImports_entryIdIdx_idx").on(bl.entryId),
     unique().on(bl.rssFeedId, bl.entryId),
     index("rssFeedImports_bookmarkId_idx").on(bl.bookmarkId),
@@ -1205,10 +1200,7 @@ export const subscriptions = sqliteTable(
     createdAt: createdAtField(),
     modifiedAt: modifiedAtField(),
   },
-  (s) => [
-    index("subscriptions_userId_idx").on(s.userId),
-    index("subscriptions_stripeCustomerId_idx").on(s.stripeCustomerId),
-  ],
+  (s) => [index("subscriptions_stripeCustomerId_idx").on(s.stripeCustomerId)],
 );
 
 // Subscriptions purchased through the mobile app stores (App Store / Google
@@ -1346,7 +1338,6 @@ export const importSessions = sqliteTable(
   },
   (is) => [
     index("importSessions_userId_idx").on(is.userId),
-    index("importSessions_status_idx").on(is.status),
     index("importSessions_status_completedAt_idx").on(
       is.status,
       is.completedAt,
@@ -1427,7 +1418,6 @@ export const importStagingBookmarks = sqliteTable(
     ),
     index("importStaging_completedAt_idx").on(isb.completedAt),
     index("importStaging_resultBookmarkId_idx").on(isb.resultBookmarkId),
-    index("importStaging_status_idx").on(isb.status),
     index("importStaging_status_processingStartedAt_idx").on(
       isb.status,
       isb.processingStartedAt,
