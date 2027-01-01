@@ -37,7 +37,7 @@ export default {
           NSAllowsArbitraryLoads: true,
         },
       },
-      buildNumber: "68",
+      buildNumber: "69",
     },
     android: {
       adaptiveIcon: {
@@ -48,7 +48,7 @@ export default {
       package: IS_DEV
         ? "app.hoarder.hoardermobile.dev"
         : "app.hoarder.hoardermobile",
-      versionCode: 68,
+      versionCode: 69,
     },
     plugins: [
       "./plugins/trust-local-certs.js",
