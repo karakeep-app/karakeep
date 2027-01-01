@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 
-import { bookmarkTags, tagsOnBookmarks } from "@karakeep/db/schema";
+import { bookmarks, bookmarkTags, tagsOnBookmarks } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { CustomTestContext } from "../testUtils";
@@ -149,6 +149,51 @@ describe("Tags Routes", () => {
     const tagNames = updatedBookmark.tags.map((tag) => tag.name);
     expect(tagNames).toContain("tag1");
     expect(tagNames).not.toContain("tag2");
+  });
+
+  test<CustomTestContext>("merge tags - more bookmarks than SQLite's variable limit", async ({
+    apiCallers,
+    db,
+  }) => {
+    const api = apiCallers[0].tags;
+    const intoTag = await api.create({ name: "into" });
+    const fromTag = await api.create({ name: "from" });
+    const { id: userId } = await apiCallers[0].users.whoami();
+
+    const bookmarkIds = Array.from({ length: 9000 }, (_, i) => `bookmark-${i}`);
+    for (let i = 0; i < bookmarkIds.length; i += 1000) {
+      const chunk = bookmarkIds.slice(i, i + 1000);
+      await db.insert(bookmarks).values(
+        chunk.map((id) => ({
+          id,
+          userId,
+          type: BookmarkTypes.LINK as const,
+        })),
+      );
+      await db.insert(tagsOnBookmarks).values(
+        chunk.map((bookmarkId) => ({
+          bookmarkId,
+          tagId: fromTag.id,
+          attachedBy: "ai" as const,
+        })),
+      );
+    }
+    // This one already has the target tag, which should be left as is.
+    await db.insert(tagsOnBookmarks).values({
+      bookmarkId: bookmarkIds[0],
+      tagId: intoTag.id,
+      attachedBy: "human",
+    });
+
+    await api.merge({ intoTagId: intoTag.id, fromTagIds: [fromTag.id] });
+
+    const merged = await db.query.tagsOnBookmarks.findMany();
+    expect(merged).toHaveLength(bookmarkIds.length);
+    expect(merged.every((t) => t.tagId === intoTag.id)).toBe(true);
+    expect(merged.every((t) => t.attachedAt !== null)).toBe(true);
+    expect(
+      merged.filter((t) => t.attachedBy === "human").map((t) => t.bookmarkId),
+    ).toEqual([bookmarkIds[0]]);
   });
 
   test<CustomTestContext>("merge tags - invalid input", async ({
