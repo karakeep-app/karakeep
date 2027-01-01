@@ -120,44 +120,74 @@ export function getBookmarkTitle(bookmark: ZBookmark) {
 const DISPLAY_TITLE_MAX_LENGTH = 80;
 
 function stripMarkdownMarkers(line: string) {
+  // Code is literal, so it sits out the other replacements
+  const code: string[] = [];
   return (
     line
+      .replace(
+        /`{1,3}([^`]+)`{1,3}/g,
+        (_, content: string) => `\0${code.push(content)}\0`,
+      )
       // Block markers: headings, quotes, list items and task checkboxes
       .replace(/^\s*(?:#{1,6}\s+|(?:>\s*)+)/, "")
       .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
       .replace(/^\s*\[[ xX]\]\s+/, "")
       // Images and links keep their text
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      // Paired emphasis and inline code, leaving snake_case and 2*3 alone
+      // Paired emphasis, leaving snake_case and 2*3 alone
       .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
       .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, "$1$2")
       .replace(/(^|[^\w_])_(?=\S)([^_]+?)(?<=\S)_(?![\w_])/g, "$1$2")
       .replace(/~~(.+?)~~/g, "$1")
-      .replace(/`([^`]*)`/g, "$1")
+      .replace(/\0(\d+)\0/g, (_, n: string) => code[Number(n) - 1] ?? "")
       .trim()
   );
 }
 
 /**
- * The first line of a note with text in it, as plain text. Fences and
- * horizontal rules aren't text, so they're skipped.
+ * The first lines of a note with text in them, as plain text. Fences and
+ * horizontal rules aren't text, so they're skipped, and fenced code is kept as is.
  */
+export function getPlainTextLines(text: string, maxLines: number) {
+  const result: string[] = [];
+  let fence: string | null = null;
+  for (const line of text.split("\n")) {
+    if (result.length >= maxLines) {
+      break;
+    }
+    const marker = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      // Only the same marker, at least as long, closes a fence
+      if (!fence) {
+        fence = marker;
+      } else if (marker.startsWith(fence)) {
+        fence = null;
+      }
+      continue;
+    }
+    if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
+      continue;
+    }
+    const plain = fence ? line.trim() : stripMarkdownMarkers(line);
+    if (plain) {
+      result.push(plain);
+    }
+  }
+  return result;
+}
+
+/** The first line of a note with text in it, as plain text. */
 export function getTextDisplayTitle(
   text: string,
   maxLength = DISPLAY_TITLE_MAX_LENGTH,
 ) {
-  for (const line of text.split("\n")) {
-    if (/^\s*(?:```|~~~|(?:[-*_]\s*){3,}$)/.test(line)) {
-      continue;
-    }
-    const title = stripMarkdownMarkers(line);
-    if (title) {
-      return title.length > maxLength
-        ? `${title.slice(0, maxLength).trimEnd()}\u2026`
-        : title;
-    }
+  const [title] = getPlainTextLines(text, 1);
+  if (!title) {
+    return null;
   }
-  return null;
+  return title.length > maxLength
+    ? `${title.slice(0, maxLength).trimEnd()}\u2026`
+    : title;
 }
 
 /**

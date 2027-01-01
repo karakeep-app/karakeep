@@ -108,12 +108,13 @@ function CompactBody() {
   if (!ctx) {
     return null;
   }
-  const body = ctx.compactBody ?? ctx.body;
-  if (!body) {
+  if (!ctx.compactBody) {
     return null;
   }
 
-  return <PressableSlot onPress={ctx.bodyOnPress}>{body}</PressableSlot>;
+  return (
+    <PressableSlot onPress={ctx.bodyOnPress}>{ctx.compactBody}</PressableSlot>
+  );
 }
 
 function Title() {
