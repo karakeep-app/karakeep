@@ -6,26 +6,13 @@ import SidebarLayout from "@/components/shared/sidebar/SidebarLayout";
 import { Separator } from "@/components/ui/separator";
 import { ReaderSettingsProvider } from "@/lib/readerSettings";
 import { UserSettingsContextProvider } from "@/lib/userSettings";
-import {
-  api,
-  getCachedLists,
-  getCachedUserSettings,
-} from "@/server/api/client";
+import { getCachedLists, getCachedUserSettings } from "@/server/api/client";
 import { getServerAuthSession } from "@/server/auth";
 import { TRPCError } from "@trpc/server";
 import { TFunction } from "i18next";
-import {
-  Archive,
-  ClipboardList,
-  Highlighter,
-  Home,
-  Search,
-  Sparkles,
-  Tag,
-} from "lucide-react";
+import { Archive, ClipboardList, Highlighter, Home, Tag } from "lucide-react";
 
 import { tryCatch } from "@karakeep/shared/tryCatch";
-import { WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
 export default async function Dashboard({
   children,
@@ -39,10 +26,9 @@ export default async function Dashboard({
     redirect("/");
   }
 
-  const [lists, userSettings, hasWrapped] = await Promise.all([
+  const [lists, userSettings] = await Promise.all([
     tryCatch(getCachedLists()),
     tryCatch(getCachedUserSettings()),
-    tryCatch(api.users.hasWrapped()),
   ]);
 
   if (userSettings.error) {
@@ -61,47 +47,31 @@ export default async function Dashboard({
     throw lists.error;
   }
 
-  const items = (t: TFunction) =>
-    [
-      {
-        name: t("common.home"),
-        icon: <Home size={18} />,
-        path: "/dashboard",
-      },
-      {
-        name: t("common.search"),
-        icon: <Search size={18} />,
-        path: "/dashboard/search",
-      },
-      {
-        name: t("common.tags"),
-        icon: <Tag size={18} />,
-        path: "/dashboard/tags",
-      },
-      {
-        name: t("common.highlights"),
-        icon: <Highlighter size={18} />,
-        path: "/dashboard/highlights",
-      },
-      {
-        name: t("common.archive"),
-        icon: <Archive size={18} />,
-        path: "/dashboard/archive",
-      },
-      // A failure here shouldn't take the dashboard down; just hide the link.
-      hasWrapped.data
-        ? [
-            {
-              name: t("wrapped.sidebar_link", { year: WRAPPED_YEAR }),
-              icon: <Sparkles size={18} />,
-              path: "/dashboard/wrapped",
-            },
-          ]
-        : [],
-    ].flat();
+  const items = (t: TFunction) => [
+    {
+      name: t("common.home"),
+      icon: <Home size={18} />,
+      path: "/dashboard",
+    },
+    {
+      name: t("common.tags"),
+      icon: <Tag size={18} />,
+      path: "/dashboard/tags",
+    },
+    {
+      name: t("common.highlights"),
+      icon: <Highlighter size={18} />,
+      path: "/dashboard/highlights",
+    },
+    {
+      name: t("common.archive"),
+      icon: <Archive size={18} />,
+      path: "/dashboard/archive",
+    },
+  ];
 
   const mobileSidebar = (t: TFunction) => [
-    ...items(t).filter((item) => item.path !== "/dashboard/wrapped"),
+    ...items(t),
     {
       name: t("lists.all_lists"),
       icon: <ClipboardList size={18} />,
