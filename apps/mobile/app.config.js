@@ -29,16 +29,6 @@ export default {
       bundleIdentifier: IS_DEV
         ? "app.hoarder.hoardermobile.dev"
         : "app.hoarder.hoardermobile",
-      splash: {
-        image: "./assets/splash.png",
-        resizeMode: "contain",
-        backgroundColor: "#ffffff",
-        dark: {
-          image: "./assets/splash-white.png",
-          resizeMode: "contain",
-          backgroundColor: "#000000",
-        },
-      },
       config: {
         usesNonExemptEncryption: false,
       },
@@ -54,16 +44,6 @@ export default {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#000000",
         monochromeImage: "./assets/adaptive-icon.png",
-      },
-      splash: {
-        image: "./assets/splash.png",
-        resizeMode: "contain",
-        backgroundColor: "#ffffff",
-        dark: {
-          image: "./assets/splash-white.png",
-          resizeMode: "contain",
-          backgroundColor: "#000000",
-        },
       },
       package: IS_DEV
         ? "app.hoarder.hoardermobile.dev"
@@ -112,6 +92,32 @@ export default {
       ],
       "expo-image",
       "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          ios: {
+            // The image has wide transparent margins, so the logo itself ends up
+            // a bit under half this wide.
+            image: "./assets/splash.png",
+            imageWidth: 400,
+            backgroundColor: "#ffffff",
+            dark: {
+              image: "./assets/splash-white.png",
+              backgroundColor: "#000000",
+            },
+          },
+          android: {
+            // Android crops this to a circle. 288 fills its whole splash icon
+            // canvas, so it looks the same as the launcher icon.
+            image: "./assets/splash-icon.png",
+            imageWidth: 288,
+            backgroundColor: "#ffffff",
+            dark: {
+              backgroundColor: "#000000",
+            },
+          },
+        },
+      ],
       "expo-status-bar",
       "expo-web-browser",
       [
