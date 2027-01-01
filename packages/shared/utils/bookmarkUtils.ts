@@ -150,19 +150,25 @@ function stripMarkdownMarkers(line: string) {
  */
 export function getPlainTextLines(text: string, maxLines: number) {
   const result: string[] = [];
-  let inFence = false;
+  let fence: string | null = null;
   for (const line of text.split("\n")) {
     if (result.length >= maxLines) {
       break;
     }
-    if (/^\s*(?:```[^`]*$|~~~)/.test(line)) {
-      inFence = !inFence;
+    const marker = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      // Only the same marker, at least as long, closes a fence
+      if (!fence) {
+        fence = marker;
+      } else if (marker.startsWith(fence)) {
+        fence = null;
+      }
       continue;
     }
     if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
       continue;
     }
-    const plain = inFence ? line.trim() : stripMarkdownMarkers(line);
+    const plain = fence ? line.trim() : stripMarkdownMarkers(line);
     if (plain) {
       result.push(plain);
     }
