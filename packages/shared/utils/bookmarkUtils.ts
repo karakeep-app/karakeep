@@ -139,25 +139,38 @@ function stripMarkdownMarkers(line: string) {
 }
 
 /**
- * The first line of a note with text in it, as plain text. Fences and
+ * The first lines of a note with text in them, as plain text. Fences and
  * horizontal rules aren't text, so they're skipped.
  */
+export function getPlainTextLines(text: string, maxLines: number) {
+  const result: string[] = [];
+  for (const line of text.split("\n")) {
+    if (result.length >= maxLines) {
+      break;
+    }
+    if (/^\s*(?:```|~~~|(?:[-*_]\s*){3,}$)/.test(line)) {
+      continue;
+    }
+    const plain = stripMarkdownMarkers(line);
+    if (plain) {
+      result.push(plain);
+    }
+  }
+  return result;
+}
+
+/** The first line of a note with text in it, as plain text. */
 export function getTextDisplayTitle(
   text: string,
   maxLength = DISPLAY_TITLE_MAX_LENGTH,
 ) {
-  for (const line of text.split("\n")) {
-    if (/^\s*(?:```|~~~|(?:[-*_]\s*){3,}$)/.test(line)) {
-      continue;
-    }
-    const title = stripMarkdownMarkers(line);
-    if (title) {
-      return title.length > maxLength
-        ? `${title.slice(0, maxLength).trimEnd()}\u2026`
-        : title;
-    }
+  const [title] = getPlainTextLines(text, 1);
+  if (!title) {
+    return null;
   }
-  return null;
+  return title.length > maxLength
+    ? `${title.slice(0, maxLength).trimEnd()}\u2026`
+    : title;
 }
 
 /**
