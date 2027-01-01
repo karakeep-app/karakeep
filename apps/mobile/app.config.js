@@ -74,13 +74,16 @@ export default {
       "./plugins/trust-local-certs.js",
       "./plugins/camera-not-required.js",
       "expo-router",
+      // Replaces the iOS extension that expo-share-intent generates. Mods run
+      // last to first, so it has to come before it.
+      "./plugins/share-extension",
       [
         "expo-share-intent",
         {
           iosActivationRules: {
             NSExtensionActivationSupportsWebURLWithMaxCount: 1,
             NSExtensionActivationSupportsWebPageWithMaxCount: 1,
-            NSExtensionActivationSupportsImageWithMaxCount: 1,
+            NSExtensionActivationSupportsImageWithMaxCount: 10,
             NSExtensionActivationSupportsMovieWithMaxCount: 0,
             NSExtensionActivationSupportsText: true,
             NSExtensionActivationSupportsFileWithMaxCount: 10,

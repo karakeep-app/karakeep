@@ -10,6 +10,7 @@ import { resetOfflineDownloads } from "./offlineSync";
 import { clearPendingBookmarks } from "./pendingBookmarks";
 import { resetPurchasesUser } from "./purchases";
 import useAppSettings from "./settings";
+import { clearQueuedShares } from "./shareExtension";
 
 export function useSession() {
   const { settings, setSettings } = useAppSettings();
@@ -45,6 +46,7 @@ export function useSession() {
     queryClient.clear();
     clearPersistedCache();
     clearPendingBookmarks();
+    clearQueuedShares();
   }, [deleteKey, queryClient, settings, setSettings]);
 
   return {

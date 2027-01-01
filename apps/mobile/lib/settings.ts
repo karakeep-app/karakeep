@@ -5,6 +5,8 @@ import { create } from "zustand";
 
 import { zReaderFontFamilySchema } from "@karakeep/shared/types/users";
 
+import { updateShareExtension } from "./shareExtension";
+
 const SETTING_NAME = "settings";
 
 const zToolbarActionId = z.enum([
@@ -109,6 +111,7 @@ const useSettings = create<AppSettingsState>((set, get) => ({
   },
   setSettings: async (settings) => {
     await SecureStore.setItemAsync(SETTING_NAME, JSON.stringify(settings));
+    await updateShareExtension(settings);
     set((_state) => ({ settings: { isLoading: false, settings } }));
   },
   load: async () => {
@@ -147,6 +150,8 @@ const useSettings = create<AppSettingsState>((set, get) => ({
     set((_state) => ({
       settings: { isLoading: false, settings: parsed.data },
     }));
+    // For people who signed in before the extension needed this.
+    void updateShareExtension(parsed.data);
   },
 }));
 
