@@ -1451,31 +1451,35 @@ export class ManualList extends List {
       });
     }
 
-    // Only move the caller's own bookmarks, like addToList does. Bookmarks
-    // added by collaborators stay tied to their membership of the source list.
-    const ownedBookmarks = await this.ctx.db
-      .select({ id: bookmarksInLists.bookmarkId })
-      .from(bookmarksInLists)
-      .innerJoin(bookmarks, eq(bookmarks.id, bookmarksInLists.bookmarkId))
-      .where(
-        and(
-          eq(bookmarksInLists.listId, this.list.id),
-          eq(bookmarks.userId, this.ctx.user.id),
-        ),
-      );
-
     await this.ctx.db.transaction((tx) => {
-      if (ownedBookmarks.length > 0) {
-        tx.insert(bookmarksInLists)
-          .values(
-            ownedBookmarks.map(({ id }) => ({
-              bookmarkId: id,
-              listId: targetList.id,
-            })),
-          )
-          .onConflictDoNothing()
-          .run();
-      }
+      // Only move the caller's own bookmarks, like addToList does. Bookmarks
+      // added by collaborators stay tied to their membership of the source list.
+      //
+      // Copied within SQLite, as large lists would exceed its limit on the
+      // number of variables in a query.
+      tx.insert(bookmarksInLists)
+        .select(
+          tx
+            .select({
+              bookmarkId: bookmarksInLists.bookmarkId,
+              listId: sql<string>`${targetList.id}`.as("listId"),
+              addedAt:
+                sql<Date>`${sql.param(new Date(), bookmarksInLists.addedAt)}`.as(
+                  "addedAt",
+                ),
+              listMembershipId: sql<null>`NULL`.as("listMembershipId"),
+            })
+            .from(bookmarksInLists)
+            .innerJoin(bookmarks, eq(bookmarks.id, bookmarksInLists.bookmarkId))
+            .where(
+              and(
+                eq(bookmarksInLists.listId, this.list.id),
+                eq(bookmarks.userId, this.ctx.user.id),
+              ),
+            ),
+        )
+        .onConflictDoNothing()
+        .run();
 
       if (deleteSourceAfterMerge) {
         tx.delete(bookmarkLists)
