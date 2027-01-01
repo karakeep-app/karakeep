@@ -8,7 +8,7 @@ import {
   zBookmarkSchema,
 } from "@karakeep/shared/types/bookmarks";
 import {
-  getBookmarkTitle,
+  getBookmarkDisplayTitle,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -250,22 +250,6 @@ function splitArticleContent(bookmark: OfflineArticle["bookmark"]) {
   return undefined;
 }
 
-function getDisplayTitle(bookmark: OfflineArticle["bookmark"]) {
-  const title = getBookmarkTitle(bookmark)?.trim();
-  if (title) {
-    return title;
-  }
-
-  if (bookmark.content.type === BookmarkTypes.TEXT) {
-    const firstLine = bookmark.content.text.trim().split("\n", 1)[0];
-    if (firstLine) {
-      return firstLine.slice(0, 120);
-    }
-  }
-
-  return i18n.t("bookmarks.untitled_fallback");
-}
-
 export function getOfflineLibraryScope(
   settings: Pick<Settings, "address" | "apiKeyId">,
 ) {
@@ -337,7 +321,9 @@ export function saveOfflineArticle(
     const item: OfflineLibraryItem = {
       bookmarkId: parsed.data.bookmarkId,
       savedAt: parsed.data.savedAt,
-      displayTitle: getDisplayTitle(parsed.data.bookmark),
+      displayTitle:
+        getBookmarkDisplayTitle(parsed.data.bookmark) ??
+        i18n.t("bookmarks.untitled_fallback"),
       ...(sourceUrl ? { url: sourceUrl } : {}),
       source,
       byteSize,

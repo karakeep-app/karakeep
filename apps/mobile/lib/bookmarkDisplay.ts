@@ -1,43 +1,23 @@
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
-import { getBookmarkTitle } from "@karakeep/shared/utils/bookmarkUtils";
+import {
+  getBookmarkTitle,
+  getBookmarkDisplayTitle as getSharedDisplayTitle,
+  getTextDisplayTitle,
+} from "@karakeep/shared/utils/bookmarkUtils";
 import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
 import { getIntlLocale, i18n } from "@/lib/i18n";
 import { isAfter, subYears } from "date-fns";
 
-const MAX_DERIVED_TITLE_LENGTH = 80;
-
-function firstLine(text: string) {
-  const line =
-    text
-      .split("\n")
-      .map((l) => l.trim())
-      .find((l) => l.length > 0) ?? "";
-  // Strip leading markdown markers so "# Heading" doesn't read as a raw title.
-  return line.replace(/^(#{1,6}\s+|[-*+]\s+|>\s+)/, "");
-}
-
-/**
- * A note saved without a title reads better named after its first line than
- * as "Untitled".
- */
+/** What to call a bookmark, with a stand-in for one that has nothing to go by. */
 export function getBookmarkDisplayTitle(bookmark: ZBookmark): string {
-  const explicit = getBookmarkTitle(bookmark)?.trim();
-  if (explicit) {
-    return explicit;
-  }
-  if (bookmark.content.type === BookmarkTypes.TEXT) {
-    const line = firstLine(bookmark.content.text);
-    if (line) {
-      return line.length > MAX_DERIVED_TITLE_LENGTH
-        ? `${line.slice(0, MAX_DERIVED_TITLE_LENGTH).trimEnd()}…`
-        : line;
-    }
-  }
-  return bookmark.content.type === BookmarkTypes.ASSET
-    ? i18n.t("bookmarks.photo_title")
-    : i18n.t("bookmarks.untitled");
+  return (
+    getSharedDisplayTitle(bookmark) ??
+    (bookmark.content.type === BookmarkTypes.ASSET
+      ? i18n.t("bookmarks.photo_title")
+      : i18n.t("bookmarks.untitled"))
+  );
 }
 
 /** The note text to show under the title, without repeating a derived title. */
@@ -49,8 +29,13 @@ export function getNoteBody(bookmark: ZBookmark): string {
   if (getBookmarkTitle(bookmark)?.trim()) {
     return text;
   }
-  const line = firstLine(text);
-  return text.slice(text.indexOf(line) + line.length).trim();
+  const lines = text.split("\n");
+  const titleLine = lines.findIndex((line) => getTextDisplayTitle(line));
+  // Only the title's line goes, so a code fence opened above it stays.
+  return lines
+    .filter((_, i) => i !== titleLine)
+    .join("\n")
+    .trim();
 }
 
 /** The day a bookmark was saved, with the year only once it's a while ago. */

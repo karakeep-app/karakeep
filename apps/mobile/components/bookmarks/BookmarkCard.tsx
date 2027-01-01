@@ -44,6 +44,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   getBookmarkLinkImageUrl,
   getBookmarkRefreshInterval,
+  getPlainTextLines,
   isBookmarkStillCrawling,
   isBookmarkStillTagging,
 } from "@karakeep/shared/utils/bookmarkUtils";
@@ -208,6 +209,9 @@ function useTextCardContext({
     return undefined;
   }
   const body = getNoteBody(bookmark);
+  // Two lines are too few for rendered Markdown, so this drops its syntax. The
+  // third line is what makes longer notes end in an ellipsis.
+  const compactBody = getPlainTextLines(body, 3).join("\n");
 
   return {
     body: body ? (
@@ -215,9 +219,9 @@ function useTextCardContext({
         <BookmarkTextMarkdown text={body} size="subhead" muted />
       </View>
     ) : undefined,
-    compactBody: body ? (
+    compactBody: compactBody ? (
       <Text variant="subhead" color="tertiary" numberOfLines={2}>
-        {body}
+        {compactBody}
       </Text>
     ) : undefined,
     title: getBookmarkDisplayTitle(bookmark),
