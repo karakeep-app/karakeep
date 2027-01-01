@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { z } from "zod";
 import { create } from "zustand";
@@ -154,9 +155,18 @@ export default function useAppSettings() {
   const { settings, setSettings, load } = useSettings();
 
   useEffect(() => {
-    if (settings.isLoading) {
-      load();
+    if (!settings.isLoading) {
+      return;
     }
+    load();
+    // iOS can start the app in the background while the phone is locked, when
+    // the keychain can't be read. Try again once the app is opened.
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        load();
+      }
+    });
+    return () => subscription.remove();
   }, [load, settings.isLoading]);
 
   return { ...settings, setSettings, load };
