@@ -45,8 +45,10 @@ patchedDependencies:
   react-native@0.88.1: patches/react-native@0.88.1.patch
   # Android: don't drop shares that arrive while the app is being recreated after
   # process death, and don't replay the task's launch share on reopen (#513).
+  # Android: ignore the file in a text share, it is only a preview (e.g. cover art).
   # JS: don't truncate shared URLs at parentheses and other valid URL chars (#2219).
-  expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
+  # iOS: save the page's URL, not its <base> URL.
+  expo-share-intent@9.2.0: patches/expo-share-intent@9.2.0.patch
   # Close shared workers started in our contexts: request routing doesn't cover
   # them, so they could reach internal addresses.
   # Close popups opened by crawled pages for the same reason.

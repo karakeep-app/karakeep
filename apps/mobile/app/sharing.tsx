@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
@@ -142,7 +142,21 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
     if (isLoading) {
       return;
     }
-    if (!isPending && shareIntent.webUrl) {
+    // iOS apps can attach a preview image to a link they share.
+    const isLinkWithPreview =
+      Platform.OS === "ios" &&
+      shareIntent?.type === "media" &&
+      !!shareIntent.webUrl;
+    // Files can come with text, like a caption or "Scanned with <app link>".
+    if (!isPending && shareIntent?.files?.length && !isLinkWithPreview) {
+      void saveFiles(
+        shareIntent.files.map((file) => ({
+          type: file.mimeType,
+          name: file.fileName ?? "",
+          uri: file.path,
+        })),
+      );
+    } else if (!isPending && shareIntent.webUrl) {
       save({ type: "link", url: shareIntent.webUrl });
     } else if (!isPending && shareIntent?.text) {
       // Only web links are saved as links. Text like "TODO: buy milk" also
@@ -151,14 +165,6 @@ function SaveBookmark({ setMode }: { setMode: (mode: Mode) => void }) {
         zBookmarkUrlSchema.safeParse(shareIntent.text).success
           ? { type: "link", url: shareIntent.text }
           : { type: "text", text: shareIntent.text },
-      );
-    } else if (!isPending && shareIntent?.files?.length) {
-      void saveFiles(
-        shareIntent.files.map((file) => ({
-          type: file.mimeType,
-          name: file.fileName ?? "",
-          uri: file.path,
-        })),
       );
     }
     if (hasShareIntent) {
