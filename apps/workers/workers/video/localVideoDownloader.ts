@@ -14,6 +14,13 @@ import { getProxyAgent, resolveValidatedRedirectUrl } from "../../network";
 import { subprocessEnv } from "../utils/subprocessEnv";
 import { deleteVideoFile, findVideoFile, VIDEO_TMP_FOLDER } from "./common";
 
+// Restrict ffmpeg downloader inputs to network protocols so untrusted
+// playlists (e.g. HLS variants using `concat:`, `file:`, or `subfile:`) cannot
+// read local files. Scoped to `ffmpeg_i` so post-processors (such as remuxing
+// or merging downloaded local temp files) keep working.
+const FFMPEG_INPUT_PROTOCOL_WHITELIST =
+  "http,https,tcp,tls,crypto,data,httpproxy";
+
 function prepareYtDlpArguments(
   url: string,
   proxy: string | undefined,
@@ -33,6 +40,10 @@ function prepareYtDlpArguments(
   ytDlpArguments.push(...serverConfig.crawler.ytDlpArguments);
   ytDlpArguments.push("-o", assetPath);
   ytDlpArguments.push("--no-playlist");
+  ytDlpArguments.push(
+    "--downloader-args",
+    `ffmpeg_i:-protocol_whitelist ${FFMPEG_INPUT_PROTOCOL_WHITELIST}`,
+  );
   if (proxy) {
     ytDlpArguments.push("--proxy", proxy);
   }
