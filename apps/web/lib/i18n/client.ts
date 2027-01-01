@@ -8,9 +8,45 @@ import {
   useTranslation as useTranslationOrg,
 } from "react-i18next";
 
-import { getOptions, languages } from "./settings";
+import {
+  defaultNS,
+  fallbackLng,
+  getOptions,
+  resolveLocaleChain,
+} from "./settings";
 
 const runsOnServerSide = typeof window === "undefined";
+
+// Server components populate this map with only the locales requested so SSR
+// doesn't eagerly preload all 36 locale bundles into the server heap.
+const SERVER_I18N_CACHE_KEY = "__karakeep_server_i18n_resources__";
+type ServerI18nResourceCache = Map<string, Record<string, unknown>>;
+
+function getServerResourceCache(): ServerI18nResourceCache | undefined {
+  if (!runsOnServerSide) {
+    return undefined;
+  }
+  return (
+    globalThis as typeof globalThis & {
+      [SERVER_I18N_CACHE_KEY]?: ServerI18nResourceCache;
+    }
+  )[SERVER_I18N_CACHE_KEY];
+}
+
+export function syncServerI18nResources(lang: string): void {
+  const cache = getServerResourceCache();
+  if (!cache) {
+    return;
+  }
+  for (const lng of resolveLocaleChain(lang)) {
+    if (!i18next.hasResourceBundle(lng, defaultNS)) {
+      const resource = cache.get(`${lng}:${defaultNS}`);
+      if (resource) {
+        i18next.addResourceBundle(lng, defaultNS, resource, true, false);
+      }
+    }
+  }
+}
 
 i18next
   .use(initReactI18next)
@@ -27,7 +63,7 @@ i18next
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
-    preload: runsOnServerSide ? languages : [],
+    preload: runsOnServerSide ? [fallbackLng] : [],
   });
 
 export const useTranslation = useTranslationOrg;

@@ -12,13 +12,12 @@ import {
   ne,
   not,
   notExists,
-  notInArray,
   or,
   SQL,
   sql,
 } from "drizzle-orm";
 
-import { ciLike, ciNotLike, sqlFalse } from "@karakeep/db";
+import { ciContains, ciNotContains, sqlFalse } from "@karakeep/db";
 import {
   bookmarkAssets,
   bookmarkLinks,
@@ -30,11 +29,16 @@ import {
   rssFeedImportsTable,
   rssFeedsTable,
   tagsOnBookmarks,
+  users,
 } from "@karakeep/db/schema";
+import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { Matcher } from "@karakeep/shared/types/search";
 import { toAbsoluteDate } from "@karakeep/shared/utils/relativeDateUtils";
 
 import { AuthedContext } from "..";
+import { startOfDayInTimeZone } from "./wrapped";
+
+const MAX_VISITED_LISTS = 30;
 
 // SQLite caps expression depth at 1000 and a flat chain of N ANDs/ORs nests N
 // deep, so combine conditions as a balanced tree (depth log2(N)) instead.
@@ -52,6 +56,62 @@ function combineBalanced(op: typeof and | typeof or, conditions: SQL[]): SQL {
   )!;
 }
 
+export interface BookmarkConditionOptions {
+  // When true, the caller scans bookmarks in index order with a LIMIT (e.g.
+  // paginated getBookmarks), so correlated EXISTS on positive tagName and
+  // hasHighlights avoids materializing a LIST SUBQUERY + TEMP B-TREE sort.
+  // Unpaginated callers (COUNT(*), getBookmarkIdsFromMatcher) leave this false
+  // so SQLite can drive from selective tag/highlight indexes via IN.
+  preferOrderedScan?: boolean;
+}
+
+async function loadAccountTimeZone(ctx: AuthedContext): Promise<string> {
+  const user = await ctx.db.query.users.findFirst({
+    where: eq(users.id, ctx.user.id),
+    columns: {
+      timezone: true,
+    },
+  });
+  const timeZone = user?.timezone;
+  if (!timeZone) {
+    return "UTC";
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return timeZone;
+  } catch {
+    return "UTC";
+  }
+}
+
+const accountTimeZones = new WeakMap<AuthedContext, Promise<string>>();
+
+// Contexts live for a single request, so all the date qualifiers in a request
+// (across nested smart lists and list counts) share one lookup.
+function getAccountTimeZone(ctx: AuthedContext): Promise<string> {
+  let timeZone = accountTimeZones.get(ctx);
+  if (!timeZone) {
+    timeZone = loadAccountTimeZone(ctx);
+    accountTimeZones.set(ctx, timeZone);
+  }
+  return timeZone;
+}
+
+// Date-only qualifiers are parsed as UTC midnight, so read the calendar date
+// with the UTC getters and resolve that day in the account timezone.
+function startOfDayForDate(
+  date: Date,
+  dayOffset: number,
+  timeZone: string,
+): Date {
+  return startOfDayInTimeZone(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate() + dayOffset,
+    timeZone,
+  );
+}
+
 // Builds a condition on the `bookmarks` table that matches the bookmarks
 // selected by `matcher`. The condition doesn't scope by user, so it must be
 // applied to a query that already filters on `bookmarks.userId`.
@@ -59,27 +119,55 @@ export async function getBookmarksConditionFromMatcher(
   ctx: AuthedContext,
   matcher: Matcher,
   visitedListIds = new Set<string>(),
+  options: BookmarkConditionOptions = {},
 ): Promise<SQL> {
   const { db } = ctx;
   const userId = ctx.user.id;
 
   switch (matcher.type) {
     case "tagName": {
-      const comp = matcher.inverse ? notInArray : inArray;
-      return comp(
+      // Resolve tag IDs up front to avoid joining bookmarkTags inside the
+      // subquery and to short-circuit missing tags.
+      const matchingTags = await db
+        .select({ id: bookmarkTags.id })
+        .from(bookmarkTags)
+        .where(
+          and(
+            eq(bookmarkTags.userId, userId),
+            // Case-insensitive match. It can't use the (userId, name) index
+            // for the name part, but scanning a single user's tags is cheap.
+            sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
+          ),
+        );
+
+      if (matchingTags.length === 0) {
+        return matcher.inverse ? sql`true` : sqlFalse();
+      }
+
+      const tagIds = matchingTags.map((t) => t.id);
+      const tagCondition =
+        tagIds.length === 1
+          ? eq(tagsOnBookmarks.tagId, tagIds[0])
+          : inArray(tagsOnBookmarks.tagId, tagIds);
+
+      if (matcher.inverse || options.preferOrderedScan) {
+        const comp = matcher.inverse ? notExists : exists;
+        return comp(
+          db
+            .select({ id: tagsOnBookmarks.bookmarkId })
+            .from(tagsOnBookmarks)
+            .where(
+              and(eq(tagsOnBookmarks.bookmarkId, bookmarks.id), tagCondition),
+            ),
+        );
+      }
+
+      return inArray(
         bookmarks.id,
         db
           .select({ id: tagsOnBookmarks.bookmarkId })
           .from(tagsOnBookmarks)
-          .innerJoin(bookmarkTags, eq(tagsOnBookmarks.tagId, bookmarkTags.id))
-          .where(
-            and(
-              eq(bookmarkTags.userId, userId),
-              // Case-insensitive match. It can't use the (userId, name) index
-              // for the name part, but scanning a single user's tags is cheap.
-              sql`lower(${bookmarkTags.name}) = lower(${matcher.tagName})`,
-            ),
-          ),
+          .where(tagCondition),
       );
     }
     case "tagged": {
@@ -105,14 +193,29 @@ export async function getBookmarksConditionFromMatcher(
         return sqlFalse();
       }
 
-      // Use List model to resolve list membership (manual and smart)
-      // Import dynamically to avoid circular dependency
-      const { List } = await import("../models/lists");
+      // For negated manual lists, NOT EXISTS avoids materializing a LIST
+      // SUBQUERY + Bloom filter while keeping positive manual list lookups on
+      // IN so small manual lists don't scan all of the user's bookmarks.
+      if (matcher.inverse && lists.every((l) => l.type === "manual")) {
+        const listIds = lists.map((l) => l.id);
+        const listCondition =
+          listIds.length === 1
+            ? eq(bookmarksInLists.listId, listIds[0])
+            : inArray(bookmarksInLists.listId, listIds);
+        return notExists(
+          db
+            .select({ id: bookmarksInLists.bookmarkId })
+            .from(bookmarksInLists)
+            .where(
+              and(eq(bookmarksInLists.bookmarkId, bookmarks.id), listCondition),
+            ),
+        );
+      }
+
       const conditions = await Promise.all(
-        lists.map(async (list) => {
-          const listModel = await List.fromId(ctx, list.id);
-          return await listModel.getBookmarksCondition(visitedListIds);
-        }),
+        lists.map((list) =>
+          getBookmarksConditionForList(ctx, list, visitedListIds, options),
+        ),
       );
       const inLists = combineBalanced(or, conditions);
       // Smart list conditions can evaluate to NULL (e.g. LIKE on a NULL
@@ -129,31 +232,56 @@ export async function getBookmarksConditionFromMatcher(
       );
     }
     case "rssFeedName": {
-      const comp = matcher.inverse ? notInArray : inArray;
-      return comp(
+      const matchingFeeds = await db
+        .select({ id: rssFeedsTable.id })
+        .from(rssFeedsTable)
+        .where(
+          and(
+            eq(rssFeedsTable.userId, userId),
+            eq(rssFeedsTable.name, matcher.feedName),
+          ),
+        );
+
+      if (matchingFeeds.length === 0) {
+        return matcher.inverse ? sql`true` : sqlFalse();
+      }
+
+      const feedIds = matchingFeeds.map((f) => f.id);
+      const feedCondition =
+        feedIds.length === 1
+          ? eq(rssFeedImportsTable.rssFeedId, feedIds[0])
+          : inArray(rssFeedImportsTable.rssFeedId, feedIds);
+
+      // Negated feeds use NOT EXISTS to avoid materializing a LIST SUBQUERY +
+      // Bloom filter (and NULL bookmarkIds naturally fail the equality).
+      // Positive feeds keep IN so small feeds don't scan all bookmarks.
+      if (matcher.inverse) {
+        return notExists(
+          db
+            .select({ id: rssFeedImportsTable.bookmarkId })
+            .from(rssFeedImportsTable)
+            .where(
+              and(
+                eq(rssFeedImportsTable.bookmarkId, bookmarks.id),
+                feedCondition,
+              ),
+            ),
+        );
+      }
+
+      return inArray(
         bookmarks.id,
         db
           .select({ id: rssFeedImportsTable.bookmarkId })
           .from(rssFeedImportsTable)
-          .innerJoin(
-            rssFeedsTable,
-            eq(rssFeedImportsTable.rssFeedId, rssFeedsTable.id),
-          )
-          .where(
-            and(
-              // NOT IN never matches if the subquery returns a NULL
-              isNotNull(rssFeedImportsTable.bookmarkId),
-              eq(rssFeedsTable.userId, userId),
-              eq(rssFeedsTable.name, matcher.feedName),
-            ),
-          ),
+          .where(and(isNotNull(rssFeedImportsTable.bookmarkId), feedCondition)),
       );
     }
     case "archived": {
       return eq(bookmarks.archived, matcher.archived);
     }
     case "url": {
-      const comp = matcher.inverse ? ciNotLike : ciLike;
+      const comp = matcher.inverse ? ciNotContains : ciContains;
       return or(
         exists(
           db
@@ -162,7 +290,7 @@ export async function getBookmarksConditionFromMatcher(
             .where(
               and(
                 eq(bookmarkLinks.id, bookmarks.id),
-                comp(bookmarkLinks.url, `%${matcher.url}%`),
+                comp(bookmarkLinks.url, matcher.url),
               ),
             ),
         ),
@@ -175,7 +303,7 @@ export async function getBookmarksConditionFromMatcher(
                 eq(bookmarkAssets.id, bookmarks.id),
                 // When a user is asking for a link, the inverse matcher should match only assets with URLs.
                 isNotNull(bookmarkAssets.sourceUrl),
-                comp(bookmarkAssets.sourceUrl, `%${matcher.url}%`),
+                comp(bookmarkAssets.sourceUrl, matcher.url),
               ),
             ),
         ),
@@ -189,7 +317,7 @@ export async function getBookmarksConditionFromMatcher(
           .where(
             and(
               eq(bookmarkLinks.id, bookmarks.id),
-              ciLike(bookmarkLinks.title, `%${matcher.title}%`),
+              ciContains(bookmarkLinks.title, matcher.title),
             ),
           ),
       );
@@ -197,15 +325,12 @@ export async function getBookmarksConditionFromMatcher(
         return and(
           or(
             isNull(bookmarks.title),
-            ciNotLike(bookmarks.title, `%${matcher.title}%`),
+            ciNotContains(bookmarks.title, matcher.title),
           ),
           not(linkTitleMatches),
         )!;
       }
-      return or(
-        ciLike(bookmarks.title, `%${matcher.title}%`),
-        linkTitleMatches,
-      )!;
+      return or(ciContains(bookmarks.title, matcher.title), linkTitleMatches)!;
     }
     case "favourited": {
       return eq(bookmarks.favourited, matcher.favourited);
@@ -216,8 +341,22 @@ export async function getBookmarksConditionFromMatcher(
         : or(isNull(bookmarks.note), eq(bookmarks.note, ""))!;
     }
     case "hasHighlights": {
-      const comp = matcher.hasHighlights ? inArray : notInArray;
-      return comp(
+      if (!matcher.hasHighlights || options.preferOrderedScan) {
+        const comp = matcher.hasHighlights ? exists : notExists;
+        return comp(
+          db
+            .select({ id: highlights.bookmarkId })
+            .from(highlights)
+            .where(
+              and(
+                eq(highlights.bookmarkId, bookmarks.id),
+                eq(highlights.userId, userId),
+              ),
+            ),
+        );
+      }
+
+      return inArray(
         bookmarks.id,
         db
           .select({ id: highlights.bookmarkId })
@@ -226,15 +365,17 @@ export async function getBookmarksConditionFromMatcher(
       );
     }
     case "dateAfter": {
+      const timeZone = await getAccountTimeZone(ctx);
+      const startOfDay = startOfDayForDate(matcher.dateAfter, 0, timeZone);
       const comp = matcher.inverse ? lt : gte;
-      return comp(bookmarks.createdAt, matcher.dateAfter);
+      return comp(bookmarks.createdAt, startOfDay);
     }
     case "dateBefore": {
+      const timeZone = await getAccountTimeZone(ctx);
       // `before:<date>` is inclusive of the whole day, so compare against
-      // the start of the following day.
-      const endOfDay = new Date(
-        matcher.dateBefore.getTime() + 24 * 60 * 60 * 1000,
-      );
+      // the start of the following day. The next day is not always 24 hours
+      // away when the account timezone observes DST.
+      const endOfDay = startOfDayForDate(matcher.dateBefore, 1, timeZone);
       const comp = matcher.inverse ? gte : lt;
       return comp(bookmarks.createdAt, endOfDay);
     }
@@ -278,7 +419,7 @@ export async function getBookmarksConditionFromMatcher(
     case "and": {
       const conditions = await Promise.all(
         matcher.matchers.map((m) =>
-          getBookmarksConditionFromMatcher(ctx, m, visitedListIds),
+          getBookmarksConditionFromMatcher(ctx, m, visitedListIds, options),
         ),
       );
       return combineBalanced(and, conditions);
@@ -286,7 +427,7 @@ export async function getBookmarksConditionFromMatcher(
     case "or": {
       const conditions = await Promise.all(
         matcher.matchers.map((m) =>
-          getBookmarksConditionFromMatcher(ctx, m, visitedListIds),
+          getBookmarksConditionFromMatcher(ctx, m, visitedListIds, options),
         ),
       );
       return combineBalanced(or, conditions);
@@ -298,14 +439,45 @@ export async function getBookmarksConditionFromMatcher(
   }
 }
 
-export async function getBookmarkIdsFromMatcher(
+export async function getBookmarksConditionForList(
   ctx: AuthedContext,
-  matcher: Matcher,
-): Promise<string[]> {
-  const condition = await getBookmarksConditionFromMatcher(ctx, matcher);
-  const results = await ctx.db
-    .select({ id: bookmarks.id })
-    .from(bookmarks)
-    .where(and(eq(bookmarks.userId, ctx.user.id), condition));
-  return results.map((r) => r.id);
+  list: { id: string; type: "manual" | "smart"; query?: string | null },
+  visitedListIds = new Set<string>(),
+  options?: BookmarkConditionOptions,
+): Promise<SQL> {
+  if (list.type === "manual") {
+    return inArray(
+      bookmarks.id,
+      ctx.db
+        .select({ id: bookmarksInLists.bookmarkId })
+        .from(bookmarksInLists)
+        .where(eq(bookmarksInLists.listId, list.id)),
+    );
+  }
+
+  if (visitedListIds.size >= MAX_VISITED_LISTS || visitedListIds.has(list.id)) {
+    return sqlFalse();
+  }
+
+  if (!list.query) {
+    throw new Error("Invalid smart list query");
+  }
+
+  const parsedQuery = parseSearchQuery(list.query);
+  if (parsedQuery.result !== "full") {
+    throw new Error("Invalid smart list query");
+  }
+  if (!parsedQuery.matcher) {
+    return sqlFalse();
+  }
+
+  const newVisitedListIds = new Set(visitedListIds);
+  newVisitedListIds.add(list.id);
+
+  return await getBookmarksConditionFromMatcher(
+    ctx,
+    parsedQuery.matcher,
+    newVisitedListIds,
+    options,
+  );
 }

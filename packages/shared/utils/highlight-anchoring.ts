@@ -45,9 +45,10 @@ export function getHighlightContext(
 }
 
 /**
- * Whitespace-collapsed view of a string, with a mapping from each normalized
- * index back to the index in the original string. This lets us match quotes
- * even if the amount/kind of whitespace in the document changed.
+ * View of a string without its whitespace, with a mapping from each index back
+ * to the index in the original string. This lets us match quotes even if the
+ * whitespace in the document changed, including between paragraphs, where
+ * extractors disagree on whether there is any.
  */
 interface NormalizedText {
   text: string;
@@ -58,27 +59,18 @@ interface NormalizedText {
 function normalizeWithMap(raw: string): NormalizedText {
   let text = "";
   const map: number[] = [];
-  let inWhitespace = false;
   for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (/\s/.test(ch)) {
-      if (!inWhitespace) {
-        text += " ";
-        map.push(i);
-        inWhitespace = true;
-      }
-      continue;
+    if (!/\s/.test(raw[i])) {
+      text += raw[i];
+      map.push(i);
     }
-    inWhitespace = false;
-    text += ch;
-    map.push(i);
   }
   map.push(raw.length);
   return { text, map };
 }
 
 function normalize(s: string): string {
-  return s.replace(/\s+/g, " ");
+  return s.replace(/\s+/g, "");
 }
 
 /** Length of the common suffix of a and b. */
@@ -114,11 +106,7 @@ function findAll(haystack: string, needle: string): number[] {
   return result;
 }
 
-/**
- * Converts a [start, end) range in normalized space to raw offsets. Callers
- * must pass a range that doesn't start or end on a collapsed whitespace run,
- * otherwise the raw range would cover only part of that run.
- */
+/** Converts a [start, end) range in normalized space to raw offsets. */
 function toRawRange(
   norm: NormalizedText,
   start: number,
@@ -137,7 +125,7 @@ function toRawRange(
  *  1. If there's no stored quote, trust the offsets (legacy behaviour).
  *  2. If the quote still sits exactly at the stored offsets, and its context
  *     (when stored) agrees, use the offsets as-is.
- *  3. Search for every occurrence of the (whitespace-normalized) quote and
+ *  3. Search for every occurrence of the quote (ignoring whitespace) and
  *     pick the one whose surrounding context best matches the stored
  *     prefix/suffix, using distance from the old offset as a tie-breaker.
  *  4. Look for the stored prefix and suffix and take whatever is between
@@ -195,17 +183,10 @@ function resolve(
   }
 
   const norm = getNormalized();
-  const untrimmedQuote = normalize(quote);
-  const normQuote = untrimmedQuote.trim();
+  const normQuote = normalize(quote);
   if (!normQuote) return null;
-  // Whitespace trimmed off the edges of the quote moves into its context, so
-  // the context still sits right next to the trimmed quote.
-  const normPrefix = normalize(
-    prefix + (untrimmedQuote.startsWith(" ") ? " " : ""),
-  );
-  const normSuffix = normalize(
-    (untrimmedQuote.endsWith(" ") ? " " : "") + suffix,
-  );
+  const normPrefix = normalize(prefix);
+  const normSuffix = normalize(suffix);
 
   // Number of context characters around normalized [start, end) that agree
   // with the stored prefix/suffix.
@@ -244,9 +225,8 @@ function resolve(
   return exact ? toRawRange(norm, exact.start, exact.end) : null;
 
   function recoverFromContext() {
-    const trimmedPrefix = normPrefix.trimStart();
-    const trimmedSuffix = normSuffix.trimEnd();
-    if (trimmedPrefix.length < 8 || trimmedSuffix.length < 8) {
+    const length = (context: string) => context.replace(/\s+/g, " ").length;
+    if (length(prefix.trimStart()) < 8 || length(suffix.trimEnd()) < 8) {
       // Not enough context to confidently relocate.
       return null;
     }
@@ -254,13 +234,10 @@ function resolve(
     const maxLen = Math.ceil(normQuote.length * 1.5) + 2;
     let best: { start: number; end: number } | null = null;
     let bestDistance = Infinity;
-    for (const p of findAll(norm.text, trimmedPrefix)) {
-      let start = p + trimmedPrefix.length;
-      let end = norm.text.indexOf(trimmedSuffix, start);
+    for (const p of findAll(norm.text, normPrefix)) {
+      const start = p + normPrefix.length;
+      const end = norm.text.indexOf(normSuffix, start);
       if (end === -1) continue;
-      // Trim whitespace at the edges of the recovered range.
-      while (start < end && norm.text[start] === " ") start++;
-      while (end > start && norm.text[end - 1] === " ") end--;
       const len = end - start;
       if (len === 0 || len < minLen || len > maxLen) continue;
       const distance = distanceFromStored(start);

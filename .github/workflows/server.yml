@@ -1,0 +1,36 @@
+name: Publish server packages to npm
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: ${{ !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.3.1
+        with:
+          persist-credentials: false
+      - uses: $/tooling/github/setup
+
+      - name: Pack web and workers
+        run: pnpm pack:server "${GITHUB_REF_NAME#v}"
+
+      - name: Test the installed packages
+        run: bash scripts/test-server-packages.sh
+
+      # The Linux installer uses web's latest tag to select both versions.
+      - name: Publish missing packages
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          for app in workers web; do
+            if npm view "@karakeep/$app@$version" version --prefer-online >/dev/null 2>&1; then
+              echo "@karakeep/$app@$version is already published"
+              continue
+            fi
+            npm publish --access public "dist/server/karakeep-$app-$version.tgz"
+          done

@@ -2,6 +2,7 @@
 slug: /
 sidebar_position: 0
 sidebar_label: Welcome
+description: "Learn how to use Karakeep: save bookmarks, organize them with lists and tags, search your library, and import what you saved in other apps."
 ---
 
 # Karakeep Help

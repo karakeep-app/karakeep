@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
 import {
-  createContextFromRequest,
   createTrcpClientFromCtx,
+  withRequestContext,
 } from "@/server/api/client";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
+import type { Context } from "@karakeep/trpc";
 import { db } from "@karakeep/db";
 import {
   bookmarksInLists,
@@ -16,12 +17,15 @@ import {
   toExportListFormat,
   toNetscapeFormat,
   zExportSchema,
-} from "@karakeep/shared/import-export";
+} from "@karakeep/shared/import-export/exporters";
 import { MAX_NUM_BOOKMARKS_PER_PAGE } from "@karakeep/shared/types/bookmarks";
 
 export const dynamic = "force-dynamic";
-export async function GET(request: NextRequest) {
-  const ctx = await createContextFromRequest(request);
+export function GET(request: NextRequest) {
+  return withRequestContext(request, (ctx) => exportBookmarks(request, ctx));
+}
+
+async function exportBookmarks(request: NextRequest, ctx: Context) {
   if (!ctx.user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }

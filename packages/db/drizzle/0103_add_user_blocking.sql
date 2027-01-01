@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `blocked` integer DEFAULT false NOT NULL;

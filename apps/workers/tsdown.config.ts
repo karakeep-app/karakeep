@@ -10,7 +10,7 @@ export default defineConfig({
   target: "node22",
   outDir: "dist",
   clean: true,
-  minify: false,
+  minify: true,
   sourcemap: true,
   platform: "node",
   shims: true,

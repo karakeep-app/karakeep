@@ -3,7 +3,6 @@ import { useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import LoadingSpinner from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -15,8 +14,9 @@ import { cn } from "@/lib/utils";
 import { MoreHorizontal, Pencil } from "lucide-react";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 
+import type { ActiveBookmarkDialog } from "../bookmarks/BookmarkOptions";
 import BookmarkOptions from "../bookmarks/BookmarkOptions";
 import { EditBookmarkDialog } from "../bookmarks/EditBookmarkDialog";
 import { ArchivedActionIcon, FavouritedActionIcon } from "../bookmarks/icons";
@@ -29,10 +29,12 @@ export default function ActionBar({
   bookmark,
   className,
   tooltipSide,
+  onOpenDialog,
 }: {
   bookmark: ZBookmark;
   className?: string;
   tooltipSide?: TooltipSide;
+  onOpenDialog?: (dialog: ActiveBookmarkDialog) => void;
 }) {
   const { t } = useTranslation();
   const [isEditBookmarkDialogOpen, setEditBookmarkDialogOpen] = useState(false);
@@ -44,20 +46,19 @@ export default function ActionBar({
     });
   };
   // No success toast, as the icon itself shows the new state.
-  const { mutate: favBookmark, isPending: pendingFav } = useUpdateBookmark({
-    onError,
-  });
-  const { setArchived, isPending: pendingArchive } =
-    useArchiveBookmarkWithUndo();
+  const { mutate: favBookmark } = useOptimisticUpdateBookmark({ onError });
+  const { setArchived } = useArchiveBookmarkWithUndo();
 
   return (
     <div className={cn("flex items-center justify-center gap-2", className)}>
       <Tooltip delayDuration={0}>
-        <EditBookmarkDialog
-          bookmark={bookmark}
-          open={isEditBookmarkDialogOpen}
-          setOpen={setEditBookmarkDialogOpen}
-        />
+        {!onOpenDialog && isEditBookmarkDialogOpen && (
+          <EditBookmarkDialog
+            bookmark={bookmark}
+            open={isEditBookmarkDialogOpen}
+            setOpen={setEditBookmarkDialogOpen}
+          />
+        )}
 
         <TooltipTrigger asChild>
           <Button
@@ -69,7 +70,13 @@ export default function ActionBar({
               // A tap blurs the note field in this same task, saving it.
               // The dialog takes the note from the bookmark as it opens, so it
               // waits for that to reach this component.
-              window.setTimeout(() => setEditBookmarkDialogOpen(true));
+              window.setTimeout(() => {
+                if (onOpenDialog) {
+                  onOpenDialog("edit");
+                } else {
+                  setEditBookmarkDialogOpen(true);
+                }
+              });
             }}
           >
             <Pencil className="size-4" />
@@ -93,8 +100,7 @@ export default function ActionBar({
             }
             aria-pressed={bookmark.favourited}
             className={ICON_CONTROL_CLASS}
-            spinner={<LoadingSpinner className="size-4" />}
-            loading={pendingFav}
+            loading={false}
             onClick={() => {
               favBookmark({
                 bookmarkId: bookmark.id,
@@ -124,8 +130,7 @@ export default function ActionBar({
             aria-label={
               bookmark.archived ? t("actions.unarchive") : t("actions.archive")
             }
-            spinner={<LoadingSpinner className="size-4" />}
-            loading={pendingArchive}
+            loading={false}
             className={ICON_CONTROL_CLASS}
             onClick={() => {
               setArchived(bookmark.id, !bookmark.archived);
@@ -147,6 +152,7 @@ export default function ActionBar({
         bookmark={bookmark}
         // Already available as buttons in this bar (or irrelevant outside the grid)
         hiddenActions={["select", "edit", "edit-tags", "favorite", "archive"]}
+        onOpenDialog={onOpenDialog}
         trigger={
           <Button
             variant="ghost"

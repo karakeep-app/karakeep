@@ -189,17 +189,18 @@ export default function LinkContentSection({
         ref={readingAreaRef}
         className="h-full w-full overflow-y-auto overflow-x-hidden px-3 sm:px-6"
       >
-        <div
-          ref={columnRef}
-          className="mx-auto pt-6 max-sm:pt-4"
-          style={column}
-        >
+        <div className="pt-6 max-sm:pt-4">
           <ArticleTitleBlock
             bookmark={bookmark}
             compactOnPhone
             titleRef={titleRef}
+            column={column}
+            bannerClassName="max-sm:-mx-3 max-sm:-mt-4"
           />
         </div>
+        {/* Marks the article's column for the reader settings to open beside. The
+            title's can be narrower, inside its banner. */}
+        <div ref={columnRef} className="mx-auto" style={column} />
         <ReaderView
           className="mx-auto"
           style={{ ...column, lineHeight: settings.lineHeight }}

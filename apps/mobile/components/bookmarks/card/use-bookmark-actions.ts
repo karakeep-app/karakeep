@@ -1,11 +1,12 @@
 import { useOfflineAvailability } from "@/components/bookmarks/useOfflineAvailability";
+import { canRemoveFromList, startSelecting } from "@/lib/bulkSelection";
 import { useClientConfig } from "@/lib/client-config";
 import { getBookmarkDisplayTitle } from "@/lib/bookmarkDisplay";
 import useAppSettings from "@/lib/settings";
 import { shareBookmark } from "@/lib/shareBookmark";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 import type { MenuAction } from "@react-native-menu/menu";
-import { router } from "expo-router";
+import { router, useRoute } from "expo-router";
 import { Alert, Platform } from "react-native";
 
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
@@ -14,12 +15,12 @@ import {
   usePreserveBookmarkVideo,
   usePreserveOfflineCopy,
   useRecrawlBookmark,
-  useUpdateBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
 import {
   useAddBookmarkToList,
   useRemoveBookmarkFromList,
 } from "@karakeep/shared-react/hooks/lists";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
@@ -43,6 +44,8 @@ export interface BookmarkActionController {
   isArchived: boolean;
   isAvailableOffline: boolean;
   toggleArchived: () => void;
+  /** Whether any bulk action could apply to it here. */
+  canSelect: boolean;
 }
 
 export function useBookmarkActions(
@@ -59,6 +62,7 @@ export function useBookmarkActions(
   const clientConfig = useClientConfig();
   // Set when the card's shown inside a list
   const list = useBookmarkListContext();
+  const { key: screen } = useRoute();
   const supportsOfflineReading =
     bookmark.content.type === BookmarkTypes.LINK ||
     bookmark.content.type === BookmarkTypes.TEXT;
@@ -83,29 +87,28 @@ export function useBookmarkActions(
       onError,
     });
 
-  const { mutate: favouriteBookmark, variables } = useUpdateBookmark({
+  const { mutate: favouriteBookmark } = useOptimisticUpdateBookmark({
     onError,
   });
 
   // Undo only flips the flag back: no second undo toast.
-  const { mutate: undoArchive } = useUpdateBookmark({ onError });
+  const { mutate: undoArchive } = useOptimisticUpdateBookmark({ onError });
 
-  const { mutate: archiveBookmark, isPending: isArchivePending } =
-    useUpdateBookmark({
-      onSuccess: (response) => {
-        showUndoToast(
-          response.archived
-            ? t("bookmarks.archived")
-            : t("bookmark_actions.moved_out_of_archive"),
-          () =>
-            undoArchive({
-              bookmarkId: bookmark.id,
-              archived: !response.archived,
-            }),
-        );
-      },
-      onError,
-    });
+  const { mutate: archiveBookmark } = useOptimisticUpdateBookmark({
+    onSuccess: (response) => {
+      showUndoToast(
+        response.archived
+          ? t("bookmarks.archived")
+          : t("bookmark_actions.moved_out_of_archive"),
+        () =>
+          undoArchive({
+            bookmarkId: bookmark.id,
+            archived: !response.archived,
+          }),
+      );
+    },
+    onError,
+  });
 
   const { mutate: recrawlBookmark, isPending: isRecrawlPending } =
     useRecrawlBookmark({
@@ -162,10 +165,6 @@ export function useBookmarkActions(
     onError,
   });
 
-  const isFavourited = Boolean(
-    variables ? variables.favourited : bookmark.favourited,
-  );
-
   const toggleFavourite = () => {
     favouriteBookmark({
       bookmarkId: bookmark.id,
@@ -192,9 +191,8 @@ export function useBookmarkActions(
     );
 
   const isOwnLink = isOwner && bookmark.content.type === BookmarkTypes.LINK;
-  const canRemoveFromList =
-    list?.type === "manual" &&
-    (list.userRole === "owner" || list.userRole === "editor");
+  const isRemovable = canRemoveFromList(list);
+  const canSelect = isOwner || isRemovable;
   // It's the first thing to try on a page that couldn't be fetched
   const hasCrawlFailed =
     bookmark.content.type === BookmarkTypes.LINK &&
@@ -244,8 +242,7 @@ export function useBookmarkActions(
     );
   }
 
-  // The list's editors can take out anyone's bookmark, not just their own
-  if (canRemoveFromList) {
+  if (isRemovable) {
     menuActions.push({
       id: "remove-from-list",
       title: t("bookmark_actions.remove_from_list"),
@@ -350,11 +347,11 @@ export function useBookmarkActions(
       ? [
           {
             id: "toggle-favourite",
-            title: isFavourited
+            title: bookmark.favourited
               ? t("bookmark_actions.remove_from_favourites")
               : t("bookmark_actions.add_to_favourites"),
             image: Platform.select({
-              ios: isFavourited ? "star.fill" : "star",
+              ios: bookmark.favourited ? "star.fill" : "star",
             }),
             imageColor: Platform.select({ ios: menuIconColor }),
           },
@@ -366,6 +363,16 @@ export function useBookmarkActions(
       image: Platform.select({ ios: "square.and.arrow.up" }),
       imageColor: Platform.select({ ios: menuIconColor }),
     },
+    ...(canSelect
+      ? [
+          {
+            id: "select",
+            title: actions.select,
+            image: Platform.select({ ios: "checkmark.circle" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+        ]
+      : []),
     ...menuActions,
   ];
 
@@ -374,6 +381,8 @@ export function useBookmarkActions(
       toggleFavourite();
     } else if (actionId === "share") {
       share();
+    } else if (actionId === "select") {
+      startSelecting(screen, [bookmark]);
     } else if (
       actionId === "make-available-offline" ||
       actionId === "update-offline-copy"
@@ -409,8 +418,8 @@ export function useBookmarkActions(
 
   return {
     isOwner,
-    isBusy: isArchivePending || isDeletionPending,
-    isFavourited,
+    isBusy: isDeletionPending,
+    isFavourited: bookmark.favourited,
     menuActions,
     contextMenuActions,
     handleAction,
@@ -423,5 +432,6 @@ export function useBookmarkActions(
         bookmarkId: bookmark.id,
         archived: !bookmark.archived,
       }),
+    canSelect,
   };
 }

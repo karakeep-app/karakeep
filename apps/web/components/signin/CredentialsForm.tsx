@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signIn } from "@/lib/auth/client";
+import { reloadTo, signIn } from "@/lib/auth/client";
 import { useClientConfig } from "@/lib/clientConfig";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Lock } from "lucide-react";
@@ -100,10 +100,13 @@ export default function CredentialsForm({
               }
               return;
             }
-            if (isMobileAppRedirect(redirectUrl)) {
+            if (resp.redirected) {
+              // better-auth is continuing an authorization (e.g. of an MCP
+              // client) and navigates on its own.
+            } else if (isMobileAppRedirect(redirectUrl)) {
               window.location.href = redirectUrl;
             } else {
-              router.replace(redirectUrl);
+              reloadTo(redirectUrl);
             }
           })}
           className="space-y-4"
@@ -181,7 +184,11 @@ export default function CredentialsForm({
         <p className="text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            // Keeps the signed OAuth query when authorizing an MCP client, so
+            // that signing up continues the authorization too.
+            href={
+              searchParams.has("sig") ? `/signup?${searchParams}` : "/signup"
+            }
             className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
           >
             Sign up

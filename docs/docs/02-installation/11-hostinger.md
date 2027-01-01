@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Hostinger"
+description: Deploy Karakeep on your own Hostinger VPS with a one-click Docker template. Pick a plan, configure the deployment, and create your account.
 ---
 
 # Host Karakeep on Hostinger

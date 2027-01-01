@@ -80,11 +80,23 @@ export async function submitSignInForm(
 }
 
 export async function signIn(page: Page, email: string, password = "test1234") {
+  // The onboarding slides would open over the dashboard of a new user.
+  await page.context().addCookies([
+    {
+      name: "hoarder-user-local-settings",
+      value: encodeURIComponent(JSON.stringify({ onboardingSeen: true })),
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
   await submitSignInForm(page, email, password);
   // Signing in verifies the password and then redirects through / to the
   // dashboard. While other test files are hashing passwords for their users,
   // this can take well over the default 5s expect timeout.
-  await expect(page).toHaveURL(/\/dashboard\/bookmarks$/, { timeout: 30000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
+  // The dashboard is a full page load, so it can't be used right away.
+  await waitForHydration(bookmarkEditor(page));
+  await waitForStreamedContent(page);
 }
 
 // The bookmark cards on screen. Hidden card elements can still be in the DOM,
@@ -128,8 +140,9 @@ export async function waitForTaggingToFinish(
   );
 }
 
-export async function createWebTestUser() {
-  const trpc = getTrpcClient(await createTestUser());
+export async function createWebTestUser(port?: number) {
+  const portStr = port !== undefined ? port.toString() : undefined;
+  const trpc = getTrpcClient(await createTestUser(undefined, portStr), portStr);
   const { email } = await trpc.users.whoami.query();
   if (!email) {
     throw new Error("The test user must have an email address");

@@ -34,8 +34,11 @@ import { ExternalLink, HardDrive, Trash2 } from "lucide-react";
 import type { ZAssetType } from "@karakeep/shared/types/bookmarks";
 import { useDetachBookmarkAsset } from "@karakeep/shared-react/hooks/assets";
 import { useTRPC } from "@karakeep/shared-react/trpc";
-import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
-import { isAllowedToDetachAsset } from "@karakeep/trpc/lib/attachments";
+import {
+  getAssetUrl,
+  isAllowedToDetachAsset,
+} from "@karakeep/shared/utils/assetUtils";
+import { getDisplayDomain } from "@karakeep/shared/utils/url";
 
 type SortBy = "size" | "newest";
 
@@ -54,11 +57,8 @@ function domainOf(url: string | null) {
   if (!url) {
     return null;
   }
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+  const domain = getDisplayDomain(url);
+  return domain === url ? null : domain;
 }
 
 function AssetThumbnail({ asset }: { asset: StorageAsset }) {

@@ -30,8 +30,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     period: "",
     description: "For trying Karakeep Cloud",
     features: [
-      "50 bookmarks",
-      "100MB storage",
+      "10 bookmarks",
+      "20MB storage",
       "All Karakeep features included",
       "AI tagging, full-text & semantic search",
       "Mobile, web & browser extensions",

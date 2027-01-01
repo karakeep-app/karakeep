@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { useTranslation } from "@/lib/i18n/server";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 // The page is a client component, so its title is set here.
 export async function generateMetadata(): Promise<Metadata> {
-  // oxlint-disable-next-line rules-of-hooks
-  const { t } = await useTranslation();
+  const { t } = await getServerTranslation();
   return {
     title: `${t("common.search")} | Karakeep`,
   };

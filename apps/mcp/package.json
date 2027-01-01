@@ -1,7 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@karakeep/mcp",
-  "version": "0.36.0",
+  "version": "0.36.1",
+  "mcpName": "com.karakeep/karakeep",
   "description": "MCP server for Karakeep",
   "license": "GNU Affero General Public License version 3",
   "type": "module",
@@ -18,8 +19,8 @@
     "@karakeep/tsconfig": "workspace:^0.1.0",
     "@tsconfig/node22": "^22.0.0",
     "@types/turndown": "^5.0.5",
+    "tsrs": "^7.1.0",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
@@ -27,12 +28,12 @@
   "scripts": {
     "build": "vite build && node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
     "run": "node --import tsx src/index.ts",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
-    "format": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore --ignore-path=./.gitignore .",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "repository": {
     "type": "git",

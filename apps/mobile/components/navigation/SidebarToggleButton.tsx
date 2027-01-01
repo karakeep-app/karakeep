@@ -10,7 +10,7 @@ import { PanelLeft } from "lucide-react-native";
  * main screens' headers. The choice is saved, and the tab bar stands in for
  * the sidebar while it's hidden.
  */
-export function SidebarToggleButton() {
+export function SidebarToggleButton({ color }: { color?: string }) {
   const { settings, setSettings } = useAppSettings();
   const { colors } = useColorScheme();
   const { t } = useTranslation();
@@ -27,7 +27,7 @@ export function SidebarToggleButton() {
       hitSlop={4}
       className="h-9 w-9 items-center justify-center"
     >
-      <AppIcon icon={PanelLeft} size={20} color={colors.foreground} />
+      <AppIcon icon={PanelLeft} size={20} color={color ?? colors.foreground} />
     </Pressable>
   );
 }

@@ -5,16 +5,16 @@ import type {
   ZReaderViewStatus,
 } from "@karakeep/shared/types/bookmarks";
 
+import type { ReaderViewAssessment } from "./readerViewTypes";
+import { READER_VIEW_CLASSIFIER_VERSION } from "./readerViewTypes";
 import { isBareRootUrl } from "./url";
 
-export const READER_VIEW_CLASSIFIER_VERSION = 6;
-
-export interface ReaderViewAssessment {
-  status: ZReaderViewStatus;
-  score: number;
-  reasons: ZReaderViewReason[];
-  classifierVersion: number;
-}
+export type { ReaderViewAssessment } from "./readerViewTypes";
+export {
+  applyChallengePageAssessment,
+  READER_VIEW_CLASSIFIER_VERSION,
+  unavailableReaderViewAssessment,
+} from "./readerViewTypes";
 
 const ARTICLE_SCHEMA_PATTERN =
   /"@type"\s*:\s*(?:\[[^\]]*)?"(?:Article|NewsArticle|BlogPosting|TechArticle|ScholarlyArticle|Report)"/i;
@@ -22,8 +22,17 @@ const NON_ARTICLE_SCHEMA_PATTERN =
   /"@type"\s*:\s*(?:\[[^\]]*)?"(?:Product|WebApplication|SearchResultsPage|ItemList)"/i;
 const SENTENCE_END_PATTERN = /(?:[.!?](?:\s|$)|[。！？])/gu;
 
-function normalizedText(document: Document): string {
-  return (document.body?.textContent ?? "").replace(/\s+/g, " ").trim();
+export interface SourceDocumentSignals {
+  articleMetadata: boolean;
+  nonArticleMetadata: boolean;
+  hasArticleElement: boolean;
+  controls: number;
+  sourceParagraphs: number;
+  probablyReaderable: boolean;
+}
+
+function normalizedText(root: Element | null | undefined): string {
+  return (root?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 function schemaText(document: Document): string {
@@ -83,8 +92,10 @@ function isRootUrl(url: string): boolean {
   }
 }
 
+const READABLE_MIN_SCORE = 70;
+
 function statusForScore(score: number): ZReaderViewStatus {
-  if (score >= 70) {
+  if (score >= READABLE_MIN_SCORE) {
     return "readable";
   }
   if (score >= 35) {
@@ -93,73 +104,64 @@ function statusForScore(score: number): ZReaderViewStatus {
   return "not_readable";
 }
 
-export function unavailableReaderViewAssessment(): ReaderViewAssessment {
-  return {
-    status: "unavailable",
-    score: 0,
-    reasons: ["no_extracted_content"],
-    classifierVersion: READER_VIEW_CLASSIFIER_VERSION,
-  };
-}
-
-/**
- * Downgrades an assessment when the rendered page turned out to be a
- * bot-protection or consent challenge page, so challenge pages are never
- * stored as `readable`.
- */
-export function applyChallengePageAssessment(
-  assessment: ReaderViewAssessment | null,
-  isChallengePage: boolean,
-): ReaderViewAssessment | null {
-  if (!assessment || !isChallengePage) {
-    return assessment;
-  }
-  const reasons: ZReaderViewReason[] = assessment.reasons.includes(
-    "challenge_page",
-  )
-    ? assessment.reasons
-    : [...assessment.reasons, "challenge_page"];
-  if (assessment.status === "unavailable") {
-    return {
-      ...assessment,
-      reasons,
-    };
-  }
+/** For content that's known to be readable, even if it doesn't score as such. */
+export function markAsReadable(
+  assessment: ReaderViewAssessment,
+): ReaderViewAssessment {
   return {
     ...assessment,
-    status: "not_readable",
-    score: 0,
-    reasons,
+    status: "readable",
+    score: Math.max(assessment.score, READABLE_MIN_SCORE),
   };
 }
 
-export function assessReaderView(
+export function extractSourceDocumentSignals(
   sourceDocument: Document,
-  extractedDocument: Document,
+): SourceDocumentSignals {
+  const articleMetadata = hasArticleMetadata(sourceDocument);
+  return {
+    articleMetadata,
+    nonArticleMetadata: articleMetadata
+      ? false
+      : hasNonArticleMetadata(sourceDocument),
+    hasArticleElement: !!sourceDocument.querySelector("article"),
+    controls: sourceDocument.querySelectorAll("button, input, select, textarea")
+      .length,
+    sourceParagraphs:
+      sourceDocument.querySelectorAll("p, pre, blockquote").length,
+    probablyReaderable: isProbablyReaderable(sourceDocument),
+  };
+}
+
+export function assessReaderViewFromExtracted(
+  sourceSignals: SourceDocumentSignals,
+  extractedRoot: HTMLElement | null | undefined,
   url: string,
 ): ReaderViewAssessment {
   let score = 50;
   const reasons: ZReaderViewReason[] = [];
-  const extractedText = normalizedText(extractedDocument);
+  const extractedText = normalizedText(extractedRoot);
   const textLength = extractedText.length;
-  const articleMetadata = hasArticleMetadata(sourceDocument);
-  const controls = sourceDocument.querySelectorAll(
-    "button, input, select, textarea",
-  ).length;
-  const sourceParagraphs =
-    sourceDocument.querySelectorAll("p, pre, blockquote").length;
+  const {
+    articleMetadata,
+    nonArticleMetadata,
+    hasArticleElement,
+    controls,
+    sourceParagraphs,
+    probablyReaderable,
+  } = sourceSignals;
   const controlHeavyPage = controls >= 3 && controls > sourceParagraphs;
   const rootPage = isRootUrl(url) && (!articleMetadata || controlHeavyPage);
 
   if (articleMetadata) {
     score += 20;
     reasons.push("article_metadata");
-  } else if (hasNonArticleMetadata(sourceDocument)) {
+  } else if (nonArticleMetadata) {
     score -= 20;
     reasons.push("non_article_metadata");
   }
 
-  if (sourceDocument.querySelector("article")) {
+  if (hasArticleElement) {
     score += 10;
     reasons.push("article_element");
   }
@@ -178,26 +180,32 @@ export function assessReaderView(
     reasons.push("useful_content_length");
   }
 
-  const linkTextLength = [...extractedDocument.querySelectorAll("a")].reduce(
+  const extractedLinkNodes = extractedRoot
+    ? [...extractedRoot.querySelectorAll("a")]
+    : [];
+  const linkTextLength = extractedLinkNodes.reduce(
     (total, link) => total + (link.textContent?.trim().length ?? 0),
     0,
   );
   const linkDensity = linkTextLength / Math.max(textLength, 1);
 
-  let substantiveBlocks = [
-    ...extractedDocument.querySelectorAll("p, pre, blockquote"),
-  ].filter((node) => (node.textContent?.trim().length ?? 0) >= 80).length;
+  let substantiveBlocks = extractedRoot
+    ? [...extractedRoot.querySelectorAll("p, pre, blockquote")].filter(
+        (node) => (node.textContent?.trim().length ?? 0) >= 80,
+      ).length
+    : 0;
   // Classic HTML essays separate paragraphs with `<br><br>` inside
   // `<font>`/`<td>` rather than `<p>` elements. When the extracted HTML has no
   // `<p>` tags and isn't a link-heavy index, count `<br><br>`-delimited prose
   // chunks (excluding link text) as substantive blocks so long essays aren't
   // misclassified as link collections.
   if (
+    extractedRoot &&
     substantiveBlocks < 4 &&
     linkDensity <= 0.2 &&
-    extractedDocument.querySelectorAll("p").length === 0
+    extractedRoot.querySelectorAll("p").length === 0
   ) {
-    const bodyHtml = extractedDocument.body?.innerHTML ?? "";
+    const bodyHtml = extractedRoot.innerHTML ?? "";
     const brChunks = bodyHtml.split(/<br\s*\/?>\s*<br\s*\/?>/i);
     if (brChunks.length >= 2) {
       const brBlocks = brChunks.filter(
@@ -211,9 +219,11 @@ export function assessReaderView(
       substantiveBlocks = Math.max(substantiveBlocks, brBlocks);
     }
   }
-  const hasLongPreformattedBlock = [
-    ...extractedDocument.querySelectorAll("pre"),
-  ].some((node) => (node.textContent?.trim().length ?? 0) >= 300);
+  const hasLongPreformattedBlock = extractedRoot
+    ? [...extractedRoot.querySelectorAll("pre")].some(
+        (node) => (node.textContent?.trim().length ?? 0) >= 300,
+      )
+    : false;
 
   if (substantiveBlocks === 0) {
     score -= 25;
@@ -253,7 +263,7 @@ export function assessReaderView(
     reasons.push("control_heavy_page");
   }
 
-  const extractedLinks = extractedDocument.querySelectorAll("a").length;
+  const extractedLinks = extractedLinkNodes.length;
   // Don't penalize single-block abstracts (e.g. academic paper pages) that
   // have low link density alongside author/citation links.
   if (
@@ -285,7 +295,6 @@ export function assessReaderView(
     reasons.push("low_sentence_density");
   }
 
-  const probablyReaderable = isProbablyReaderable(sourceDocument);
   if (probablyReaderable) {
     score += 10;
     reasons.push("probably_readerable");
@@ -316,4 +325,16 @@ export function assessReaderView(
     reasons,
     classifierVersion: READER_VIEW_CLASSIFIER_VERSION,
   };
+}
+
+export function assessReaderView(
+  sourceDocument: Document,
+  extractedDocument: Document,
+  url: string,
+): ReaderViewAssessment {
+  return assessReaderViewFromExtracted(
+    extractSourceDocumentSignals(sourceDocument),
+    extractedDocument.body,
+    url,
+  );
 }

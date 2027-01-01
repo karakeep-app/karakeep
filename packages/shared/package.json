@@ -8,28 +8,22 @@
     "cheerio": "^1.2.0",
     "csv-parse": "^7.0.2",
     "domhandler": "^5.0.3",
-    "html-to-text": "^9.0.5",
-    "ollama": "^0.5.14",
-    "openai": "^6.34.0",
-    "tiktoken": "^1.0.22",
     "typescript-parsec": "^0.3.4",
-    "undici": "^6.28.1",
     "winston": "^3.11.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
     "@karakeep/tsconfig": "workspace:^0.1.0",
-    "@types/html-to-text": "^9.0.4",
-    "typescript": "^7.0.2",
+    "tsrs": "^7.1.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "format": "oxfmt --ignore-path=../../.gitignore --check .",
-    "format:fix": "oxfmt --ignore-path=../../.gitignore .",
-    "lint": "oxlint --ignore-path=../../.gitignore .",
-    "lint:fix": "oxlint --ignore-path=../../.gitignore . --fix",
+    "typecheck": "tsrs --noEmit",
+    "format": "oxfmt --threads=4 --ignore-path=../../.gitignore --check .",
+    "format:fix": "oxfmt --threads=4 --ignore-path=../../.gitignore .",
+    "lint": "oxlint --threads=4 --ignore-path=../../.gitignore .",
+    "lint:fix": "oxlint --threads=4 --ignore-path=../../.gitignore . --fix",
     "test": "vitest"
   },
   "main": "index.ts"

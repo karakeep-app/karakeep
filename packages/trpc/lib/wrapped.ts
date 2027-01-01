@@ -49,10 +49,15 @@ export function makeZonedPartsGetter(timeZone: string) {
   };
 }
 
-// The instant at which `year` starts in `timeZone`.
-export function startOfYearInTimeZone(year: number, timeZone: string): Date {
+// The instant at which `month`/`day` starts in `timeZone`.
+export function startOfDayInTimeZone(
+  year: number,
+  month: number,
+  day: number,
+  timeZone: string,
+): Date {
   const getParts = makeZonedPartsGetter(timeZone);
-  const target = Date.UTC(year, 0, 1);
+  const target = Date.UTC(year, month - 1, day);
   // Guess, measure how far off the wall clock is, and correct. Twice is enough
   // to settle across an offset change.
   let guess = target;
@@ -61,7 +66,18 @@ export function startOfYearInTimeZone(year: number, timeZone: string): Date {
     const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
     guess += target - wall;
   }
+  // Some zones skip midnight when DST starts, which leaves the guess an hour
+  // early, on the previous day.
+  const p = getParts(new Date(guess));
+  if (Date.UTC(p.year, p.month - 1, p.day) < target) {
+    guess += 60 * 60 * 1000;
+  }
   return new Date(guess);
+}
+
+// The instant at which `year` starts in `timeZone`.
+export function startOfYearInTimeZone(year: number, timeZone: string): Date {
+  return startOfDayInTimeZone(year, 1, 1, timeZone);
 }
 
 // The longest run of consecutive calendar days in a set of YYYY-MM-DD keys.

@@ -98,7 +98,7 @@ export async function initializeClients() {
     apiClient = createTRPCClient<AppRouter>({
       links: [
         httpBatchLink({
-          url: `${address}/api/trpc`,
+          url: `${address}/api/trpc?client=extension`,
           headers() {
             return {
               Authorization: `Bearer ${apiKey}`,

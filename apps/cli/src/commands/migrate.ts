@@ -1,7 +1,11 @@
 import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
 import { getGlobalOptions } from "@/lib/globals";
-import { printErrorMessageWithReason, printStatusMessage } from "@/lib/output";
+import { getApiHeaders } from "@/lib/http";
+import {
+  printErrorMessageWithReasonAndSetExitCode,
+  printStatusMessage,
+} from "@/lib/output";
 import { getAPIClient, getAPIClientFor } from "@/lib/trpc";
 import { Command } from "@commander-js/extra-typings";
 import chalk from "chalk";
@@ -16,6 +20,7 @@ import {
   MAX_NUM_BOOKMARKS_PER_PAGE,
 } from "@karakeep/shared/types/bookmarks";
 import { ZCursor } from "@karakeep/shared/types/pagination";
+import { sidebarListGroup } from "@karakeep/shared/utils/listUtils";
 
 const OK = chalk.green("✓");
 const FAIL = chalk.red("✗");
@@ -126,16 +131,9 @@ export const migrateCmd = new Command()
         // ignore stats errors; progress will show without total
       }
 
-      // 1) User settings
-      if (!opts.excludeUserSettings) {
-        stepStart("Migrating user settings");
-        await migrateUserSettings(src, dest);
-        stepEndSuccess();
-      }
-
-      // 2) Lists (and mapping)
+      // 1) Lists (and mapping)
       let lists: ZBookmarkList[] = [];
-      let listIdMap = new Map<string, string>();
+      let migratedLists: Map<string, ZBookmarkList> | undefined;
       if (!opts.excludeLists) {
         stepStart("Migrating lists");
         const listsStart = Date.now();
@@ -147,11 +145,21 @@ export const migrateCmd = new Command()
           },
         );
         lists = listsRes.lists;
-        listIdMap = listsRes.listIdMap;
+        migratedLists = listsRes.migratedLists;
         progressDone();
         stepEndSuccess(
           `${listsRes.createdCount} created in ${Math.round((Date.now() - listsStart) / 1000)}s`,
         );
+      }
+
+      const listIdMap = new Map<string, string>();
+      migratedLists?.forEach((list, id) => listIdMap.set(id, list.id));
+
+      // 2) User settings refer to lists by ID.
+      if (!opts.excludeUserSettings) {
+        stepStart("Migrating user settings");
+        await migrateUserSettings(src, dest, lists, migratedLists);
+        stepEndSuccess();
       }
 
       // 3) Feeds
@@ -288,19 +296,43 @@ export const migrateCmd = new Command()
       printStatusMessage(true, "Migration completed successfully");
     } catch (error) {
       stepEndFail();
-      printErrorMessageWithReason("Migration failed", error as object);
+      printErrorMessageWithReasonAndSetExitCode(
+        "Migration failed",
+        error as object,
+      );
     }
   });
 
 async function migrateUserSettings(
   src: ReturnType<typeof getAPIClientFor>,
   dest: ReturnType<typeof getAPIClientFor>,
+  sourceLists: ZBookmarkList[],
+  migratedLists: Map<string, ZBookmarkList> | undefined,
 ) {
   try {
     const settings = await src.users.settings.query();
+    if (!migratedLists) {
+      delete settings.sidebarListOrder;
+    } else if (settings.sidebarListOrder) {
+      const { sidebarListOrder } = settings;
+      const sourceGroups = new Map(
+        sourceLists.map((list) => [list.id, sidebarListGroup(list)]),
+      );
+      const groups: Record<string, string[]> = {};
+      for (const [group, ids] of Object.entries(sidebarListOrder.groups)) {
+        for (const id of ids) {
+          // Ignore stale entries left behind when a list moved.
+          if (sourceGroups.get(id) !== group) continue;
+          // Shared lists may become owned copies on the destination server.
+          const list = migratedLists.get(id);
+          if (list) (groups[sidebarListGroup(list)] ??= []).push(list.id);
+        }
+      }
+      sidebarListOrder.groups = groups;
+    }
     await dest.users.updateSettings.mutate(settings);
   } catch (error) {
-    printErrorMessageWithReason(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating user settings",
       error as object,
     );
@@ -322,7 +354,7 @@ async function migrateLists(
     const remaining = new Map<string, ZBookmarkList>(
       lists.map((l) => [l.id, l]),
     );
-    const created = new Map<string, string>(); // srcId -> destId
+    const created = new Map<string, ZBookmarkList>(); // srcId -> destination list
     let createdCount = 0;
     let alreadyExistsCount = 0;
     let progress = true;
@@ -332,11 +364,15 @@ async function migrateLists(
       for (const [id, l] of Array.from(remaining.entries())) {
         const parentOk = !l.parentId || created.has(l.parentId);
         if (!parentOk) continue;
-        const parentDestId = l.parentId ? created.get(l.parentId)! : undefined;
+        const parentDestId = l.parentId
+          ? created.get(l.parentId)!.id
+          : undefined;
 
         // Try to find an existing destination list with the same properties (including parent)
         const match = destLists.find(
           (dl) =>
+            // Never migrate bookmarks into someone else's shared list
+            dl.userRole === "owner" &&
             dl.name === l.name &&
             dl.icon === l.icon &&
             (dl.description ?? null) === (l.description ?? null) &&
@@ -346,7 +382,7 @@ async function migrateLists(
         );
 
         if (match) {
-          created.set(id, match.id);
+          created.set(id, match);
           // Align public flag if required (best-effort)
           if (typeof l.public === "boolean" && match.public !== l.public) {
             try {
@@ -385,7 +421,7 @@ async function migrateLists(
           // Make newly created list available for subsequent matches
           destLists.push(createdList);
 
-          created.set(id, createdList.id);
+          created.set(id, createdList);
           remaining.delete(id);
           progress = true;
           createdCount++;
@@ -400,9 +436,12 @@ async function migrateLists(
       );
     }
 
-    return { lists, listIdMap: created, createdCount };
+    return { lists, migratedLists: created, createdCount };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating lists", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed migrating lists",
+      error as object,
+    );
     throw error;
   }
 }
@@ -428,7 +467,10 @@ async function migrateFeeds(
     }
     return { idMap, count: feeds.length };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating feeds", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed migrating feeds",
+      error as object,
+    );
     throw error;
   }
 }
@@ -458,7 +500,10 @@ async function migratePrompts(
     // keep output concise; step wrapper prints totals
     return created;
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating AI prompts", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed migrating AI prompts",
+      error as object,
+    );
     throw error;
   }
 }
@@ -479,7 +524,10 @@ async function migrateWebhooks(
     }
     return created;
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating webhooks", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed migrating webhooks",
+      error as object,
+    );
     throw error;
   }
 }
@@ -515,7 +563,10 @@ async function migrateTags(
     });
     return { idMap, count: srcTags.length };
   } catch (error) {
-    printErrorMessageWithReason("Failed migrating tags", error as object);
+    printErrorMessageWithReasonAndSetExitCode(
+      "Failed migrating tags",
+      error as object,
+    );
     throw error;
   }
 }
@@ -542,7 +593,7 @@ async function migrateRules(
         migrated++;
         onProgress?.(migrated, rules.length);
       } catch (e) {
-        printErrorMessageWithReason(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed migrating rule "${r.id}"`,
           e as object,
         );
@@ -550,7 +601,7 @@ async function migrateRules(
     }
     return migrated;
   } catch (error) {
-    printErrorMessageWithReason(
+    printErrorMessageWithReasonAndSetExitCode(
       "Failed migrating rule engine rules",
       error as object,
     );
@@ -729,7 +780,7 @@ async function migrateBookmarks(
               const downloadResp = await fetch(
                 `${opts.srcServer}/api/assets/${b.content.assetId}`,
                 {
-                  headers: { authorization: `Bearer ${opts.srcApiKey}` },
+                  headers: getApiHeaders(opts.srcApiKey),
                 },
               );
               if (!downloadResp.ok) {
@@ -748,7 +799,7 @@ async function migrateBookmarks(
               form.append("file", blob, fileName);
               const uploadResp = await fetch(`${opts.destServer}/api/assets`, {
                 method: "POST",
-                headers: { authorization: `Bearer ${opts.destApiKey}` },
+                headers: getApiHeaders(opts.destApiKey),
                 body: form,
               });
               if (!uploadResp.ok) {
@@ -777,7 +828,7 @@ async function migrateBookmarks(
               skippedAssets++;
               // Continue with next bookmark after reporting error
               // Optional: print concise error per asset
-              // printErrorMessageWithReason(`Failed migrating asset for bookmark "${b.id}"`, e as object);
+              // printErrorMessageWithReasonAndSetExitCode(`Failed migrating asset for bookmark "${b.id}"`, e as object);
               continue;
             }
           }
@@ -814,7 +865,7 @@ async function migrateBookmarks(
         migrated++;
         opts.onProgress?.(migrated, skippedAssets, opts.total);
       } catch (error) {
-        printErrorMessageWithReason(
+        printErrorMessageWithReasonAndSetExitCode(
           `Failed migrating bookmark "${b.id}"`,
           error as object,
         );

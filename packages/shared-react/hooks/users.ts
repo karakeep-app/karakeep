@@ -14,6 +14,10 @@ export function useUpdateUserSettings(
       ...opts,
       onSuccess: (res, req, meta, context) => {
         queryClient.invalidateQueries(api.users.settings.pathFilter());
+        // List counts leave out archived bookmarks when they're hidden.
+        if (req.archiveDisplayBehaviour !== undefined) {
+          queryClient.invalidateQueries(api.lists.stats.pathFilter());
+        }
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),

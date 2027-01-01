@@ -4,7 +4,7 @@
 # Debian's Chromium. Google Chrome is preferred where available: bot-protection
 # vendors are much more suspicious of the Chromium build than of Chrome.
 ARG DEBIAN_DIGEST=sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
-ARG GOOGLE_CHROME_VERSION=158.0.8127.88
+ARG GOOGLE_CHROME_VERSION=159.0.8154.112
 
 FROM docker.io/library/debian:trixie-slim@${DEBIAN_DIGEST} AS base-amd64
 ARG GOOGLE_CHROME_VERSION
@@ -35,6 +35,7 @@ RUN apt-get update \
       ca-certificates \
       curl \
       socat \
+      tini \
       fonts-liberation \
       fonts-noto-core \
       fonts-noto-cjk \
@@ -62,4 +63,6 @@ RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 ENV HOME=/tmp
 USER 65534:65534
 EXPOSE 9222
-ENTRYPOINT ["/usr/local/bin/chrome-entrypoint.sh"]
+# Chrome doesn't reap orphaned processes, so it can't be PID 1. -s keeps tini from
+# warning when the container already has an init (e.g. `init: true` in Compose).
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/bin/chrome-entrypoint.sh"]

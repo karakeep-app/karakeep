@@ -7,7 +7,7 @@ import {
 
 import { createScopedAuthedProcedure, router } from "../index";
 import { Asset } from "../models/assets";
-import { ensureBookmarkOwnership } from "./bookmarks";
+import { ensureBookmarkOwnership } from "../middlewares/bookmarkAuth";
 
 const assetsProcedure = createScopedAuthedProcedure("assets");
 

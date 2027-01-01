@@ -45,11 +45,13 @@ import {
   X,
 } from "lucide-react";
 
+import { useOptimisticBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkTitle,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -67,7 +69,7 @@ export default function ReaderViewPage() {
     }),
   );
   const {
-    data: bookmark,
+    data,
     error: bookmarkError,
     isFetching: isFetchingBookmark,
     refetch: refetchBookmark,
@@ -79,6 +81,7 @@ export default function ReaderViewPage() {
       { retry: retryBookmarkQuery },
     ),
   );
+  const bookmark = useOptimisticBookmark(data);
 
   const readingMinutes = useReadingMinutes(bookmarkId);
   const { titleRef, isTitleAway } = useTitleScrolledAway(BAR_HEIGHT_PX);
@@ -113,8 +116,10 @@ export default function ReaderViewPage() {
   const headerRef = useRef<HTMLElement>(null);
 
   // Leaves the reader as well, so the undo moves with the toast to the next page.
-  const { setArchived: finishAndArchive, isPending: isFinishing } =
-    useArchiveBookmarkWithUndo({ onDone: onClose });
+  // Only once it's done, as leaving can be a page load, which would cancel it.
+  const { setArchived: finishAndArchive } = useArchiveBookmarkWithUndo({
+    onDone: onClose,
+  });
 
   // Nothing here to read, so nothing for the bar's controls to act on.
   if (!bookmark && bookmarkError) {
@@ -132,6 +137,12 @@ export default function ReaderViewPage() {
 
   const title = bookmark && getBookmarkDisplayTitle(bookmark);
   const sourceUrl = bookmark && getSourceUrl(bookmark);
+  // Shared by the title and the article below it, as these size the column in ch.
+  const column = {
+    fontFamily: READER_FONT_FAMILIES[settings.fontFamily],
+    fontSize: `${settings.fontSize}px`,
+    maxWidth: readerColumnWidth(settings.fontFamily),
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -235,55 +246,51 @@ export default function ReaderViewPage() {
         >
           <article className="overflow-x-hidden px-4 py-8 sm:px-6">
             {bookmark ? (
-              // Sets the font here too, so the title and the article below share
-              // the column that the reader's settings size in ch.
-              <div
-                ref={columnRef}
-                className="mx-auto"
-                style={{
-                  fontFamily: READER_FONT_FAMILIES[settings.fontFamily],
-                  fontSize: `${settings.fontSize}px`,
-                  maxWidth: readerColumnWidth(settings.fontFamily),
-                }}
-              >
-                <ArticleTitleBlock bookmark={bookmark} titleRef={titleRef} />
+              <>
+                <ArticleTitleBlock
+                  bookmark={bookmark}
+                  titleRef={titleRef}
+                  column={column}
+                  bannerClassName="max-sm:-mx-4 max-sm:-mt-8"
+                  showBannerTags
+                />
+                <div ref={columnRef} className="mx-auto" style={column}>
+                  {/* Article Content */}
+                  <Suspense fallback={<FullPageSpinner />}>
+                    <div className="overflow-x-hidden">
+                      <ReaderView
+                        style={{
+                          fontFamily: READER_FONT_FAMILIES[settings.fontFamily],
+                          fontSize: `${settings.fontSize}px`,
+                          lineHeight: settings.lineHeight,
+                        }}
+                        bookmarkId={bookmarkId}
+                        readOnly={!isOwner}
+                        progressBarStyle={{
+                          position: "fixed",
+                          top: "3.5rem",
+                          height: 2,
+                        }}
+                        progressBarAlwaysVisible
+                      />
+                    </div>
+                  </Suspense>
 
-                {/* Article Content */}
-                <Suspense fallback={<FullPageSpinner />}>
-                  <div className="overflow-x-hidden">
-                    <ReaderView
-                      style={{
-                        fontFamily: READER_FONT_FAMILIES[settings.fontFamily],
-                        fontSize: `${settings.fontSize}px`,
-                        lineHeight: settings.lineHeight,
-                      }}
-                      bookmarkId={bookmarkId}
-                      readOnly={!isOwner}
-                      progressBarStyle={{
-                        position: "fixed",
-                        top: "3.5rem",
-                        height: 2,
-                      }}
-                      progressBarAlwaysVisible
-                    />
-                  </div>
-                </Suspense>
-
-                {isOwner && readingMinutes && !bookmark.archived && (
-                  <footer className="mt-12 flex justify-center border-t pt-6 font-sans print:hidden">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground hover:text-foreground max-sm:h-11"
-                      disabled={isFinishing}
-                      onClick={() => finishAndArchive(bookmarkId, true)}
-                    >
-                      <Archive className="size-4" />
-                      {t("preview.finish_and_archive")}
-                    </Button>
-                  </footer>
-                )}
-              </div>
+                  {isOwner && readingMinutes && !bookmark.archived && (
+                    <footer className="mt-12 flex justify-center border-t pt-6 font-sans print:hidden">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground hover:text-foreground max-sm:h-11"
+                        onClick={() => finishAndArchive(bookmarkId, true)}
+                      >
+                        <Archive className="size-4" />
+                        {t("preview.finish_and_archive")}
+                      </Button>
+                    </footer>
+                  )}
+                </div>
+              </>
             ) : (
               <FullPageSpinner />
             )}
@@ -327,6 +334,10 @@ export default function ReaderViewPage() {
                       <HighlightCard
                         key={highlight.id}
                         highlight={highlight}
+                        bookmark={{
+                          title: bookmark ? getBookmarkTitle(bookmark) : null,
+                          url: sourceUrl ?? null,
+                        }}
                         clickable={true}
                         readOnly={!isOwner}
                       />

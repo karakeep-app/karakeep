@@ -229,7 +229,7 @@ export function flushPendingBookmarks(settings: Settings) {
 
 async function flush(settings: Settings) {
   const scope = getOfflineLibraryScope(settings);
-  const client = getTRPCClient(settings);
+  const client = getTRPCClient(settings, "mobile");
   let saved = 0;
   for (;;) {
     if (!isCurrentSession(settings)) {

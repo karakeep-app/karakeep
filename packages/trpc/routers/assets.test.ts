@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { assets, AssetTypes, bookmarks } from "@karakeep/db/schema";
 import { BookmarkTypes, ZAssetType } from "@karakeep/shared/types/bookmarks";
 
+import type { AuthedContext } from "..";
+import { Asset } from "../models/assets";
 import type { CustomTestContext } from "../testUtils";
 import { defaultBeforeEach } from "../testUtils";
 
@@ -174,6 +176,49 @@ describe("Asset Routes", () => {
         ]),
       );
     }
+  });
+
+  test<CustomTestContext>("deleteUnusedUpload only deletes the user's own unused upload", async ({
+    apiCallers,
+    db,
+  }) => {
+    const userId = await apiCallers[0].users.whoami().then((u) => u.id);
+    const otherUserId = await apiCallers[1].users.whoami().then((u) => u.id);
+    const bookmark = await apiCallers[0].bookmarks.createBookmark({
+      url: "https://example.com",
+      type: BookmarkTypes.LINK,
+    });
+    const upload = {
+      assetType: AssetTypes.UNKNOWN,
+      bookmarkId: null,
+      size: 1,
+      userId,
+    };
+    await db.insert(assets).values([
+      { ...upload, id: "unused" },
+      { ...upload, id: "another-upload" },
+      { ...upload, id: "attached", bookmarkId: bookmark.id },
+      { ...upload, id: "backup", assetType: AssetTypes.BACKUP },
+      { ...upload, id: "someone-elses", userId: otherUserId },
+    ]);
+
+    const ctx: AuthedContext = {
+      user: { id: userId, role: "user" },
+      auth: { type: "session" },
+      db,
+      req: { ip: null },
+    };
+    for (const id of ["unused", "attached", "backup", "someone-elses"]) {
+      await Asset.deleteUnusedUpload(ctx, id);
+    }
+
+    const remaining = await db.select({ id: assets.id }).from(assets);
+    expect(remaining.map((a) => a.id).sort()).toEqual([
+      "another-upload",
+      "attached",
+      "backup",
+      "someone-elses",
+    ]);
   });
 
   test<CustomTestContext>("mutate assets", async ({ apiCallers, db }) => {

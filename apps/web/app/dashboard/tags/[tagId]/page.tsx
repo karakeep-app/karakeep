@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Bookmarks from "@/components/dashboard/bookmarks/Bookmarks";
 import TagHeader from "@/components/dashboard/tags/TagHeader";
-import { api } from "@/server/api/client";
+import { getCachedTag, getCachedUserSettings } from "@/server/api/client";
 import { TRPCError } from "@trpc/server";
 
 export async function generateMetadata(props: {
@@ -10,7 +10,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const params = await props.params;
   try {
-    const tag = await api.tags.get({ tagId: params.tagId });
+    const tag = await getCachedTag(params.tagId);
     return {
       title: `${tag.name} | Karakeep`,
     };
@@ -32,7 +32,7 @@ export default async function TagPage(props: {
   const params = await props.params;
   let tag;
   try {
-    tag = await api.tags.get({ tagId: params.tagId });
+    tag = await getCachedTag(params.tagId);
   } catch (e) {
     if (e instanceof TRPCError) {
       if (e.code == "NOT_FOUND") {
@@ -41,7 +41,7 @@ export default async function TagPage(props: {
     }
     throw e;
   }
-  const userSettings = await api.users.settings();
+  const userSettings = await getCachedUserSettings();
 
   const includeArchived =
     searchParams?.includeArchived !== undefined

@@ -1,3 +1,7 @@
+---
+description: Manage Karakeep from the terminal with the official CLI. Install it with npm or Docker, sign in with an API key, and work with bookmarks, lists, and tags.
+---
+
 # Command Line Tool (CLI)
 
 Karakeep comes with a simple CLI for those users who want to do more advanced manipulation.

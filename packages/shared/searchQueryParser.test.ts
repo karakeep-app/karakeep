@@ -1,7 +1,20 @@
 import { describe, expect, test } from "vitest";
 
-import { parseSearchQuery } from "./searchQueryParser";
+import { isArchiveOnlyQuery, parseSearchQuery } from "./searchQueryParser";
 import { BookmarkTypes } from "./types/bookmarks";
+
+describe("isArchiveOnlyQuery", () => {
+  test.each([
+    ["is:archived (title:Pillars)", true],
+    ["is:archived or (is:fav is:archived)", true],
+    ["is:archived or is:fav", false],
+    ["-is:archived", false],
+    ['title:"is:archived"', false],
+    [null, false],
+  ] as const)("%s requires archived bookmarks: %s", (query, expected) => {
+    expect(isArchiveOnlyQuery(query)).toBe(expected);
+  });
+});
 
 describe("Search Query Parser", () => {
   test("simple is queries", () => {

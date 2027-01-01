@@ -39,7 +39,7 @@ it("opens and closes a bookmark preview modal", async ({ page }) => {
 
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
-  await expect(page).toHaveURL(/\/dashboard\/bookmarks$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(card).toBeVisible();
 });
 

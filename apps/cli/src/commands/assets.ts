@@ -1,39 +1,15 @@
-import { constants, createWriteStream } from "node:fs";
+import { constants, createWriteStream, existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { getGlobalOptions } from "@/lib/globals";
-import { getResponseError } from "@/lib/http";
+import { getApiHeaders, getResponseError } from "@/lib/http";
 import { printObject, printStatusMessage } from "@/lib/output";
 import { Command } from "@commander-js/extra-typings";
 
 export const assetsCmd = new Command()
   .name("assets")
   .description("manipulating assets");
-
-async function pathExists(filePath: string) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function* readResponseBody(body: ReadableStream<Uint8Array>) {
-  const reader = body.getReader();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        return;
-      }
-      yield value;
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 assetsCmd
   .command("download")
@@ -46,7 +22,7 @@ assetsCmd
     const outputPath = path.resolve(opts.output);
 
     try {
-      if (!opts.force && (await pathExists(outputPath))) {
+      if (!opts.force && existsSync(outputPath)) {
         throw new Error(
           `Destination file already exists at ${outputPath}. Re-run with --force to overwrite it.`,
         );
@@ -55,9 +31,7 @@ assetsCmd
       const response = await fetch(
         `${globals.serverAddr}/api/v1/assets/${encodeURIComponent(id)}`,
         {
-          headers: {
-            authorization: `Bearer ${globals.apiKey}`,
-          },
+          headers: getApiHeaders(globals.apiKey),
         },
       );
       if (!response.ok) {
@@ -75,7 +49,7 @@ assetsCmd
 
       try {
         await pipeline(
-          readResponseBody(response.body),
+          response.body,
           createWriteStream(temporaryPath, { flags: "wx" }),
         );
         if (opts.force) {

@@ -272,6 +272,42 @@ it("creates a smart list that shows only matching bookmarks", async ({
   expect(lists[0]).toMatchObject({ type: "smart", query: "tag:weekend" });
 });
 
+it("updates the archive filter when the open smart list is edited", async ({
+  page,
+}) => {
+  const { trpc, email } = await createWebTestUser();
+  await trpc.users.updateSettings.mutate({ archiveDisplayBehaviour: "hide" });
+  const list = await trpc.lists.create.mutate({
+    name: "Reading",
+    icon: "📚",
+    type: "smart",
+    query: "is:fav",
+  });
+  await trpc.bookmarks.createBookmark.mutate({
+    type: BookmarkTypes.TEXT,
+    text: "Archived favourite",
+    favourited: true,
+    archived: true,
+  });
+  await signIn(page, email);
+  await goto(page, `/dashboard/lists/${list.id}`);
+  const cards = bookmarkCards(page);
+  await expect(cards).toHaveCount(0);
+  for (const [query, count] of [
+    ["is:archived", 1],
+    ["is:fav", 0],
+  ] as const) {
+    await listHeaderOptions(page, list.name).click();
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit list" });
+    await dialog.getByRole("button", { name: /write a search query/ }).click();
+    await dialog.getByPlaceholder("e.g. is:fav tag:docs").fill(query);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(cards).toHaveCount(count);
+  }
+});
+
 it("renames and then deletes a list from its options menu", async ({
   page,
 }) => {

@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { TRPCError } from "@trpc/server";
 import { context } from "@opentelemetry/api";
 import type { LoggerProvider } from "@opentelemetry/sdk-logs";
 import type winstonType from "winston";
@@ -18,6 +17,8 @@ interface LogEventContext {
 
 interface EventLoggerState {
   eventStorage: AsyncLocalStorage<LogEventContext>;
+  sourceStorage: AsyncLocalStorage<string>;
+  defaultSource: string;
   winstonLogger: winstonType.Logger | null;
   loggerProvider: LoggerProvider | null;
   isInitialized: boolean;
@@ -40,6 +41,8 @@ const eventLoggerState =
   globalThis.__karakeepEventLogger ??
   (globalThis.__karakeepEventLogger = {
     eventStorage: new AsyncLocalStorage<LogEventContext>(),
+    sourceStorage: new AsyncLocalStorage<string>(),
+    defaultSource: "api",
     winstonLogger: null,
     loggerProvider: null,
     isInitialized: false,
@@ -108,6 +111,7 @@ export async function initEventLogger(serviceSuffix?: string): Promise<void> {
     appLogger.info(`Event logs OTLP exporter configured: ${endpoint}`);
   }
 
+  eventLoggerState.defaultSource = serviceSuffix ?? "api";
   eventLoggerState.winstonLogger = winston.createLogger({
     level: "info",
     format: winston.format.combine(
@@ -127,6 +131,42 @@ export async function shutdownEventLogger(): Promise<void> {
     eventLoggerState.loggerProvider = null;
     appLogger.info("Event logger shut down");
   }
+}
+
+// Client-reported telemetry only. Keep arbitrary request values out of logs.
+const knownClients = new Set(["web", "mobile", "extension", "cli", "mcp"]);
+
+export function withEventLogSource<T>(
+  client: string | undefined,
+  fn: () => T,
+): T {
+  if (!eventLoggerState.winstonLogger) {
+    return fn();
+  }
+  const source = client && knownClients.has(client) ? client : "api";
+  return eventLoggerState.sourceStorage.run(source, fn);
+}
+
+function emitEvent(level: "info" | "error", record: Record<string, unknown>) {
+  // Emit within the active OTel context so the transport can
+  // correlate with the current trace/span automatically.
+  const activeCtx = context.active();
+  context.with(activeCtx, () => {
+    eventLoggerState.winstonLogger!.log(level, {
+      ...record,
+      "event.source":
+        eventLoggerState.sourceStorage.getStore() ??
+        eventLoggerState.defaultSource,
+    });
+  });
+}
+
+function isTRPCError(error: Error): error is Error & { code: string } {
+  return (
+    error.name === "TRPCError" &&
+    "code" in error &&
+    typeof error.code === "string"
+  );
 }
 
 export async function withEventLog<T, F extends EventLog["event.name"]>(
@@ -170,7 +210,7 @@ export async function withEventLog<T, F extends EventLog["event.name"]>(
           if (error.stack) {
             record["exception.stacktrace"] = error.stack;
           }
-          if (error instanceof TRPCError) {
+          if (isTRPCError(error)) {
             record["trpc.error_code"] = error.code;
           }
         } else {
@@ -179,14 +219,7 @@ export async function withEventLog<T, F extends EventLog["event.name"]>(
         }
       }
 
-      // Emit within the active OTel context so the transport can
-      // correlate with the current trace/span automatically.
-      const activeCtx = context.active();
-      context.with(activeCtx, () => {
-        eventLoggerState.winstonLogger!.log(hasError ? "error" : "info", {
-          ...record,
-        });
-      });
+      emitEvent(hasError ? "error" : "info", record);
     }
   });
 }
@@ -206,12 +239,7 @@ export function logEvent(
   const record: Record<string, unknown> =
     args.length === 1 ? { ...args[0] } : { "event.name": args[0], ...args[1] };
 
-  // Emit within the active OTel context so the transport can
-  // correlate with the current trace/span automatically.
-  const activeCtx = context.active();
-  context.with(activeCtx, () => {
-    eventLoggerState.winstonLogger!.log("info", record);
-  });
+  emitEvent("info", record);
 }
 
 export function addLogFields<T extends EventLogType>(

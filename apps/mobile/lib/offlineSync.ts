@@ -371,7 +371,7 @@ async function runOnce(
   updateStatus(scope, { phase: "checking", lastAttemptAt: Date.now() });
   try {
     await checkpoint();
-    const client = getTRPCClient(settings);
+    const client = getTRPCClient(settings, "mobile");
     const { candidates, selectedIds, goneListIds } = await fetchSelection(
       client,
       prefs,

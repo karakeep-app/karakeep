@@ -19,6 +19,7 @@ export function useCreateHighlight(
           }),
         );
         queryClient.invalidateQueries(api.highlights.getAll.pathFilter());
+        queryClient.invalidateQueries(api.highlights.search.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),
@@ -40,6 +41,7 @@ export function useUpdateHighlight(
           }),
         );
         queryClient.invalidateQueries(api.highlights.getAll.pathFilter());
+        queryClient.invalidateQueries(api.highlights.search.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),
@@ -61,6 +63,7 @@ export function useDeleteHighlight(
           }),
         );
         queryClient.invalidateQueries(api.highlights.getAll.pathFilter());
+        queryClient.invalidateQueries(api.highlights.search.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
     }),

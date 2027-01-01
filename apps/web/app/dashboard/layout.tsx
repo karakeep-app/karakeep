@@ -6,7 +6,11 @@ import SidebarLayout from "@/components/shared/sidebar/SidebarLayout";
 import { Separator } from "@/components/ui/separator";
 import { ReaderSettingsProvider } from "@/lib/readerSettings";
 import { UserSettingsContextProvider } from "@/lib/userSettings";
-import { api } from "@/server/api/client";
+import {
+  api,
+  getCachedLists,
+  getCachedUserSettings,
+} from "@/server/api/client";
 import { getServerAuthSession } from "@/server/auth";
 import { TRPCError } from "@trpc/server";
 import { TFunction } from "i18next";
@@ -20,7 +24,6 @@ import {
   Tag,
 } from "lucide-react";
 
-import { PluginManager, PluginType } from "@karakeep/shared/plugins";
 import { tryCatch } from "@karakeep/shared/tryCatch";
 import { WRAPPED_YEAR } from "@karakeep/shared/wrapped";
 
@@ -37,8 +40,8 @@ export default async function Dashboard({
   }
 
   const [lists, userSettings, hasWrapped] = await Promise.all([
-    tryCatch(api.lists.list()),
-    tryCatch(api.users.settings()),
+    tryCatch(getCachedLists()),
+    tryCatch(getCachedUserSettings()),
     tryCatch(api.users.hasWrapped()),
   ]);
 
@@ -63,17 +66,13 @@ export default async function Dashboard({
       {
         name: t("common.home"),
         icon: <Home size={18} />,
-        path: "/dashboard/bookmarks",
+        path: "/dashboard",
       },
-      PluginManager.isRegistered(PluginType.Search)
-        ? [
-            {
-              name: t("common.search"),
-              icon: <Search size={18} />,
-              path: "/dashboard/search",
-            },
-          ]
-        : [],
+      {
+        name: t("common.search"),
+        icon: <Search size={18} />,
+        path: "/dashboard/search",
+      },
       {
         name: t("common.tags"),
         icon: <Tag size={18} />,

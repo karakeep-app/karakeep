@@ -1,5 +1,6 @@
 ---
 sidebar_label: "PikaPods"
+description: Host Karakeep on PikaPods, a paid managed hosting service. Choose the app, configure your pod, and create your account without managing a server.
 ---
 
 # Host Karakeep on PikaPods

@@ -48,14 +48,49 @@ import {
   initEventLogger,
   logEvent,
   withEventLog,
+  withEventLogSource,
 } from "./eventLogger";
 
 beforeAll(async () => {
-  await initEventLogger("test");
+  await initEventLogger("web");
 });
 
 beforeEach(() => {
   logCalls.length = 0;
+});
+
+describe("withEventLogSource", () => {
+  it("keeps concurrent calls isolated across both logging paths", async () => {
+    const clients = ["mobile", "cli", "extension", "web", "mcp"];
+    await Promise.all(
+      clients.map((client) =>
+        withEventLogSource(client, () =>
+          withEventLog("apiKey.create", async () => {
+            await Promise.resolve();
+            addLogFields({ "user.id": client });
+            logEvent("bookmarks.queried", { "user.id": client });
+          }),
+        ),
+      ),
+    );
+
+    expect(logCalls).toHaveLength(clients.length * 2);
+    for (const { record } of logCalls) {
+      expect(record["event.source"]).toBe(record["user.id"]);
+    }
+    logEvent({ "event.name": "user.password_change" });
+    expect(logCalls.at(-1)?.record["event.source"]).toBe("web");
+  });
+
+  it.each([undefined, "unknown-client", "workers"])(
+    "falls back to api for %s",
+    (client) => {
+      withEventLogSource(client, () =>
+        logEvent({ "event.name": "user.password_change" }),
+      );
+      expect(logCalls[0].record["event.source"]).toBe("api");
+    },
+  );
 });
 
 describe("withEventLog", () => {
@@ -107,7 +142,14 @@ describe("withEventLog", () => {
   });
 
   it("extracts trpc.error_code when fn throws TRPCError", async () => {
-    const { TRPCError } = await import("@trpc/server");
+    class TRPCError extends Error {
+      code: string;
+      constructor({ code, message }: { code: string; message: string }) {
+        super(message);
+        this.name = "TRPCError";
+        this.code = code;
+      }
+    }
     await expect(
       withEventLog(
         "user.signup",

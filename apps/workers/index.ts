@@ -33,6 +33,9 @@ let backupSchedulingWorker:
 let feedRefreshingWorker:
   | typeof import("./workers/feedWorker").FeedRefreshingWorker
   | undefined;
+let referralRewardWorker:
+  | typeof import("./workers/referralWorker").ReferralRewardWorker
+  | undefined;
 
 const workerBuilders = {
   crawler: async () => {
@@ -109,7 +112,7 @@ async function buildImportWorker() {
   return new ImportWorker();
 }
 
-type WorkerName = keyof typeof workerBuilders | "import";
+type WorkerName = keyof typeof workerBuilders | "import" | "referral";
 const enabledWorkers = new Set(serverConfig.workers.enabledWorkers);
 const disabledWorkers = new Set(serverConfig.workers.disabledWorkers);
 
@@ -193,6 +196,12 @@ async function main() {
     backupSchedulingWorker?.start();
   }
 
+  if (serverConfig.referrals.enabled && isWorkerEnabled("referral")) {
+    const { ReferralRewardWorker } = await import("./workers/referralWorker");
+    referralRewardWorker = ReferralRewardWorker;
+    referralRewardWorker.start();
+  }
+
   // Start import polling worker
   let importWorker = null;
   let importWorkerPromise: Promise<void> | null = null;
@@ -224,6 +233,7 @@ async function main() {
   if (workers.some((w) => w.name === "backup")) {
     backupSchedulingWorker?.stop();
   }
+  referralRewardWorker?.stop();
   if (importWorker) {
     importWorker.stop();
   }

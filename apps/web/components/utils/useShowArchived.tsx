@@ -1,16 +1,24 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useUserSettings } from "@/lib/userSettings";
 import { parseAsBoolean, useQueryState } from "nuqs";
 
-export function useShowArchived() {
+import { isArchiveOnlyQuery } from "@karakeep/shared/searchQueryParser";
+
+export function useShowArchived(query?: string | null) {
   const userSettings = useUserSettings();
+  const showByDefault = useMemo(
+    () =>
+      userSettings.archiveDisplayBehaviour === "show" ||
+      isArchiveOnlyQuery(query),
+    [userSettings.archiveDisplayBehaviour, query],
+  );
   const [showArchived, setShowArchived] = useQueryState(
     "includeArchived",
     parseAsBoolean
       .withOptions({
         shallow: false,
       })
-      .withDefault(userSettings.archiveDisplayBehaviour === "show"),
+      .withDefault(showByDefault),
   );
 
   const onClickShowArchived = useCallback(() => {

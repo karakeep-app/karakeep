@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { assets } from "@karakeep/db/schema";
 import serverConfig from "@karakeep/shared/config";
-import { verifySignedToken } from "@karakeep/shared/signedTokens";
+import { verifySignedToken } from "@karakeep/shared-server/signedTokens";
 import { zAssetSignedTokenSchema } from "@karakeep/shared/types/assets";
 
 import { unauthedMiddleware } from "../../middlewares/auth";

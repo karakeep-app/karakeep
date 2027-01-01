@@ -5,6 +5,7 @@ import { SymbolView } from "expo-symbols";
 import {
   Archive,
   ArrowDownToLine,
+  ArrowUpDown,
   BookOpen,
   Bookmark,
   Check,
@@ -12,6 +13,7 @@ import {
   ChevronUp,
   Circle,
   CircleCheck,
+  CircleMinus,
   Clock3,
   Ellipsis,
   FileText,
@@ -47,6 +49,7 @@ import {
 const SF_SYMBOLS = new Map<LucideIcon, SFSymbol>([
   [Archive, "archivebox"],
   [ArrowDownToLine, "arrow.down.circle"],
+  [ArrowUpDown, "arrow.up.arrow.down"],
   [BookOpen, "book"],
   [Bookmark, "bookmark"],
   [Check, "checkmark"],
@@ -54,6 +57,7 @@ const SF_SYMBOLS = new Map<LucideIcon, SFSymbol>([
   [ChevronUp, "chevron.up"],
   [Circle, "circle"],
   [CircleCheck, "checkmark.circle.fill"],
+  [CircleMinus, "minus.circle"],
   [Clock3, "clock"],
   [Ellipsis, "ellipsis"],
   [FileText, "doc.text"],

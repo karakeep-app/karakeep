@@ -33,6 +33,7 @@ import {
   createTestUser,
   defaultBeforeEach,
   getApiCaller,
+  getApiKeyCallerForPlainKey,
   getTestQueueMocks,
 } from "../testUtils";
 
@@ -262,6 +263,7 @@ describe("User Routes", () => {
     expect(settings).toEqual({
       bookmarkClickAction: "expand_bookmark_preview",
       archiveDisplayBehaviour: "show",
+      sidebarListOrder: null,
       timezone: "UTC",
       backupsEnabled: false,
       backupsFrequency: "weekly",
@@ -304,6 +306,7 @@ describe("User Routes", () => {
     expect(updatedSettings).toEqual({
       bookmarkClickAction: "expand_bookmark_preview",
       archiveDisplayBehaviour: "show",
+      sidebarListOrder: null,
       timezone: "UTC",
       backupsEnabled: true,
       backupsFrequency: "daily",
@@ -326,6 +329,54 @@ describe("User Routes", () => {
     await expect(() => caller.users.updateSettings({})).rejects.toThrow(
       /No settings provided/,
     );
+  });
+
+  test<CustomTestContext>("sidebar list order is private and survives partial updates", async ({
+    db,
+  }) => {
+    const first = await createTestUser(db, {
+      name: "First",
+      email: "first@example.com",
+    });
+    const second = await createTestUser(db, {
+      name: "Second",
+      email: "second@example.com",
+    });
+    const caller = getApiCaller(db, first.id);
+    const sidebarListOrder = {
+      mode: "custom" as const,
+      groups: { owned: ["b", "a"], a: ["d", "c"], shared: ["f", "e"] },
+    };
+    await caller.users.updateSettings({ sidebarListOrder });
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
+
+    expect(
+      (await getApiCaller(db, first.id).users.settings()).sidebarListOrder,
+    ).toEqual(sidebarListOrder);
+    expect(
+      (await getApiCaller(db, second.id).users.settings()).sidebarListOrder,
+    ).toBeNull();
+
+    // Another device can change the sort or one parent without knowing
+    // which groups were reordered since it last loaded the settings.
+    const otherDevice = getApiCaller(db, first.id);
+    await otherDevice.users.updateSettings({
+      sidebarListOrder: { mode: "count", groups: {} },
+    });
+    expect((await caller.users.settings()).sidebarListOrder).toEqual({
+      ...sidebarListOrder,
+      mode: "count",
+    });
+    await otherDevice.users.updateSettings({
+      sidebarListOrder: { mode: "custom", groups: { a: ["c", "d"] } },
+    });
+    expect((await caller.users.settings()).sidebarListOrder).toEqual({
+      mode: "custom",
+      groups: { ...sidebarListOrder.groups, a: ["c", "d"] },
+    });
+
+    await caller.users.updateSettings({ sidebarListOrder: null });
+    expect((await caller.users.settings()).sidebarListOrder).toBeNull();
   });
 
   test<CustomTestContext>("update profile name", async ({ db }) => {
@@ -727,6 +778,16 @@ describe("User Routes", () => {
     });
     const caller = getApiCaller(db, user1.id);
 
+    // Empty account returns zeroes even when another user has bookmarks.
+    await db.insert(bookmarks).values([
+      {
+        userId: user2.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
+        favourited: true,
+      },
+    ]);
+
     expect(await caller.users.bookmarkCounts()).toEqual({
       numBookmarks: 0,
       numFavorites: 0,
@@ -744,6 +805,12 @@ describe("User Routes", () => {
         userId: user1.id,
         type: BookmarkTypes.LINK,
         archived: true,
+        favourited: false,
+      },
+      {
+        userId: user1.id,
+        type: BookmarkTypes.LINK,
+        archived: true,
         favourited: true,
       },
       {
@@ -752,18 +819,12 @@ describe("User Routes", () => {
         archived: false,
         favourited: false,
       },
-      {
-        userId: user2.id,
-        type: BookmarkTypes.LINK,
-        archived: true,
-        favourited: true,
-      },
     ]);
 
     expect(await caller.users.bookmarkCounts()).toEqual({
-      numBookmarks: 3,
+      numBookmarks: 4,
       numFavorites: 2,
-      numArchived: 1,
+      numArchived: 2,
     });
   });
 
@@ -910,6 +971,96 @@ describe("User Routes", () => {
         .from(users)
         .where(eq(users.id, oauthUser.id));
       expect(deletedUser).toHaveLength(0);
+    });
+
+    test.for([
+      { account: "OAuth", password: undefined },
+      { account: "local", password: "pass1234" },
+    ])(
+      "deleteAccount - limited API key can't delete $account account",
+      async ({ password }, context) => {
+        const { db } = context as unknown as CustomTestContext;
+        const user = await createTestUser(db, {
+          name: "Limited Key User",
+          email: "limitedkeydelete@test.com",
+          password,
+        });
+        const { key } = await getApiCaller(
+          db,
+          user.id,
+          user.email,
+        ).apiKeys.create({
+          name: "limited",
+          scopes: ["users:readwrite", "admin:users:readwrite"],
+        });
+        const caller = await getApiKeyCallerForPlainKey(db, key);
+
+        // The key still works for the other user endpoints
+        await expect(caller.users.whoami()).resolves.toMatchObject({
+          id: user.id,
+        });
+        await expect(
+          caller.users.deleteAccount({ password }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+        expect(
+          await db.select().from(users).where(eq(users.id, user.id)),
+        ).toHaveLength(1);
+      },
+    );
+
+    // Released mobile apps delete accounts with a key they got from
+    // apiKeys.exchange without asking for scopes.
+    test<CustomTestContext>("deleteAccount - API key from the mobile sign in", async ({
+      db,
+      unauthedAPICaller,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Mobile User",
+        email: "mobiledelete@test.com",
+        password: "pass1234",
+      });
+      await db
+        .update(users)
+        .set({ emailVerified: true })
+        .where(eq(users.id, user.id));
+      const { key } = await unauthedAPICaller.apiKeys.exchange({
+        keyName: "Mobile App",
+        email: user.email,
+        password: "pass1234",
+      });
+      const caller = await getApiKeyCallerForPlainKey(db, key);
+
+      // The password is still required
+      await expect(caller.users.deleteAccount({})).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      await caller.users.deleteAccount({ password: "pass1234" });
+
+      expect(
+        await db.select().from(users).where(eq(users.id, user.id)),
+      ).toHaveLength(0);
+    });
+
+    test<CustomTestContext>("deleteAccount - full access API key of an OAuth user", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "OAuth User",
+        email: "oauthfullkeydelete@test.com",
+      });
+      const { key } = await getApiCaller(
+        db,
+        user.id,
+        user.email,
+      ).apiKeys.create({ name: "full" });
+      const caller = await getApiKeyCallerForPlainKey(db, key);
+
+      await caller.users.deleteAccount({});
+
+      expect(
+        await db.select().from(users).where(eq(users.id, user.id)),
+      ).toHaveLength(0);
     });
   });
 
@@ -1131,7 +1282,30 @@ describe("Wrapped", () => {
       email: "wrapped-window@test.com",
       password: "pass1234",
     });
+    const otherUser = await createTestUser(db, {
+      name: "Other User",
+      email: "wrapped-other@test.com",
+      password: "pass1234",
+    });
     const caller = getApiCaller(db, user.id);
+
+    // Empty account
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    // Bookmarks outside WRAPPED_YEAR or belonging to another user don't count.
+    await insertBookmarksAt(db, user.id, [
+      `${WRAPPED_YEAR - 1}-12-31T23:59:59Z`,
+      `${WRAPPED_YEAR + 1}-01-01T00:00:00Z`,
+    ]);
+    await insertBookmarksAt(
+      db,
+      otherUser.id,
+      Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS },
+        (_, i) =>
+          `${WRAPPED_YEAR}-02-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
 
     await insertBookmarksAt(
       db,
@@ -1145,7 +1319,46 @@ describe("Wrapped", () => {
 
     expect(await caller.users.hasWrapped()).toBe(false);
 
+    // Exactly WRAPPED_MIN_BOOKMARKS crosses the threshold.
     await insertBookmarksAt(db, user.id, [`${WRAPPED_YEAR}-04-01T12:00:00Z`]);
+    expect(await caller.users.hasWrapped()).toBe(true);
+
+    // Well above the threshold stays true.
+    await insertBookmarksAt(
+      db,
+      user.id,
+      Array.from(
+        { length: 5 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-05-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    );
+    expect(await caller.users.hasWrapped()).toBe(true);
+  });
+
+  test<CustomTestContext>("hasWrapped respects the user's timezone at year boundaries", async ({
+    db,
+  }) => {
+    const user = await createTestUser(db, {
+      name: "Test User",
+      email: "wrapped-has-tz@test.com",
+      password: "pass1234",
+    });
+    const caller = getApiCaller(db, user.id);
+
+    await insertBookmarksAt(db, user.id, [
+      // Jan 1 01:00 in Asia/Tokyo of WRAPPED_YEAR, but Dec 31 of WRAPPED_YEAR - 1 in UTC.
+      `${WRAPPED_YEAR - 1}-12-31T16:00:00Z`,
+      ...Array.from(
+        { length: WRAPPED_MIN_BOOKMARKS - 1 },
+        (_, i) =>
+          `${WRAPPED_YEAR}-06-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+      ),
+    ]);
+
+    expect(await caller.users.hasWrapped()).toBe(false);
+
+    await caller.users.updateSettings({ timezone: "Asia/Tokyo" });
     expect(await caller.users.hasWrapped()).toBe(true);
   });
 

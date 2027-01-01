@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Consent test</title>
+  </head>
+  <body>
+    <main>Waiting for opt-out</main>
+    <script>
+      function hasGlobals() {
+        return (
+          "autoconsentStandalone" in window ||
+          "autoconsentReceiveMessage" in window ||
+          "autoconsentSendMessage" in window ||
+          "nextConsentUpdate" in window
+        );
+      }
+      const leaked = hasGlobals();
+      function rejected() {
+        document.querySelector("main").textContent =
+          leaked || hasGlobals()
+            ? "Leaked consent globals"
+            : "Cookies rejected in isolation";
+      }
+
+      if (location.search === "?dom") {
+        const banner = document.createElement("div");
+        document.body.classList.add("eu-cookie-compliance-popup-open");
+        banner.className = "eu-cookie-compliance-banner";
+        banner.innerHTML = '<button class="decline-button">Reject all</button>';
+        const button = banner.querySelector("button");
+        // Only an isolated world sees the native click method on this element.
+        button.click = () => {};
+        button.onclick = () => {
+          banner.remove();
+          document.body.classList.remove("eu-cookie-compliance-popup-open");
+          rejected();
+        };
+        document.body.append(banner);
+      } else if (location.search === "?api") {
+        window.Cookiebot = {
+          hasResponse: false,
+          dialog: { visible: true },
+          withdraw() {
+            this.declined = true;
+          },
+          hide() {
+            this.dialog.visible = false;
+            if (this.declined) rejected();
+          },
+        };
+      }
+    </script>
+  </body>
+</html>

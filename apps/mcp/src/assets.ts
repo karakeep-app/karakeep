@@ -39,9 +39,15 @@ Expires at: ${res.data.expiresAt}`,
 registerTool(
   "get-asset",
   {
+    title: "Get asset download link",
     description:
       "Get a temporary signed URL for downloading an asset by its asset ID.",
     inputSchema: z.object(getAssetInputSchema),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   },
   getAssetHandler,
 );

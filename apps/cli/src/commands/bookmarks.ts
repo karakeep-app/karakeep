@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { addToList } from "@/commands/lists";
 import { getGlobalOptions } from "@/lib/globals";
-import { getResponseError } from "@/lib/http";
+import { getApiHeaders, getResponseError } from "@/lib/http";
 import {
   printError,
   printObject,
@@ -259,9 +259,7 @@ bookmarkCmd
             `${globals.serverAddr}/api/v1/assets`,
             {
               method: "POST",
-              headers: {
-                authorization: `Bearer ${globals.apiKey}`,
-              },
+              headers: getApiHeaders(globals.apiKey),
               body: formData,
             },
           );
@@ -353,9 +351,7 @@ bookmarkCmd
 
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: {
-          authorization: `Bearer ${globals.apiKey}`,
-        },
+        headers: getApiHeaders(globals.apiKey),
         body: formData,
       });
       if (!response.ok) {
@@ -461,9 +457,7 @@ bookmarkCmd
 
     try {
       const response = await fetch(url, {
-        headers: {
-          authorization: `Bearer ${globals.apiKey}`,
-        },
+        headers: getApiHeaders(globals.apiKey),
       });
       if (!response.ok) {
         throw new Error(await getResponseError(response));
@@ -660,6 +654,7 @@ bookmarkCmd
       }
     } catch {
       printStatusMessage(false, "Failed to query bookmarks");
+      process.exitCode = 1;
     }
   });
 
@@ -753,6 +748,7 @@ bookmarkCmd
       }
     } catch (error) {
       printStatusMessage(false, "Failed to search bookmarks");
+      process.exitCode = 1;
       if (error instanceof Error) {
         printStatusMessage(false, error.message);
       }

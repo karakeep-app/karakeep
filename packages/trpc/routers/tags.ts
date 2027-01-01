@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   zCreateTagRequestSchema,
   zGetTagResponseSchema,
+  zMergeTagsRequestSchema,
+  zMergeTagsResponseSchema,
   zTagBasicSchema,
   zTagListResponseSchema,
   zTagListValidatedRequestSchema,
@@ -86,18 +88,8 @@ export const tagsAppRouter = router({
       return ctx.tag.asBasicTag();
     }),
   merge: tagsProcedure
-    .input(
-      z.object({
-        intoTagId: z.string(),
-        fromTagIds: z.array(z.string()),
-      }),
-    )
-    .output(
-      z.object({
-        mergedIntoTagId: z.string(),
-        deletedTags: z.array(z.string()),
-      }),
-    )
+    .input(zMergeTagsRequestSchema)
+    .output(zMergeTagsResponseSchema)
     .mutation(async ({ input, ctx }) => {
       return await Tag.merge(ctx, input);
     }),

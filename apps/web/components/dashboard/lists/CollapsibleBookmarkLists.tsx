@@ -6,9 +6,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useBookmarkLists } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
+import type { ZSidebarListOrder } from "@karakeep/shared/types/users";
+import { sortListNodes } from "@karakeep/shared/utils/listOrder";
 import { ZBookmarkListTreeNode } from "@karakeep/shared/utils/listUtils";
 
-type RenderFunc = (params: {
+export type RenderList = (params: {
+  siblings: ZBookmarkListTreeNode[];
+  index: number;
   node: ZBookmarkListTreeNode;
   level: number;
   open: boolean;
@@ -55,7 +59,9 @@ function hasStoredOpenDescendant(
 }
 
 function ListItem({
-  node,
+  siblings,
+  index,
+  order,
   render,
   level,
   className,
@@ -64,8 +70,10 @@ function ListItem({
   indentOffset,
   persistOpenState,
 }: {
-  node: ZBookmarkListTreeNode;
-  render: RenderFunc;
+  siblings: ZBookmarkListTreeNode[];
+  index: number;
+  order?: ZSidebarListOrder;
+  render: RenderList;
   isOpenFunc: IsOpenFunc;
   listStats?: Map<string, number>;
   level: number;
@@ -73,6 +81,7 @@ function ListItem({
   persistOpenState: boolean;
   className?: string;
 }) {
+  const node = siblings[index];
   // Not the most efficient way to do this, but it works for now
   const isAnyChildOpen = (
     node: ZBookmarkListTreeNode,
@@ -129,6 +138,8 @@ function ListItem({
       className={className}
     >
       {render({
+        siblings,
+        index,
         node,
         level: level + indentOffset,
         open,
@@ -136,13 +147,14 @@ function ListItem({
         numBookmarks: listStats?.get(node.item.id),
       })}
       <CollapsibleContent>
-        {node.children
-          .sort((a, b) => a.item.name.localeCompare(b.item.name))
-          .map((l) => (
+        {sortListNodes(node.children, order, listStats).map(
+          (l, index, siblings) => (
             <ListItem
               isOpenFunc={isOpenFunc}
               key={l.item.id}
-              node={l}
+              siblings={siblings}
+              index={index}
+              order={order}
               render={render}
               level={level + 1}
               indentOffset={indentOffset}
@@ -150,7 +162,8 @@ function ListItem({
               listStats={listStats}
               className={className}
             />
-          ))}
+          ),
+        )}
       </CollapsibleContent>
     </Collapsible>
   );
@@ -163,6 +176,7 @@ export function CollapsibleBookmarkLists({
   className,
   isOpenFunc,
   filter,
+  order,
   indentOffset = 0,
   persistOpenState = false,
 }: {
@@ -173,9 +187,10 @@ export function CollapsibleBookmarkLists({
     allPaths: ZBookmarkList[][];
     getPathById: (id: string) => ZBookmarkList[] | undefined;
   };
-  render: RenderFunc;
+  render: RenderList;
   isOpenFunc?: IsOpenFunc;
   className?: string;
+  order?: ZSidebarListOrder;
   filter?: (node: ZBookmarkListTreeNode) => boolean;
   indentOffset?: number;
   /** Remember which lists the user unfolded across page loads. */
@@ -204,12 +219,13 @@ export function CollapsibleBookmarkLists({
 
   return (
     <div>
-      {filteredRoots
-        .sort((a, b) => a.item.name.localeCompare(b.item.name))
-        .map((node) => (
+      {sortListNodes(filteredRoots, order, listStats?.stats).map(
+        (node, index, siblings) => (
           <ListItem
             key={node.item.id}
-            node={node}
+            siblings={siblings}
+            index={index}
+            order={order}
             render={render}
             level={0}
             indentOffset={indentOffset}
@@ -218,7 +234,8 @@ export function CollapsibleBookmarkLists({
             listStats={listStats?.stats}
             isOpenFunc={isOpenFunc ?? (() => false)}
           />
-        ))}
+        ),
+      )}
     </div>
   );
 }

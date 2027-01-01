@@ -1,14 +1,7 @@
-/**
- * Utilities for SingleFile integration
- */
-
 import { getPluginSettings } from "./settings";
 
 const CAPTURE_TIMEOUT_MS = 60_000;
 
-/**
- * Capture the current page using SingleFile
- */
 export async function capturePageWithSingleFile(
   tabId: number,
   opts: { includeImages: boolean },
@@ -86,7 +79,7 @@ export async function uploadSingleFileAsset(
   const formData = new FormData();
   formData.append("file", file);
 
-  const apiUrl = `${settings.address}/api/assets`;
+  const apiUrl = `${settings.address}/api/assets?client=extension`;
 
   const headers: HeadersInit = {
     Authorization: `Bearer ${settings.apiKey}`,

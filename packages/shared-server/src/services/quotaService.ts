@@ -2,7 +2,7 @@ import { count, eq, sum } from "drizzle-orm";
 
 import type { DB, KarakeepDBTransaction } from "@karakeep/db";
 import { assets, bookmarks, users } from "@karakeep/db/schema";
-import { QuotaApproved } from "@karakeep/shared/storageQuota";
+import { QuotaApproved } from "../storageQuota";
 
 export class StorageQuotaError extends Error {
   constructor(
@@ -14,6 +14,13 @@ export class StorageQuotaError extends Error {
       `Storage quota exceeded. Current usage: ${Math.round(currentUsage / 1024 / 1024)}MB, Quota: ${Math.round(quota / 1024 / 1024)}MB, Requested: ${Math.round(requestedSize / 1024 / 1024)}MB`,
     );
     this.name = "StorageQuotaError";
+  }
+}
+
+export class BookmarkQuotaError extends Error {
+  constructor(public readonly quota: number) {
+    super(`Bookmark quota exceeded. You can only have ${quota} bookmarks.`);
+    this.name = "BookmarkQuotaError";
   }
 }
 
@@ -83,7 +90,7 @@ export class QuotaService {
     if (currentBookmarkCount >= bookmarkQuota) {
       return {
         result: false,
-        error: `Bookmark quota exceeded. You can only have ${bookmarkQuota} bookmarks.`,
+        error: new BookmarkQuotaError(bookmarkQuota),
       } as const;
     }
     return {

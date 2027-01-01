@@ -11,7 +11,7 @@ export default function GlobalActions() {
     (state) => state.inBookmarkGrid,
   );
   return (
-    <div className="flex min-w-max flex-wrap overflow-hidden">
+    <div className="flex min-w-max flex-wrap overflow-hidden max-md:peer-focus-within:hidden">
       {inBookmarkGrid && <NewItemButton />}
       {inBookmarkGrid && <ViewOptions />}
       {inBookmarkGrid && <BulkBookmarksAction />}

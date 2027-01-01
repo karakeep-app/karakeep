@@ -35,7 +35,7 @@
       "link": "Ligazón",
       "media": "Multimedia"
     },
-    "type": "Escribe",
+    "type": "Tipo",
     "size": "Tamaño",
     "updated_at": "Actualizado o",
     "title": "Título",
@@ -104,7 +104,7 @@
     "fetch_now": "Obter agora",
     "summarize_with_ai": "Resumir con IA",
     "sign_out": "Pechar sesión",
-    "close": "Cerrar",
+    "close": "Pechar",
     "merge": "Unir",
     "close_bulk_edit": "Pechar a edición en masa",
     "bulk_edit": "Edición en masa",
@@ -159,7 +159,7 @@
     "create_tag": "Nova etiqueta",
     "create_tag_description": "Crea unha etiqueta nova sen engadila a ningún marcador.",
     "tag_name": "Nome da etiqueta",
-    "enter_tag_name": "Introduza o nome da etiqueta",
+    "enter_tag_name": "Introduce o nome da etiqueta",
     "create_named": "Crear \"{{name}}\"",
     "remove_named": "Quitar {{name}}",
     "none_found": "Non se atoparon etiquetas",
@@ -192,6 +192,7 @@
       "deleted": "Adxunto eliminado"
     },
     "bookmarks": {
+      "saved": "Marcador gardado",
       "updated": "Marcador actualizado",
       "deleted": "Marcador eliminado",
       "refetch": "Novo rastrexo en cola",
@@ -227,6 +228,12 @@
       "updated": "Etiqueta actualizada",
       "failed_to_update": "Produciuse un erro ao actualizar a etiqueta"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Usaches o teu {{count, number}} marcador de balde",
+    "free_used_other": "Usaches os teus {{count, number}} marcadores de balde",
+    "reached": "Alcanzaches o teu límite de marcadores: {{quota, number}}",
+    "upgrade": "Mellorar plan"
   },
   "cleanups": {
     "cleanups": "Limpezas",
@@ -471,15 +478,15 @@
       "new_api_key": "Nova chave API",
       "new_api_key_desc": "Dálle á túa chave API un nome único.",
       "key_success": "Chave creada correctamente",
-      "key_success_please_copy": "Copia a chave e garda a nun lugar seguro. Unha vez cerres este mensaxe, non o poderás volver a ver.",
+      "key_success_please_copy": "Copia a chave e gárdaa nun lugar seguro. Unha vez peches esta mensaxe, non poderás volver vela.",
       "regenerate_api_key": "Rexenerar a chave API",
       "key_regenerated": "A chave rexenerouse correctamente",
       "key_regenerated_please_copy": "Gárdaa nalgún lugar seguro. A chave antiga está revogada e xa non funciona.",
       "regenerate_warning": "Rexenerar \"{{name}}\"? Isto non se pode desfacer.",
-      "regenerate_confirmation": "Isto revogará a clave actual e xerará unha nova. Calquera aplicación que use a clave actual deixará de funcionar.",
+      "regenerate_confirmation": "Isto revogará a chave actual e xerará unha nova. Calquera aplicación que use a chave actual deixará de funcionar.",
       "scopes": {
         "scopes": "Ámbitos",
-        "choose_at_least_one": "Escolla polo menos un ámbito ou seleccione o acceso completo.",
+        "choose_at_least_one": "Escolle polo menos un ámbito ou selecciona o acceso completo.",
         "access": {
           "none": "Ningún",
           "read": "Lectura",
@@ -491,7 +498,7 @@
         },
         "limited_scopes": {
           "label": "Ámbitos limitados",
-          "description": "Escolla os tipos de recursos aos que esta clave pode acceder."
+          "description": "Escolle os tipos de recursos aos que esta chave pode acceder."
         },
         "resources": {
           "assets": {
@@ -516,7 +523,7 @@
           },
           "lists": {
             "label": "Listas",
-            "description": "Xestionar listas e a pertenza a listas."
+            "description": "Xestionar listas e a pertenza a listas. Para compartir listas e usar listas intelixentes tamén se necesita acceso de lectura aos marcadores."
           },
           "prompts": {
             "label": "Indicacións",
@@ -587,6 +594,18 @@
       "key_shown_once": "Non poderás volver ver esta chave.",
       "copy_failed": "Non se puido copiar a chave. Os navegadores só permiten copiar desde páxinas https, así que selecciónaa e cópiaa ti.",
       "your_key": "A túa chave API"
+    },
+    "connected_apps": {
+      "connected_apps": "Aplicacións conectadas",
+      "page_description": "Aplicacións que poden acceder á túa conta de Karakeep.",
+      "no_apps": "Non hai aplicacións conectadas",
+      "no_apps_description": "As aplicacións ás que permitas acceder á túa conta aparecerán aquí.",
+      "website": "Sitio web",
+      "connected": "Conectada o",
+      "disconnect": "Desconectar",
+      "disconnect_title": "Desconectar a aplicación?",
+      "disconnect_description": "\"{{name}}\" perderá o acceso á túa conta de inmediato. Para volver usala, conéctaa desde a aplicación.",
+      "disconnected": "Aplicación desconectada"
     },
     "broken_links": {
       "broken_links": "Ligazóns rotas",
@@ -718,7 +737,7 @@
       "delete_rule_confirmation": "Eliminar esta regra? Isto non se pode desfacer.",
       "whenever": "Sempre que ...",
       "if": "Se ...",
-      "enter_rule_name": "Introduza o nome da regra",
+      "enter_rule_name": "Introduce o nome da regra",
       "describe_what_this_rule_does": "Describe o que fai esta regra",
       "rule_has_been_created": "Regra creada",
       "rule_has_been_updated": "Regra actualizada",
@@ -864,7 +883,27 @@
       "pro_feature_bookmarks": "50.000 marcadores",
       "pro_feature_storage": "50 GB de almacenamento",
       "pro_feature_ai_tagging": "Etiquetado con IA",
-      "pro_feature_full_text_search": "Busca de texto completo"
+      "pro_feature_full_text_search": "Busca de texto completo",
+      "referrals": {
+        "title": "Convida a un amigo",
+        "description": "Comparte a túa ligazón de convite. Cando un amigo se subscriba ao plan de pago, engadirase 1 mes de balde á túa subscrición despois de {{days}} días.",
+        "description_short": "Comparte a túa ligazón de convite e consegue meses de balde cando os teus amigos se subscriban.",
+        "your_link": "A túa ligazón de convite",
+        "copy_link": "Copiar ligazón",
+        "copied": "Copiado",
+        "link_copied": "Ligazón de convite copiada no portapapeis",
+        "free_months_earned": "Meses de balde conseguidos",
+        "pending_referrals": "Pendentes",
+        "ineligible_free": "Subscríbete ao plan de pago para obter a túa ligazón de convite e conseguir meses de balde.",
+        "ineligible_in_app": "Polo de agora, as ligazóns de convite só están dispoñibles para as subscricións facturadas a través da web.",
+        "ineligible_custom_tier": "As recompensas por convite non están dispoñibles nos plans personalizados.",
+        "ineligible_payment_failed": "Actualiza o teu método de pagamento para reactivar as recompensas por convite.",
+        "ineligible_canceled": "Volve subscribirte para reactivar a túa ligazón de convite e conseguir meses de balde.",
+        "invite_page_title": "Convidáronte a Karakeep",
+        "invite_page_description": "A aplicación para gardalo todo, con etiquetado con IA e busca de texto completo.",
+        "invite_page_cta": "Continuar ao rexistro",
+        "signup_referred_notice": "Vés por convite dun amigo."
+      }
     },
     "import_sessions": {
       "title": "Sesións de importación",
@@ -1142,6 +1181,9 @@
       "delete_user_confirm_description": "Eliminar \"{{name}}\"? Isto non se pode desfacer.",
       "unlimited": "Ilimitado",
       "edit_user": "Editar usuario",
+      "blocked": "Bloqueado",
+      "block_user": "Bloquear usuario",
+      "block_user_description": "Pecha a sesión do usuario e desactiva o inicio de sesión, as chaves API e as aplicacións conectadas ata que o desbloquees. Os seus datos consérvanse.",
       "bookmark_quota": "Cota de marcadores",
       "storage_quota_bytes": "Cota de almacenamento (bytes)"
     },
@@ -1208,6 +1250,20 @@
       "email_address": "Enderezo de correo",
       "send_invitation": "Enviar convite",
       "revoke_confirmation": "Revogar o convite para {{email}}? Isto non se pode desfacer."
+    },
+    "misconfigurations": {
+      "title": "Axustes recomendados",
+      "description": "Axustes que recomendamos para este servidor.",
+      "notice_one": "{{count}} axuste recomendado non está configurado neste servidor.",
+      "notice_other": "{{count}} axustes recomendados non están configurados neste servidor.",
+      "review": "Revisar",
+      "all_set": "Todos os axustes recomendados están configurados.",
+      "how_to_fix": "Define esta variable de contorno e reinicia o servidor:",
+      "learn_more": "Máis información",
+      "db_wal_mode": {
+        "title": "Modo WAL da base de datos",
+        "description": "O modo WAL fai que a base de datos sexa máis rápida e permite ler mentres se escribe. Actívao agás que a base de datos estea nunha unidade de rede."
+      }
     }
   },
   "options": {
@@ -1222,8 +1278,20 @@
   },
   "lists": {
     "all_lists": "Todas as listas",
+    "sort": "Ordenar listas",
+    "order": {
+      "asc": "Nome A–Z",
+      "desc": "Nome Z–A",
+      "count": "Máis marcadores",
+      "custom": "Orde personalizada…"
+    },
+    "move_up": "Subir {{list}}",
+    "move_down": "Baixar {{list}}",
+    "done": "Feito",
     "favourites": "Favoritos",
     "new_list": "Nova lista",
+    "create_new": "Crear nova lista",
+    "create_named": "Crear \"{{name}}\"",
     "new_nested_list": "Nova lista aniñada",
     "smart_list": "Lista intelixente",
     "search_query": "Consulta de busca",
@@ -1264,9 +1332,10 @@
       "view": "Ver os colaboradores",
       "collaborators": "Colaboradores",
       "add": "Engadir colaborador",
+      "added_by": "Engadido por {{name}}",
       "current": "Colaboradores actuais",
-      "enter_email": "Introduza o enderezo de correo electrónico",
-      "please_enter_email": "Introduza un enderezo de correo electrónico",
+      "enter_email": "Introduce o enderezo de correo electrónico",
+      "please_enter_email": "Introduce un enderezo de correo electrónico",
       "added_successfully": "Colaborador engadido correctamente",
       "failed_to_add": "Non se puido engadir o colaborador",
       "removed": "Colaborador eliminado",
@@ -1350,6 +1419,8 @@
     },
     "choose_icon": "Escolle unha icona",
     "clear_parent": "Quitar a lista superior",
+    "change_parent": "Cambiar lista superior",
+    "change_parent_description": "Isto só cambia onde che aparece a lista a ti.",
     "create_list": "Crear lista",
     "icon_label": "Icona",
     "name_placeholder": "Nome da lista",
@@ -1425,6 +1496,7 @@
     "lists_search": "Buscar listas…",
     "lists_none_found": "Non se atoparon listas",
     "renderer_error": "Erro do renderizador",
+    "tweet_unavailable": "Esta publicación non está dispoñible en X.",
     "upload_file": "Subir ficheiro",
     "saved": "Gardado",
     "saving": "Gardando…",
@@ -1596,14 +1668,17 @@
     "is_from_source": "Orixe é",
     "is_not_from_source": "A orixe non é",
     "mode_label": "Modo de busca",
-    "mode_label_description": "Escolla como Karakeep atopa marcadores coincidentes.",
+    "mode_label_description": "Escolle como Karakeep atopa marcadores coincidentes.",
     "mode_keyword": "Palabra clave",
     "mode_keyword_description": "Busca palabras exactas en títulos, contido, enderezos URL e notas. Case instantánea.",
     "mode_hybrid": "Híbrida",
     "mode_hybrid_description": "Combina coincidencias exactas con ideas relacionadas para o mellor equilibrio. Máis lenta que a busca por palabra clave.",
     "mode_semantic": "Semántica",
-    "mode_semantic_description": "Atope marcadores conceptualmente similares, mesmo sen palabras compartidas. Máis lenta que a busca por palabra clave.",
+    "mode_semantic_description": "Atopa marcadores conceptualmente similares, mesmo sen palabras compartidas. Máis lenta que a busca por palabra clave.",
     "short_placeholder": "Buscar…",
+    "in_collection": "Buscar en {{name}}",
+    "in_shared_list": "Buscar os teus marcadores en {{name}}",
+    "search_all": "Buscar en todos os marcadores",
     "query_language_help": "Axuda da linguaxe de consultas de busca",
     "not_configured_title": "A busca non está configurada neste servidor",
     "not_configured_description": "A busca de texto completo necesita Meilisearch. Define MEILI_ADDR na configuración do servidor para activala.",
@@ -1612,7 +1687,7 @@
     "unavailable_browse": "Aínda podes navegar polas túas etiquetas e listas.",
     "keyword_placeholder": "Buscar títulos, texto, enderezos URL e etiquetas…",
     "hybrid_placeholder": "Buscar por palabras ou significado…",
-    "semantic_placeholder": "Describa o que lembra…"
+    "semantic_placeholder": "Describe o que lembras…"
   },
   "dialogs": {
     "bookmarks": {
@@ -1812,5 +1887,54 @@
     "go_back": "Volver",
     "go_home": "Ir ao inicio",
     "try_again": "Tentar de novo"
+  },
+  "oauth": {
+    "authorize_client": "Autorizar {{client}}",
+    "wants_access": "{{client}} quere acceder á túa conta de Karakeep ({{email}}).",
+    "this_will_allow": "Isto permitiralle:",
+    "permissions": {
+      "karakeep": "Ler e modificar os teus marcadores, listas, etiquetas e destacados, e ver os seus ficheiros adxuntos",
+      "profile": "Ver o teu nome e a túa foto de perfil",
+      "email": "Ver o teu enderezo de correo electrónico",
+      "offline_access": "Manter a conexión sen pedirche que volvas iniciar sesión"
+    },
+    "application": "Aplicación: {{uri}}",
+    "redirect_to": "Volverás a: {{host}}",
+    "trust_warning": "Permite só aplicacións nas que confíes.",
+    "allow": "Permitir",
+    "allowing": "Permitindo...",
+    "deny": "Denegar",
+    "denying": "Denegando...",
+    "invalid_request": "Solicitude non válida",
+    "invalid_request_description": "Esta solicitude de autorización non é válida ou caducou. Volve comezar desde a aplicación que te trouxo aquí."
+  },
+  "onboarding": {
+    "title": "Como funciona Karakeep",
+    "back": "Atrás",
+    "continue": "Continuar",
+    "add_bookmark": "Engadir un marcador de exemplo",
+    "page_label": "Páxina {{page}} de {{total}}",
+    "save_title": "Garda o que atopes",
+    "save_body": "Garda ligazóns, notas, fotos e PDF nun só lugar, listos para cando os necesites.",
+    "auto_tags_title": "As etiquetas son automáticas",
+    "auto_tags_body": "A IA le o que gardas e etiquétao por tema. Aínda así, podes engadir ou quitar etiquetas.",
+    "tags_title": "Etiqueta por tema",
+    "tags_body": "As etiquetas indican de que trata un marcador. Co etiquetado con IA activado, Karakeep engádeas por ti.",
+    "lists_title": "As listas decídelas ti",
+    "lists_body": "Crea listas para viaxes, proxectos ou afeccións. Un marcador pode estar en varias listas á vez.",
+    "smart_lists_title": "Manuais ou intelixentes",
+    "smart_lists_body": "Ti escolles que vai nunha lista manual. Unha lista intelixente énchese soa con todo o que coincide cun filtro, como #ramen.",
+    "apps_title": "Garda desde calquera lugar",
+    "apps_body": "Consegue a aplicación móbil e as extensións.",
+    "first_bookmark_title": "Mírao en acción",
+    "first_bookmark_body": "Engade un marcador de exemplo e mira como Karakeep garda a páxina por ti.",
+    "first_bookmark_auto_tags_body": "Engade un marcador de exemplo e mira como Karakeep garda e etiqueta a páxina por ti.",
+    "sample_bookmark": "O mellor ramen de Kioto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "xapón",
+    "sample_tag_travel": "viaxes",
+    "sample_tag_food": "comida",
+    "sample_list_trip": "Viaxe ao Xapón",
+    "sample_list_food": "Sitios para comer"
   }
 }

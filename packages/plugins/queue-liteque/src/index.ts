@@ -63,9 +63,15 @@ class LitequeQueueWrapper<T> implements Queue<T> {
 }
 
 class LitequeQueueClient implements QueueClient {
-  private db = buildDBClient(path.join(serverConfig.dataDir, "queue.db"), {
-    walEnabled: serverConfig.database.walMode,
-  });
+  private db = (() => {
+    const db = buildDBClient(path.join(serverConfig.dataDir, "queue.db"), {
+      walEnabled: serverConfig.database.walMode,
+    });
+    // liteque defaults cache_size to 64MB per process; 4MB is plenty for the
+    // job queue and keeps both web and workers from retaining tens of MBs.
+    db.$client.pragma("cache_size = -4096");
+    return db;
+  })();
 
   private queues = new Map<string, LitequeQueueWrapper<unknown>>();
 

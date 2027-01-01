@@ -13,6 +13,7 @@ import { getIntlLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { MobileTFunction } from "@/lib/i18n/hooks";
 import { useContainerWidth } from "@/lib/responsive";
+import { formatStorageSize } from "@/lib/storageSize";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -44,21 +45,32 @@ import { zUserStatsResponseSchema } from "@karakeep/shared/types/users";
 
 type UserStats = z.infer<typeof zUserStatsResponseSchema>;
 
-function getNumberFormatter() {
-  return new Intl.NumberFormat(getIntlLocale(), {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
-}
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const countFormatters = new Map<string, Intl.NumberFormat>();
+const hourFormatters = new Map<string, Intl.DateTimeFormat>();
+const dayNamesCache = new Map<string, string[]>();
 
-function getStorageFormatter() {
-  return new Intl.NumberFormat(getIntlLocale(), {
-    maximumFractionDigits: 1,
-  });
+function getNumberFormatter() {
+  const locale = getIntlLocale();
+  let fmt = numberFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    numberFormatters.set(locale, fmt);
+  }
+  return fmt;
 }
 
 function getCountFormatter() {
-  return new Intl.NumberFormat(getIntlLocale());
+  const locale = getIntlLocale();
+  let fmt = countFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale);
+    countFormatters.set(locale, fmt);
+  }
+  return fmt;
 }
 
 /**
@@ -66,12 +78,17 @@ function getCountFormatter() {
  * app language.
  */
 function getDayNames(locale: string): string[] {
-  // 2024-01-07 was a Sunday; step through one week.
-  const base = new Date(2024, 0, 7);
-  const fmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
-  return Array.from({ length: 7 }, (_, i) =>
-    fmt.format(new Date(base.getTime() + i * 86400000)),
-  );
+  let names = dayNamesCache.get(locale);
+  if (!names) {
+    // 2024-01-07 was a Sunday; step through one week.
+    const base = new Date(2024, 0, 7);
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    names = Array.from({ length: 7 }, (_, i) =>
+      fmt.format(new Date(base.getTime() + i * 86400000)),
+    );
+    dayNamesCache.set(locale, names);
+  }
+  return names;
 }
 
 type SourceLabelKey =
@@ -104,24 +121,20 @@ function formatNumber(value: number) {
 }
 
 function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${getCountFormatter().format(bytes)} B`;
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${getStorageFormatter().format(value)} ${units[unitIndex]}`;
+  return formatStorageSize(bytes, getIntlLocale());
 }
 
 function formatHour(hour: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-  }).format(new Date(2024, 0, 7, hour));
+  let fmt = hourFormatters.get(locale);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      // Fixed, so a cached formatter outlives a change of the device's timezone
+      timeZone: "UTC",
+    });
+    hourFormatters.set(locale, fmt);
+  }
+  return fmt.format(new Date(Date.UTC(2024, 0, 7, hour)));
 }
 
 type AssetTypeLabelKey =
@@ -330,12 +343,6 @@ function RankedList({
   );
 }
 
-function formatHourTick(hour: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-  }).format(new Date(2024, 0, 7, hour));
-}
-
 function ActivityCharts({ stats }: { stats: UserStats }) {
   const { colors } = useColorScheme();
   const { t } = useTranslation();
@@ -448,7 +455,7 @@ function ActivityCharts({ stats }: { stats: UserStats }) {
               key={hour}
               className="flex-1 text-[10px] text-muted-foreground"
             >
-              {formatHourTick(hour, locale)}
+              {formatHour(hour, locale)}
             </Text>
           ))}
         </View>

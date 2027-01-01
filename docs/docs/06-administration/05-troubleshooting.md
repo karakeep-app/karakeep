@@ -1,3 +1,7 @@
+---
+description: Fix common problems on a self-hosted Karakeep server, including database errors, AI tagging that doesn't work, and pages that fail to crawl.
+---
+
 # Troubleshooting
 
 ## SqliteError: no such table: user
@@ -36,9 +40,16 @@ Check the logs of the container and this will usually tell you what's wrong. Com
 
 Connections to Browserless through `BROWSER_WEBSOCKET_URL` use the Playwright protocol. The server must support the same Playwright major/minor version as Karakeep's bundled client.
 
-Karakeep 0.34.0 bundles Patchright 1.59.4 (a Playwright fork), but Browserless v2.57.1 no longer includes a Playwright 1.59 server. As reported in [#3207](https://github.com/karakeep-app/karakeep/issues/3207), this mismatch can leave every crawl stuck after `Successfully navigated to "…". Waiting for the page to load ...` until `CRAWLER_JOB_TIMEOUT_SEC` expires (60 seconds by default), even though the browser connection succeeds. The reporter's working comparison was Browserless v2.57.0, which still includes Playwright 1.59 support.
+| Karakeep | Bundled client | Browserless |
+| --- | --- | --- |
+| After 0.36.0 | Patchright 1.66 | v2.66.1 or later |
+| 0.34.0 to 0.36.0 | Patchright 1.59 | v2.57.0 |
 
-Prefer [migrating to the Karakeep Chrome image](09-chrome-image-migration.md). Set `BROWSER_WEB_URL=http://chrome:9222` (adjust the hostname for your setup) and remove `BROWSER_WEBSOCKET_URL`. If you continue using Browserless, choose a release that supports your Karakeep client's Playwright major/minor version.
+Patchright is a Playwright fork with matching version numbers. Each Browserless release only includes the last few Playwright versions, so a later release will drop 1.66 again. Before upgrading Browserless, check the "Supported Libraries & Browsers" list in its [changelog](https://github.com/browserless/browserless/blob/main/CHANGELOG.md).
+
+With an unsupported version, the browser connection can succeed while every crawl gets stuck after `Successfully navigated to "…". Waiting for the page to load ...` until `CRAWLER_JOB_TIMEOUT_SEC` expires (60 seconds by default), as reported in [#3207](https://github.com/karakeep-app/karakeep/issues/3207).
+
+Prefer [migrating to the Karakeep Chrome image](09-chrome-image-migration.md). Set `BROWSER_WEB_URL=http://chrome:9222` (adjust the hostname for your setup) and remove `BROWSER_WEBSOCKET_URL`. If you continue using Browserless, upgrade it together with Karakeep.
 
 ## Upgrading Meilisearch - Migrating the Meilisearch db version
 

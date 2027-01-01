@@ -16,10 +16,12 @@ import { Maximize2 } from "lucide-react";
 import { toast } from "sonner";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import BookmarkOptions from "./BookmarkOptions";
+import BookmarkOwnerIcon from "./BookmarkOwnerIcon";
 import { CARD_ICON_BUTTON_CLASS, FavouritedActionIcon } from "./icons";
 
 /**
@@ -40,7 +42,7 @@ export function FavouriteButton({
     (state) => state.isBulkEditEnabled,
   );
   // No success toast: the star itself shows the result
-  const { mutate } = useUpdateBookmark({
+  const { mutate } = useOptimisticUpdateBookmark({
     onError: () => {
       toast.error(t("common.something_went_wrong"));
     },
@@ -111,6 +113,7 @@ export default function BookmarkActionBar({
   hideFavourite?: boolean;
 }) {
   const { t } = useTranslation();
+  const list = useBookmarkListContext();
   const { bookmarkClickAction } = useUserSettings();
   const isBulkEditEnabled = useBulkActionsStore(
     (state) => state.isBulkEditEnabled,
@@ -171,6 +174,9 @@ export default function BookmarkActionBar({
               className="size-8 shrink-0 max-sm:hidden [@media(pointer:coarse)]:size-11"
             />
           )}
+        {list?.hasCollaborators && (
+          <BookmarkOwnerIcon listId={list.id} userId={bookmark.userId} />
+        )}
         <BookmarkOptions
           bookmark={bookmark}
           showPreviewAction={showPreviewButton}

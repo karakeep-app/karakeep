@@ -1,4 +1,4 @@
-import { createTransport } from "nodemailer";
+import type { Transporter as NodemailerTransporter } from "nodemailer";
 
 import { getTracer, withSpan } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
@@ -6,14 +6,15 @@ import type {
   ZProblemReportClientDiagnostics,
   ZProblemReportCategory,
 } from "@karakeep/shared/types/problemReports";
-import { escapeHtml } from "@karakeep/shared/utils/htmlUtils";
+import { escapeHtml } from "@karakeep/shared/utils/escapeHtml";
 
 const tracer = getTracer("@karakeep/trpc");
 
-function buildTransporter() {
+async function buildTransporter(): Promise<NodemailerTransporter> {
   if (!serverConfig.email.smtp) {
     throw new Error("SMTP is not configured");
   }
+  const { createTransport } = await import("nodemailer");
   return createTransport({
     host: serverConfig.email.smtp.host,
     port: serverConfig.email.smtp.port,
@@ -28,7 +29,7 @@ function buildTransporter() {
   });
 }
 
-type Transporter = ReturnType<typeof buildTransporter>;
+type Transporter = NodemailerTransporter;
 
 type Fn<Args extends unknown[] = unknown[]> = (
   transport: Transporter,
@@ -48,7 +49,7 @@ function withTracing<Args extends unknown[]>(
     if (options.silentFail && !serverConfig.email.smtp) {
       return;
     }
-    const transporter = buildTransporter();
+    const transporter = await buildTransporter();
     await withSpan(tracer, name, {}, () => fn(transporter, ...args));
   };
 }
@@ -373,6 +374,60 @@ ${sections.client ? `\nRecent client errors:\n${errorsText}\n` : ""}`;
 
   return { subject, html, text };
 }
+
+export const sendReferralRewardEmail = withTracing(
+  "sendReferralRewardEmail",
+  async (
+    transporter: Transporter,
+    email: string,
+    name: string,
+    months: number,
+    newPeriodEnd: Date | null,
+  ) => {
+    const subscriptionUrl = `${serverConfig.publicUrl}/settings/subscription`;
+    const monthLabel = months === 1 ? "1 free month" : `${months} free months`;
+    const formattedDate = newPeriodEnd
+      ? new Intl.DateTimeFormat("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          timeZone: "UTC",
+        }).format(newPeriodEnd)
+      : null;
+
+    const mailOptions = {
+      from: serverConfig.email.smtp!.from,
+      to: email,
+      subject: `You earned ${monthLabel} of Karakeep Pro!`,
+      html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2>You earned ${escapeHtml(monthLabel)}!</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>A friend you referred just subscribed to Karakeep Pro. We've added <strong>${escapeHtml(monthLabel)}</strong> to your subscription.</p>
+        ${formattedDate ? `<p>Your next renewal date is now <strong>${escapeHtml(formattedDate)}</strong>.</p>` : ""}
+        <p>
+          <a href="${subscriptionUrl}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">
+            View Subscription
+          </a>
+        </p>
+        <p>Thanks for spreading the word about Karakeep!</p>
+      </div>
+    `,
+      text: `
+Hi ${name},
+
+A friend you referred just subscribed to Karakeep Pro. We've added ${monthLabel} to your subscription.
+${formattedDate ? `\nYour next renewal date is now ${formattedDate}.\n` : ""}
+View your subscription: ${subscriptionUrl}
+
+Thanks for spreading the word about Karakeep!
+    `,
+    };
+
+    await transporter.sendMail(mailOptions);
+  },
+  { silentFail: true },
+);
 
 export const sendProblemReportEmail = withTracing(
   "sendProblemReportEmail",

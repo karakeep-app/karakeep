@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     options?: { enabled?: boolean };
   }[],
   push: vi.fn(),
-  pathname: "/dashboard/bookmarks",
+  pathname: "/dashboard",
   updateMutate: vi.fn(),
   updateMutateAsync: vi.fn(),
   deleteMutate: vi.fn(),
@@ -59,7 +59,6 @@ vi.mock("sonner", () => ({
 
 vi.mock("@karakeep/shared-react/hooks/bookmarks", () => ({
   useUpdateBookmark: () => ({
-    mutate: mocks.updateMutate,
     mutateAsync: mocks.updateMutateAsync,
     isPending: false,
   }),
@@ -72,6 +71,10 @@ vi.mock("@karakeep/shared-react/hooks/bookmarks", () => ({
     mutateAsync: mocks.recrawlMutateAsync,
     isPending: false,
   }),
+}));
+
+vi.mock("@karakeep/shared-react/hooks/optimistic-bookmarks", () => ({
+  useOptimisticUpdateBookmark: () => ({ mutate: mocks.updateMutate }),
 }));
 
 vi.mock("@karakeep/shared-react/hooks/lists", () => ({
@@ -142,7 +145,7 @@ describe("useBookmarkKeyboardNavigation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.hotkeys = [];
-    mocks.pathname = "/dashboard/bookmarks";
+    mocks.pathname = "/dashboard";
     mocks.updateMutateAsync.mockImplementation((input) =>
       Promise.resolve({ id: input.bookmarkId, ...input }),
     );

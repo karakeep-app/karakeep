@@ -31,8 +31,8 @@ const fullTitle = title ? `${title} | Karakeep` : DEFAULT_TITLE;
 const canonicalPath = `${Astro.url.pathname.replace(/\/+$/, "")}/`;
 const url = `${BASE_URL}${canonicalPath}`;
 
-const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.jpg`;
-const OG_IMAGE_SQUARE = `${BASE_URL}/og-image-square.jpg`;
+const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image-v2.jpg`;
+const OG_IMAGE_SQUARE = `${BASE_URL}/og-image-square-v2.jpg`;
 const DEFAULT_OG_IMAGE_ALT =
   "Karakeep, the Bookmark Everything App, with bookmarks tagged by AI";
 const OG_IMAGE = Astro.props.image ?? DEFAULT_OG_IMAGE;

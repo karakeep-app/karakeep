@@ -5,7 +5,7 @@ import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "@/lib/i18n/client";
 import { canGoBackInApp } from "@/lib/utils";
 
-import { useDeleteBookmark } from "@karakeep/shared-react/hooks//bookmarks";
+import { useDeleteBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -67,7 +67,7 @@ export default function DeleteBookmarkConfirmationDialog({
         if (canGoBackInApp()) {
           router.back();
         } else {
-          router.push("/dashboard/bookmarks");
+          router.push("/dashboard");
         }
       }
     },

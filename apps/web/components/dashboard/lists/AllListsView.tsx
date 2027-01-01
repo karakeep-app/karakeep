@@ -196,9 +196,12 @@ export default function AllListsView({
   });
   const lists = augmentBookmarkListsWithInitialData(listsData, initialData);
 
-  // Check if there are any shared lists
+  // Check if there are any shared lists that aren't nested under the user's
+  // own lists
   const hasSharedLists = useMemo(() => {
-    return lists.data.some((list) => list.userRole !== "owner");
+    return lists.data.some(
+      (list) => list.userRole !== "owner" && !list.parentId,
+    );
   }, [lists.data]);
 
   const hasOwnedLists = useMemo(() => {

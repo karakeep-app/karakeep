@@ -15,6 +15,7 @@ export const zAdminUserSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: z.enum(["user", "admin"]).nullable(),
+  blocked: z.boolean(),
   bookmarkQuota: z.number().nullable(),
   storageQuota: z.number().nullable(),
 });
@@ -27,6 +28,7 @@ export const zAdminGetUserSchema = z.union([
 export const updateUserSchema = z.object({
   userId: z.string(),
   role: z.enum(["user", "admin"]).optional(),
+  blocked: z.boolean().optional(),
   bookmarkQuota: z.number().int().min(0).nullable().optional(),
   storageQuota: z.number().int().min(0).nullable().optional(),
   browserCrawlingEnabled: z.boolean().nullable().optional(),

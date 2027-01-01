@@ -53,6 +53,7 @@ export function buildApiHeaders(
   customHeaders: Record<string, string> = {},
 ): Record<string, string> {
   return {
+    "X-Karakeep-Client": "mobile",
     ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     ...customHeaders,
   };

@@ -377,11 +377,14 @@ describe("Tags Routes", () => {
         expect(humanTags.tags[0].name).toBe("human-tag");
       });
 
-      test<CustomTestContext>("none (unused tags)", async ({ apiCallers }) => {
+      test<CustomTestContext>("none (unused tags)", async ({
+        apiCallers,
+        db,
+      }) => {
         const tagsApi = apiCallers[0].tags;
         const bookmarksApi = apiCallers[0].bookmarks;
 
-        // Create a used tag
+        // Create a human-used tag and an ai-used tag
         const bookmark = await bookmarksApi.createBookmark({
           url: "https://example.com/used",
           type: BookmarkTypes.LINK,
@@ -393,9 +396,17 @@ describe("Tags Routes", () => {
           detach: [],
         });
 
-        // Create unused tags
+        const aiUsedTag = await tagsApi.create({ name: "ai-used-tag" });
+        await db.insert(tagsOnBookmarks).values({
+          bookmarkId: bookmark.id,
+          tagId: aiUsedTag.id,
+          attachedBy: "ai",
+        });
+
+        // Create unused tags (and one belonging to another user)
         await tagsApi.create({ name: "unused-tag-1" });
         await tagsApi.create({ name: "unused-tag-2" });
+        await apiCallers[1].tags.create({ name: "other-user-unused" });
 
         const unusedTags = await tagsApi.list({ attachedBy: "none" });
         expect(unusedTags.tags.length).toBe(2);
@@ -404,6 +415,127 @@ describe("Tags Routes", () => {
         expect(tagNames).toContain("unused-tag-1");
         expect(tagNames).toContain("unused-tag-2");
         expect(tagNames).not.toContain("used-tag");
+        expect(tagNames).not.toContain("ai-used-tag");
+        expect(tagNames).not.toContain("other-user-unused");
+        for (const tag of unusedTags.tags) {
+          expect(tag.numBookmarks).toBe(0);
+          expect(tag.numBookmarksByAttachedType).toEqual({ ai: 0, human: 0 });
+        }
+      });
+
+      test<CustomTestContext>("none (unused tags) with search, sorting, ids, and pagination", async ({
+        apiCallers,
+      }) => {
+        const tagsApi = apiCallers[0].tags;
+        const bookmarksApi = apiCallers[0].bookmarks;
+
+        const bookmark = await bookmarksApi.createBookmark({
+          url: "https://example.com/unused-combo",
+          type: BookmarkTypes.LINK,
+        });
+        const usedAttachment = await bookmarksApi.updateTags({
+          bookmarkId: bookmark.id,
+          attach: [{ tagName: "rust-used" }],
+          detach: [],
+        });
+        const usedTagId = usedAttachment.attached[0];
+
+        const tExact = await tagsApi.create({ name: "Rust" });
+        const tPrefixShort = await tagsApi.create({ name: "rustlang" });
+        const tPrefixLong = await tagsApi.create({ name: "rust-programming" });
+        const tSub = await tagsApi.create({ name: "my-rust" });
+        const tOther = await tagsApi.create({ name: "alpha" });
+
+        // Sort by name (case-insensitive) with pagination
+        const namePage0 = await tagsApi.list({
+          attachedBy: "none",
+          sortBy: "name",
+          limit: 2,
+          cursor: { page: 0 },
+        });
+        expect(namePage0.tags.map((t) => t.name)).toEqual(["alpha", "my-rust"]);
+        expect(namePage0.nextCursor).toEqual({ page: 1 });
+
+        const namePage1 = await tagsApi.list({
+          attachedBy: "none",
+          sortBy: "name",
+          limit: 2,
+          cursor: namePage0.nextCursor!,
+        });
+        expect(namePage1.tags.map((t) => t.name)).toEqual([
+          "Rust",
+          "rust-programming",
+        ]);
+        expect(namePage1.nextCursor).toEqual({ page: 2 });
+
+        const namePage2 = await tagsApi.list({
+          attachedBy: "none",
+          sortBy: "name",
+          limit: 2,
+          cursor: namePage1.nextCursor!,
+        });
+        expect(namePage2.tags.map((t) => t.name)).toEqual(["rustlang"]);
+        expect(namePage2.nextCursor).toBeNull();
+
+        // Sort by usage with pagination covers all 5 unused tags stably with no duplicates
+        const usageSeen: string[] = [];
+        let cursor: { page: number } | null | undefined = { page: 0 };
+        while (cursor) {
+          const page = await tagsApi.list({
+            attachedBy: "none",
+            sortBy: "usage",
+            limit: 2,
+            cursor,
+          });
+          for (const tag of page.tags) {
+            expect(tag.numBookmarks).toBe(0);
+            expect(tag.numBookmarksByAttachedType).toEqual({ ai: 0, human: 0 });
+            usageSeen.push(tag.id);
+          }
+          cursor = page.nextCursor;
+        }
+        expect(new Set(usageSeen)).toEqual(
+          new Set([
+            tExact.id,
+            tPrefixShort.id,
+            tPrefixLong.id,
+            tSub.id,
+            tOther.id,
+          ]),
+        );
+        expect(usageSeen.length).toBe(5);
+
+        // Search + relevance sorting + pagination (excludes matching used tag)
+        const relPage0 = await tagsApi.list({
+          attachedBy: "none",
+          nameContains: "rust",
+          sortBy: "relevance",
+          limit: 2,
+          cursor: { page: 0 },
+        });
+        expect(relPage0.tags.map((t) => t.name)).toEqual(["Rust", "rustlang"]);
+        expect(relPage0.nextCursor).toEqual({ page: 1 });
+
+        const relPage1 = await tagsApi.list({
+          attachedBy: "none",
+          nameContains: "rust",
+          sortBy: "relevance",
+          limit: 2,
+          cursor: relPage0.nextCursor!,
+        });
+        expect(relPage1.tags.map((t) => t.name)).toEqual([
+          "rust-programming",
+          "my-rust",
+        ]);
+        expect(relPage1.nextCursor).toBeNull();
+
+        // ids filter excludes used tags even when their ID is explicitly passed
+        const byIds = await tagsApi.list({
+          attachedBy: "none",
+          ids: [usedTagId, tExact.id, tOther.id],
+          sortBy: "name",
+        });
+        expect(byIds.tags.map((t) => t.id)).toEqual([tOther.id, tExact.id]);
       });
 
       test<CustomTestContext>("ai tags", async ({ apiCallers, db }) => {

@@ -32,8 +32,6 @@ export function useSession() {
       apiKey: undefined,
       apiKeyId: undefined,
     });
-    queryClient.clear();
-    clearPersistedCache();
     clearOfflineLibrary();
     clearOfflineDownloadStorage();
     // After clearing: it notifies the download status screen, which reloads
@@ -42,6 +40,10 @@ export function useSession() {
     // Queued under this sign-in, which the next one must not send. Cleared
     // once the key is gone, so a save failing in between can't queue after.
     await signedOut;
+    // Only now that the signed in screens are gone: while mounted, they put
+    // what they show back into the cache.
+    queryClient.clear();
+    clearPersistedCache();
     clearPendingBookmarks();
   }, [deleteKey, queryClient, settings, setSettings]);
 

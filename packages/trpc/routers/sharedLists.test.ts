@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 
+import { bookmarkLists } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -1433,6 +1435,270 @@ describe("Shared Lists", () => {
           listId: list.id,
         }),
       ).rejects.toThrow("List not found");
+    });
+  });
+
+  describe("Collaborator's Hierarchy", () => {
+    test<CustomTestContext>("should let a collaborator nest a shared list under their own list", async ({
+      apiCallers,
+    }) => {
+      const ownerApi = apiCallers[0];
+      const collaboratorApi = apiCallers[1];
+
+      const ownerParent = await ownerApi.lists.create({
+        name: "Owner Parent",
+        icon: "📁",
+        type: "manual",
+      });
+      const list = await ownerApi.lists.create({
+        name: "Shared List",
+        icon: "📚",
+        type: "manual",
+        parentId: ownerParent.id,
+      });
+      await addAndAcceptCollaborator(
+        ownerApi,
+        collaboratorApi,
+        list.id,
+        "editor",
+      );
+
+      // The owner's hierarchy isn't exposed to the collaborator
+      expect(
+        (await collaboratorApi.lists.get({ listId: list.id })).parentId,
+      ).toBeNull();
+
+      const collaboratorParent = await collaboratorApi.lists.create({
+        name: "My Folder",
+        icon: "📁",
+        type: "manual",
+      });
+      const edited = await collaboratorApi.lists.edit({
+        listId: list.id,
+        parentId: collaboratorParent.id,
+      });
+      expect(edited.parentId).toBe(collaboratorParent.id);
+      expect(edited.name).toBe("Shared List");
+
+      const { lists } = await collaboratorApi.lists.list();
+      expect(lists.find((l) => l.id === list.id)?.parentId).toBe(
+        collaboratorParent.id,
+      );
+      expect(
+        (await collaboratorApi.lists.get({ listId: list.id })).parentId,
+      ).toBe(collaboratorParent.id);
+
+      const bookmark = await collaboratorApi.bookmarks.createBookmark({
+        type: BookmarkTypes.TEXT,
+        text: "Collaborator bookmark",
+      });
+      await collaboratorApi.lists.addToList({
+        listId: list.id,
+        bookmarkId: bookmark.id,
+      });
+      const { lists: bookmarkLists } =
+        await collaboratorApi.lists.getListsOfBookmark({
+          bookmarkId: bookmark.id,
+        });
+      expect(bookmarkLists.find((l) => l.id === list.id)?.parentId).toBe(
+        collaboratorParent.id,
+      );
+
+      await collaboratorApi.lists.edit({ listId: list.id, parentId: null });
+      expect(
+        (await collaboratorApi.lists.get({ listId: list.id })).parentId,
+      ).toBeNull();
+
+      // The owner's placement is untouched
+      expect((await ownerApi.lists.get({ listId: list.id })).parentId).toBe(
+        ownerParent.id,
+      );
+    });
+
+    test<CustomTestContext>("should only allow nesting under the collaborator's own lists", async ({
+      apiCallers,
+    }) => {
+      const ownerApi = apiCallers[0];
+      const collaboratorApi = apiCallers[1];
+
+      const list = await ownerApi.lists.create({
+        name: "Shared List",
+        icon: "📚",
+        type: "manual",
+      });
+      const otherShared = await ownerApi.lists.create({
+        name: "Other Shared List",
+        icon: "📚",
+        type: "manual",
+      });
+      await addAndAcceptCollaborator(
+        ownerApi,
+        collaboratorApi,
+        list.id,
+        "editor",
+      );
+      await addAndAcceptCollaborator(
+        ownerApi,
+        collaboratorApi,
+        otherShared.id,
+        "editor",
+      );
+      const collaboratorList = await collaboratorApi.lists.create({
+        name: "My Folder",
+        icon: "📁",
+        type: "manual",
+      });
+
+      // Not under another shared list
+      await expect(
+        collaboratorApi.lists.edit({
+          listId: list.id,
+          parentId: otherShared.id,
+        }),
+      ).rejects.toThrow("Parent list not found");
+      // Shared lists can't be parents of the collaborator's own lists either
+      await expect(
+        collaboratorApi.lists.edit({
+          listId: collaboratorList.id,
+          parentId: list.id,
+        }),
+      ).rejects.toThrow("Parent list not found");
+      expect(
+        (await collaboratorApi.lists.get({ listId: list.id })).parentId,
+      ).toBeNull();
+    });
+
+    test.for(["viewer", "editor"] as const)(
+      "should only let a %s change the parent",
+      async (role, context) => {
+        const [ownerApi, collaboratorApi] = (
+          context as unknown as CustomTestContext
+        ).apiCallers;
+        const list = await ownerApi.lists.create({
+          name: "Shared List",
+          description: "Description",
+          icon: "📚",
+          type: "manual",
+        });
+        await addAndAcceptCollaborator(
+          ownerApi,
+          collaboratorApi,
+          list.id,
+          role,
+        );
+        const parent = await collaboratorApi.lists.create({
+          name: "My Folder",
+          icon: "📁",
+          type: "manual",
+        });
+        const before = await ownerApi.lists.get({ listId: list.id });
+
+        for (const edit of [
+          { name: "Renamed" },
+          { description: null },
+          { icon: "🔥" },
+          { query: "is:fav" },
+          { public: true },
+          { public: false },
+        ]) {
+          await expect(
+            collaboratorApi.lists.edit({
+              listId: list.id,
+              parentId: parent.id,
+              ...edit,
+            }),
+          ).rejects.toThrow();
+        }
+
+        expect(await ownerApi.lists.get({ listId: list.id })).toEqual(before);
+        expect(
+          (await collaboratorApi.lists.get({ listId: list.id })).parentId,
+        ).toBeNull();
+      },
+    );
+
+    test<CustomTestContext>("should not create cycles through legacy parent links", async ({
+      apiCallers,
+      db,
+    }) => {
+      const [ownerApi, collaboratorApi] = apiCallers;
+      const shared = await ownerApi.lists.create({
+        name: "Shared List",
+        icon: "📚",
+        type: "manual",
+      });
+      await addAndAcceptCollaborator(
+        ownerApi,
+        collaboratorApi,
+        shared.id,
+        "editor",
+      );
+      const legacy = await collaboratorApi.lists.create({
+        name: "Legacy",
+        icon: "📁",
+        type: "manual",
+      });
+      const top = await collaboratorApi.lists.create({
+        name: "Top",
+        icon: "📁",
+        type: "manual",
+      });
+      // Simulate a parent link that predates the validation
+      await db
+        .update(bookmarkLists)
+        .set({ parentId: shared.id })
+        .where(eq(bookmarkLists.id, legacy.id));
+
+      await expect(
+        collaboratorApi.lists.edit({ listId: shared.id, parentId: legacy.id }),
+      ).rejects.toThrow("can't be nested under one of its descendants");
+
+      // top > shared > legacy, so top can't move under legacy either
+      await collaboratorApi.lists.edit({
+        listId: shared.id,
+        parentId: top.id,
+      });
+      await expect(
+        collaboratorApi.lists.edit({ listId: top.id, parentId: legacy.id }),
+      ).rejects.toThrow("can't be nested under one of its descendants");
+    });
+
+    test<CustomTestContext>("should keep the shared list when its parent is deleted", async ({
+      apiCallers,
+    }) => {
+      const ownerApi = apiCallers[0];
+      const collaboratorApi = apiCallers[1];
+
+      const list = await ownerApi.lists.create({
+        name: "Shared List",
+        icon: "📚",
+        type: "manual",
+      });
+      await addAndAcceptCollaborator(
+        ownerApi,
+        collaboratorApi,
+        list.id,
+        "viewer",
+      );
+      const collaboratorParent = await collaboratorApi.lists.create({
+        name: "My Folder",
+        icon: "📁",
+        type: "manual",
+      });
+      await collaboratorApi.lists.edit({
+        listId: list.id,
+        parentId: collaboratorParent.id,
+      });
+
+      await collaboratorApi.lists.delete({
+        listId: collaboratorParent.id,
+        deleteChildren: true,
+      });
+
+      const shared = await collaboratorApi.lists.get({ listId: list.id });
+      expect(shared.parentId).toBeNull();
+      expect(shared.userRole).toBe("viewer");
+      expect((await ownerApi.lists.get({ listId: list.id })).id).toBe(list.id);
     });
   });
 

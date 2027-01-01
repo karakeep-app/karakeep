@@ -76,7 +76,7 @@ if (serverConfig.tracing.enabled) {
 app.use(
   cors({
     origin: "*",
-    allowHeaders: ["Authorization", "Content-Type"],
+    allowHeaders: ["Authorization", "Content-Type", "X-Karakeep-Client"],
     credentials: true,
   }),
 );

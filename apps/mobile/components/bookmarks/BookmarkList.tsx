@@ -1,4 +1,5 @@
 import { use, useEffect, useRef } from "react";
+import type { ComponentProps } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,12 +11,14 @@ import {
   FlatList as GestureFlatList,
   RefreshControl,
 } from "react-native-gesture-handler";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import EmptyState from "@/components/ui/EmptyState";
+import { stopSelecting, useIsSelecting } from "@/lib/bulkSelection";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { getGridColumns, useContainerWidth } from "@/lib/responsive";
 import useAppSettings from "@/lib/settings";
 import { useMutationState } from "@tanstack/react-query";
-import { useScrollToTop } from "expo-router";
+import { useRoute, useScrollToTop } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import type { LucideIcon } from "lucide-react-native";
 import { Bookmark } from "lucide-react-native";
@@ -24,11 +27,14 @@ import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 
 import BookmarkCard from "./BookmarkCard";
+import BulkActionBar from "./BulkActionBar";
 
 const HORIZONTAL_MARGIN = 16;
 const GAP = 10;
 // Leaves the last card's actions clear of the Android add button.
 const BOTTOM_PADDING = Platform.OS === "android" ? 96 : 24;
+// And of the bulk action bar.
+const SELECTING_BOTTOM_PADDING = 170;
 const NO_SCROLL_TARGET = { current: null };
 
 export interface BookmarkListEmptyState {
@@ -37,6 +43,26 @@ export interface BookmarkListEmptyState {
   subtitle: string;
   actionLabel?: string;
   onAction?: () => void;
+}
+
+/** Fades a card out when it leaves the list, as the ones below it move up. */
+function AnimatedCell({
+  children,
+  style,
+  onLayout,
+  onFocusCapture,
+}: ComponentProps<typeof Animated.View>) {
+  return (
+    <Animated.View
+      style={style}
+      onLayout={onLayout}
+      onFocusCapture={onFocusCapture}
+      layout={LinearTransition.duration(200)}
+      exiting={FadeOut.duration(150)}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 export default function BookmarkList({
@@ -95,6 +121,9 @@ export default function BookmarkList({
       });
     }
   }, [saveIds]);
+  const { key: screen } = useRoute();
+  const isSelecting = useIsSelecting();
+  useEffect(() => () => stopSelecting(screen), [screen]);
   const { width: containerWidth, onLayout } = useContainerWidth();
   const { numColumns, columnWidth } = getGridColumns({
     containerWidth,
@@ -121,7 +150,9 @@ export default function BookmarkList({
         contentContainerStyle={{
           gap: GAP,
           marginHorizontal: HORIZONTAL_MARGIN,
-          paddingBottom: BOTTOM_PADDING,
+          paddingBottom: isSelecting
+            ? SELECTING_BOTTOM_PADDING
+            : BOTTOM_PADDING,
         }}
         renderItem={(b) =>
           numColumns > 1 ? (
@@ -141,6 +172,8 @@ export default function BookmarkList({
             onAction={emptyState?.onAction}
           />
         }
+        // Rows of several cards don't keep their identity when one leaves.
+        CellRendererComponent={numColumns > 1 ? undefined : AnimatedCell}
         data={bookmarks}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
@@ -158,6 +191,7 @@ export default function BookmarkList({
           )
         }
       />
+      {isSelecting && <BulkActionBar bookmarks={bookmarks} />}
     </View>
   );
 }

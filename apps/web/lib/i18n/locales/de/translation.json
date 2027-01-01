@@ -405,7 +405,7 @@
           },
           "lists": {
             "label": "Listen",
-            "description": "Verwalten Sie Listen und Listenmitgliedschaften."
+            "description": "Listen und Listenmitgliedschaften verwalten. Für das Teilen und für smarte Listen ist zusätzlich Lesezugriff auf Lesezeichen nötig."
           },
           "prompts": {
             "label": "Prompts",
@@ -445,11 +445,11 @@
           },
           "subscriptions": {
             "label": "Admin: Abonnements",
-            "description": "Verwalten Sie die Abonnementstufen der Benutzer."
+            "description": "Abonnementstufen der Benutzer verwalten."
           }
         },
         "scopes": "Berechtigungen",
-        "choose_at_least_one": "Wählen Sie mindestens eine Berechtigung aus oder wählen Sie den Vollzugriff.",
+        "choose_at_least_one": "Wähle mindestens eine Berechtigung oder den Vollzugriff aus.",
         "access": {
           "none": "Keine",
           "read": "Lesen",
@@ -461,7 +461,7 @@
         },
         "limited_scopes": {
           "label": "Eingeschränkte Berechtigungen",
-          "description": "Wählen Sie die Ressourcentypen aus, auf die dieser Schlüssel zugreifen kann."
+          "description": "Wähle die Ressourcentypen aus, auf die dieser Schlüssel zugreifen kann."
         }
       },
       "no_keys": "Noch keine API-Schlüssel",
@@ -475,6 +475,18 @@
       "key_shown_once": "Du wirst diesen Schlüssel nicht noch einmal sehen können.",
       "copy_failed": "Der Schlüssel konnte nicht kopiert werden. Browser erlauben das Kopieren nur auf https-Seiten, markiere ihn also und kopiere ihn selbst.",
       "your_key": "Dein API-Schlüssel"
+    },
+    "connected_apps": {
+      "connected_apps": "Verbundene Apps",
+      "page_description": "Apps, die auf dein Karakeep-Konto zugreifen können.",
+      "no_apps": "Keine verbundenen Apps",
+      "no_apps_description": "Apps, denen du Zugriff auf dein Konto erlaubst, erscheinen hier.",
+      "website": "Website",
+      "connected": "Verbunden am",
+      "disconnect": "Trennen",
+      "disconnect_title": "App trennen?",
+      "disconnect_description": "„{{name}}“ verliert sofort den Zugriff auf dein Konto. Um die App wieder zu nutzen, verbinde sie von der App aus erneut.",
+      "disconnected": "App getrennt"
     },
     "broken_links": {
       "broken_links": "Defekte Links",
@@ -748,11 +760,31 @@
       "per_month": "Monat",
       "per_year": "Jahr",
       "excl_vat": "zzgl. MwSt.",
-      "yearly_savings": "Sparen Sie {{percent}}%",
+      "yearly_savings": "Spare {{percent}}%",
       "pro_feature_bookmarks": "50.000 Lesezeichen",
       "pro_feature_storage": "50 GB Speicherplatz",
       "pro_feature_ai_tagging": "KI-gestützte Verschlagwortung",
-      "pro_feature_full_text_search": "Volltextsuche"
+      "pro_feature_full_text_search": "Volltextsuche",
+      "referrals": {
+        "title": "Freunde werben",
+        "description": "Teile deinen Empfehlungslink. Wenn jemand aus deinem Freundeskreis den kostenpflichtigen Tarif abonniert, wird deinem Abonnement nach {{days}} Tagen 1 Gratismonat gutgeschrieben.",
+        "description_short": "Teile deinen Empfehlungslink und erhalte Gratismonate, wenn Freunde ein Abonnement abschließen.",
+        "your_link": "Dein Empfehlungslink",
+        "copy_link": "Link kopieren",
+        "copied": "Kopiert",
+        "link_copied": "Empfehlungslink in die Zwischenablage kopiert",
+        "free_months_earned": "Erhaltene Gratismonate",
+        "pending_referrals": "Ausstehend",
+        "ineligible_free": "Abonniere den kostenpflichtigen Tarif, um deinen Empfehlungslink zu bekommen und Gratismonate zu erhalten.",
+        "ineligible_in_app": "Empfehlungslinks gibt es derzeit nur für Abonnements, die über das Web abgerechnet werden.",
+        "ineligible_custom_tier": "Für individuelle Tarife gibt es keine Empfehlungsprämien.",
+        "ineligible_payment_failed": "Aktualisiere deine Zahlungsmethode, um die Empfehlungsprämien wieder zu aktivieren.",
+        "ineligible_canceled": "Schließe wieder ein Abonnement ab, um deinen Empfehlungslink zu reaktivieren und Gratismonate zu erhalten.",
+        "invite_page_title": "Du bist zu Karakeep eingeladen",
+        "invite_page_description": "Die App, mit der du alles als Lesezeichen speichern kannst, mit KI-Tagging und Volltextsuche.",
+        "invite_page_cta": "Weiter zur Registrierung",
+        "signup_referred_notice": "Du wurdest von einer befreundeten Person empfohlen."
+      }
     },
     "import_sessions": {
       "title": "Import-Sitzungen",
@@ -1012,6 +1044,9 @@
       "delete_user_confirm_description": "„{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
       "unlimited": "Unbegrenzt",
       "edit_user": "Benutzer bearbeiten",
+      "blocked": "Gesperrt",
+      "block_user": "Benutzer sperren",
+      "block_user_description": "Meldet den Benutzer ab und deaktiviert Anmeldung, API-Schlüssel und verbundene Apps, bis du die Sperre aufhebst. Die Daten bleiben erhalten.",
       "bookmark_quota": "Lesezeichen-Kontingent",
       "storage_quota_bytes": "Speicherkontingent (Bytes)"
     },
@@ -1078,6 +1113,20 @@
       "email_address": "E-Mail-Adresse",
       "send_invitation": "Einladung senden",
       "revoke_confirmation": "Einladung für {{email}} zurückziehen? Dies kann nicht rückgängig gemacht werden."
+    },
+    "misconfigurations": {
+      "title": "Empfohlene Einstellungen",
+      "description": "Einstellungen, die wir für den Betrieb dieses Servers empfehlen.",
+      "notice_one": "{{count}} empfohlene Einstellung ist auf diesem Server nicht eingerichtet.",
+      "notice_other": "{{count}} empfohlene Einstellungen sind auf diesem Server nicht eingerichtet.",
+      "review": "Prüfen",
+      "all_set": "Alle empfohlenen Einstellungen sind eingerichtet.",
+      "how_to_fix": "Setze diese Umgebungsvariable und starte den Server neu:",
+      "learn_more": "Mehr erfahren",
+      "db_wal_mode": {
+        "title": "WAL-Modus der Datenbank",
+        "description": "Der WAL-Modus macht die Datenbank schneller und erlaubt Lesezugriffe, während geschrieben wird. Aktiviere ihn, außer die Datenbank liegt auf einem Netzlaufwerk."
+      }
     }
   },
   "options": {
@@ -1092,8 +1141,20 @@
   },
   "lists": {
     "all_lists": "Alle Listen",
+    "sort": "Listen sortieren",
+    "order": {
+      "asc": "Name A–Z",
+      "desc": "Name Z–A",
+      "count": "Meiste Lesezeichen",
+      "custom": "Eigene Reihenfolge…"
+    },
+    "move_up": "{{list}} nach oben verschieben",
+    "move_down": "{{list}} nach unten verschieben",
+    "done": "Fertig",
     "favourites": "Favoriten",
     "new_list": "Neue Liste",
+    "create_new": "Neue Liste erstellen",
+    "create_named": "„{{name}}“ erstellen",
     "new_nested_list": "Neue verschachtelte Liste",
     "edit_list": "Liste bearbeiten",
     "parent_list": "Übergeordnete Liste",
@@ -1134,6 +1195,7 @@
       "view": "Mitarbeiter anzeigen",
       "collaborators": "Mitarbeiter",
       "add": "Mitarbeiter hinzufügen",
+      "added_by": "Hinzugefügt von {{name}}",
       "current": "Aktuelle Mitarbeiter",
       "enter_email": "E-Mail-Adresse eingeben",
       "please_enter_email": "Bitte gib eine E-Mail-Adresse ein",
@@ -1220,6 +1282,8 @@
     },
     "choose_icon": "Symbol auswählen",
     "clear_parent": "Übergeordnete Liste entfernen",
+    "change_parent": "Übergeordnete Liste ändern",
+    "change_parent_description": "Das ändert nur, wo die Liste bei dir angezeigt wird.",
     "create_list": "Liste erstellen",
     "icon_label": "Symbol",
     "name_placeholder": "Listenname",
@@ -1282,7 +1346,7 @@
     "add_tag": "+ Tag hinzufügen",
     "rename_tag": "Tag umbenennen",
     "items_count": "{{count}} Elemente",
-    "attached_by_you": "{{count}} von Ihnen",
+    "attached_by_you": "{{count}} von dir",
     "attached_by_ai": "{{count}} von KI"
   },
   "preview": {
@@ -1331,6 +1395,7 @@
     "lists_search": "Listen durchsuchen…",
     "lists_none_found": "Keine Listen gefunden",
     "renderer_error": "Darstellungsfehler",
+    "tweet_unavailable": "Dieser Beitrag ist auf X nicht verfügbar.",
     "upload_file": "Datei hochladen",
     "saved": "Gespeichert",
     "saving": "Wird gespeichert…",
@@ -1459,6 +1524,7 @@
       "deleted": "Anhang gelöscht"
     },
     "bookmarks": {
+      "saved": "Lesezeichen gespeichert",
       "updated": "Lesezeichen aktualisiert",
       "deleted": "Lesezeichen gelöscht",
       "refetch": "Erneuter Abruf in die Warteschlange gestellt",
@@ -1494,6 +1560,12 @@
       "updated": "Tag aktualisiert",
       "failed_to_update": "Fehler beim Aktualisieren des Tags"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Du hast dein {{count, number}} kostenloses Lesezeichen aufgebraucht",
+    "free_used_other": "Du hast deine {{count, number}} kostenlosen Lesezeichen aufgebraucht",
+    "reached": "Du hast dein Limit von {{quota, number}} Lesezeichen erreicht",
+    "upgrade": "Upgrade"
   },
   "cleanups": {
     "cleanups": "Bereinigungen",
@@ -1614,14 +1686,17 @@
     "is_from_source": "Quelle ist",
     "is_not_from_source": "Quelle ist nicht",
     "mode_label": "Suchmodus",
-    "mode_label_description": "Wählen Sie aus, wie Karakeep passende Lesezeichen findet.",
+    "mode_label_description": "Wähle aus, wie Karakeep passende Lesezeichen findet.",
     "mode_keyword": "Stichwort",
     "mode_keyword_description": "Exakte Wörter in Titeln, Inhalten, URLs und Notizen abgleichen. Nahezu sofort.",
     "mode_hybrid": "Hybrid",
     "mode_hybrid_description": "Kombiniert exakte Treffer mit verwandten Konzepten für die beste Balance. Langsamer als die Stichwortsuche.",
     "mode_semantic": "Semantisch",
-    "mode_semantic_description": "Finden Sie konzeptionell ähnliche Lesezeichen, selbst ohne gemeinsame Wörter. Langsamer als die Stichwortsuche.",
+    "mode_semantic_description": "Finde konzeptionell ähnliche Lesezeichen, selbst ohne gemeinsame Wörter. Langsamer als die Stichwortsuche.",
     "short_placeholder": "Suchen…",
+    "in_collection": "In {{name}} suchen",
+    "in_shared_list": "Deine Lesezeichen in {{name}} durchsuchen",
+    "search_all": "Alle Lesezeichen durchsuchen",
     "query_language_help": "Hilfe zur Suchsprache",
     "not_configured_title": "Die Suche ist auf diesem Server nicht konfiguriert",
     "not_configured_description": "Die Volltextsuche benötigt Meilisearch. Setze MEILI_ADDR in der Serverkonfiguration, um sie zu aktivieren.",
@@ -1630,7 +1705,7 @@
     "unavailable_browse": "Du kannst deine Tags und Listen trotzdem durchstöbern.",
     "keyword_placeholder": "Suche in Titeln, Texten, URLs und Tags…",
     "hybrid_placeholder": "Suche nach Wörtern oder Bedeutung…",
-    "semantic_placeholder": "Beschreiben Sie, woran Sie sich erinnern…"
+    "semantic_placeholder": "Beschreibe, woran du dich erinnerst…"
   },
   "bookmark_editor": {
     "subtitle": "Aktualisiere die mit diesem Lesezeichen gespeicherten Details.",
@@ -1812,5 +1887,54 @@
     "go_back": "Zurück",
     "go_home": "Zur Startseite",
     "try_again": "Erneut versuchen"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} autorisieren",
+    "wants_access": "{{client}} möchte auf dein Karakeep-Konto ({{email}}) zugreifen.",
+    "this_will_allow": "Damit erlaubst du Folgendes:",
+    "permissions": {
+      "karakeep": "Deine Lesezeichen, Listen, Tags und Markierungen lesen und ändern sowie die angehängten Dateien ansehen",
+      "profile": "Deinen Namen und dein Profilbild sehen",
+      "email": "Deine E-Mail-Adresse sehen",
+      "offline_access": "Verbunden bleiben, ohne dass du dich erneut anmelden musst"
+    },
+    "application": "Anwendung: {{uri}}",
+    "redirect_to": "Du wirst zurückgeleitet zu: {{host}}",
+    "trust_warning": "Erlaube nur Anwendungen, denen du vertraust.",
+    "allow": "Erlauben",
+    "allowing": "Wird erlaubt...",
+    "deny": "Ablehnen",
+    "denying": "Wird abgelehnt...",
+    "invalid_request": "Ungültige Anfrage",
+    "invalid_request_description": "Diese Autorisierungsanfrage ist ungültig oder abgelaufen. Beginne noch einmal in der Anwendung, die dich hierher geleitet hat."
+  },
+  "onboarding": {
+    "title": "So funktioniert Karakeep",
+    "back": "Zurück",
+    "continue": "Weiter",
+    "add_bookmark": "Beispiel-Lesezeichen hinzufügen",
+    "page_label": "Seite {{page}} von {{total}}",
+    "save_title": "Behalte, was du findest",
+    "save_body": "Speichere Links, Notizen, Fotos und PDFs an einem Ort, griffbereit, wenn du sie brauchst.",
+    "auto_tags_title": "Tags kommen automatisch",
+    "auto_tags_body": "Die KI liest, was du speicherst, und taggt es nach Thema. Du kannst Tags weiterhin selbst hinzufügen oder entfernen.",
+    "tags_title": "Nach Thema taggen",
+    "tags_body": "Tags sagen, worum es in einem Lesezeichen geht. Mit aktiviertem KI-Tagging fügt Karakeep sie für dich hinzu.",
+    "lists_title": "Listen bestimmst du selbst",
+    "lists_body": "Erstelle Listen für Reisen, Projekte oder Hobbys. Ein Lesezeichen kann in mehreren Listen gleichzeitig sein.",
+    "smart_lists_title": "Manuell oder smart",
+    "smart_lists_body": "Bei einer manuellen Liste wählst du aus, was hineinkommt. Eine smarte Liste füllt sich selbst mit allem, was zu einem Filter passt, z. B. #ramen.",
+    "apps_title": "Von überall speichern",
+    "apps_body": "Hol dir die mobile App und die Erweiterungen.",
+    "first_bookmark_title": "Sieh es in Aktion",
+    "first_bookmark_body": "Füge ein Beispiel-Lesezeichen hinzu und sieh zu, wie Karakeep die Seite für dich speichert.",
+    "first_bookmark_auto_tags_body": "Füge ein Beispiel-Lesezeichen hinzu und sieh zu, wie Karakeep die Seite für dich speichert und taggt.",
+    "sample_bookmark": "Die besten Ramen in Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "reisen",
+    "sample_tag_food": "essen",
+    "sample_list_trip": "Japanreise",
+    "sample_list_food": "Restauranttipps"
   }
 }

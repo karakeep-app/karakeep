@@ -395,12 +395,12 @@
             "description": "管理 RSS 饋送及相關饋送資料。"
           },
           "highlights": {
-            "label": "重點畫記",
-            "description": "管理儲存的書籤重點畫記。"
+            "label": "標記重點",
+            "description": "管理已儲存的書籤標記重點。"
           },
           "lists": {
             "label": "清單",
-            "description": "管理清單及其成員。"
+            "description": "管理清單及其成員。共用和智慧清單還需要書籤的讀取權限。"
           },
           "prompts": {
             "label": "提示詞",
@@ -471,6 +471,18 @@
       "key_shown_once": "您將無法再次查看此金鑰。",
       "copy_failed": "無法複製金鑰。瀏覽器僅允許在 https 頁面上複製，請自行選取並複製。",
       "your_key": "您的 API 金鑰"
+    },
+    "connected_apps": {
+      "connected_apps": "已連結的應用程式",
+      "page_description": "可以存取您 Karakeep 帳號的應用程式。",
+      "no_apps": "沒有已連結的應用程式",
+      "no_apps_description": "您允許存取帳號的應用程式會顯示在這裡。",
+      "website": "網站",
+      "connected": "連結時間",
+      "disconnect": "中斷連結",
+      "disconnect_title": "要中斷應用程式的連結嗎？",
+      "disconnect_description": "「{{name}}」會立即失去您帳號的存取權。若要再次使用，請從該應用程式重新連結。",
+      "disconnected": "已中斷應用程式的連結"
     },
     "webhooks": {
       "webhooks": "Webhook",
@@ -742,7 +754,27 @@
       "pro_feature_bookmarks": "50,000 個書籤",
       "pro_feature_storage": "50GB 儲存空間",
       "pro_feature_ai_tagging": "AI 驅動標籤",
-      "pro_feature_full_text_search": "全文檢索"
+      "pro_feature_full_text_search": "全文檢索",
+      "referrals": {
+        "title": "推薦好友",
+        "description": "分享您的推薦連結。好友訂閱付費方案後，{{days}} 天後您的訂閱就會免費延長 1 個月。",
+        "description_short": "分享您的推薦連結，好友訂閱後即可獲得免費月份。",
+        "your_link": "您的推薦連結",
+        "copy_link": "複製連結",
+        "copied": "已複製",
+        "link_copied": "推薦連結已複製到剪貼簿",
+        "free_months_earned": "已獲得的免費月數",
+        "pending_referrals": "等待中",
+        "ineligible_free": "訂閱付費方案即可取得推薦連結並獲得免費月份。",
+        "ineligible_in_app": "推薦連結目前僅適用於透過網頁付款的訂閱。",
+        "ineligible_custom_tier": "自訂方案不提供推薦獎勵。",
+        "ineligible_payment_failed": "請更新付款方式以重新啟用推薦獎勵。",
+        "ineligible_canceled": "重新訂閱即可重新啟用推薦連結並獲得免費月份。",
+        "invite_page_title": "您已受邀加入 Karakeep",
+        "invite_page_description": "什麼都能收藏的書籤應用程式，支援 AI 標籤和全文檢索。",
+        "invite_page_cta": "繼續註冊",
+        "signup_referred_notice": "您是由好友推薦而來。"
+      }
     },
     "import_sessions": {
       "title": "匯入工作階段",
@@ -1002,6 +1034,9 @@
       "delete_user_confirm_description": "要刪除「{{name}}」嗎？此動作無法復原。",
       "unlimited": "無限制",
       "edit_user": "編輯使用者",
+      "blocked": "已封鎖",
+      "block_user": "封鎖使用者",
+      "block_user_description": "將使用者登出，並在解除封鎖前停用其登入、API 金鑰和已連結的應用程式。使用者的資料會保留。",
       "bookmark_quota": "書籤配額",
       "storage_quota_bytes": "儲存空間配額（位元組）"
     },
@@ -1068,6 +1103,19 @@
       "email_address": "電子郵件地址",
       "send_invitation": "傳送邀請",
       "revoke_confirmation": "要撤銷給 {{email}} 的邀請嗎？此動作無法復原。"
+    },
+    "misconfigurations": {
+      "title": "建議設定",
+      "description": "我們建議用於執行此伺服器的設定。",
+      "notice_other": "此伺服器有 {{count}} 項建議設定尚未完成。",
+      "review": "查看",
+      "all_set": "所有建議設定皆已完成。",
+      "how_to_fix": "設定此環境變數並重新啟動伺服器：",
+      "learn_more": "了解更多",
+      "db_wal_mode": {
+        "title": "資料庫 WAL 模式",
+        "description": "WAL 模式可加快資料庫速度，並允許在寫入時同時讀取。除非資料庫位於網路磁碟機上，否則建議開啟。"
+      }
     }
   },
   "options": {
@@ -1082,8 +1130,20 @@
   },
   "lists": {
     "all_lists": "所有清單",
+    "sort": "排序清單",
+    "order": {
+      "asc": "名稱 A–Z",
+      "desc": "名稱 Z–A",
+      "count": "書籤最多",
+      "custom": "自訂順序…"
+    },
+    "move_up": "上移 {{list}}",
+    "move_down": "下移 {{list}}",
+    "done": "完成",
     "favourites": "最愛",
     "new_list": "新增清單",
+    "create_new": "建立新清單",
+    "create_named": "建立「{{name}}」",
     "new_nested_list": "新增巢狀清單",
     "search_query_help": "了解更多關於搜尋查詢語言的資訊。",
     "edit_list": "編輯清單",
@@ -1113,7 +1173,7 @@
     },
     "delete_list": {
       "title": "刪除清單",
-      "description": "刪除清單唔會刪除個清單入面嘅任何書籤。",
+      "description": "刪除清單不會刪除該清單中的任何書籤。",
       "delete_children": "一併刪除巢狀清單",
       "delete_children_description": "否則，巢狀清單會移至最上層。",
       "confirm": "要刪除 {{icon}} {{name}} 嗎？"
@@ -1124,6 +1184,7 @@
       "view": "檢視協作者",
       "collaborators": "協作者",
       "add": "新增協作者",
+      "added_by": "由 {{name}} 新增",
       "current": "目前的協作者",
       "enter_email": "輸入電子郵件地址",
       "please_enter_email": "請輸入電子郵件地址",
@@ -1210,6 +1271,8 @@
     },
     "choose_icon": "選擇圖示",
     "clear_parent": "清除上層清單",
+    "change_parent": "變更上層清單",
+    "change_parent_description": "這只會變更清單在您這裡的顯示位置。",
     "create_list": "建立清單",
     "icon_label": "圖示",
     "name_placeholder": "清單名稱",
@@ -1320,6 +1383,7 @@
     "lists_search": "搜尋清單…",
     "lists_none_found": "找不到清單",
     "renderer_error": "轉譯器錯誤",
+    "tweet_unavailable": "無法在 X 上查看此貼文。",
     "upload_file": "上傳檔案",
     "saved": "已儲存",
     "saving": "儲存中…",
@@ -1448,6 +1512,7 @@
       "deleted": "附件已刪除"
     },
     "bookmarks": {
+      "saved": "書籤已儲存",
       "updated": "書籤已更新",
       "deleted": "書籤已刪除",
       "refetch": "重新抓取已排入佇列",
@@ -1480,6 +1545,11 @@
       "updated": "標籤已更新",
       "failed_to_update": "無法更新標籤"
     }
+  },
+  "bookmark_limit": {
+    "free_used_other": "您已用完 {{count, number}} 個免費書籤",
+    "reached": "您已達到 {{quota, number}} 個書籤的上限",
+    "upgrade": "升級"
   },
   "cleanups": {
     "cleanups": "清理",
@@ -1570,6 +1640,9 @@
     "mode_semantic": "語義",
     "mode_semantic_description": "尋找概念相似的書籤，即使沒有共同的字詞。比關鍵字搜尋慢。",
     "short_placeholder": "搜尋…",
+    "in_collection": "在 {{name}} 中搜尋",
+    "in_shared_list": "在 {{name}} 中搜尋您的書籤",
+    "search_all": "搜尋所有書籤",
     "query_language_help": "搜尋查詢語法說明",
     "not_configured_title": "此伺服器尚未設定搜尋功能",
     "not_configured_description": "全文搜尋需要 Meilisearch。請在伺服器設定中設定 MEILI_ADDR 以啟用。",
@@ -1788,5 +1861,54 @@
     "go_back": "返回",
     "go_home": "回到首頁",
     "try_again": "再試一次"
+  },
+  "oauth": {
+    "authorize_client": "授權 {{client}}",
+    "wants_access": "{{client}} 想要存取您的 Karakeep 帳號（{{email}}）。",
+    "this_will_allow": "這將允許它：",
+    "permissions": {
+      "karakeep": "讀取及修改您的書籤、清單、標籤和標記重點，並檢視其附件",
+      "profile": "查看您的名稱和大頭貼",
+      "email": "查看您的電子郵件地址",
+      "offline_access": "保持連線，不需要您再次登入"
+    },
+    "application": "應用程式：{{uri}}",
+    "redirect_to": "您將返回：{{host}}",
+    "trust_warning": "請只允許您信任的應用程式。",
+    "allow": "允許",
+    "allowing": "正在允許...",
+    "deny": "拒絕",
+    "denying": "正在拒絕...",
+    "invalid_request": "無效的請求",
+    "invalid_request_description": "此授權請求無效或已過期。請從原本的應用程式重新開始。"
+  },
+  "onboarding": {
+    "title": "Karakeep 使用指南",
+    "back": "返回",
+    "continue": "繼續",
+    "add_bookmark": "新增範例書籤",
+    "page_label": "第 {{page}} 頁，共 {{total}} 頁",
+    "save_title": "留住您的發現",
+    "save_body": "將連結、筆記、照片和 PDF 儲存在同一處，需要時隨時取用。",
+    "auto_tags_title": "自動加上標籤",
+    "auto_tags_body": "AI 會閱讀您儲存的內容，並依主題加上標籤。您仍可自行新增或移除標籤。",
+    "tags_title": "依主題加上標籤",
+    "tags_body": "標籤說明書籤的主題。開啟 AI 標籤後，Karakeep 會自動為您加上。",
+    "lists_title": "清單由您決定",
+    "lists_body": "為旅行、專案或嗜好建立清單。一個書籤可以同時放在多個清單中。",
+    "smart_lists_title": "手動或智慧",
+    "smart_lists_body": "手動清單的內容由您選擇。智慧清單會自動收錄所有符合篩選條件的內容，例如 #拉麵。",
+    "apps_title": "隨處儲存",
+    "apps_body": "取得行動應用程式和擴充功能。",
+    "first_bookmark_title": "實際體驗看看",
+    "first_bookmark_body": "新增一個範例書籤，看看 Karakeep 如何為您儲存頁面。",
+    "first_bookmark_auto_tags_body": "新增一個範例書籤，看看 Karakeep 如何為您儲存頁面並加上標籤。",
+    "sample_bookmark": "京都最好吃的拉麵",
+    "sample_tag_ramen": "拉麵",
+    "sample_tag_japan": "日本",
+    "sample_tag_travel": "旅行",
+    "sample_tag_food": "美食",
+    "sample_list_trip": "日本之旅",
+    "sample_list_food": "想去的餐廳"
   }
 }

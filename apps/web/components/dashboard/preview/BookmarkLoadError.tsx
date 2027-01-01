@@ -46,7 +46,7 @@ export default function BookmarkLoadError({
     if (canGoBackInApp()) {
       router.back();
     } else {
-      router.push("/dashboard/bookmarks");
+      router.push("/dashboard");
     }
   };
 
@@ -76,7 +76,7 @@ export default function BookmarkLoadError({
             </Button>
             {notFound ? (
               <Button asChild>
-                <Link href="/dashboard/bookmarks">
+                <Link href="/dashboard">
                   <Home className="size-4" />
                   {t("actions.go_home")}
                 </Link>

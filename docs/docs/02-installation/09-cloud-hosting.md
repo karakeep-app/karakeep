@@ -1,3 +1,7 @@
+---
+description: Use Karakeep without running a server. Karakeep Cloud is the managed version from the Karakeep team, with hosting, updates, and backups included.
+---
+
 # Karakeep Cloud
 
 :::tip

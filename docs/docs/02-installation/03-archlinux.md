@@ -1,5 +1,6 @@
 ---
 sidebar_label: "Arch Linux"
+description: Install Karakeep on Arch Linux from the community-maintained AUR package, set up its optional dependencies, and manage it with systemd services.
 ---
 
 # Install Karakeep on Arch Linux

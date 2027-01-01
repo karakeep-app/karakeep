@@ -13,17 +13,21 @@ const app = new Hono()
   .use(adminAuthMiddleware)
 
   // PUT /admin/users/:userId
-  .put("/users/:userId", zValidator("json", updateUserSchema), async (c) => {
-    const userId = c.req.param("userId");
-    const body = c.req.valid("json");
+  .put(
+    "/users/:userId",
+    zValidator("json", updateUserSchema.omit({ userId: true })),
+    async (c) => {
+      const userId = c.req.param("userId");
+      const body = c.req.valid("json");
 
-    // Ensure the userId from the URL matches the one in the body
-    const input = { ...body, userId };
+      // Ensure the userId from the URL matches the one in the body
+      const input = { ...body, userId };
 
-    await c.var.api.admin.updateUser(input);
+      await c.var.api.admin.updateUser(input);
 
-    return c.json({ success: true }, 200);
-  })
+      return c.json({ success: true }, 200);
+    },
+  )
 
   // POST /admin/jobs/trigger/recrawl
   .post(

@@ -12,6 +12,8 @@ import { instrumentDatabase } from "./instrumentation";
 import * as schema from "./schema";
 import { openSqliteDatabase } from "./sqlite";
 
+import type { DB } from "./types";
+
 function openDb() {
   const sqlite = openSqliteDatabase(dbConfig.dbCredentials.url, {
     readOnly: serverConfig.degradedMode,
@@ -30,8 +32,8 @@ function openDb() {
 const globalForDb = globalThis as { __karakeepSqlite?: Database.Database };
 const sqlite = (globalForDb.__karakeepSqlite ??= openDb());
 
-export const db = drizzle(sqlite, { schema });
-export type DB = typeof db;
+export const db: DB = drizzle(sqlite, { schema });
+export type { DB };
 
 export function getInMemoryDB(runMigrations: boolean) {
   const mem = new Database(":memory:");

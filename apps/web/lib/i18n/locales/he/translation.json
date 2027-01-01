@@ -539,7 +539,7 @@
           },
           "lists": {
             "label": "רשימות",
-            "description": "ניהול רשימות וחברות ברשימות."
+            "description": "ניהול רשימות וחברות ברשימות. שיתוף ורשימות חכמות דורשים גם גישת קריאה לסימניות."
           },
           "prompts": {
             "label": "פרומפטים",
@@ -610,6 +610,18 @@
       "key_shown_once": "לא תוכל לראות מפתח זה שוב.",
       "copy_failed": "לא ניתן היה להעתיק את המפתח. דפדפנים מאפשרים העתקה רק מדפי https, לכן סמן אותו והעתק אותו בעצמך.",
       "your_key": "מפתח ה-API שלך"
+    },
+    "connected_apps": {
+      "connected_apps": "אפליקציות מחוברות",
+      "page_description": "אפליקציות שיכולות לגשת לחשבון Karakeep שלך.",
+      "no_apps": "אין אפליקציות מחוברות",
+      "no_apps_description": "אפליקציות שתאשר להן גישה לחשבון שלך יופיעו כאן.",
+      "website": "אתר",
+      "connected": "תאריך חיבור",
+      "disconnect": "ניתוק",
+      "disconnect_title": "לנתק את האפליקציה?",
+      "disconnect_description": "הגישה של \"{{name}}\" לחשבון שלך תבוטל מיד. כדי להשתמש בה שוב, חבר אותה מתוך האפליקציה.",
+      "disconnected": "האפליקציה נותקה"
     },
     "broken_links": {
       "broken_links": "קישורים שבורים",
@@ -793,7 +805,27 @@
       "pro_feature_bookmarks": "50,000 סימניות",
       "pro_feature_storage": "50GB אחסון",
       "pro_feature_ai_tagging": "תיוג מבוסס בינה מלאכותית",
-      "pro_feature_full_text_search": "חיפוש בטקסט מלא"
+      "pro_feature_full_text_search": "חיפוש בטקסט מלא",
+      "referrals": {
+        "title": "חבר מביא חבר",
+        "description": "שתף את קישור ההפניה שלך. כשחבר נרשם לתוכנית בתשלום, חודש חינם אחד יתווסף למנוי שלך לאחר {{days}} ימים.",
+        "description_short": "שתף את קישור ההפניה שלך וקבל חודשי חינם כשחברים נרשמים למנוי.",
+        "your_link": "קישור ההפניה שלך",
+        "copy_link": "העתקת קישור",
+        "copied": "הועתק",
+        "link_copied": "קישור ההפניה הועתק ללוח",
+        "free_months_earned": "חודשי חינם שצברת",
+        "pending_referrals": "ממתינות",
+        "ineligible_free": "הירשם לתוכנית בתשלום כדי לקבל קישור הפניה ולצבור חודשי חינם.",
+        "ineligible_in_app": "קישורי הפניה זמינים כרגע רק למנויים שמחויבים דרך האתר.",
+        "ineligible_custom_tier": "הטבות על הפניות אינן זמינות בתוכניות מותאמות אישית.",
+        "ineligible_payment_failed": "עדכן את אמצעי התשלום כדי להפעיל מחדש את הטבות ההפניה.",
+        "ineligible_canceled": "הירשם מחדש למנוי כדי להפעיל שוב את קישור ההפניה ולצבור חודשי חינם.",
+        "invite_page_title": "הוזמנת ל-Karakeep",
+        "invite_page_description": "האפליקציה לשמירת הכול כסימניות, עם תיוג AI וחיפוש בטקסט מלא.",
+        "invite_page_cta": "המשך להרשמה",
+        "signup_referred_notice": "הגעת בהמלצת חבר."
+      }
     },
     "import_sessions": {
       "title": "סשנים של ייבוא",
@@ -1066,6 +1098,9 @@
       "confirm_password": "אימות סיסמה",
       "unlimited": "ללא הגבלה",
       "edit_user": "עריכת משתמש",
+      "blocked": "חסום",
+      "block_user": "חסימת משתמש",
+      "block_user_description": "מנתק את המשתמש ומשבית התחברות, מפתחות API ואפליקציות מחוברות עד לביטול החסימה. הנתונים שלו נשמרים.",
       "bookmark_quota": "מכסת סימניות",
       "storage_quota_bytes": "מכסת אחסון (בבתים)"
     },
@@ -1119,6 +1154,21 @@
       "email_address": "כתובת אימייל",
       "send_invitation": "שליחת הזמנה",
       "revoke_confirmation": "לבטל את ההזמנה עבור {{email}}? לא ניתן לבטל פעולה זו."
+    },
+    "misconfigurations": {
+      "title": "הגדרות מומלצות",
+      "description": "הגדרות שאנחנו ממליצים עליהן להפעלת שרת זה.",
+      "notice_one": "הגדרה מומלצת אחת אינה מוגדרת בשרת זה.",
+      "notice_other": "{{count}} הגדרות מומלצות אינן מוגדרות בשרת זה.",
+      "notice_two": "{{count}} הגדרות מומלצות אינן מוגדרות בשרת זה.",
+      "review": "בדיקה",
+      "all_set": "כל ההגדרות המומלצות מוגדרות.",
+      "how_to_fix": "הגדר את משתנה הסביבה הזה והפעל מחדש את השרת:",
+      "learn_more": "מידע נוסף",
+      "db_wal_mode": {
+        "title": "מצב WAL של מסד הנתונים",
+        "description": "מצב WAL מאיץ את מסד הנתונים ומאפשר קריאה בזמן כתיבה. הפעל אותו, אלא אם מסד הנתונים נמצא בכונן רשת."
+      }
     }
   },
   "options": {
@@ -1133,6 +1183,16 @@
   },
   "lists": {
     "all_lists": "כל הרשימות",
+    "sort": "מיון רשימות",
+    "order": {
+      "asc": "שם A–Z",
+      "desc": "שם Z–A",
+      "count": "הכי הרבה סימניות",
+      "custom": "סדר מותאם אישית…"
+    },
+    "move_up": "העברת {{list}} למעלה",
+    "move_down": "העברת {{list}} למטה",
+    "done": "סיום",
     "favourites": "מועדפים",
     "shared": "משותף",
     "shared_lists": "רשימות משותפות",
@@ -1142,6 +1202,8 @@
       "private": "פרטי"
     },
     "new_list": "רשימה חדשה",
+    "create_new": "יצירת רשימה חדשה",
+    "create_named": "יצירת \"{{name}}\"",
     "edit_list": "עריכת רשימה",
     "share_list": "שיתוף רשימה",
     "new_nested_list": "רשימה מקוננת חדשה",
@@ -1181,6 +1243,7 @@
       "view": "הצגת שותפי עריכה",
       "collaborators": "שותפי עריכה",
       "add": "הוספת שותף עריכה",
+      "added_by": "נוספה על ידי {{name}}",
       "current": "שותפי עריכה נוכחיים",
       "enter_email": "הזן כתובת אימייל",
       "please_enter_email": "אנא הזן כתובת אימייל",
@@ -1264,6 +1327,8 @@
     },
     "choose_icon": "בחירת סמל",
     "clear_parent": "ניקוי רשימת האב",
+    "change_parent": "שינוי רשימת האב",
+    "change_parent_description": "השינוי משפיע רק על המקום שבו הרשימה מופיעה אצלך.",
     "create_list": "יצירת רשימה",
     "icon_label": "סמל",
     "name_placeholder": "שם הרשימה",
@@ -1393,6 +1458,9 @@
     "mode_semantic": "סמנטי",
     "mode_semantic_description": "חיפוש סימניות דומות מבחינה רעיונית, גם ללא מילים משותפות. איטי יותר מחיפוש לפי מילת מפתח.",
     "short_placeholder": "חיפוש…",
+    "in_collection": "חיפוש ב-{{name}}",
+    "in_shared_list": "חיפוש בסימניות שלך ב-{{name}}",
+    "search_all": "חיפוש בכל הסימניות",
     "query_language_help": "עזרה בשפת שאילתות החיפוש",
     "not_configured_title": "החיפוש לא הוגדר בשרת זה",
     "not_configured_description": "חיפוש בטקסט מלא דורש Meilisearch. הגדר את MEILI_ADDR בתצורת השרת כדי להפעיל אותו.",
@@ -1457,6 +1525,7 @@
     "lists_search": "חיפוש רשימות…",
     "lists_none_found": "לא נמצאו רשימות",
     "renderer_error": "שגיאת תצוגה",
+    "tweet_unavailable": "הפוסט הזה אינו זמין ב-X.",
     "upload_file": "העלאת קובץ",
     "saved": "נשמר",
     "saving": "שומר…",
@@ -1596,6 +1665,7 @@
       "deleted": "הקובץ המצורף נמחק"
     },
     "bookmarks": {
+      "saved": "הסימנייה נשמרה",
       "updated": "הסימנייה עודכנה",
       "deleted": "הסימנייה נמחקה",
       "refetch": "הסריקה מחדש נוספה לתור",
@@ -1634,6 +1704,13 @@
       "updated": "התגית עודכנה",
       "failed_to_update": "עדכון התגית נכשל"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "ניצלת את הסימניות החינמיות שלך ({{count, number}})",
+    "free_used_other": "ניצלת את {{count, number}} הסימניות החינמיות שלך",
+    "free_used_two": "ניצלת את {{count, number}} הסימניות החינמיות שלך",
+    "reached": "הגעת למגבלת הסימניות שלך: {{quota, number}}",
+    "upgrade": "שדרוג"
   },
   "banners": {
     "no_bookmarks": {
@@ -1839,5 +1916,54 @@
     "go_back": "חזרה",
     "go_home": "מעבר לדף הבית",
     "try_again": "נסה שוב"
+  },
+  "oauth": {
+    "authorize_client": "אישור גישה ל-{{client}}",
+    "wants_access": "האפליקציה {{client}} מבקשת גישה לחשבון Karakeep שלך ({{email}}).",
+    "this_will_allow": "האישור יאפשר לה:",
+    "permissions": {
+      "karakeep": "לקרוא ולשנות את הסימניות, הרשימות, התגיות וההדגשות שלך, ולצפות בקבצים המצורפים אליהן",
+      "profile": "לראות את השם ואת תמונת הפרופיל שלך",
+      "email": "לראות את כתובת האימייל שלך",
+      "offline_access": "להישאר מחוברת בלי לבקש ממך להתחבר שוב"
+    },
+    "application": "אפליקציה: {{uri}}",
+    "redirect_to": "תוחזר אל: {{host}}",
+    "trust_warning": "אשר גישה רק לאפליקציות שאתה סומך עליהן.",
+    "allow": "אישור",
+    "allowing": "מאשר...",
+    "deny": "דחייה",
+    "denying": "דוחה...",
+    "invalid_request": "בקשה לא תקינה",
+    "invalid_request_description": "בקשת ההרשאה הזו אינה תקינה או שפג תוקפה. התחל מחדש מהאפליקציה ששלחה אותך לכאן."
+  },
+  "onboarding": {
+    "title": "איך Karakeep עובד",
+    "back": "חזרה",
+    "continue": "המשך",
+    "add_bookmark": "הוספת סימנייה לדוגמה",
+    "page_label": "עמוד {{page}} מתוך {{total}}",
+    "save_title": "שמור את מה שמצאת",
+    "save_body": "שמור קישורים, הערות, תמונות וקובצי PDF במקום אחד, מוכנים לרגע שתצטרך אותם.",
+    "auto_tags_title": "התגיות אוטומטיות",
+    "auto_tags_body": "ה-AI קורא את מה ששמרת ומתייג לפי נושא. עדיין אפשר להוסיף או להסיר תגיות בעצמך.",
+    "tags_title": "תיוג לפי נושא",
+    "tags_body": "תגיות מתארות במה עוסקת הסימנייה. כשתיוג AI מופעל, Karakeep מוסיף אותן בשבילך.",
+    "lists_title": "הרשימות בידיים שלך",
+    "lists_body": "צור רשימות לטיולים, לפרויקטים או לתחביבים. סימנייה יכולה להופיע בכמה רשימות בו-זמנית.",
+    "smart_lists_title": "ידנית או חכמה",
+    "smart_lists_body": "ברשימה ידנית אתה בוחר מה נכנס. רשימה חכמה מתמלאת מעצמה בכל מה שתואם לסינון, למשל #ראמן.",
+    "apps_title": "שמירה מכל מקום",
+    "apps_body": "הורד את האפליקציה לנייד ואת התוספים.",
+    "first_bookmark_title": "ראה איך זה עובד",
+    "first_bookmark_body": "הוסף סימנייה לדוגמה וראה איך Karakeep שומר את הדף בשבילך.",
+    "first_bookmark_auto_tags_body": "הוסף סימנייה לדוגמה וראה איך Karakeep שומר את הדף ומתייג אותו בשבילך.",
+    "sample_bookmark": "הראמן הכי טוב בקיוטו",
+    "sample_tag_ramen": "ראמן",
+    "sample_tag_japan": "יפן",
+    "sample_tag_travel": "טיולים",
+    "sample_tag_food": "אוכל",
+    "sample_list_trip": "טיול ליפן",
+    "sample_list_food": "מקומות לאכול בהם"
   }
 }

@@ -179,6 +179,7 @@
     "filter_label": "Filter highlights",
     "filter_placeholder": "Filter highlights…",
     "no_matches": "No highlights match this filter",
+    "share_as_image": "Share as image",
     "color_names": {
       "yellow": "Yellow",
       "red": "Red",
@@ -539,7 +540,7 @@
           },
           "lists": {
             "label": "Lists",
-            "description": "Manage lists and list membership."
+            "description": "Manage lists and list membership. Sharing and smart lists also need read access to bookmarks."
           },
           "prompts": {
             "label": "Prompts",
@@ -610,6 +611,18 @@
       "key_shown_once": "You won't be able to see this key again.",
       "copy_failed": "Couldn't copy the key. Browsers only allow copying from https pages, so select it and copy it yourself.",
       "your_key": "Your API key"
+    },
+    "connected_apps": {
+      "connected_apps": "Connected apps",
+      "page_description": "Apps that can access your Karakeep account.",
+      "no_apps": "No connected apps",
+      "no_apps_description": "Apps you allow to access your account show up here.",
+      "website": "Website",
+      "connected": "Connected",
+      "disconnect": "Disconnect",
+      "disconnect_title": "Disconnect app?",
+      "disconnect_description": "\"{{name}}\" loses access to your account right away. To use it again, connect it from the app.",
+      "disconnected": "App disconnected"
     },
     "broken_links": {
       "broken_links": "Broken links",
@@ -788,7 +801,27 @@
       "pro_feature_bookmarks": "50,000 bookmarks",
       "pro_feature_storage": "50GB storage",
       "pro_feature_ai_tagging": "AI-powered tagging",
-      "pro_feature_full_text_search": "Full-text search"
+      "pro_feature_full_text_search": "Full-text search",
+      "referrals": {
+        "title": "Refer a friend",
+        "description": "Share your referral link. When a friend subscribes to the Paid plan, you get 1 free month added to your subscription after {{days}} days.",
+        "description_short": "Share your referral link and earn free months when friends subscribe.",
+        "your_link": "Your referral link",
+        "copy_link": "Copy link",
+        "copied": "Copied",
+        "link_copied": "Referral link copied to clipboard",
+        "free_months_earned": "Free months earned",
+        "pending_referrals": "Pending",
+        "ineligible_free": "Subscribe to the Paid plan to get your referral link and earn free months.",
+        "ineligible_in_app": "Referral links are currently available for web-billed subscriptions.",
+        "ineligible_custom_tier": "Referral rewards aren't available on custom plans.",
+        "ineligible_payment_failed": "Update your payment method to reactivate referral rewards.",
+        "ineligible_canceled": "Resubscribe to reactivate your referral link and earn free months.",
+        "invite_page_title": "You're invited to Karakeep",
+        "invite_page_description": "The bookmark everything app with AI tagging and full-text search.",
+        "invite_page_cta": "Continue to sign up",
+        "signup_referred_notice": "You were referred by a friend."
+      }
     },
     "import_sessions": {
       "title": "Import sessions",
@@ -1061,6 +1094,9 @@
       "confirm_password": "Confirm password",
       "unlimited": "Unlimited",
       "edit_user": "Edit user",
+      "blocked": "Blocked",
+      "block_user": "Block user",
+      "block_user_description": "Signs the user out and disables sign-in, API keys and connected apps until you unblock them. Their data is kept.",
       "bookmark_quota": "Bookmark quota",
       "storage_quota_bytes": "Storage quota (bytes)"
     },
@@ -1114,6 +1150,20 @@
       "email_address": "Email address",
       "send_invitation": "Send invitation",
       "revoke_confirmation": "Revoke the invite for {{email}}? This can't be undone."
+    },
+    "misconfigurations": {
+      "title": "Recommended settings",
+      "description": "Settings we recommend for running this server.",
+      "notice_one": "{{count}} recommended setting isn't set up on this server.",
+      "notice_other": "{{count}} recommended settings aren't set up on this server.",
+      "review": "Review",
+      "all_set": "All recommended settings are set up.",
+      "how_to_fix": "Set this environment variable and restart the server:",
+      "learn_more": "Learn more",
+      "db_wal_mode": {
+        "title": "Database WAL mode",
+        "description": "WAL mode makes the database faster and lets reads run while writes are happening. Turn it on unless the database is on a network drive."
+      }
     }
   },
   "options": {
@@ -1128,6 +1178,16 @@
   },
   "lists": {
     "all_lists": "All lists",
+    "sort": "Sort lists",
+    "order": {
+      "asc": "Name A–Z",
+      "desc": "Name Z–A",
+      "count": "Most bookmarks",
+      "custom": "Custom order…"
+    },
+    "move_up": "Move {{list}} up",
+    "move_down": "Move {{list}} down",
+    "done": "Done",
     "favourites": "Favourites",
     "shared": "Shared",
     "shared_lists": "Shared lists",
@@ -1137,6 +1197,8 @@
       "private": "Private"
     },
     "new_list": "New list",
+    "create_new": "Create new list",
+    "create_named": "Create \"{{name}}\"",
     "edit_list": "Edit list",
     "share_list": "Share list",
     "new_nested_list": "New nested list",
@@ -1176,6 +1238,7 @@
       "view": "View collaborators",
       "collaborators": "Collaborators",
       "add": "Add collaborator",
+      "added_by": "Added by {{name}}",
       "current": "Current collaborators",
       "enter_email": "Enter email address",
       "please_enter_email": "Please enter an email address",
@@ -1256,6 +1319,8 @@
     },
     "choose_icon": "Choose an icon",
     "clear_parent": "Clear parent list",
+    "change_parent": "Change parent list",
+    "change_parent_description": "This only changes where the list shows up for you.",
     "create_list": "Create list",
     "icon_label": "Icon",
     "name_placeholder": "List name",
@@ -1384,6 +1449,9 @@
     "mode_semantic": "Semantic",
     "mode_semantic_description": "Find conceptually similar bookmarks, even without shared words. Slower than keyword search.",
     "short_placeholder": "Search…",
+    "in_collection": "Search in {{name}}",
+    "in_shared_list": "Search your bookmarks in {{name}}",
+    "search_all": "Search all bookmarks",
     "query_language_help": "Search query language help",
     "not_configured_title": "Search isn't configured on this server",
     "not_configured_description": "Full-text search needs Meilisearch. Set MEILI_ADDR in the server configuration to turn it on.",
@@ -1448,6 +1516,7 @@
     "lists_search": "Search lists…",
     "lists_none_found": "No lists found",
     "renderer_error": "Renderer error",
+    "tweet_unavailable": "This post isn't available on X.",
     "upload_file": "Upload file",
     "saved": "Saved",
     "saving": "Saving…",
@@ -1586,6 +1655,7 @@
       "deleted": "Attachment deleted"
     },
     "bookmarks": {
+      "saved": "Bookmark saved",
       "updated": "Bookmark updated",
       "deleted": "Bookmark deleted",
       "refetch": "Recrawl queued",
@@ -1621,6 +1691,12 @@
       "updated": "Tag updated",
       "failed_to_update": "Failed to update tag"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "You've used your {{count, number}} free bookmark",
+    "free_used_other": "You've used your {{count, number}} free bookmarks",
+    "reached": "You've reached your bookmark limit of {{quota, number}}",
+    "upgrade": "Upgrade"
   },
   "banners": {
     "no_bookmarks": {
@@ -1817,5 +1893,54 @@
     "go_back": "Go back",
     "go_home": "Go home",
     "try_again": "Try again"
+  },
+  "oauth": {
+    "authorize_client": "Authorize {{client}}",
+    "wants_access": "{{client}} wants to access your Karakeep account ({{email}}).",
+    "this_will_allow": "This will allow it to:",
+    "permissions": {
+      "karakeep": "Read and modify your bookmarks, lists, tags and highlights, and view their attached files",
+      "profile": "See your name and profile picture",
+      "email": "See your email address",
+      "offline_access": "Stay connected without asking you to sign in again"
+    },
+    "application": "Application: {{uri}}",
+    "redirect_to": "You will be sent back to: {{host}}",
+    "trust_warning": "Only allow applications you trust.",
+    "allow": "Allow",
+    "allowing": "Allowing...",
+    "deny": "Deny",
+    "denying": "Denying...",
+    "invalid_request": "Invalid Request",
+    "invalid_request_description": "This authorization request is invalid or has expired. Start over from the application that sent you here."
+  },
+  "onboarding": {
+    "title": "How Karakeep works",
+    "back": "Back",
+    "continue": "Continue",
+    "add_bookmark": "Add a sample bookmark",
+    "page_label": "Page {{page}} of {{total}}",
+    "save_title": "Keep what you find",
+    "save_body": "Save links, notes, photos, and PDFs in one place, ready for when you need them.",
+    "auto_tags_title": "Tags are automatic",
+    "auto_tags_body": "AI reads what you save and tags it by topic. You can still add or remove tags yourself.",
+    "tags_title": "Tag by topic",
+    "tags_body": "Tags say what a bookmark is about. With AI tagging on, Karakeep adds them for you.",
+    "lists_title": "Lists are up to you",
+    "lists_body": "Make lists for trips, projects, or hobbies. A bookmark can be in several lists at once.",
+    "smart_lists_title": "Manual or smart",
+    "smart_lists_body": "You choose what goes in a manual list. A smart list fills itself with everything that matches a filter, such as #ramen.",
+    "apps_title": "Save from anywhere",
+    "apps_body": "Get the mobile app and extensions.",
+    "first_bookmark_title": "See it in action",
+    "first_bookmark_body": "Add a sample bookmark and watch Karakeep save the page for you.",
+    "first_bookmark_auto_tags_body": "Add a sample bookmark and watch Karakeep save the page and tag it for you.",
+    "sample_bookmark": "Best Ramen in Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "travel",
+    "sample_tag_food": "food",
+    "sample_list_trip": "Japan Trip",
+    "sample_list_food": "Places to Eat"
   }
 }

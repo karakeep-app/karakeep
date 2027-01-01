@@ -25,6 +25,7 @@ import {
   BookmarkTypes,
   MAX_BOOKMARK_TITLE_LENGTH,
 } from "@karakeep/shared/types/bookmarks";
+import { stripTrackingParams } from "@karakeep/shared/utils/url";
 import { ImportSessionsService } from "@karakeep/trpc/models/importSessions.service";
 
 import { registry } from "../metrics";
@@ -238,9 +239,21 @@ export class ImportWorker {
         ),
       );
 
-    // 5. Process in parallel
+    // 5. Process in parallel, except for a session's items that get saved with
+    // the same URL. createBookmark only finds duplicates that are already saved,
+    // so those go one after the other.
+    const lastByUrl = new Map<string, Promise<string>>();
     const results = await Promise.allSettled(
-      batch.map((staged) => this.processOneBookmark(staged)),
+      batch.map((staged) => {
+        const process = () => this.processOneBookmark(staged);
+        if (!staged.url) {
+          return process();
+        }
+        const key = `${staged.importSessionId}:${stripTrackingParams(staged.url)}`;
+        const result = lastByUrl.get(key)?.then(process, process) ?? process();
+        lastByUrl.set(key, result);
+        return result;
+      }),
     );
 
     const outcomes: Record<string, number> = {};

@@ -218,12 +218,21 @@ export const zWrappedStatsResponseSchema = z.object({
 export const zReaderFontFamilySchema = z.enum(["serif", "sans", "mono"]);
 export type ZReaderFontFamily = z.infer<typeof zReaderFontFamilySchema>;
 
+const listOrderId = z.string().min(1).max(128);
+export const zSidebarListOrderSchema = z.object({
+  mode: z.enum(["asc", "desc", "count", "custom"]),
+  // Each parent has its own order, with separate owned and shared roots.
+  groups: z.record(listOrderId, z.array(listOrderId)),
+});
+export type ZSidebarListOrder = z.infer<typeof zSidebarListOrderSchema>;
+
 export const zUserSettingsSchema = z.object({
   bookmarkClickAction: z.enum([
     "open_original_link",
     "expand_bookmark_preview",
   ]),
   archiveDisplayBehaviour: z.enum(["show", "hide"]),
+  sidebarListOrder: zSidebarListOrderSchema.nullish(),
   timezone: z.string(),
   backupsEnabled: z.boolean(),
   backupsFrequency: z.enum(["daily", "weekly"]),
@@ -245,6 +254,7 @@ export type ZUserSettings = z.infer<typeof zUserSettingsSchema>;
 export const zUpdateUserSettingsSchema = zUserSettingsSchema.partial().pick({
   bookmarkClickAction: true,
   archiveDisplayBehaviour: true,
+  sidebarListOrder: true,
   timezone: true,
   backupsEnabled: true,
   backupsFrequency: true,

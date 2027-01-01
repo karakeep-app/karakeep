@@ -284,7 +284,7 @@
           },
           "lists": {
             "label": "Liostaí",
-            "description": "Bainistigh liostaí agus ballraíocht i liostaí."
+            "description": "Bainistigh liostaí agus a bhfuil iontu. Teastaíonn rochtain léite ar leabharmharcanna freisin le haghaidh comhroinnt agus liostaí cliste."
           },
           "prompts": {
             "label": "Leideanna",
@@ -355,6 +355,18 @@
       "key_shown_once": "Ní bheidh tú in ann an eochair seo a fheiceáil arís.",
       "copy_failed": "Níorbh fhéidir an eochair a chóipeáil. Ní cheadaíonn brabhsálaithe cóipeáil ach ó leathanaigh https, mar sin roghnaigh í agus cóipeáil tú féin í.",
       "your_key": "D'eochair API"
+    },
+    "connected_apps": {
+      "connected_apps": "Aipeanna ceangailte",
+      "page_description": "Aipeanna a bhfuil rochtain acu ar do chuntas Karakeep.",
+      "no_apps": "Níl aon aipeanna ceangailte",
+      "no_apps_description": "Taispeánfar anseo na haipeanna a dtugann tú rochtain dóibh ar do chuntas.",
+      "website": "Suíomh gréasáin",
+      "connected": "Ceangailte",
+      "disconnect": "Dícheangail",
+      "disconnect_title": "Dícheangail an aip?",
+      "disconnect_description": "Caillfidh \"{{name}}\" rochtain ar do chuntas láithreach. Chun í a úsáid arís, ceangail ón aip í.",
+      "disconnected": "Dícheanglaíodh an aip"
     },
     "manage_assets": {
       "asset_link": "Nasc an iatáin",
@@ -776,7 +788,27 @@
       "pro_feature_bookmarks": "50,000 leabharmharc",
       "pro_feature_storage": "Stóráil 50GB",
       "pro_feature_ai_tagging": "Clibeáil faoi chumhacht AI",
-      "pro_feature_full_text_search": "Cuardach téacs iomlán"
+      "pro_feature_full_text_search": "Cuardach téacs iomlán",
+      "referrals": {
+        "title": "Mol do chara é",
+        "description": "Comhroinn do nasc molta. Nuair a liostálann cara leis an bplean Íoctha, cuirtear 1 mhí saor in aisce le do shíntiús tar éis {{days}} lá.",
+        "description_short": "Comhroinn do nasc molta agus gnóthaigh míonna saor in aisce nuair a liostálann cairde.",
+        "your_link": "Do nasc molta",
+        "copy_link": "Cóipeáil nasc",
+        "copied": "Cóipeáilte",
+        "link_copied": "Cóipeáladh an nasc molta chuig an ngearrthaisce",
+        "free_months_earned": "Míonna saor in aisce gnóthaithe",
+        "pending_referrals": "Ar feitheamh",
+        "ineligible_free": "Liostáil leis an bplean Íoctha chun do nasc molta a fháil agus míonna saor in aisce a ghnóthú.",
+        "ineligible_in_app": "Tá naisc mholta ar fáil faoi láthair do shíntiúis a bhilleáiltear ar an ngréasán.",
+        "ineligible_custom_tier": "Níl luaíochtaí molta ar fáil le pleananna saincheaptha.",
+        "ineligible_payment_failed": "Nuashonraigh do mhodh íocaíochta chun luaíochtaí molta a athghníomhachtú.",
+        "ineligible_canceled": "Liostáil arís chun do nasc molta a athghníomhachtú agus míonna saor in aisce a ghnóthú.",
+        "invite_page_title": "Tá cuireadh agat chuig Karakeep",
+        "invite_page_description": "An aip chun gach rud a shábháil, le clibeáil AI agus cuardach téacs iomlán.",
+        "invite_page_cta": "Lean ar aghaidh chun clárú",
+        "signup_referred_notice": "Mhol cara Karakeep duit."
+      }
     },
     "import_sessions": {
       "title": "Seisiúin iompórtála",
@@ -934,8 +966,20 @@
     "search_query": "Ceist chuardaigh",
     "search_query_help": "Foghlaim tuilleadh faoin teanga cuardaigh.",
     "all_lists": "Gach liosta",
+    "sort": "Sórtáil liostaí",
+    "order": {
+      "asc": "Ainm A–Z",
+      "desc": "Ainm Z–A",
+      "count": "An líon is mó leabharmharcanna",
+      "custom": "Ord saincheaptha…"
+    },
+    "move_up": "Bog {{list}} suas",
+    "move_down": "Bog {{list}} síos",
+    "done": "Déanta",
     "favourites": "Ceanáin",
     "new_list": "Liosta nua",
+    "create_new": "Cruthaigh liosta nua",
+    "create_named": "Cruthaigh \"{{name}}\"",
     "edit_list": "Cuir an liosta in eagar",
     "share_list": "Comhroinn an liosta",
     "new_nested_list": "Liosta neadaithe nua",
@@ -974,6 +1018,7 @@
       "view": "Féach ar chomhoibritheoirí",
       "collaborators": "Comhoibritheoirí",
       "add": "Cuir comhoibritheoir leis",
+      "added_by": "Curtha leis ag {{name}}",
       "current": "Comhoibritheoirí reatha",
       "enter_email": "Cuir isteach seoladh ríomhphoist",
       "please_enter_email": "Cuir isteach seoladh ríomhphoist, le do thoil",
@@ -1069,6 +1114,8 @@
     },
     "choose_icon": "Roghnaigh deilbhín",
     "clear_parent": "Glan an máthairliosta",
+    "change_parent": "Athraigh an máthairliosta",
+    "change_parent_description": "Ní athraíonn sé seo ach an áit a dtaispeántar an liosta duitse.",
     "create_list": "Cruthaigh liosta",
     "icon_label": "Deilbhín",
     "name_placeholder": "Ainm an liosta",
@@ -1200,6 +1247,9 @@
     "mode_semantic": "Seimeantach",
     "mode_semantic_description": "Aimsigh leabharmharcanna atá cosúil ó thaobh coincheapa de, fiú gan focail chomhroinnte. Níos moille ná cuardach eochairfhocail.",
     "short_placeholder": "Cuardaigh…",
+    "in_collection": "Cuardaigh in {{name}}",
+    "in_shared_list": "Cuardaigh do leabharmharcanna in {{name}}",
+    "search_all": "Cuardaigh gach leabharmharc",
     "query_language_help": "Cabhair le teanga na gceisteanna cuardaigh",
     "not_configured_title": "Níl an cuardach cumraithe ar an bhfreastalaí seo",
     "not_configured_description": "Teastaíonn Meilisearch le haghaidh cuardach lántéacs. Socraigh MEILI_ADDR i gcumraíocht an fhreastalaí chun é a chasadh air.",
@@ -1288,6 +1338,7 @@
       "deleted": "Scriosadh an t-iatán"
     },
     "bookmarks": {
+      "saved": "Sábháladh an leabharmharc",
       "updated": "Nuashonraíodh an leabharmharc",
       "deleted": "Scriosadh an leabharmharc",
       "refetch": "Cuireadh an athchrawláil sa scuaine",
@@ -1332,6 +1383,15 @@
       "updated": "Nuashonraíodh an chlib",
       "failed_to_update": "Theip ar nuashonrú na clibe"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Tá do {{count, number}} leabharmharc saor in aisce úsáidte agat",
+    "free_used_other": "Tá do {{count, number}} leabharmharc saor in aisce úsáidte agat",
+    "free_used_two": "Tá do {{count, number}} leabharmharc saor in aisce úsáidte agat",
+    "free_used_few": "Tá do {{count, number}} leabharmharc saor in aisce úsáidte agat",
+    "free_used_many": "Tá do {{count, number}} leabharmharc saor in aisce úsáidte agat",
+    "reached": "Tá do theorainn {{quota, number}} leabharmharc sroichte agat",
+    "upgrade": "Uasghrádaigh"
   },
   "admin": {
     "admins_only": {
@@ -1439,6 +1499,9 @@
       "delete_user_confirm_description": "Scrios \"{{name}}\"? Ní féidir é seo a chealú.",
       "unlimited": "Gan teorainn",
       "edit_user": "Cuir an t-úsáideoir in eagar",
+      "blocked": "Bactha",
+      "block_user": "Bac an t-úsáideoir",
+      "block_user_description": "Síníonn sé seo an t-úsáideoir amach agus díchumasaíonn sé síniú isteach, eochracha API agus aipeanna ceangailte go dtí go ndíbhacfaidh tú é. Coinnítear a chuid sonraí.",
       "bookmark_quota": "Cuóta leabharmharcanna",
       "storage_quota_bytes": "Cuóta stórála (bearta)"
     },
@@ -1505,6 +1568,23 @@
       "email_address": "Seoladh ríomhphoist",
       "send_invitation": "Seol an cuireadh",
       "revoke_confirmation": "Cúlghair an cuireadh do {{email}}? Ní féidir é seo a chealú."
+    },
+    "misconfigurations": {
+      "title": "Socruithe molta",
+      "description": "Socruithe a mholaimid chun an freastalaí seo a rith.",
+      "notice_one": "Tá socrú molta amháin gan cumrú ar an bhfreastalaí seo.",
+      "notice_other": "Tá {{count}} socrú molta gan cumrú ar an bhfreastalaí seo.",
+      "notice_two": "Tá dhá shocrú mholta gan cumrú ar an bhfreastalaí seo.",
+      "notice_few": "Tá {{count}} shocrú mholta gan cumrú ar an bhfreastalaí seo.",
+      "notice_many": "Tá {{count}} socrú mholta gan cumrú ar an bhfreastalaí seo.",
+      "review": "Athbhreithnigh",
+      "all_set": "Tá na socruithe molta go léir cumraithe.",
+      "how_to_fix": "Socraigh an athróg timpeallachta seo agus atosaigh an freastalaí:",
+      "learn_more": "Tuilleadh eolais",
+      "db_wal_mode": {
+        "title": "Mód WAL an bhunachair sonraí",
+        "description": "Bíonn an bunachar sonraí níos tapúla i mód WAL, agus is féidir léamh as le linn scríofa. Cuir ar siúl é mura bhfuil an bunachar sonraí ar thiomántán líonra."
+      }
     }
   },
   "bookmark_editor": {
@@ -1600,6 +1680,7 @@
     "lists_search": "Cuardaigh liostaí…",
     "lists_none_found": "Níor aimsíodh aon liostaí",
     "renderer_error": "Earráid rindreálaí",
+    "tweet_unavailable": "Níl an phostáil seo ar fáil ar X.",
     "upload_file": "Uaslódáil comhad",
     "saved": "Sábháilte",
     "saving": "Á shábháil…",
@@ -1893,5 +1974,54 @@
     "go_back": "Téigh siar",
     "go_home": "Téigh abhaile",
     "try_again": "Bain triail eile as"
+  },
+  "oauth": {
+    "authorize_client": "Údaraigh {{client}}",
+    "wants_access": "Tá {{client}} ag iarraidh rochtain a fháil ar do chuntas Karakeep ({{email}}).",
+    "this_will_allow": "Tabharfaidh sé seo cead:",
+    "permissions": {
+      "karakeep": "Do leabharmharcanna, liostaí, clibeanna agus aibhsithe a léamh agus a mhodhnú, agus na comhaid atá ceangailte leo a fheiceáil",
+      "profile": "D'ainm agus do phictiúr próifíle a fheiceáil",
+      "email": "Do sheoladh ríomhphoist a fheiceáil",
+      "offline_access": "Fanacht ceangailte gan iarraidh ort síniú isteach arís"
+    },
+    "application": "Feidhmchlár: {{uri}}",
+    "redirect_to": "Seolfar ar ais thú chuig: {{host}}",
+    "trust_warning": "Ná ceadaigh ach feidhmchláir a bhfuil muinín agat astu.",
+    "allow": "Ceadaigh",
+    "allowing": "Á cheadú...",
+    "deny": "Diúltaigh",
+    "denying": "Á dhiúltú...",
+    "invalid_request": "Iarratas neamhbhailí",
+    "invalid_request_description": "Tá an t-iarratas údaraithe seo neamhbhailí nó tá sé as feidhm. Tosaigh arís ón bhfeidhmchlár a sheol anseo thú."
+  },
+  "onboarding": {
+    "title": "Conas a oibríonn Karakeep",
+    "back": "Siar",
+    "continue": "Lean ar aghaidh",
+    "add_bookmark": "Cuir leabharmharc samplach leis",
+    "page_label": "Leathanach {{page}} as {{total}}",
+    "save_title": "Coinnigh a n-aimsíonn tú",
+    "save_body": "Sábháil naisc, nótaí, grianghraif agus comhaid PDF in aon áit amháin, réidh nuair a theastaíonn siad uait.",
+    "auto_tags_title": "Clibeanna uathoibríocha",
+    "auto_tags_body": "Léann AI an méid a shábhálann tú agus cuireann sé clibeanna leis de réir ábhair. Is féidir leat féin clibeanna a chur leis nó a bhaint fós.",
+    "tags_title": "Clibeáil de réir ábhair",
+    "tags_body": "Insíonn clibeanna cad faoi a bhfuil leabharmharc. Nuair a bhíonn clibeáil AI ar siúl, cuireann Karakeep leis iad ar do shon.",
+    "lists_title": "Fút féin atá na liostaí",
+    "lists_body": "Déan liostaí do thurais, do thionscadail nó do chaitheamh aimsire. Is féidir le leabharmharc a bheith i roinnt liostaí ag an am céanna.",
+    "smart_lists_title": "Láimhe nó cliste",
+    "smart_lists_body": "Roghnaíonn tú féin cad a théann i liosta láimhe. Líonann liosta cliste é féin le gach rud a thagann le scagaire, mar shampla #ramen.",
+    "apps_title": "Sábháil ó áit ar bith",
+    "apps_body": "Faigh an aip shoghluaiste agus na breiseáin.",
+    "first_bookmark_title": "Féach ar an gcaoi a n-oibríonn sé",
+    "first_bookmark_body": "Cuir leabharmharc samplach leis agus féach ar Karakeep ag sábháil an leathanaigh duit.",
+    "first_bookmark_auto_tags_body": "Cuir leabharmharc samplach leis agus féach ar Karakeep ag sábháil an leathanaigh agus ag cur clibeanna leis duit.",
+    "sample_bookmark": "An Ramen is Fearr i Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "an tseapáin",
+    "sample_tag_travel": "taisteal",
+    "sample_tag_food": "bia",
+    "sample_list_trip": "Turas chun na Seapáine",
+    "sample_list_food": "Áiteanna le hIthe"
   }
 }
