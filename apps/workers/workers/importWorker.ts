@@ -690,9 +690,9 @@ export class ImportWorker {
   private async resetStaleProcessingItems(): Promise<number> {
     const staleThreshold = new Date(Date.now() - this.staleThresholdMs);
 
-    const staleItems = await db
-      .select({ id: importStagingBookmarks.id })
-      .from(importStagingBookmarks)
+    const { changes: numReset } = await db
+      .update(importStagingBookmarks)
+      .set({ status: "pending", processingStartedAt: null })
       .where(
         and(
           eq(importStagingBookmarks.status, "processing"),
@@ -703,25 +703,11 @@ export class ImportWorker {
         ),
       );
 
-    if (staleItems.length > 0) {
-      logger.warn(
-        `[import] Resetting ${staleItems.length} stale processing items`,
-      );
-
-      await db
-        .update(importStagingBookmarks)
-        .set({ status: "pending", processingStartedAt: null })
-        .where(
-          inArray(
-            importStagingBookmarks.id,
-            staleItems.map((i) => i.id),
-          ),
-        );
-
-      importStagingStaleResetCounter.inc(staleItems.length);
-      return staleItems.length;
+    if (numReset > 0) {
+      logger.warn(`[import] Reset ${numReset} stale processing items`);
+      importStagingStaleResetCounter.inc(numReset);
     }
 
-    return 0;
+    return numReset;
   }
 }
