@@ -78,7 +78,7 @@ export const BackupSchedulingWorker = cron.schedule(
         } else if (user.backupsFrequency === "weekly") {
           // Use hash to determine day of week (0-6)
           const userDayOfWeek = hashNum % 7;
-          const currentDayOfWeek = now.getDay();
+          const currentDayOfWeek = now.getUTCDay();
 
           if (userDayOfWeek === currentDayOfWeek) {
             shouldSchedule = true;
@@ -115,6 +115,7 @@ export const BackupSchedulingWorker = cron.schedule(
   {
     runOnInit: false,
     scheduled: false,
+    timezone: "UTC",
   },
 );
 
