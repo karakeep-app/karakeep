@@ -539,6 +539,21 @@ async function createMcpPlugins() {
 
 const mcpPlugins = await createMcpPlugins();
 
+// Registered clients can't set these urls. Clients that need a jwks_uri can use
+// a client ID metadata document instead.
+function checkClientRegistration(body: {
+  jwks_uri?: unknown;
+  backchannel_logout_uri?: unknown;
+}) {
+  if (body.jwks_uri || body.backchannel_logout_uri) {
+    throw new APIError("BAD_REQUEST", {
+      error: "invalid_client_metadata",
+      error_description:
+        "jwks_uri and backchannel_logout_uri are not supported",
+    });
+  }
+}
+
 export const oauthProviders = oauthConfig
   ? [{ id: CUSTOM_OAUTH_PROVIDER_ID, name: serverConfig.auth.oauth.name }]
   : [];
@@ -772,6 +787,9 @@ function createAuth() {
         );
         if (ctx.path === "/sign-up/email") {
           await checkSignUp(ctx.body, ctx.headers);
+        }
+        if (ctx.path === "/oauth2/register") {
+          checkClientRegistration(ctx.body ?? {});
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
