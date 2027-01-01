@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, View } from "react-native";
+import { Directory, File, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
+import * as Sharing from "expo-sharing";
 import { AppIcon } from "@/components/ui/AppIcon";
 import { Text } from "@/components/ui/Text";
 import { getBookmarkDisplayTitle } from "@/lib/bookmarkDisplay";
@@ -10,6 +13,7 @@ import {
   useCommonStrings,
   useTranslation,
 } from "@/lib/i18n/hooks";
+import { useReaderSettings, WEBVIEW_FONT_FAMILIES } from "@/lib/readerSettings";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { useMenuIconColors } from "@/lib/useMenuIconColors";
 import { MenuView } from "@react-native-menu/menu";
@@ -20,8 +24,13 @@ import { Platform } from "react-native";
 import type { ZHighlight } from "@karakeep/shared/types/highlights";
 import { useDeleteHighlight } from "@karakeep/shared-react/hooks/highlights";
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import {
+  getBookmarkTitle,
+  getSourceUrl,
+} from "@karakeep/shared/utils/bookmarkUtils";
 
 import { useToast } from "../ui/Toast";
+import HighlightImageDom from "./HighlightImageDom";
 
 export const HIGHLIGHT_BAR_COLORS = {
   red: "#f87171",
@@ -73,12 +82,44 @@ export default function HighlightCard({
       ],
     );
 
-  const { data: bookmark } = useQuery(
+  const { data: bookmark, isLoading: isBookmarkLoading } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
       { bookmarkId: highlight.bookmarkId },
       { retry: false },
     ),
   );
+
+  const { settings: readerSettings } = useReaderSettings();
+  const [isDrawingImage, setIsDrawingImage] = useState(false);
+
+  const shareImage = async (dataUrl: string | null) => {
+    setIsDrawingImage(false);
+    try {
+      if (!dataUrl) {
+        throw new Error("Failed to draw the highlight");
+      }
+      // Neither deleted nor reused for other highlights, as the app it's shared
+      // with can still be reading it.
+      const directory = new Directory(
+        Paths.cache,
+        "highlight-images",
+        highlight.id,
+      );
+      directory.create({ intermediates: true, idempotent: true });
+      const file = new File(directory, "karakeep-highlight.png");
+      await file.write(dataUrl.slice(dataUrl.indexOf(",") + 1), {
+        encoding: "base64",
+      });
+      await Sharing.shareAsync(file.uri, { mimeType: "image/png" });
+    } catch (error) {
+      console.error("Share error:", error);
+      toast({
+        message: t("bookmark_actions.share_failed"),
+        variant: "destructive",
+        showProgress: false,
+      });
+    }
+  };
 
   const openInContext = () => {
     void Haptics.selectionAsync();
@@ -150,8 +191,27 @@ export default function HighlightCard({
           </View>
         </View>
       </Pressable>
+      {isDrawingImage && (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="absolute size-px opacity-0"
+        >
+          <HighlightImageDom
+            options={{
+              text: highlight.text ?? "",
+              color: highlight.color,
+              title: bookmark ? getBookmarkTitle(bookmark) : null,
+              url: bookmark ? getSourceUrl(bookmark) : null,
+              fontFamily: WEBVIEW_FONT_FAMILIES[readerSettings.fontFamily],
+            }}
+            onRendered={shareImage}
+          />
+        </View>
+      )}
       <View className="absolute bottom-3 right-3">
-        {isDeleting ? (
+        {isDeleting || isDrawingImage ? (
           <ActivityIndicator size="small" />
         ) : (
           <MenuView
@@ -161,6 +221,16 @@ export default function HighlightCard({
                 id: "open",
                 title: t("highlights.show_in_article"),
                 image: Platform.select({ ios: "doc.text" }),
+                imageColor: Platform.select({ ios: menuIconColor }),
+              },
+              {
+                id: "share",
+                title: t("highlights.share_as_image"),
+                // Waits for the bookmark, to say where the quote is from.
+                attributes: {
+                  disabled: isBookmarkLoading || !highlight.text?.trim(),
+                },
+                image: Platform.select({ ios: "square.and.arrow.up" }),
                 imageColor: Platform.select({ ios: menuIconColor }),
               },
               {
@@ -176,6 +246,8 @@ export default function HighlightCard({
             onPressAction={({ nativeEvent }) => {
               if (nativeEvent.event === "open") {
                 openInContext();
+              } else if (nativeEvent.event === "share") {
+                setIsDrawingImage(true);
               } else if (nativeEvent.event === "delete") {
                 confirmDelete();
               }

@@ -11,18 +11,24 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 
 import { useTRPC } from "@karakeep/shared-react/trpc";
+import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
+import {
+  getBookmarkTitle,
+  getSourceUrl,
+} from "@karakeep/shared/utils/bookmarkUtils";
 
 import HighlightCard from "../highlights/HighlightCard";
 
 export default function HighlightsBox({
-  bookmarkId,
+  bookmark,
   readOnly,
 }: {
-  bookmarkId: string;
+  bookmark: ZBookmark;
   readOnly: boolean;
 }) {
   const api = useTRPC();
   const { t } = useTranslation();
+  const bookmarkId = bookmark.id;
   const [isOpen, setIsOpen] = useState(true);
 
   const { data: highlights, isPending: isLoading } = useQuery(
@@ -80,6 +86,10 @@ export default function HighlightsBox({
             <div key={highlight.id} data-highlight-row={highlight.id}>
               <HighlightCard
                 highlight={highlight}
+                bookmark={{
+                  title: getBookmarkTitle(bookmark),
+                  url: getSourceUrl(bookmark),
+                }}
                 clickable
                 readOnly={readOnly}
               />

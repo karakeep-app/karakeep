@@ -50,7 +50,8 @@ export default function BookmarkHtmlHighlighterDom({
   fadeBottom,
   onPageTap,
 }: {
-  htmlContent: string;
+  /** Undefined while it loads. */
+  htmlContent: string | undefined;
   contentStyle?: React.CSSProperties;
   isDark: boolean;
   highlights?: Highlight[];
@@ -120,7 +121,7 @@ export default function BookmarkHtmlHighlighterDom({
           easing: "ease-in-out",
         }),
       );
-  }, [focusHighlightId, highlights]);
+  }, [focusHighlightId, highlights, htmlContent]);
 
   // Strip href from links so the browser treats them as regular selectable text
   // instead of activating native link gestures (iOS preview, Android drag).
@@ -234,7 +235,7 @@ export default function BookmarkHtmlHighlighterDom({
       {heading ? (
         <ReaderHeading
           heading={heading}
-          htmlContent={htmlContent}
+          htmlContent={htmlContent ?? ""}
           contentStyle={contentStyle}
           isDark={isDark}
           headerInset={headerInset}
@@ -261,28 +262,35 @@ export default function BookmarkHtmlHighlighterDom({
           }}
         />
       ) : null}
-      <ScrollProgressTracker
-        onSavePosition={onSavePosition}
-        onScrollPositionChange={onScrollPositionChange}
-        restorePosition={restoreReadingPosition}
-        readingProgressOffset={readingProgressOffset}
-        readingProgressAnchor={readingProgressAnchor}
-        showProgressBar
-        progressBarStyle={{ position: "fixed", top: headerInset }}
-      >
-        <BookmarkHTMLHighlighter
-          className="[&>*:first-child]:!mt-0 dark:[&_*]:!text-inherit dark:[&_a]:!text-[var(--tw-prose-links)] [&_img]:!mx-auto [&_img]:!block"
-          htmlContent={htmlContent}
-          highlights={highlights}
-          readOnly={readOnly}
-          onHighlight={onHighlight}
-          onUpdateHighlight={onUpdateHighlight}
-          onDeleteHighlight={onDeleteHighlight}
-          dockFormAt={dockFormAt}
-          dockLabels={dockLabels}
-          style={contentStyle}
+      {htmlContent === undefined ? (
+        <div
+          aria-hidden
+          className="mx-auto mt-12 h-6 w-6 animate-spin rounded-full border-2 border-gray-400 border-t-transparent"
         />
-      </ScrollProgressTracker>
+      ) : (
+        <ScrollProgressTracker
+          onSavePosition={onSavePosition}
+          onScrollPositionChange={onScrollPositionChange}
+          restorePosition={restoreReadingPosition}
+          readingProgressOffset={readingProgressOffset}
+          readingProgressAnchor={readingProgressAnchor}
+          showProgressBar
+          progressBarStyle={{ position: "fixed", top: headerInset }}
+        >
+          <BookmarkHTMLHighlighter
+            className="[&>*:first-child]:!mt-0 dark:[&_*]:!text-inherit dark:[&_a]:!text-[var(--tw-prose-links)] [&_img]:!mx-auto [&_img]:!block"
+            htmlContent={htmlContent}
+            highlights={highlights}
+            readOnly={readOnly}
+            onHighlight={onHighlight}
+            onUpdateHighlight={onUpdateHighlight}
+            onDeleteHighlight={onDeleteHighlight}
+            dockFormAt={dockFormAt}
+            dockLabels={dockLabels}
+            style={contentStyle}
+          />
+        </ScrollProgressTracker>
+      )}
     </div>
   );
 }

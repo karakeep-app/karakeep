@@ -3,7 +3,6 @@ import { useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import LoadingSpinner from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -15,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { MoreHorizontal, Pencil } from "lucide-react";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 
 import type { ActiveBookmarkDialog } from "../bookmarks/BookmarkOptions";
 import BookmarkOptions from "../bookmarks/BookmarkOptions";
@@ -47,11 +46,8 @@ export default function ActionBar({
     });
   };
   // No success toast, as the icon itself shows the new state.
-  const { mutate: favBookmark, isPending: pendingFav } = useUpdateBookmark({
-    onError,
-  });
-  const { setArchived, isPending: pendingArchive } =
-    useArchiveBookmarkWithUndo();
+  const { mutate: favBookmark } = useOptimisticUpdateBookmark({ onError });
+  const { setArchived } = useArchiveBookmarkWithUndo();
 
   return (
     <div className={cn("flex items-center justify-center gap-2", className)}>
@@ -104,8 +100,7 @@ export default function ActionBar({
             }
             aria-pressed={bookmark.favourited}
             className={ICON_CONTROL_CLASS}
-            spinner={<LoadingSpinner className="size-4" />}
-            loading={pendingFav}
+            loading={false}
             onClick={() => {
               favBookmark({
                 bookmarkId: bookmark.id,
@@ -135,8 +130,7 @@ export default function ActionBar({
             aria-label={
               bookmark.archived ? t("actions.unarchive") : t("actions.archive")
             }
-            spinner={<LoadingSpinner className="size-4" />}
-            loading={pendingArchive}
+            loading={false}
             className={ICON_CONTROL_CLASS}
             onClick={() => {
               setArchived(bookmark.id, !bookmark.archived);

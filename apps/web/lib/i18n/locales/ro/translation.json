@@ -539,7 +539,7 @@
           },
           "lists": {
             "label": "Liste",
-            "description": "Gestionează listele și apartenența la liste."
+            "description": "Gestionează listele și apartenența la liste. Partajarea și listele inteligente necesită și acces de citire la semnele de carte."
           },
           "prompts": {
             "label": "Instrucțiuni",
@@ -610,6 +610,18 @@
       "key_shown_once": "Nu vei mai putea vedea această cheie.",
       "copy_failed": "Cheia nu a putut fi copiată. Browserele permit copierea doar din pagini https, așa că selecteaz-o și copiaz-o manual.",
       "your_key": "Cheia ta API"
+    },
+    "connected_apps": {
+      "connected_apps": "Aplicații conectate",
+      "page_description": "Aplicațiile care îți pot accesa contul Karakeep.",
+      "no_apps": "Nicio aplicație conectată",
+      "no_apps_description": "Aplicațiile cărora le permiți accesul la cont apar aici.",
+      "website": "Site web",
+      "connected": "Conectată la",
+      "disconnect": "Deconectează",
+      "disconnect_title": "Deconectezi aplicația?",
+      "disconnect_description": "„{{name}}” pierde imediat accesul la contul tău. Pentru a o folosi din nou, conecteaz-o din aplicație.",
+      "disconnected": "Aplicație deconectată"
     },
     "broken_links": {
       "broken_links": "Linkuri nefuncționale",
@@ -793,7 +805,27 @@
       "pro_feature_bookmarks": "50.000 de semne de carte",
       "pro_feature_storage": "50 GB stocare",
       "pro_feature_ai_tagging": "Etichetare asistată de AI",
-      "pro_feature_full_text_search": "Căutare în text integral"
+      "pro_feature_full_text_search": "Căutare în text integral",
+      "referrals": {
+        "title": "Recomandă unui prieten",
+        "description": "Distribuie linkul tău de recomandare. Când un prieten se abonează la planul plătit, primești 1 lună gratuită adăugată la abonament după {{days}} zile.",
+        "description_short": "Distribuie linkul tău de recomandare și câștigă luni gratuite când prietenii se abonează.",
+        "your_link": "Linkul tău de recomandare",
+        "copy_link": "Copiază linkul",
+        "copied": "Copiat",
+        "link_copied": "Linkul de recomandare a fost copiat în clipboard",
+        "free_months_earned": "Luni gratuite câștigate",
+        "pending_referrals": "În așteptare",
+        "ineligible_free": "Abonează-te la planul plătit pentru a primi linkul de recomandare și a câștiga luni gratuite.",
+        "ineligible_in_app": "Momentan, linkurile de recomandare sunt disponibile pentru abonamentele facturate pe web.",
+        "ineligible_custom_tier": "Recompensele pentru recomandări nu sunt disponibile la planurile personalizate.",
+        "ineligible_payment_failed": "Actualizează metoda de plată pentru a reactiva recompensele pentru recomandări.",
+        "ineligible_canceled": "Abonează-te din nou pentru a-ți reactiva linkul de recomandare și a câștiga luni gratuite.",
+        "invite_page_title": "Ai primit o invitație la Karakeep",
+        "invite_page_description": "Aplicația în care salvezi orice ca semn de carte, cu etichetare AI și căutare în text integral.",
+        "invite_page_cta": "Continuă spre înregistrare",
+        "signup_referred_notice": "Ai fost recomandat de un prieten."
+      }
     },
     "import_sessions": {
       "title": "Sesiuni de import",
@@ -1066,6 +1098,9 @@
       "confirm_password": "Confirmă parola",
       "unlimited": "Nelimitat",
       "edit_user": "Editează utilizatorul",
+      "blocked": "Blocat",
+      "block_user": "Blochează utilizatorul",
+      "block_user_description": "Deconectează utilizatorul și dezactivează autentificarea, cheile API și aplicațiile conectate până când îl deblochezi. Datele sale sunt păstrate.",
       "bookmark_quota": "Cotă semne de carte",
       "storage_quota_bytes": "Cotă de stocare (octeți)"
     },
@@ -1119,6 +1154,21 @@
       "email_address": "Adresă de email",
       "send_invitation": "Trimite invitația",
       "revoke_confirmation": "Revoci invitația pentru {{email}}? Această acțiune nu poate fi anulată."
+    },
+    "misconfigurations": {
+      "title": "Setări recomandate",
+      "description": "Setările pe care le recomandăm pentru acest server.",
+      "notice_one": "O setare recomandată nu este configurată pe acest server.",
+      "notice_other": "{{count}} de setări recomandate nu sunt configurate pe acest server.",
+      "notice_few": "{{count}} setări recomandate nu sunt configurate pe acest server.",
+      "review": "Verifică",
+      "all_set": "Toate setările recomandate sunt configurate.",
+      "how_to_fix": "Setează această variabilă de mediu și repornește serverul:",
+      "learn_more": "Află mai multe",
+      "db_wal_mode": {
+        "title": "Modul WAL al bazei de date",
+        "description": "Modul WAL face baza de date mai rapidă și permite citirile în timpul scrierilor. Activează-l, cu excepția cazului în care baza de date se află pe o unitate de rețea."
+      }
     }
   },
   "options": {
@@ -1133,6 +1183,16 @@
   },
   "lists": {
     "all_lists": "Toate listele",
+    "sort": "Sortează listele",
+    "order": {
+      "asc": "Nume A–Z",
+      "desc": "Nume Z–A",
+      "count": "Cele mai multe semne de carte",
+      "custom": "Ordine personalizată…"
+    },
+    "move_up": "Mută {{list}} în sus",
+    "move_down": "Mută {{list}} în jos",
+    "done": "Gata",
     "favourites": "Favorite",
     "shared": "Partajate",
     "shared_lists": "Liste partajate",
@@ -1142,6 +1202,8 @@
       "private": "Privat"
     },
     "new_list": "Listă nouă",
+    "create_new": "Creează o listă nouă",
+    "create_named": "Creează „{{name}}”",
     "edit_list": "Editează lista",
     "share_list": "Partajează lista",
     "new_nested_list": "Listă imbricată nouă",
@@ -1185,6 +1247,7 @@
       "added_successfully": "Colaborator adăugat cu succes",
       "invitation_sent": "Invitație trimisă cu succes",
       "add": "Adaugă colaborator",
+      "added_by": "Adăugat de {{name}}",
       "current": "Colaboratori actuali",
       "failed_to_add": "Eșec la adăugarea colaboratorului",
       "removed": "Colaborator eliminat",
@@ -1264,6 +1327,8 @@
     },
     "choose_icon": "Alege o pictogramă",
     "clear_parent": "Elimină lista părinte",
+    "change_parent": "Schimbă lista părinte",
+    "change_parent_description": "Se schimbă doar locul în care îți apare ție lista.",
     "create_list": "Creează lista",
     "icon_label": "Pictogramă",
     "name_placeholder": "Numele listei",
@@ -1393,6 +1458,9 @@
     "mode_semantic": "Semantică",
     "mode_semantic_description": "Găsește semne de carte similare conceptual, chiar și fără cuvinte comune. Mai lent decât căutarea prin cuvinte cheie.",
     "short_placeholder": "Caută…",
+    "in_collection": "Caută în {{name}}",
+    "in_shared_list": "Caută semnele tale de carte din {{name}}",
+    "search_all": "Caută în toate semnele de carte",
     "query_language_help": "Ajutor pentru limbajul de interogare",
     "not_configured_title": "Căutarea nu este configurată pe acest server",
     "not_configured_description": "Căutarea în text integral necesită Meilisearch. Setează MEILI_ADDR în configurația serverului pentru a o activa.",
@@ -1457,6 +1525,7 @@
     "lists_search": "Caută liste…",
     "lists_none_found": "Nu s-au găsit liste",
     "renderer_error": "Eroare de afișare",
+    "tweet_unavailable": "Această postare nu este disponibilă pe X.",
     "upload_file": "Încarcă fișier",
     "saved": "Salvat",
     "saving": "Se salvează…",
@@ -1577,6 +1646,7 @@
       "deleted": "Atașament șters"
     },
     "bookmarks": {
+      "saved": "Semnul de carte a fost salvat",
       "delete_from_list": "Semnul de carte a fost eliminat din listă",
       "moved_to_list": "Mutat în {{list}}",
       "moved_back": "Mutat înapoi în {{list}}",
@@ -1615,6 +1685,13 @@
       "updated": "Eticheta a fost actualizată",
       "failed_to_update": "Actualizarea etichetei a eșuat"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Ai folosit cel {{count, number}} semn de carte gratuit",
+    "free_used_other": "Ai folosit cele {{count, number}} de semne de carte gratuite",
+    "free_used_few": "Ai folosit cele {{count, number}} semne de carte gratuite",
+    "reached": "Ai atins limita de semne de carte: {{quota, number}}",
+    "upgrade": "Fă upgrade"
   },
   "dialogs": {
     "bookmarks": {
@@ -1839,5 +1916,54 @@
     "go_back": "Înapoi",
     "go_home": "Mergi la pagina principală",
     "try_again": "Încearcă din nou"
+  },
+  "oauth": {
+    "authorize_client": "Autorizează {{client}}",
+    "wants_access": "{{client}} solicită acces la contul tău Karakeep ({{email}}).",
+    "this_will_allow": "Permisiuni acordate:",
+    "permissions": {
+      "karakeep": "Citirea și modificarea semnelor tale de carte, a listelor, etichetelor și evidențierilor, precum și vizualizarea fișierelor atașate",
+      "profile": "Vizualizarea numelui și a fotografiei tale de profil",
+      "email": "Vizualizarea adresei tale de email",
+      "offline_access": "Păstrarea accesului fără să îți ceară să te autentifici din nou"
+    },
+    "application": "Aplicație: {{uri}}",
+    "redirect_to": "Vei fi trimis înapoi la: {{host}}",
+    "trust_warning": "Permite accesul doar aplicațiilor în care ai încredere.",
+    "allow": "Permite",
+    "allowing": "Se permite...",
+    "deny": "Refuză",
+    "denying": "Se refuză...",
+    "invalid_request": "Cerere invalidă",
+    "invalid_request_description": "Această cerere de autorizare este invalidă sau a expirat. Ia-o de la capăt din aplicația care te-a trimis aici."
+  },
+  "onboarding": {
+    "title": "Cum funcționează Karakeep",
+    "back": "Înapoi",
+    "continue": "Continuă",
+    "add_bookmark": "Adaugă un semn de carte demonstrativ",
+    "page_label": "Pagina {{page}} din {{total}}",
+    "save_title": "Păstrează ce găsești",
+    "save_body": "Salvează linkuri, note, fotografii și PDF-uri într-un singur loc, la îndemână când ai nevoie de ele.",
+    "auto_tags_title": "Etichetele sunt automate",
+    "auto_tags_body": "AI citește ce salvezi și adaugă etichete după subiect. Poți oricând să adaugi sau să elimini și tu etichete.",
+    "tags_title": "Etichetează după subiect",
+    "tags_body": "Etichetele arată despre ce este un semn de carte. Dacă etichetarea AI este activată, Karakeep le adaugă pentru tine.",
+    "lists_title": "Listele le decizi tu",
+    "lists_body": "Fă liste pentru călătorii, proiecte sau hobby-uri. Un semn de carte poate fi în mai multe liste în același timp.",
+    "smart_lists_title": "Manuală sau inteligentă",
+    "smart_lists_body": "Tu alegi ce intră într-o listă manuală. O listă inteligentă se completează singură cu tot ce se potrivește unui filtru, cum ar fi #ramen.",
+    "apps_title": "Salvează de oriunde",
+    "apps_body": "Instalează aplicația mobilă și extensiile.",
+    "first_bookmark_title": "Vezi cum funcționează",
+    "first_bookmark_body": "Adaugă un semn de carte demonstrativ și urmărește cum Karakeep salvează pagina pentru tine.",
+    "first_bookmark_auto_tags_body": "Adaugă un semn de carte demonstrativ și urmărește cum Karakeep salvează pagina și o etichetează pentru tine.",
+    "sample_bookmark": "Cel mai bun ramen din Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japonia",
+    "sample_tag_travel": "călătorii",
+    "sample_tag_food": "mâncare",
+    "sample_list_trip": "Excursie în Japonia",
+    "sample_list_food": "Locuri unde să mănânci"
   }
 }

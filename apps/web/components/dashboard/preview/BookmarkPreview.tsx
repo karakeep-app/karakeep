@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
+import { useOptimisticBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import {
@@ -129,7 +130,7 @@ function ArchivedStatus({
   readOnly: boolean;
 }) {
   const { t } = useTranslation();
-  const { setArchived, isPending } = useArchiveBookmarkWithUndo();
+  const { setArchived } = useArchiveBookmarkWithUndo();
   return (
     <>
       <Badge variant="secondary" className="font-medium hover:bg-secondary">
@@ -141,7 +142,7 @@ function ArchivedStatus({
             variant="ghost"
             size="none"
             className="h-8 px-2 text-xs font-medium max-sm:h-11 [@media(pointer:coarse)]:h-11"
-            loading={isPending}
+            loading={false}
             onClick={() => setArchived(bookmarkId, false)}
           >
             {t("preview.restore_archived")}
@@ -440,12 +441,7 @@ export default function BookmarkPreview({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, closePage]);
 
-  const {
-    data: bookmark,
-    error,
-    isFetching,
-    refetch,
-  } = useQuery(
+  const { data, error, isFetching, refetch } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
       {
         bookmarkId,
@@ -464,6 +460,7 @@ export default function BookmarkPreview({
       },
     ),
   );
+  const bookmark = useOptimisticBookmark(data);
 
   if (!bookmark) {
     return error ? (
@@ -573,7 +570,7 @@ export default function BookmarkPreview({
       )}
       <Separator />
       <NoteEditor key={bookmark.id} bookmark={bookmark} disabled={!isOwner} />
-      <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
+      <HighlightsBox bookmark={bookmark} readOnly={!isOwner} />
       <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
     </div>

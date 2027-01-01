@@ -45,11 +45,13 @@ import {
   X,
 } from "lucide-react";
 
+import { useOptimisticBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import {
   getBookmarkDisplayTitle,
+  getBookmarkTitle,
   getSourceUrl,
 } from "@karakeep/shared/utils/bookmarkUtils";
 
@@ -67,7 +69,7 @@ export default function ReaderViewPage() {
     }),
   );
   const {
-    data: bookmark,
+    data,
     error: bookmarkError,
     isFetching: isFetchingBookmark,
     refetch: refetchBookmark,
@@ -79,6 +81,7 @@ export default function ReaderViewPage() {
       { retry: retryBookmarkQuery },
     ),
   );
+  const bookmark = useOptimisticBookmark(data);
 
   const readingMinutes = useReadingMinutes(bookmarkId);
   const { titleRef, isTitleAway } = useTitleScrolledAway(BAR_HEIGHT_PX);
@@ -113,8 +116,10 @@ export default function ReaderViewPage() {
   const headerRef = useRef<HTMLElement>(null);
 
   // Leaves the reader as well, so the undo moves with the toast to the next page.
-  const { setArchived: finishAndArchive, isPending: isFinishing } =
-    useArchiveBookmarkWithUndo({ onDone: onClose });
+  // Only once it's done, as leaving can be a page load, which would cancel it.
+  const { setArchived: finishAndArchive } = useArchiveBookmarkWithUndo({
+    onDone: onClose,
+  });
 
   // Nothing here to read, so nothing for the bar's controls to act on.
   if (!bookmark && bookmarkError) {
@@ -277,7 +282,6 @@ export default function ReaderViewPage() {
                         variant="ghost"
                         size="sm"
                         className="text-muted-foreground hover:text-foreground max-sm:h-11"
-                        disabled={isFinishing}
                         onClick={() => finishAndArchive(bookmarkId, true)}
                       >
                         <Archive className="size-4" />
@@ -330,6 +334,10 @@ export default function ReaderViewPage() {
                       <HighlightCard
                         key={highlight.id}
                         highlight={highlight}
+                        bookmark={{
+                          title: bookmark ? getBookmarkTitle(bookmark) : null,
+                          url: sourceUrl ?? null,
+                        }}
                         clickable={true}
                         readOnly={!isOwner}
                       />

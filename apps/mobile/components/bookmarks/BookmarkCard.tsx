@@ -37,6 +37,7 @@ import {
 } from "@/lib/bookmarkDisplay";
 import { useColorScheme } from "@/lib/useColorScheme";
 
+import { useOptimisticBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
@@ -633,7 +634,7 @@ export default function BookmarkCard({
   bookmark: ZBookmark;
 }) {
   const api = useTRPC();
-  const { data: bookmark } = useQuery(
+  const { data } = useQuery(
     api.bookmarks.getBookmark.queryOptions(
       {
         bookmarkId: initialData.id,
@@ -650,6 +651,7 @@ export default function BookmarkCard({
       },
     ),
   );
+  const bookmark = useOptimisticBookmark(data);
 
   const router = useRouter();
   const { settings } = useAppSettings();

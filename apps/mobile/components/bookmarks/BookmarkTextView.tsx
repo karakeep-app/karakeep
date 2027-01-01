@@ -27,9 +27,13 @@ const TEXT_BOTTOM_PADDING = 120;
 
 interface BookmarkTextViewProps {
   bookmark: ZBookmark;
+  canEdit: boolean;
 }
 
-export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
+export default function BookmarkTextView({
+  bookmark,
+  canEdit,
+}: BookmarkTextViewProps) {
   if (bookmark.content.type !== BookmarkTypes.TEXT) {
     throw new Error("Wrong content type rendered");
   }
@@ -42,6 +46,14 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
   const [isEditing, setIsEditing] = useState(false);
   const initialText = bookmark.content.text;
   const [content, setContent] = useState(initialText);
+  // The note opens with the cached text, so follow it until someone edits it.
+  const [loadedText, setLoadedText] = useState(initialText);
+  if (initialText !== loadedText) {
+    setLoadedText(initialText);
+    if (content === loadedText) {
+      setContent(initialText);
+    }
+  }
   useDiscardGuard(isEditing && content !== initialText);
 
   const { mutate, isPending } = useUpdateBookmark({
@@ -156,6 +168,7 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
             <HeaderTextButton
               label={actions.edit}
               onPress={() => setIsEditing(true)}
+              disabled={!canEdit}
             />
           ),
         }}
@@ -177,6 +190,7 @@ export default function BookmarkTextView({ bookmark }: BookmarkTextViewProps) {
           accessibilityHint={t("bookmarks.edit_note_hint")}
           className="flex-1"
           onPress={() => setIsEditing(true)}
+          disabled={!canEdit}
         >
           {content.trim() === "" ? (
             <Text color="tertiary">{t("bookmarks.tap_to_write_note")}</Text>

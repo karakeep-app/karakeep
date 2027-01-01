@@ -12,6 +12,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { toast } from "sonner";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 
 import { useTranslation } from "../i18n/client";
 
@@ -376,7 +377,6 @@ function useBookmarkUpdateHotkeys({
   hasBulkSelection,
   isNavigating,
   setSelectedBookmarksToNextState,
-  updateBookmarkMutator,
   withOwnedFocusedBookmark,
 }: {
   disabled: boolean;
@@ -385,13 +385,15 @@ function useBookmarkUpdateHotkeys({
   setSelectedBookmarksToNextState: (
     field: "favourited" | "archived",
   ) => Promise<ZBookmark[]>;
-  updateBookmarkMutator: ReturnType<
-    typeof useBookmarkBulkMutations
-  >["updateBookmarkMutator"];
   withOwnedFocusedBookmark: (action: (bookmark: ZBookmark) => void) => void;
 }) {
   const { t } = useTranslation();
   const { setArchived } = useArchiveBookmarkWithUndo();
+  const { mutate: updateFavourite } = useOptimisticUpdateBookmark({
+    onError: () => {
+      toast.error(t("common.something_went_wrong"));
+    },
+  });
 
   useHotkeys(
     "f",
@@ -405,7 +407,7 @@ function useBookmarkUpdateHotkeys({
       } else {
         // No success toast, like the card's star: the star shows the result
         withOwnedFocusedBookmark((bookmark) =>
-          updateBookmarkMutator.mutate({
+          updateFavourite({
             bookmarkId: bookmark.id,
             favourited: !bookmark.favourited,
           }),
@@ -419,7 +421,7 @@ function useBookmarkUpdateHotkeys({
       isNavigating,
       setSelectedBookmarksToNextState,
       t,
-      updateBookmarkMutator,
+      updateFavourite,
       withOwnedFocusedBookmark,
     ],
   );
@@ -681,7 +683,6 @@ export function useBookmarkKeyboardNavigation({
     [enableBulkEdit, setSelectedBookmarkIds],
   );
   const {
-    updateBookmarkMutator,
     deleteBookmarkMutator,
     setSelectedBookmarksToNextState,
     deleteSelectedBookmarksSettled,
@@ -736,7 +737,6 @@ export function useBookmarkKeyboardNavigation({
     hasBulkSelection,
     isNavigating: focusNavigation.isNavigating,
     setSelectedBookmarksToNextState,
-    updateBookmarkMutator,
     withOwnedFocusedBookmark,
   });
 

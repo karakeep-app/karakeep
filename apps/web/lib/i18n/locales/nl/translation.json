@@ -1,7 +1,7 @@
 {
   "common": {
     "created_at": "Gemaakt op",
-    "archive": "Archiveer",
+    "archive": "Archief",
     "url": "URL",
     "name": "Naam",
     "email": "E-mail",
@@ -328,7 +328,7 @@
           },
           "lists": {
             "label": "Lijsten",
-            "description": "Beheer lijsten en lidmaatschap van lijsten."
+            "description": "Beheer lijsten en lidmaatschap van lijsten. Voor delen en slimme lijsten is ook leestoegang tot bladwijzers nodig."
           },
           "prompts": {
             "label": "Prompts",
@@ -399,6 +399,18 @@
       "key_shown_once": "Je kunt deze sleutel later niet meer bekijken.",
       "copy_failed": "De sleutel kon niet worden gekopieerd. Browsers staan kopiëren alleen toe vanaf https-pagina's, dus selecteer en kopieer hem zelf.",
       "your_key": "Je API-sleutel"
+    },
+    "connected_apps": {
+      "connected_apps": "Gekoppelde apps",
+      "page_description": "Apps die toegang hebben tot je Karakeep-account.",
+      "no_apps": "Geen gekoppelde apps",
+      "no_apps_description": "Apps die je toegang geeft tot je account, verschijnen hier.",
+      "website": "Website",
+      "connected": "Gekoppeld op",
+      "disconnect": "Ontkoppelen",
+      "disconnect_title": "App ontkoppelen?",
+      "disconnect_description": "\"{{name}}\" verliest direct de toegang tot je account. Wil je de app weer gebruiken, koppel hem dan opnieuw vanuit de app.",
+      "disconnected": "App ontkoppeld"
     },
     "info": {
       "user_info": "Profiel",
@@ -752,7 +764,27 @@
       "pro_feature_bookmarks": "50.000 bladwijzers",
       "pro_feature_storage": "50GB opslag",
       "pro_feature_ai_tagging": "AI-gestuurde tagging",
-      "pro_feature_full_text_search": "Volledige tekstzoekopdracht"
+      "pro_feature_full_text_search": "Volledige tekstzoekopdracht",
+      "referrals": {
+        "title": "Nodig een vriend uit",
+        "description": "Deel je verwijzingslink. Neemt een vriend het betaalde abonnement, dan krijg je na {{days}} dagen 1 gratis maand extra op je abonnement.",
+        "description_short": "Deel je verwijzingslink en verdien gratis maanden als vrienden zich abonneren.",
+        "your_link": "Je verwijzingslink",
+        "copy_link": "Link kopiëren",
+        "copied": "Gekopieerd",
+        "link_copied": "Verwijzingslink naar klembord gekopieerd",
+        "free_months_earned": "Verdiende gratis maanden",
+        "pending_referrals": "In behandeling",
+        "ineligible_free": "Neem het betaalde abonnement om je verwijzingslink te krijgen en gratis maanden te verdienen.",
+        "ineligible_in_app": "Verwijzingslinks zijn momenteel beschikbaar voor abonnementen die via het web worden gefactureerd.",
+        "ineligible_custom_tier": "Verwijzingsbeloningen zijn niet beschikbaar bij aangepaste abonnementen.",
+        "ineligible_payment_failed": "Werk je betaalmethode bij om verwijzingsbeloningen weer te activeren.",
+        "ineligible_canceled": "Abonneer je opnieuw om je verwijzingslink weer te activeren en gratis maanden te verdienen.",
+        "invite_page_title": "Je bent uitgenodigd voor Karakeep",
+        "invite_page_description": "De app om alles in op te slaan, met AI-tagging en zoeken in volledige tekst.",
+        "invite_page_cta": "Doorgaan naar registratie",
+        "signup_referred_notice": "Je bent doorverwezen door een vriend."
+      }
     },
     "import_sessions": {
       "title": "Importsessies",
@@ -1011,6 +1043,9 @@
       "delete_user_confirm_description": "\"{{name}}\" verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "unlimited": "Onbeperkt",
       "edit_user": "Gebruiker bewerken",
+      "blocked": "Geblokkeerd",
+      "block_user": "Gebruiker blokkeren",
+      "block_user_description": "Logt de gebruiker uit en schakelt inloggen, API-sleutels en gekoppelde apps uit totdat je de blokkering opheft. De gegevens blijven bewaard.",
       "bookmark_quota": "Bladwijzerquotum",
       "storage_quota_bytes": "Opslagquotum (bytes)"
     },
@@ -1078,6 +1113,20 @@
       "email_address": "E-mailadres",
       "send_invitation": "Uitnodiging versturen",
       "revoke_confirmation": "De uitnodiging voor {{email}} intrekken? Dit kan niet ongedaan worden gemaakt."
+    },
+    "misconfigurations": {
+      "title": "Aanbevolen instellingen",
+      "description": "Instellingen die we aanbevelen voor deze server.",
+      "notice_one": "{{count}} aanbevolen instelling is niet ingesteld op deze server.",
+      "notice_other": "{{count}} aanbevolen instellingen zijn niet ingesteld op deze server.",
+      "review": "Bekijken",
+      "all_set": "Alle aanbevolen instellingen zijn ingesteld.",
+      "how_to_fix": "Stel deze omgevingsvariabele in en herstart de server:",
+      "learn_more": "Meer informatie",
+      "db_wal_mode": {
+        "title": "WAL-modus voor de database",
+        "description": "De WAL-modus maakt de database sneller en laat lezen toe terwijl er wordt geschreven. Schakel hem in, tenzij de database op een netwerkschijf staat."
+      }
     }
   },
   "tags": {
@@ -1162,6 +1211,7 @@
     "lists_search": "Lijsten zoeken…",
     "lists_none_found": "Geen lijsten gevonden",
     "renderer_error": "Weergavefout",
+    "tweet_unavailable": "Dit bericht is niet beschikbaar op X.",
     "upload_file": "Bestand uploaden",
     "saved": "Opgeslagen",
     "saving": "Opslaan…",
@@ -1290,8 +1340,20 @@
   },
   "lists": {
     "all_lists": "Alle lijsten",
+    "sort": "Lijsten sorteren",
+    "order": {
+      "asc": "Naam A–Z",
+      "desc": "Naam Z–A",
+      "count": "Meeste bladwijzers",
+      "custom": "Aangepaste volgorde…"
+    },
+    "move_up": "{{list}} omhoog verplaatsen",
+    "move_down": "{{list}} omlaag verplaatsen",
+    "done": "Klaar",
     "favourites": "Favorieten",
     "new_list": "Nieuwe lijst",
+    "create_new": "Nieuwe lijst aanmaken",
+    "create_named": "\"{{name}}\" aanmaken",
     "search_query_help": "Lees meer over de zoekopdrachttaal.",
     "no_parent": "Geen bovenliggende lijst",
     "smart_list": "Slimme lijst",
@@ -1332,6 +1394,7 @@
       "view": "Medewerkers bekijken",
       "collaborators": "Medewerkers",
       "add": "Medewerker toevoegen",
+      "added_by": "Toegevoegd door {{name}}",
       "current": "Huidige medewerkers",
       "enter_email": "E-mailadres invoeren",
       "please_enter_email": "Voer een e-mailadres in",
@@ -1418,6 +1481,8 @@
     },
     "choose_icon": "Kies een pictogram",
     "clear_parent": "Bovenliggende lijst wissen",
+    "change_parent": "Bovenliggende lijst wijzigen",
+    "change_parent_description": "Dit verandert alleen waar de lijst voor jou wordt weergegeven.",
     "create_list": "Lijst aanmaken",
     "icon_label": "Pictogram",
     "name_placeholder": "Naam van lijst",
@@ -1510,6 +1575,9 @@
     "mode_semantic": "Semantisch",
     "mode_semantic_description": "Vind conceptueel vergelijkbare bladwijzers, zelfs zonder gedeelde woorden. Langzamer dan zoeken op trefwoord.",
     "short_placeholder": "Zoeken…",
+    "in_collection": "Zoeken in {{name}}",
+    "in_shared_list": "Je bladwijzers in {{name}} doorzoeken",
+    "search_all": "Alle bladwijzers doorzoeken",
     "query_language_help": "Hulp bij de zoektaal",
     "not_configured_title": "Zoeken is niet geconfigureerd op deze server",
     "not_configured_description": "Zoeken in volledige tekst vereist Meilisearch. Stel MEILI_ADDR in de serverconfiguratie in om het in te schakelen.",
@@ -1550,6 +1618,7 @@
       "deleted": "Bijlage verwijderd"
     },
     "bookmarks": {
+      "saved": "Bladwijzer opgeslagen",
       "refetch": "Opnieuw crawlen in de wachtrij geplaatst",
       "full_page_archive": "Kopie wordt opgeslagen",
       "updated": "Bladwijzer bijgewerkt",
@@ -1585,6 +1654,12 @@
       "updated": "Tag bijgewerkt",
       "failed_to_update": "Bijwerken van tag mislukt"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Je hebt je {{count, number}} gratis bladwijzer gebruikt",
+    "free_used_other": "Je hebt je {{count, number}} gratis bladwijzers gebruikt",
+    "reached": "Je hebt je limiet van {{quota, number}} bladwijzers bereikt",
+    "upgrade": "Upgraden"
   },
   "cleanups": {
     "cleanups": "Opschonen",
@@ -1812,5 +1887,54 @@
     "go_back": "Ga terug",
     "go_home": "Naar home",
     "try_again": "Probeer opnieuw"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} autoriseren",
+    "wants_access": "{{client}} wil toegang tot je Karakeep-account ({{email}}).",
+    "this_will_allow": "Hiermee sta je het volgende toe:",
+    "permissions": {
+      "karakeep": "Je bladwijzers, lijsten, tags en markeringen lezen en wijzigen, en de bijgevoegde bestanden bekijken",
+      "profile": "Je naam en profielfoto bekijken",
+      "email": "Je e-mailadres bekijken",
+      "offline_access": "Verbonden blijven zonder dat je opnieuw hoeft in te loggen"
+    },
+    "application": "Applicatie: {{uri}}",
+    "redirect_to": "Je wordt teruggestuurd naar: {{host}}",
+    "trust_warning": "Geef alleen toegang aan applicaties die je vertrouwt.",
+    "allow": "Toestaan",
+    "allowing": "Toestaan...",
+    "deny": "Weigeren",
+    "denying": "Weigeren...",
+    "invalid_request": "Ongeldig verzoek",
+    "invalid_request_description": "Dit autorisatieverzoek is ongeldig of verlopen. Begin opnieuw vanuit de applicatie die je hierheen heeft gestuurd."
+  },
+  "onboarding": {
+    "title": "Zo werkt Karakeep",
+    "back": "Terug",
+    "continue": "Doorgaan",
+    "add_bookmark": "Voorbeeldbladwijzer toevoegen",
+    "page_label": "Pagina {{page}} van {{total}}",
+    "save_title": "Bewaar wat je vindt",
+    "save_body": "Bewaar links, notities, foto's en PDF's op één plek, klaar voor wanneer je ze nodig hebt.",
+    "auto_tags_title": "Labels gaan automatisch",
+    "auto_tags_body": "AI leest wat je opslaat en voegt labels per onderwerp toe. Je kunt nog steeds zelf labels toevoegen of verwijderen.",
+    "tags_title": "Label op onderwerp",
+    "tags_body": "Labels zeggen waar een bladwijzer over gaat. Als labelen met AI aanstaat, voegt Karakeep ze voor je toe.",
+    "lists_title": "Lijsten bepaal je zelf",
+    "lists_body": "Maak lijsten voor reizen, projecten of hobby's. Een bladwijzer kan in meerdere lijsten tegelijk staan.",
+    "smart_lists_title": "Handmatig of slim",
+    "smart_lists_body": "In een handmatige lijst kies je zelf wat erin komt. Een slimme lijst vult zichzelf met alles wat overeenkomt met een filter, zoals #ramen.",
+    "apps_title": "Opslaan vanaf elke plek",
+    "apps_body": "Download de mobiele app en de extensies.",
+    "first_bookmark_title": "Zie het in actie",
+    "first_bookmark_body": "Voeg een voorbeeldbladwijzer toe en zie hoe Karakeep de pagina voor je opslaat.",
+    "first_bookmark_auto_tags_body": "Voeg een voorbeeldbladwijzer toe en zie hoe Karakeep de pagina voor je opslaat en labelt.",
+    "sample_bookmark": "De beste ramen in Kyoto",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japan",
+    "sample_tag_travel": "reizen",
+    "sample_tag_food": "eten",
+    "sample_list_trip": "Reis naar Japan",
+    "sample_list_food": "Eetplekken"
   }
 }

@@ -46,6 +46,7 @@ function HighlightWithTime({
   return (
     <HighlightCard
       highlight={highlight}
+      bookmark={highlight.bookmark}
       clickable={false}
       href={`/reader/${highlight.bookmarkId}?highlight=${highlight.id}`}
       readOnly={false}

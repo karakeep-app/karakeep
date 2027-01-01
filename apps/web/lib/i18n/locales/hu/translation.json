@@ -329,7 +329,7 @@
           },
           "lists": {
             "label": "Listák",
-            "description": "Listák és listatagságok kezelése."
+            "description": "Listák és listatagságok kezelése. A megosztáshoz és az okos listákhoz a könyvjelzők olvasási hozzáférése is szükséges."
           },
           "prompts": {
             "label": "Promptok",
@@ -400,6 +400,18 @@
       "key_shown_once": "Ezt a kulcsot később nem fogod tudni újra megnézni.",
       "copy_failed": "Nem sikerült kimásolni a kulcsot. A böngészők csak https oldalakról engedik a másolást, ezért jelöld ki és másold ki magad.",
       "your_key": "Az API-kulcsod"
+    },
+    "connected_apps": {
+      "connected_apps": "Csatlakoztatott alkalmazások",
+      "page_description": "Alkalmazások, amelyek hozzáférnek a Karakeep-fiókodhoz.",
+      "no_apps": "Nincsenek csatlakoztatott alkalmazások",
+      "no_apps_description": "Itt jelennek meg azok az alkalmazások, amelyeknek hozzáférést adsz a fiókodhoz.",
+      "website": "Webhely",
+      "connected": "Csatlakoztatva",
+      "disconnect": "Leválasztás",
+      "disconnect_title": "Leválasztod az alkalmazást?",
+      "disconnect_description": "„{{name}}” azonnal elveszíti a hozzáférést a fiókodhoz. Ha újra használni szeretnéd, csatlakoztasd ismét az alkalmazásból.",
+      "disconnected": "Alkalmazás leválasztva"
     },
     "import": {
       "import_bookmarks_from_karakeep_export": "Könyvjelzők importálása Karakeep exportból",
@@ -677,7 +689,27 @@
       "pro_feature_bookmarks": "50 000 könyvjelző",
       "pro_feature_storage": "50 GB tárhely",
       "pro_feature_ai_tagging": "AI-alapú címkézés",
-      "pro_feature_full_text_search": "Teljes szöveges keresés"
+      "pro_feature_full_text_search": "Teljes szöveges keresés",
+      "referrals": {
+        "title": "Ajánld egy barátodnak",
+        "description": "Oszd meg az ajánlói linkedet. Ha egy barátod előfizet a Fizetős csomagra, {{days}} nap elteltével 1 ingyenes hónapot adunk az előfizetésedhez.",
+        "description_short": "Oszd meg az ajánlói linkedet, és szerezz ingyenes hónapokat, amikor a barátaid előfizetnek.",
+        "your_link": "Az ajánlói linked",
+        "copy_link": "Link másolása",
+        "copied": "Másolva",
+        "link_copied": "Ajánlói link a vágólapra másolva",
+        "free_months_earned": "Szerzett ingyenes hónapok",
+        "pending_referrals": "Függőben",
+        "ineligible_free": "Fizess elő a Fizetős csomagra, hogy megkapd az ajánlói linkedet, és ingyenes hónapokat szerezz.",
+        "ineligible_in_app": "Az ajánlói linkek jelenleg a weben számlázott előfizetésekhez érhetők el.",
+        "ineligible_custom_tier": "Az ajánlói jutalmak egyedi csomagoknál nem érhetők el.",
+        "ineligible_payment_failed": "Frissítsd a fizetési módodat az ajánlói jutalmak újbóli aktiválásához.",
+        "ineligible_canceled": "Fizess elő újra, hogy ismét aktív legyen az ajánlói linked, és ingyenes hónapokat szerezz.",
+        "invite_page_title": "Meghívást kaptál a Karakeepbe",
+        "invite_page_description": "Alkalmazás, amellyel bármit elmenthetsz könyvjelzőként, MI-címkézéssel és teljes szöveges kereséssel.",
+        "invite_page_cta": "Tovább a regisztrációhoz",
+        "signup_referred_notice": "Egy barátod ajánlására érkeztél."
+      }
     },
     "import_sessions": {
       "title": "Importálási munkamenetek",
@@ -1029,6 +1061,9 @@
     "mode_semantic": "Szemantikus",
     "mode_semantic_description": "Fogalmilag hasonló könyvjelzők keresése, közös szavak nélkül is. Lassabb, mint a kulcsszavas keresés.",
     "short_placeholder": "Keresés…",
+    "in_collection": "Keresés itt: {{name}}",
+    "in_shared_list": "Keresés a saját könyvjelzőid között itt: {{name}}",
+    "search_all": "Keresés az összes könyvjelző között",
     "query_language_help": "Súgó a keresési lekérdezőnyelvhez",
     "not_configured_title": "A keresés nincs beállítva ezen a szerveren",
     "not_configured_description": "A teljes szöveges kereséshez Meilisearch szükséges. A bekapcsolásához állítsd be a MEILI_ADDR értéket a szerver konfigurációjában.",
@@ -1044,7 +1079,19 @@
     "new_nested_list": "Új beágyazott lista",
     "favourites": "Kedvencek",
     "all_lists": "Minden lista",
+    "sort": "Listák rendezése",
+    "order": {
+      "asc": "Név A–Z",
+      "desc": "Név Z–A",
+      "count": "Legtöbb könyvjelző",
+      "custom": "Egyéni sorrend…"
+    },
+    "move_up": "{{list}} mozgatása felfelé",
+    "move_down": "{{list}} mozgatása lefelé",
+    "done": "Kész",
     "new_list": "Új lista",
+    "create_new": "Új lista létrehozása",
+    "create_named": "„{{name}}” létrehozása",
     "edit_list": "Lista módosítása",
     "parent_list": "Szülő lista",
     "no_parent": "Nincs szülő",
@@ -1083,6 +1130,7 @@
       "view": "Közreműködők megtekintése",
       "collaborators": "Közreműködők",
       "add": "Közreműködő hozzáadása",
+      "added_by": "Hozzáadta: {{name}}",
       "current": "Jelenlegi közreműködők",
       "enter_email": "Add meg az e-mail címet",
       "please_enter_email": "Kérlek, add meg az e-mail címet",
@@ -1169,6 +1217,8 @@
     },
     "choose_icon": "Válassz ikont",
     "clear_parent": "Szülő lista törlése",
+    "change_parent": "Szülő lista módosítása",
+    "change_parent_description": "Ez csak azt változtatja meg, hogy nálad hol jelenik meg a lista.",
     "create_list": "Lista létrehozása",
     "icon_label": "Ikon",
     "name_placeholder": "Lista neve",
@@ -1297,6 +1347,9 @@
       "delete_user_confirm_description": "Törlöd ezt: „{{name}}”? Ez nem vonható vissza.",
       "unlimited": "Korlátlan",
       "edit_user": "Felhasználó szerkesztése",
+      "blocked": "Letiltva",
+      "block_user": "Felhasználó letiltása",
+      "block_user_description": "Kijelentkezteti a felhasználót, és a letiltás feloldásáig kikapcsolja a bejelentkezést, az API-kulcsokat és a csatlakoztatott alkalmazásokat. Az adatai megmaradnak.",
       "bookmark_quota": "Könyvjelzőkvóta",
       "storage_quota_bytes": "Tárhelykvóta (bájt)"
     },
@@ -1370,6 +1423,20 @@
       "email_address": "E-mail-cím",
       "send_invitation": "Meghívó küldése",
       "revoke_confirmation": "Visszavonod {{email}} meghívóját? Ez nem vonható vissza."
+    },
+    "misconfigurations": {
+      "title": "Ajánlott beállítások",
+      "description": "A szerver üzemeltetéséhez ajánlott beállítások.",
+      "notice_one": "{{count}} ajánlott beállítás nincs megadva ezen a szerveren.",
+      "notice_other": "{{count}} ajánlott beállítás nincs megadva ezen a szerveren.",
+      "review": "Áttekintés",
+      "all_set": "Minden ajánlott beállítás megvan.",
+      "how_to_fix": "Állítsd be ezt a környezeti változót, és indítsd újra a szervert:",
+      "learn_more": "További információ",
+      "db_wal_mode": {
+        "title": "Az adatbázis WAL módja",
+        "description": "A WAL mód gyorsabbá teszi az adatbázist, és írás közben is lehetővé teszi az olvasást. Kapcsold be, kivéve, ha az adatbázis hálózati meghajtón van."
+      }
     }
   },
   "options": {
@@ -1470,6 +1537,7 @@
     "lists_search": "Listák keresése…",
     "lists_none_found": "Nem található lista",
     "renderer_error": "Megjelenítési hiba",
+    "tweet_unavailable": "Ez a bejegyzés nem érhető el az X-en.",
     "upload_file": "Fájl feltöltése",
     "saved": "Mentve",
     "saving": "Mentés…",
@@ -1550,6 +1618,7 @@
       "deleted": "Melléklet törölve"
     },
     "bookmarks": {
+      "saved": "Könyvjelző mentve",
       "updated": "Könyvjelző frissítve",
       "deleted": "Könyvjelző törölve",
       "refetch": "Újbóli feltérképezés ütemezve",
@@ -1585,6 +1654,12 @@
       "updated": "Címke frissítve",
       "failed_to_update": "Címke frissítése sikertelen"
     }
+  },
+  "bookmark_limit": {
+    "free_used_one": "Felhasználtad a(z) {{count, number}} ingyenes könyvjelződet",
+    "free_used_other": "Felhasználtad a(z) {{count, number}} ingyenes könyvjelződet",
+    "reached": "Elérted a könyvjelzőkorlátodat ({{quota, number}})",
+    "upgrade": "Csomagváltás"
   },
   "cleanups": {
     "cleanups": "Tisztítás",
@@ -1812,5 +1887,54 @@
     "go_back": "Vissza",
     "go_home": "Ugrás a kezdőlapra",
     "try_again": "Próbáld újra"
+  },
+  "oauth": {
+    "authorize_client": "{{client}} engedélyezése",
+    "wants_access": "{{client}} hozzáférést kér a Karakeep-fiókodhoz ({{email}}).",
+    "this_will_allow": "Ezzel a következőket teheti:",
+    "permissions": {
+      "karakeep": "Olvashatja és módosíthatja a könyvjelzőidet, listáidat, címkéidet és kiemeléseidet, és megtekintheti a csatolt fájljaikat",
+      "profile": "Láthatja a nevedet és a profilképedet",
+      "email": "Láthatja az e-mail-címedet",
+      "offline_access": "Csatlakoztatva maradhat anélkül, hogy újra be kellene jelentkezned"
+    },
+    "application": "Alkalmazás: {{uri}}",
+    "redirect_to": "Ide irányítunk vissza: {{host}}",
+    "trust_warning": "Csak olyan alkalmazást engedélyezz, amelyben megbízol.",
+    "allow": "Engedélyezés",
+    "allowing": "Engedélyezés...",
+    "deny": "Elutasítás",
+    "denying": "Elutasítás...",
+    "invalid_request": "Érvénytelen kérés",
+    "invalid_request_description": "Ez az engedélyezési kérés érvénytelen vagy lejárt. Kezdd újra abból az alkalmazásból, amely ide irányított."
+  },
+  "onboarding": {
+    "title": "Így működik a Karakeep",
+    "back": "Vissza",
+    "continue": "Folytatás",
+    "add_bookmark": "Minta könyvjelző hozzáadása",
+    "page_label": "{{page}}. oldal, összesen {{total}}",
+    "save_title": "Őrizd meg, amit találsz",
+    "save_body": "Ments linkeket, jegyzeteket, fotókat és PDF-eket egy helyre, hogy kéznél legyenek, amikor kellenek.",
+    "auto_tags_title": "A címkék automatikusak",
+    "auto_tags_body": "Az MI elolvassa, amit mentesz, és téma szerint felcímkézi. Ettől még te is hozzáadhatsz vagy eltávolíthatsz címkéket.",
+    "tags_title": "Címkézz téma szerint",
+    "tags_body": "A címkék megmutatják, miről szól egy könyvjelző. Ha az MI-címkézés be van kapcsolva, a Karakeep hozzáadja őket helyetted.",
+    "lists_title": "A listákról te döntesz",
+    "lists_body": "Készíts listákat utazásokhoz, projektekhez vagy hobbikhoz. Egy könyvjelző egyszerre több listában is szerepelhet.",
+    "smart_lists_title": "Manuális vagy okos",
+    "smart_lists_body": "A manuális lista tartalmát te választod ki. Az okos lista magától megtelik mindennel, ami megfelel egy szűrőnek, például ennek: #ramen.",
+    "apps_title": "Ments bárhonnan",
+    "apps_body": "Szerezd be a mobilalkalmazást és a bővítményeket.",
+    "first_bookmark_title": "Nézd meg működés közben",
+    "first_bookmark_body": "Adj hozzá egy minta könyvjelzőt, és nézd meg, ahogy a Karakeep elmenti neked az oldalt.",
+    "first_bookmark_auto_tags_body": "Adj hozzá egy minta könyvjelzőt, és nézd meg, ahogy a Karakeep elmenti és felcímkézi neked az oldalt.",
+    "sample_bookmark": "Kiotó legjobb ramenjei",
+    "sample_tag_ramen": "ramen",
+    "sample_tag_japan": "japán",
+    "sample_tag_travel": "utazás",
+    "sample_tag_food": "étel",
+    "sample_list_trip": "Japán utazás",
+    "sample_list_food": "Éttermek"
   }
 }

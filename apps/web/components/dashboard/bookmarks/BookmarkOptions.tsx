@@ -71,9 +71,9 @@ import {
   usePreserveBookmarkVideo,
   usePreserveOfflineCopy,
   useRecrawlBookmark,
-  useUpdateBookmark,
 } from "@karakeep/shared-react/hooks/bookmarks";
 import { useRemoveBookmarkFromList } from "@karakeep/shared-react/hooks/lists";
+import { useOptimisticUpdateBookmark } from "@karakeep/shared-react/hooks/optimistic-bookmarks";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
@@ -427,7 +427,7 @@ function BookmarkOptionsMenu({
   };
 
   // Only toggles the favourite, and the star itself shows the result
-  const updateBookmarkMutator = useUpdateBookmark({ onError });
+  const { mutate: updateFavourite } = useOptimisticUpdateBookmark({ onError });
 
   const { setArchived } = useArchiveBookmarkWithUndo();
 
@@ -584,7 +584,7 @@ function BookmarkOptionsMenu({
         visible: visibility.favorite,
         disabled: demoMode,
         onClick: () =>
-          updateBookmarkMutator.mutate({
+          updateFavourite({
             bookmarkId: linkId,
             favourited: !bookmark.favourited,
           }),
