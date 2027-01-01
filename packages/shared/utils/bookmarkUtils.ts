@@ -120,38 +120,49 @@ export function getBookmarkTitle(bookmark: ZBookmark) {
 const DISPLAY_TITLE_MAX_LENGTH = 80;
 
 function stripMarkdownMarkers(line: string) {
+  // Code is literal, so it sits out the other replacements
+  const code: string[] = [];
   return (
     line
+      .replace(
+        /`{1,3}([^`]+)`{1,3}/g,
+        (_, content: string) => `\0${code.push(content)}\0`,
+      )
       // Block markers: headings, quotes, list items and task checkboxes
       .replace(/^\s*(?:#{1,6}\s+|(?:>\s*)+)/, "")
       .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
       .replace(/^\s*\[[ xX]\]\s+/, "")
       // Images and links keep their text
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      // Paired emphasis and inline code, leaving snake_case and 2*3 alone
+      // Paired emphasis, leaving snake_case and 2*3 alone
       .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
       .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, "$1$2")
       .replace(/(^|[^\w_])_(?=\S)([^_]+?)(?<=\S)_(?![\w_])/g, "$1$2")
       .replace(/~~(.+?)~~/g, "$1")
-      .replace(/`([^`]*)`/g, "$1")
+      .replace(/\0(\d+)\0/g, (_, n: string) => code[Number(n) - 1] ?? "")
       .trim()
   );
 }
 
 /**
  * The first lines of a note with text in them, as plain text. Fences and
- * horizontal rules aren't text, so they're skipped.
+ * horizontal rules aren't text, so they're skipped, and fenced code is kept as is.
  */
 export function getPlainTextLines(text: string, maxLines: number) {
   const result: string[] = [];
+  let inFence = false;
   for (const line of text.split("\n")) {
     if (result.length >= maxLines) {
       break;
     }
-    if (/^\s*(?:```|~~~|(?:[-*_]\s*){3,}$)/.test(line)) {
+    if (/^\s*(?:```[^`]*$|~~~)/.test(line)) {
+      inFence = !inFence;
       continue;
     }
-    const plain = stripMarkdownMarkers(line);
+    if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
+      continue;
+    }
+    const plain = inFence ? line.trim() : stripMarkdownMarkers(line);
     if (plain) {
       result.push(plain);
     }
