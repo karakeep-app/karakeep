@@ -1,15 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import {
-  and,
-  count,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-} from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { Counter, Gauge, Histogram } from "prom-client";
 
 import { db } from "@karakeep/db";
@@ -558,11 +548,13 @@ export class ImportWorker {
 
   /**
    * Check processing items that have a bookmark created and mark them as completed
-   * once downstream processing (crawling/tagging) is done.
+   * once downstream processing (crawling/tagging) is done, or if the user deleted
+   * the bookmark in the meantime.
    */
   private async checkAndCompleteProcessingItems(): Promise<number> {
     // Find processing items where:
-    // - A bookmark was created (resultBookmarkId is set)
+    // - A bookmark was created (result is accepted). resultBookmarkId can't tell,
+    //   as it's cleared when the bookmark gets deleted.
     // - Downstream processing is complete (crawl/tag not pending)
     const completedItems = await db
       .select({
@@ -583,7 +575,7 @@ export class ImportWorker {
       .where(
         and(
           eq(importStagingBookmarks.status, "processing"),
-          isNotNull(importStagingBookmarks.resultBookmarkId),
+          eq(importStagingBookmarks.result, "accepted"),
           // Crawl is done (not pending) - either success, failure, or null (not a link)
           or(
             isNull(bookmarkLinks.crawlStatus),
@@ -693,8 +685,8 @@ export class ImportWorker {
    * Reset stale "processing" items back to "pending" so they can be retried.
    * Called periodically to handle crashed workers or stuck items.
    *
-   * Only resets items that don't have a resultBookmarkId - those with a bookmark
-   * are waiting for downstream processing (crawl/tag), not stale.
+   * Only resets items that don't have a result - accepted ones are waiting for
+   * downstream processing (crawl/tag), not stale.
    */
   private async resetStaleProcessingItems(): Promise<number> {
     const staleThreshold = new Date(Date.now() - this.staleThresholdMs);
@@ -706,9 +698,9 @@ export class ImportWorker {
         and(
           eq(importStagingBookmarks.status, "processing"),
           lt(importStagingBookmarks.processingStartedAt, staleThreshold),
-          // Only reset items that haven't created a bookmark yet
-          // Items with a bookmark are waiting for downstream, not stale
-          isNull(importStagingBookmarks.resultBookmarkId),
+          // Not resultBookmarkId, as it's cleared when the bookmark gets
+          // deleted, and the deleted bookmark would be imported again.
+          isNull(importStagingBookmarks.result),
         ),
       );
 

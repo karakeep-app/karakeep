@@ -17,8 +17,8 @@
 //   follows the OS preferred locales via expo-localization.
 // - `supportedLangs` from `@karakeep/shared/langs` is the source of truth
 //   for language codes; `SUPPORTED_LANGUAGES` below is the subset mobile has
-//   complete `mobile`-namespace translations for (all but `en_US`, since
-//   the English source is already US English).
+//   `mobile`-namespace translations for. The English source uses British
+//   spelling; `en_US` has the US one.
 // - Some of those codes aren't valid BCP-47 (`zhtw`, `pt_BR`), so each
 //   language also has a `tag` that i18next and `Intl` run on.
 
@@ -108,6 +108,14 @@ const LANGUAGES = {
   en: {
     tag: "en",
     load: () => ({ mobile: enMobile, translation: enWeb }),
+    dateFns: enUS,
+  },
+  en_US: {
+    tag: "en-US",
+    load: () => ({
+      mobile: require("./locales/en_US.json"),
+      translation: require("../../../web/lib/i18n/locales/en_US/translation.json"),
+    }),
     dateFns: enUS,
   },
   ar: {

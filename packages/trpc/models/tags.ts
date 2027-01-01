@@ -307,24 +307,31 @@ export class Tag {
 
     const { deletedTags, affectedBookmarks } = await ctx.db.transaction(
       (trx) => {
+        const inFromTags = inArray(tagsOnBookmarks.tagId, input.fromTagIds);
+
+        // Copied within SQLite, as large tags would exceed its limit on the
+        // number of variables in a query.
+        trx
+          .insert(tagsOnBookmarks)
+          .select(
+            trx
+              .select({
+                bookmarkId: tagsOnBookmarks.bookmarkId,
+                tagId: sql<string>`${input.intoTagId}`.as("tagId"),
+                attachedAt: tagsOnBookmarks.attachedAt,
+                attachedBy: tagsOnBookmarks.attachedBy,
+              })
+              .from(tagsOnBookmarks)
+              .where(inFromTags),
+          )
+          .onConflictDoNothing()
+          .run();
+
         const unlinked = trx
           .delete(tagsOnBookmarks)
-          .where(and(inArray(tagsOnBookmarks.tagId, input.fromTagIds)))
-          .returning()
+          .where(inFromTags)
+          .returning({ bookmarkId: tagsOnBookmarks.bookmarkId })
           .all();
-
-        if (unlinked.length > 0) {
-          trx
-            .insert(tagsOnBookmarks)
-            .values(
-              unlinked.map((u) => ({
-                ...u,
-                tagId: input.intoTagId,
-              })),
-            )
-            .onConflictDoNothing()
-            .run();
-        }
 
         const deletedTags = trx
           .delete(bookmarkTags)

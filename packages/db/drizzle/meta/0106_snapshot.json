@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4e3d4fa6-5623-4786-a932-cca9bb9cf85e",
+  "id": "5c61d17d-d8a3-492d-88e9-b1dd4085063f",
   "prevId": "683ecc6b-0ded-4a75-82b6-496e6122806b",
   "tables": {
     "account": {
@@ -1069,13 +1069,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "customMetadata": {
-          "name": "customMetadata",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "type": {
           "name": "type",
           "type": "text",
@@ -1290,13 +1283,6 @@
         }
       },
       "indexes": {
-        "chatMessages_chatId_idx": {
-          "name": "chatMessages_chatId_idx",
-          "columns": [
-            "chatId"
-          ],
-          "isUnique": false
-        },
         "chatMessages_chatId_createdAt_idx": {
           "name": "chatMessages_chatId_createdAt_idx",
           "columns": [
@@ -1365,13 +1351,6 @@
         }
       },
       "indexes": {
-        "chatSessions_userId_idx": {
-          "name": "chatSessions_userId_idx",
-          "columns": [
-            "userId"
-          ],
-          "isUnique": false
-        },
         "chatSessions_userId_modifiedAt_idx": {
           "name": "chatSessions_userId_modifiedAt_idx",
           "columns": [
@@ -1834,13 +1813,6 @@
           ],
           "isUnique": false
         },
-        "importSessions_status_idx": {
-          "name": "importSessions_status_idx",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
         "importSessions_status_completedAt_idx": {
           "name": "importSessions_status_completedAt_idx",
           "columns": [
@@ -1929,13 +1901,6 @@
         },
         "note": {
           "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "customMetadata": {
-          "name": "customMetadata",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2041,13 +2006,6 @@
           "name": "importStaging_resultBookmarkId_idx",
           "columns": [
             "resultBookmarkId"
-          ],
-          "isUnique": false
-        },
-        "importStaging_status_idx": {
-          "name": "importStaging_status_idx",
-          "columns": [
-            "status"
           ],
           "isUnique": false
         },
@@ -3980,13 +3938,6 @@
         }
       },
       "indexes": {
-        "rssFeedImports_feedIdIdx_idx": {
-          "name": "rssFeedImports_feedIdIdx_idx",
-          "columns": [
-            "rssFeedId"
-          ],
-          "isUnique": false
-        },
         "rssFeedImports_entryIdIdx_idx": {
           "name": "rssFeedImports_entryIdIdx_idx",
           "columns": [
@@ -4576,13 +4527,6 @@
           ],
           "isUnique": true
         },
-        "subscriptions_userId_idx": {
-          "name": "subscriptions_userId_idx",
-          "columns": [
-            "userId"
-          ],
-          "isUnique": false
-        },
         "subscriptions_stripeCustomerId_idx": {
           "name": "subscriptions_stripeCustomerId_idx",
           "columns": [
@@ -4747,13 +4691,6 @@
         }
       },
       "indexes": {
-        "userReadingProgress_bookmarkId_idx": {
-          "name": "userReadingProgress_bookmarkId_idx",
-          "columns": [
-            "bookmarkId"
-          ],
-          "isUnique": false
-        },
         "userReadingProgress_userId_idx": {
           "name": "userReadingProgress_userId_idx",
           "columns": [
@@ -5072,13 +5009,6 @@
         }
       },
       "indexes": {
-        "verificationTokens_identifier_idx": {
-          "name": "verificationTokens_identifier_idx",
-          "columns": [
-            "identifier"
-          ],
-          "isUnique": false
-        },
         "verificationTokens_value_idx": {
           "name": "verificationTokens_value_idx",
           "columns": [
