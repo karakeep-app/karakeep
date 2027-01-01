@@ -19,7 +19,6 @@ The mobile app reuses the web files above for shared strings, and keeps its own 
 
 - Rewrite the placeholder check in step 4 for `apps/mobile/lib/i18n/locales/<locale>.json`.
 - A new mobile locale also needs a `LANGUAGES` entry in `apps/mobile/lib/i18n/index.ts`. Then run `pnpm test --filter=@karakeep/mobile`, which checks plural forms, empty strings and keys that `en` lacks. It doesn't check for missing keys, so use `report` for those.
-- The mobile app has no `en_US` file.
 
 Plurals follow i18next's `_one`/`_other` suffixes. For each plural group in `en`, the script expects the locale's own CLDR categories (from `Intl.PluralRules`). Arabic, for example, needs `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`, and Japanese needs only `_other`.
 

@@ -2,9 +2,10 @@ import { formatDistanceToNow } from "date-fns";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // expo-localization is a native module; mock the device locales per-test.
-const mockGetLocales = vi.fn((): { languageTag: string }[] => [
-  { languageTag: "en-US" },
-]);
+// Hoisted because the i18n module reads them while it's being imported.
+const mockGetLocales = vi.hoisted(() =>
+  vi.fn((): { languageTag: string }[] => [{ languageTag: "en-US" }]),
+);
 
 vi.mock("expo-localization", () => ({
   get getLocales() {
@@ -32,13 +33,13 @@ const LOADED_AT_STARTUP = SUPPORTED_LANGUAGES.filter((lang) =>
   i18n.hasResourceBundle(getLanguageTag(lang), "mobile"),
 );
 
-// Every shipped language except English, the source and fallback language.
+// Every shipped language except `en`, the source and fallback language.
 const TRANSLATIONS = SUPPORTED_LANGUAGES.filter(
   (lang) => lang !== FALLBACK_LANGUAGE,
 );
 
-// date-fns has no locale for these; they format dates in English.
-const ENGLISH_DATES = new Set(["ga"]);
+// These format dates in English (date-fns has no Irish locale).
+const ENGLISH_DATES = new Set(["en_US", "ga"]);
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
@@ -126,7 +127,9 @@ describe("matchSupportedLanguage", () => {
     ["nb", "nb_NO"],
     ["no", "nb_NO"],
     ["nn-NO", "nb_NO"],
+    ["en", "en"],
     ["en-GB", "en"],
+    ["en-US", "en_US"],
     ["de-AT", "de"],
     ["sr-Latn-RS", "en"],
   ])("matches the OS locale %s to %s", (tag, lang) => {
@@ -168,7 +171,7 @@ describe("getSystemLanguage", () => {
 
 describe("loading", () => {
   it("starts with only English and the system language", () => {
-    expect(LOADED_AT_STARTUP).toEqual(["en"]);
+    expect(LOADED_AT_STARTUP).toEqual(["en", "en_US"]);
   });
 
   it("loads a language with its fallbacks", async () => {
@@ -194,6 +197,17 @@ describe("English source strings", () => {
     const t = i18n.getFixedT(FALLBACK_LANGUAGE, "mobile");
     expect(t("tags_tab.bookmarks", { count: 1 })).toBe("1 bookmark");
     expect(t("tags_tab.bookmarks", { count: 5 })).toBe("5 bookmarks");
+  });
+});
+
+describe("US English", () => {
+  it.each([
+    ["en-US", "Favorites", "Favorite"],
+    ["en-GB", "Favourites", "Favourite"],
+  ])("spells strings for a %s device", async (tag, mobile, shared) => {
+    await setAppLanguage(matchSupportedLanguage([{ languageTag: tag }]));
+    expect(i18n.t("lists_tab.favourites")).toBe(mobile);
+    expect(i18n.t("translation:actions.favorite")).toBe(shared);
   });
 });
 
