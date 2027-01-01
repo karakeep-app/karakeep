@@ -750,6 +750,13 @@
       "when": 1798813082857,
       "tag": "0106_drop_redundant_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1798816533228,
+      "tag": "0107_bookmark_custom_metadata",
+      "breakpoints": true
     }
   ]
 }
