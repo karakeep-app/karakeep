@@ -19,6 +19,12 @@ export class QueueRetryAfterError extends Error {
 
 export interface EnqueueOptions {
   idempotencyKey?: string;
+  /**
+   * Keep rejecting the idempotency key for about a day after the job has run,
+   * for jobs that must run once per key (e.g. cron jobs scheduled by multiple
+   * instances). Providers that can't remember finished jobs ignore it.
+   */
+  retainIdempotencyKey?: boolean;
   priority?: number;
   delayMs?: number;
   groupId?: string;

@@ -82,7 +82,8 @@ export const FeedRefreshingWorker = cron.schedule(
         .where(eq(rssFeedsTable.enabled, true));
 
       const currentHour = new Date();
-      currentHour.setMinutes(0, 0, 0);
+      // In UTC, as a local hour happens twice when daylight saving time ends.
+      currentHour.setUTCMinutes(0, 0, 0);
       const hourlyWindow = currentHour.toISOString();
       const now = new Date();
       const currentMinute = now.getMinutes();
@@ -125,6 +126,7 @@ export const FeedRefreshingWorker = cron.schedule(
           },
           {
             idempotencyKey,
+            retainIdempotencyKey: true,
             groupId: feed.userId,
             delayMs,
           },
