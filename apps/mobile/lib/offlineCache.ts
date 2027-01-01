@@ -349,22 +349,46 @@ export function setupOnlineManager() {
       setOnline(state.isConnected ?? true);
     };
 
-    void Network.getNetworkStateAsync()
-      .then((state) => {
-        if (active) {
-          updateOnlineState(state);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setOnline(true);
-        }
-      });
+    // Drops a read that something newer overtook while it was pending.
+    let latestUpdate = 0;
+    const readNetworkState = () => {
+      const update = ++latestUpdate;
+      void Network.getNetworkStateAsync()
+        .then((state) => {
+          if (active && update === latestUpdate) {
+            updateOnlineState(state);
+          }
+        })
+        .catch(() => {
+          if (active && update === latestUpdate) {
+            setOnline(true);
+          }
+        });
+    };
+    readNetworkState();
 
-    const subscription = Network.addNetworkStateListener(updateOnlineState);
+    // Android blocks a backgrounded app's network access and reports it as
+    // disconnected, which would show as offline on return. Ignore that in the
+    // background and read the current state once back instead.
+    const subscription = Network.addNetworkStateListener((state) => {
+      if (!state.isConnected && AppState.currentState === "background") {
+        return;
+      }
+      latestUpdate++;
+      updateOnlineState(state);
+    });
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextState) => {
+        if (nextState === "active") {
+          readNetworkState();
+        }
+      },
+    );
     return () => {
       active = false;
       subscription.remove();
+      appStateSubscription.remove();
     };
   });
 }
