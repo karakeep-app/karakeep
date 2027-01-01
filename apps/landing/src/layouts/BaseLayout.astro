@@ -32,7 +32,7 @@ const canonicalPath = `${Astro.url.pathname.replace(/\/+$/, "")}/`;
 const url = `${BASE_URL}${canonicalPath}`;
 
 const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image-v2.jpg`;
-const OG_IMAGE_SQUARE = `${BASE_URL}/og-image-square-v2.jpg`;
+const OG_IMAGE_SQUARE = `${BASE_URL}/og-image-square-v3.jpg`;
 const DEFAULT_OG_IMAGE_ALT =
   "Karakeep, the Bookmark Everything App, with bookmarks tagged by AI";
 const OG_IMAGE = Astro.props.image ?? DEFAULT_OG_IMAGE;
@@ -78,7 +78,8 @@ const OG_IMAGE_ALT = Astro.props.image
     <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
 
     <!-- Google's search thumbnail is a square crop, so point it at an image
-         made for that shape instead of letting it crop the wide one. -->
+         made for that shape instead of letting it crop the wide one. Keep logos
+         and headlines out of it: Google avoids preview images with text. -->
     <script
       is:inline
       type="application/ld+json"
@@ -92,8 +93,8 @@ const OG_IMAGE_ALT = Astro.props.image
         primaryImageOfPage: {
           "@type": "ImageObject",
           url: OG_IMAGE_SQUARE,
-          width: 2400,
-          height: 2400,
+          width: 1480,
+          height: 1480,
         },
         image: [OG_IMAGE_SQUARE, OG_IMAGE],
       })}
@@ -102,6 +103,8 @@ const OG_IMAGE_ALT = Astro.props.image
     <!--
       No media attributes here: Google's favicon crawler skips icons that are
       conditional on a media query. favicon.svg adapts to dark mode itself.
+      Google doesn't support SVG icons and crops the others to a circle, so
+      favicon.ico and apple-icon.png keep the glyph clear of the corners.
     -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
