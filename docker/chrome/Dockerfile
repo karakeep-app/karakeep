@@ -56,6 +56,12 @@ RUN apt-get update \
 
 COPY --chmod=755 docker/chrome/entrypoint.sh /usr/local/bin/chrome-entrypoint.sh
 
+# Pages can ask Chrome to prefetch or prerender URLs (speculation rules). Those
+# requests skip the crawler's request checks, so turn preloading off. Google
+# Chrome and Debian's Chromium read policies from different directories.
+COPY docker/chrome/policy.json /etc/opt/chrome/policies/managed/karakeep.json
+COPY docker/chrome/policy.json /etc/chromium/policies/managed/karakeep.json
+
 # Nothing here needs setuid/setgid binaries (Chrome runs as nobody and doesn't
 # use the setuid chrome-sandbox helper), so remove every path back to root.
 RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +

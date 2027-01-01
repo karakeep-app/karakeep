@@ -174,6 +174,7 @@ export DATA_DIR=/var/lib/karakeep
 CONFIG_DIR=/etc/karakeep
 LOG_DIR=/var/log/karakeep
 ENV_FILE=${CONFIG_DIR}/karakeep.env
+BROWSER_POLICY=/etc/chromium/policies/managed/karakeep.json
 
 install_yt_dlp() {
   local asset="yt-dlp_linux"
@@ -182,6 +183,14 @@ install_yt_dlp() {
   fi
   curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}" -o /usr/bin/yt-dlp
   chmod +x /usr/bin/yt-dlp
+}
+
+# Pages can ask Chromium to prefetch or prerender URLs. Those requests skip the
+# crawler's request checks, so turn preloading off.
+install_browser_policy() {
+  install -d -m 755 "${BROWSER_POLICY%/*}"
+  echo '{ "NetworkPredictionOptions": 2 }' >"$BROWSER_POLICY"
+  chmod 644 "$BROWSER_POLICY"
 }
 
 install_node() {
@@ -283,6 +292,7 @@ install_karakeep() {
     $shh apt-get install --no-install-recommends -y chromium
     install_yt_dlp
   fi
+  install_browser_policy
 
   curl -fsSL "https://github.com/Y2Z/monolith/releases/download/v2.11.6/monolith-cli-linux-$(uname -m)" -o /usr/bin/monolith
   chmod +x /usr/bin/monolith
@@ -477,6 +487,11 @@ update_karakeep() {
   msg_info "${YELLOW}Checking for an update...${CLR}" && sleep 1
   if [[ ! -d ${INSTALL_DIR} ]]; then
     die "Is Karakeep even installed?"
+  fi
+  # Older installs don't have the policy, even if they're on the latest version.
+  if [[ ! -f "$BROWSER_POLICY" ]]; then
+    install_browser_policy
+    systemctl try-restart karakeep-browser
   fi
   resolve_release
   PREV_RELEASE="$(cat "$INSTALL_DIR"/version.txt)"
