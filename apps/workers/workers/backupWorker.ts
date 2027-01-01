@@ -97,6 +97,7 @@ export const BackupSchedulingWorker = cron.schedule(
             {
               delayMs,
               idempotencyKey,
+              retainIdempotencyKey: true,
             },
           );
 

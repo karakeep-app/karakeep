@@ -59,6 +59,11 @@ class RestateQueueWrapper<T> implements Queue<T> {
         queuedIdempotencyKey: options?.idempotencyKey,
       },
       restateClient.rpc.sendOpts({
+        // The semaphore only dedupes the jobs waiting in it. Restate dedupes
+        // from the submission until a day after the job completes.
+        idempotencyKey: options?.retainIdempotencyKey
+          ? options.idempotencyKey
+          : undefined,
         delay: options?.delayMs
           ? {
               milliseconds: options.delayMs,

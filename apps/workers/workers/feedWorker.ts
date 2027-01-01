@@ -125,6 +125,7 @@ export const FeedRefreshingWorker = cron.schedule(
           },
           {
             idempotencyKey,
+            retainIdempotencyKey: true,
             groupId: feed.userId,
             delayMs,
           },
