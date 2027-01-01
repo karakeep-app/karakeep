@@ -1402,6 +1402,77 @@ describe("Subscription Routes", () => {
       expect(subscription?.endDate).toEqual(new Date(1672531200 * 1000));
     });
 
+    test<CustomTestContext>("overlapping syncs apply the newest state and share a fetch", async ({
+      db,
+    }) => {
+      const user = await createTestUser(db, {
+        name: "Test User",
+        email: "test@test.com",
+        password: "pass1234",
+      });
+      const caller = getApiCaller(db, user.id);
+
+      await db.insert(subscriptions).values({
+        userId: user.id,
+        stripeCustomerId: "cus_123",
+        status: "unpaid",
+        tier: "free",
+      });
+
+      const stripeResponse = (status: string) => ({
+        data: [
+          {
+            id: "sub_123",
+            status,
+            cancel_at_period_end: false,
+            items: {
+              data: [
+                {
+                  price: { id: "price_123" },
+                  current_period_start: 1640995200,
+                  current_period_end: 1643673600,
+                },
+              ],
+            },
+          },
+        ],
+      });
+
+      // The first sync reads the subscription before it's paid, but its
+      // response arrives late.
+      let releaseFirst!: () => void;
+      mockSubscriptionsList
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              releaseFirst = () => resolve(stripeResponse("incomplete"));
+            }),
+        )
+        .mockResolvedValue(stripeResponse("active"));
+
+      const first = caller.subscriptions.syncWithStripe();
+      await vi.waitFor(() =>
+        expect(mockSubscriptionsList).toHaveBeenCalledTimes(1),
+      );
+
+      const later = Promise.all([
+        caller.subscriptions.syncWithStripe(),
+        caller.subscriptions.syncWithStripe(),
+      ]);
+      // Give the later syncs the chance to overtake the first one.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      releaseFirst();
+      await Promise.all([first, later]);
+
+      const subscription = await db.query.subscriptions.findFirst({
+        where: eq(subscriptions.userId, user.id),
+      });
+      expect(subscription?.status).toBe("active");
+      expect(subscription?.tier).toBe("paid");
+      // The first sync, then a single sync shared by the two later calls.
+      expect(mockSubscriptionsList).toHaveBeenCalledTimes(2);
+    });
+
     test<CustomTestContext>("acknowledges webhook for unknown Stripe customer", async ({
       unauthedAPICaller,
     }) => {

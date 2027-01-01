@@ -8,6 +8,7 @@ import serverConfig from "@karakeep/shared/config";
 
 import type { Context } from "../index";
 import { applyUserTierQuotas } from "./subscriptionEntitlements";
+import { createSyncQueue } from "./syncQueue";
 
 const REVENUECAT_API_ORIGIN = "https://api.revenuecat.com";
 const REVENUECAT_ANONYMOUS_ID_PREFIX = "$RCAnonymousID:";
@@ -219,54 +220,20 @@ export async function fetchRevenueCatCustomer(
   return { subscriptions, purchases };
 }
 
-interface UserSyncQueue {
-  // Settles once every sync queued for the user so far has finished.
-  tail: Promise<void>;
-  // A queued sync that hasn't fetched from RevenueCat yet.
-  pending: Promise<InAppSubscriptionState | null> | null;
-}
-
-const userSyncQueues = new Map<string, UserSyncQueue>();
+const enqueueSync = createSyncQueue<InAppSubscriptionState | null>();
 
 /**
  * Fetches the user's entitlement from RevenueCat (the source of truth) and
  * mirrors it into the database, updating the user's quotas accordingly. The
  * Karakeep user ID is used as the RevenueCat app user ID.
  *
- * Syncs of the same user run one at a time, so a slow RevenueCat response
- * can't overwrite the state written by a newer one. Callers that arrive while
- * a sync is waiting to start share it, as it will fetch fresh data anyway.
- * This only serializes syncs within this process.
+ * Syncs of the same user are queued, see createSyncQueue.
  */
 export function syncRevenueCatDataToDatabase(
   userId: string,
   db: Context["db"],
 ): Promise<InAppSubscriptionState | null> {
-  let queue = userSyncQueues.get(userId);
-  if (!queue) {
-    queue = { tail: Promise.resolve(), pending: null };
-    userSyncQueues.set(userId, queue);
-  }
-  if (queue.pending) {
-    return queue.pending;
-  }
-  const q = queue;
-  const sync = q.tail.then(() => {
-    // From here on, the fetch might miss newer changes, so later callers
-    // need a sync of their own.
-    q.pending = null;
-    return fetchAndStoreRevenueCatState(userId, db);
-  });
-  q.pending = sync;
-  // Drop the queue once nothing else got queued behind this sync.
-  const cleanUp = () => {
-    if (q.tail === tail) {
-      userSyncQueues.delete(userId);
-    }
-  };
-  const tail = sync.then(cleanUp, cleanUp);
-  q.tail = tail;
-  return sync;
+  return enqueueSync(userId, () => fetchAndStoreRevenueCatState(userId, db));
 }
 
 async function fetchAndStoreRevenueCatState(

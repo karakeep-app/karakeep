@@ -10,6 +10,7 @@ import serverConfig from "@karakeep/shared/config";
 
 import type { Context } from "../index";
 import { applyUserTierQuotas, isPaidStatus } from "./subscriptionEntitlements";
+import { createSyncQueue } from "./syncQueue";
 
 function parseStripeApiBaseUrl(
   baseUrl: string | undefined,
@@ -124,10 +125,25 @@ function computeSubscriptionTransition(
   return "no_change";
 }
 
-export async function syncStripeDataToDatabase(
+const enqueueSync =
+  createSyncQueue<Awaited<ReturnType<typeof fetchAndStoreStripeState>>>();
+
+/**
+ * Fetches the customer's subscriptions from Stripe (the source of truth) and
+ * mirrors them into the database, updating the user's quotas accordingly.
+ *
+ * Syncs of the same customer are queued, see createSyncQueue.
+ */
+export function syncStripeDataToDatabase(
   customerId: string,
   db: Context["db"],
 ) {
+  return enqueueSync(customerId, () =>
+    fetchAndStoreStripeState(customerId, db),
+  );
+}
+
+async function fetchAndStoreStripeState(customerId: string, db: Context["db"]) {
   return withEventLog("subscription.synced", async () => {
     addLogFields<"subscription.synced">({
       "stripe.customer_id": customerId,
