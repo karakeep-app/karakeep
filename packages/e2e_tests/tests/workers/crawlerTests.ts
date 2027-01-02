@@ -120,6 +120,50 @@ export function crawlerTests(port: number) {
     expect(bookmark.assets.find((a) => a.assetType === "pdf")).toBeDefined();
   });
 
+  it.concurrent("recovers a dead domain from Wayback and keeps the original URL", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    const url = "https://dead.invalid/article";
+    const created = await createLinkBookmark(url);
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Archived article is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.url).toBe(url);
+    expect(bookmark.content.title).toBe("Archived article");
+    expect(bookmark.content.htmlContent).toContain("original text");
+    expect(bookmark.content.htmlContent).toContain("https://dead.invalid/more");
+    expect(bookmark.content.htmlContent).not.toContain("web.archive.org");
+    const trpc = getTrpcClient(crawler.apiKey, String(port));
+    const broken = await trpc.bookmarks.getBrokenLinks.query();
+    expect(broken.bookmarks).toContainEqual(
+      expect.objectContaining({ id: created.id, url, statusCode: 0 }),
+    );
+    expect(
+      bookmark.assets.some(
+        (a) =>
+          a.assetType === "screenshot" ||
+          a.assetType === "pdf" ||
+          a.assetType === "bannerImage",
+      ),
+    ).toBe(false);
+  });
+
+  it.concurrent("keeps internal 404s private", async ({ crawler }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    const created = await createLinkBookmark("http://nginx/missing");
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Internal 404 is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.title).toContain("404");
+  });
+
   it.concurrent("should crawl browser-rendered content", async ({
     crawler,
   }) => {

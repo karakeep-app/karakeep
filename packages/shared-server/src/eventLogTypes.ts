@@ -17,6 +17,7 @@ type EventLogInternal =
       // code or a detected challenge page), flipping metadata precedence to
       // the preflight probe.
       "crawler.render_blocked"?: boolean;
+      "crawler.wayback"?: "hit" | "miss" | "error";
     }
   | {
       ["event.name"]: "inferenceWorker.run";

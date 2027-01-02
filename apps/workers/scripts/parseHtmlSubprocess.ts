@@ -65,7 +65,9 @@ async function main() {
     JSON.parse(Buffer.concat(chunks).toString()),
   );
   const { htmlPath, readableContentPath, url, jobId, metadataOnly } = input;
-  const siteAdapters = getSiteAdapters(url);
+  // Metadata rules and content providers can call the live site. A snapshot
+  // must stand on its own, even when the original site's API still works.
+  const siteAdapters = input.offline ? [] : getSiteAdapters(url);
   const [preprocessed, siteRules] = await Promise.all([
     preprocessHtmlFile(htmlPath),
     Promise.all(siteAdapters.map((adapter) => adapter.metadata?.() ?? {})),

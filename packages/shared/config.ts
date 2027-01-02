@@ -150,6 +150,8 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
       browserWebSocketUrl: val.BROWSER_WEBSOCKET_URL,
       browserConnectOnDemand: val.BROWSER_CONNECT_ONDEMAND,
       browserCookiePath: val.BROWSER_COOKIE_PATH,
+      waybackMode: val.CRAWLER_WAYBACK_MODE,
+      waybackUrl: val.CRAWLER_WAYBACK_URL,
       jobTimeoutSec: val.CRAWLER_JOB_TIMEOUT_SEC,
       navigateTimeoutSec: val.CRAWLER_NAVIGATE_TIMEOUT_SEC,
       challengeWaitSec: val.CRAWLER_CHALLENGE_WAIT_SEC,

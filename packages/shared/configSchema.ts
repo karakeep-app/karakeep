@@ -565,6 +565,14 @@ export const allEnv = z.object({
     z.coerce.number().default(0),
     "Maximum size in MB for a stored full-page archive. Archives larger than this are discarded instead of saved, since media-rich pages can produce 1GB+ files that never render. 0 disables the limit.",
   ),
+  CRAWLER_WAYBACK_MODE: crawler(
+    z.enum(["off", "fallback"]).default("off"),
+    "Set to `fallback` to try the Internet Archive's Wayback Machine when a live crawl fails. Applies to all users. See the privacy note below.",
+  ),
+  CRAWLER_WAYBACK_URL: crawler(
+    z.url({ protocol: /^https?$/ }).optional(),
+    "Override the origin for both Wayback availability and raw replay requests, for example when testing with a local mirror. Defaults to `https://archive.org` for lookup and `https://web.archive.org` for replay. Set this on the sandbox when using remote crawling.",
+  ),
   CRAWLER_JOB_TIMEOUT_SEC: crawler(
     z.coerce.number().default(60),
     "How long to wait for the crawler job to finish before timing out. If you have a slow internet connection or a low powered device, you might want to bump this up a bit",

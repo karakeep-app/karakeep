@@ -11,8 +11,10 @@ import logger from "@karakeep/shared/logger";
 
 import type { CrawlContext, CrawlPageResult, Crawler } from "./common";
 import type { SandboxEndpoint } from "../sandbox/client";
+import { isInternalBookmarkHost } from "../../network";
 import { readJsonPart, readParts, unexpectedPart } from "../sandbox/protocol";
 import { bodyStream, postToSandbox } from "../sandbox/client";
+import { parseSubprocessOutputSchema } from "../utils/html/parseHtmlSubprocessIpc";
 import { isDataUriTooLarge, readBanner } from "./banner";
 
 /** POSTs the request to the remote sandbox. Throws on an error status. */
@@ -70,7 +72,7 @@ export const remoteCrawler: Crawler = {
         await request(
           "probe-url",
           ctx,
-          { skipMetadataExtraction: opts?.skipMetadataExtraction },
+          { ...opts },
           { signal: AbortSignal.any([ctx.abortSignal, requestAbort.signal]) },
         ),
       );
@@ -140,6 +142,14 @@ export const remoteCrawler: Crawler = {
         throw unexpectedPart(part);
       }
     }
+  },
+
+  fetchWayback: async (ctx, createdAt) => {
+    if (isInternalBookmarkHost(new URL(ctx.url).hostname)) {
+      return null;
+    }
+    const response = await request("fetch-wayback", ctx, { createdAt });
+    return parseSubprocessOutputSchema.nullable().parse(await response.json());
   },
 
   fetchAsset: async (ctx, url, fileType) => {

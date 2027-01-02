@@ -14,6 +14,7 @@
 //   /fetch-page:      multipart parts: page, [html], [screenshot], [pdf],
 //                     capturesEnd, parsed (capturesEnd follows the last of the
 //                     captures, the html, screenshot and pdf parts)
+//   /fetch-wayback:   JSON: parsed capture, or null
 //   /fetch-asset:     the file
 //   /fetch-banner:    the banner image (downscaled when that makes it
 //                     smaller), or 204 No Content when it isn't a usable image
@@ -96,6 +97,7 @@ export type SerializedCrawlContext = z.infer<typeof zCrawlContextSchema>;
 export const zProbeRequestSchema = z.object({
   ctx: zCrawlContextSchema,
   skipMetadataExtraction: z.boolean().optional(),
+  skipMissingMetadata: z.boolean().optional(),
 });
 
 // "html" is the precrawled archive, if any.
@@ -107,6 +109,11 @@ export const zFetchPageRequestSchema = z.object({
   skipScreenshot: z.boolean().optional(),
   skipPdf: z.boolean().optional(),
   skipParse: z.boolean().optional(),
+});
+
+export const zFetchWaybackRequestSchema = z.object({
+  ctx: zCrawlContextSchema,
+  createdAt: z.iso.datetime(),
 });
 
 export const zFetchAssetRequestSchema = z.object({
