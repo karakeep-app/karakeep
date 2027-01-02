@@ -121,6 +121,25 @@ describe("S3AssetStore - S3-Specific Behaviors", () => {
       expect(metadata.fileName).toBeNull();
     });
 
+    it("should round-trip non-ASCII file names", async () => {
+      const testData = createTestAssetData({
+        metadata: { contentType: "text/html", fileName: "報告 Größe 🦞.html" },
+      });
+
+      await store.saveAsset({
+        userId: testData.userId,
+        assetId: testData.assetId,
+        asset: testData.content,
+        metadata: testData.metadata,
+      });
+
+      const metadata = await store.readAssetMetadata({
+        userId: testData.userId,
+        assetId: testData.assetId,
+      });
+      expect(metadata).toEqual(testData.metadata);
+    });
+
     it("should read metadata of objects written with the doubled prefix", async () => {
       const testData = createTestAssetData();
 

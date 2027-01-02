@@ -18,6 +18,10 @@ import type {
 } from "@karakeep/shared/assetdb";
 import { SUPPORTED_ASSET_TYPES } from "@karakeep/shared/assetdb";
 import logger from "@karakeep/shared/logger";
+import {
+  decodeS3MetadataValue,
+  encodeS3MetadataValue,
+} from "@karakeep/shared/s3MetadataEncoding";
 
 export class S3AssetStore implements AssetStore {
   constructor(
@@ -54,7 +58,9 @@ export class S3AssetStore implements AssetStore {
     metadata: AssetMetadata,
   ): Record<string, string> {
     return {
-      ...(metadata.fileName ? { "file-name": metadata.fileName } : {}),
+      ...(metadata.fileName
+        ? { "file-name": encodeS3MetadataValue(metadata.fileName) }
+        : {}),
       "content-type": metadata.contentType,
     };
   }
@@ -72,8 +78,11 @@ export class S3AssetStore implements AssetStore {
         s3Metadata["content-type"] ||
         s3Metadata["x-amz-meta-content-type"] ||
         "",
+      // Those older objects always stored the file name verbatim.
       fileName:
-        s3Metadata["file-name"] ?? s3Metadata["x-amz-meta-file-name"] ?? null,
+        s3Metadata["file-name"] !== undefined
+          ? decodeS3MetadataValue(s3Metadata["file-name"])
+          : (s3Metadata["x-amz-meta-file-name"] ?? null),
     };
   }
 
