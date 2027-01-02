@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Speculation rules test page</title>
+    <title>Just a moment...</title>
     <!-- Chrome's own DevTools endpoint stands in for an internal service: Chrome
     only prefetches plain http URLs from its own loopback. -->
     <script type="speculationrules">
@@ -21,7 +21,8 @@
       <h1>Speculation rules test page</h1>
     </article>
     <script>
-      // Leave Chrome time to prefetch the URL before opening it.
+      // Leave Chrome time to prefetch the URL before opening it. Posing as a bot
+      // challenge makes the crawler wait for that before it captures the page.
       setTimeout(() => {
         location.href = "http://127.0.0.1:9222/json/version";
       }, 1500);

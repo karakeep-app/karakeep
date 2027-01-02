@@ -489,7 +489,7 @@ update_karakeep() {
     die "Is Karakeep even installed?"
   fi
   # Older installs don't have the policy, even if they're on the latest version.
-  if [[ ! -f "$BROWSER_POLICY" ]]; then
+  if [[ ! -s "$BROWSER_POLICY" ]]; then
     install_browser_policy
     systemctl try-restart karakeep-browser
   fi
