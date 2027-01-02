@@ -158,6 +158,24 @@ export function crawlerTests(port: number) {
     expect(bookmark.content.htmlContent).toContain("No popup opened");
   });
 
+  // Prefetches skip the crawler's request checks, so the Chrome image turns
+  // them off.
+  it.concurrent("should not let a page prefetch internal URLs", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    const created = await createLinkBookmark(
+      "http://nginx:80/speculation-rules.html",
+    );
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Speculation rules test page is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    expect(bookmark.content.htmlContent).toContain("127.0.0.1 is blocked");
+  });
+
   it.concurrent.for(["dom", "api"])(
     "opts out via %s without exposing autoconsent globals",
     async (mode, { crawler }) => {
