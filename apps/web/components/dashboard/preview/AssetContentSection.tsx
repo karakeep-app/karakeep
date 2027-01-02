@@ -68,6 +68,9 @@ function PDFContentSection({
       </div>
     ) : (
       <embed
+        // Safari's PDF viewer runs in the page, and the preview dialog's scroll
+        // lock would cancel the wheel events that scroll it.
+        onWheel={(e) => e.stopPropagation()}
         title={bookmark.content.assetId}
         type="application/pdf"
         className="h-full w-full"
