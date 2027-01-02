@@ -74,7 +74,7 @@ export const remoteCrawler: Crawler = {
           { signal: AbortSignal.any([ctx.abortSignal, requestAbort.signal]) },
         ),
       );
-      const { contentType } = readJsonPart(
+      const { contentType, finalUrl } = readJsonPart(
         await nextPart(parts),
         "contentType",
       );
@@ -94,13 +94,17 @@ export const remoteCrawler: Crawler = {
           requestAbort.abort();
         }
       })();
-      return { contentType, metadata };
+      return { contentType, finalUrl: finalUrl ?? ctx.url, metadata };
     } catch (e) {
       requestAbort.abort();
       log.error(
         `Failed to determine the content-type using the remote sandbox: ${e}`,
       );
-      return { contentType: null, metadata: Promise.resolve(null) };
+      return {
+        contentType: null,
+        finalUrl: ctx.url,
+        metadata: Promise.resolve(null),
+      };
     }
   },
 

@@ -473,6 +473,45 @@ export function crawlerTests(port: number) {
     expect(bookmark.content.htmlContent).toBeNull();
   });
 
+  it.concurrent("should resolve a known link-shortener URL to its destination", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    // search.app is aliased to the nginx container and allow-listed as a
+    // known shortener, so /shortlink 302s to the real hello.html page.
+    const created = await createLinkBookmark("http://search.app/shortlink");
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Shortened bookmark is crawled",
+      (b) => b.content.type === "link" && b.content.crawledAt !== null,
+    );
+    assert(bookmark.content.type === "link");
+    // The stored URL should now be the resolved destination, not the short link.
+    expect(bookmark.content.url).not.toContain("search.app");
+    expect(bookmark.content.url).toContain("hello.html");
+    expect(bookmark.content.htmlContent).toContain("Hello World");
+  });
+
+  it.concurrent("should resolve a shortener that points directly to an asset", async ({
+    crawler,
+  }) => {
+    const { createLinkBookmark, waitForBookmark } = crawler;
+    const created = await createLinkBookmark(
+      "http://search.app/shortlink-image",
+    );
+    const bookmark = await waitForBookmark(
+      created.id,
+      "Shortened asset bookmark is converted to an image",
+      (b) => b.content.type === "asset",
+    );
+    assert(bookmark.content.type === "asset");
+    expect(bookmark.content.assetType).toBe("image");
+    // sourceUrl should be the resolved destination, not the short link.
+    expect(bookmark.content.sourceUrl).not.toContain("search.app");
+    expect(bookmark.content.sourceUrl).toContain("image.png");
+    expect(bookmark.content.fileName).toBe("image.png");
+  });
+
   it.concurrent("image lings jobs be converted into images", async ({
     crawler,
   }) => {

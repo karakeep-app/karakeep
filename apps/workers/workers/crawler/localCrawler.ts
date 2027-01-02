@@ -267,7 +267,11 @@ const getContentTypeAndMetadata = traced(
       log.error(
         `Failed to determine the content-type for the url ${truncateUrl(url)}: ${e}`,
       );
-      return { contentType: null, metadata: Promise.resolve(null) };
+      return {
+        contentType: null,
+        finalUrl: url,
+        metadata: Promise.resolve(null),
+      };
     }
     setSpanAttributes({
       "crawler.getContentType.statusCode": response.status,
@@ -282,7 +286,11 @@ const getContentTypeAndMetadata = traced(
     );
 
     if (!contentType || !PROBE_HTML_CONTENT_TYPES.has(contentType)) {
-      return { contentType, metadata: Promise.resolve(null) };
+      return {
+        contentType,
+        finalUrl: response.url,
+        metadata: Promise.resolve(null),
+      };
     }
 
     // A previous run already extracted and stored this page's metadata; the
@@ -294,7 +302,11 @@ const getContentTypeAndMetadata = traced(
       addLogFields<"crawlerWorker.run">({
         "crawler.probe.metadata": "reused_stored",
       });
-      return { contentType, metadata: Promise.resolve(null) };
+      return {
+        contentType,
+        finalUrl: response.url,
+        metadata: Promise.resolve(null),
+      };
     }
 
     // A blocked/retryable status usually means a challenge or error page
@@ -306,7 +318,11 @@ const getContentTypeAndMetadata = traced(
       addLogFields<"crawlerWorker.run">({
         "crawler.probe.metadata": "blocked_status",
       });
-      return { contentType, metadata: Promise.resolve(null) };
+      return {
+        contentType,
+        finalUrl: response.url,
+        metadata: Promise.resolve(null),
+      };
     }
 
     // The response is an HTML page: parse its metadata from the body we've
@@ -356,7 +372,7 @@ const getContentTypeAndMetadata = traced(
         return null;
       }
     })();
-    return { contentType, metadata };
+    return { contentType, finalUrl: response.url, metadata };
   },
 );
 

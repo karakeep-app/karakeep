@@ -65,6 +65,11 @@ export function crawlLogger(jobId: string): CrawlLogger {
 export interface UrlProbeResult {
   contentType: string | null;
   /**
+   * The URL after any redirects the probe followed. Callers use this to
+   * resolve link-shortener URLs to their real destination.
+   */
+  finalUrl: string;
+  /**
    * Resolves with the page's preview metadata (or null). The extraction runs
    * in the background so it can overlap with the browser crawl — await it
    * only when the metadata is actually needed. Never rejects.
