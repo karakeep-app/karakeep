@@ -8,7 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider as NavThemeProvider, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { ShareIntentProvider, useShareIntent } from "expo-share-intent";
+import { ShareIntentProvider, useShareIntentContext } from "expo-share-intent";
 import { StatusBar } from "expo-status-bar";
 import { horizontalSafeAreaLayout } from "@/components/navigation/screen-layout";
 import { StyledStack } from "@/components/navigation/stack";
@@ -43,16 +43,11 @@ Sentry.init({
   ],
 });
 
-export default Sentry.wrap(function RootLayout() {
-  useInitialAndroidBarSync();
+// Uses the same state as the sharing screen, which clears it once the share is
+// handled. Otherwise, a share that follows quickly isn't seen as a new one.
+function ShareIntentHandler() {
   const router = useRouter();
-  const { hasShareIntent } = useShareIntent();
-  const { colorScheme, colors } = useColorScheme();
-  const formSheetSurfaceOptions = getFormSheetSurfaceOptions(colors.sheet);
-  // RootLayout sits above <Providers>/<I18nProvider>, so the translation
-  // hook is bound to the shared singleton explicitly. Language changes still
-  // re-render this component via the hook subscription.
-  const { t } = useAppTranslation();
+  const { hasShareIntent } = useShareIntentContext();
 
   useEffect(() => {
     if (hasShareIntent) {
@@ -61,6 +56,18 @@ export default Sentry.wrap(function RootLayout() {
       });
     }
   }, [hasShareIntent]);
+
+  return null;
+}
+
+export default Sentry.wrap(function RootLayout() {
+  useInitialAndroidBarSync();
+  const { colorScheme, colors } = useColorScheme();
+  const formSheetSurfaceOptions = getFormSheetSurfaceOptions(colors.sheet);
+  // RootLayout sits above <Providers>/<I18nProvider>, so the translation
+  // hook is bound to the shared singleton explicitly. Language changes still
+  // re-render this component via the hook subscription.
+  const { t } = useAppTranslation();
 
   return (
     <SafeAreaProvider>
@@ -75,6 +82,7 @@ export default Sentry.wrap(function RootLayout() {
               return (
                 <GestureHandlerRootView style={{ flex: 1 }}>
                   <ShareIntentProvider>
+                    <ShareIntentHandler />
                     <Providers>{props.children}</Providers>
                   </ShareIntentProvider>
                 </GestureHandlerRootView>
