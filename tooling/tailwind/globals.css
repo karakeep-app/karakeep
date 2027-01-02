@@ -80,6 +80,16 @@
 }
 
 @layer components {
+  /* Backing for contained images. The 1px inset keeps the tint off the image's
+     fractional outer edge, where it would otherwise blend into opaque pixels. */
+  .contained-image-backing {
+    background: linear-gradient(
+        hsl(var(--muted-foreground) / 0.3),
+        hsl(var(--muted-foreground) / 0.3)
+      )
+      center / calc(100% - 2px) calc(100% - 2px) no-repeat;
+  }
+
   /* Sleek scrollbar for sidebar only */
   .sidebar-scrollbar::-webkit-scrollbar {
     width: 6px;
