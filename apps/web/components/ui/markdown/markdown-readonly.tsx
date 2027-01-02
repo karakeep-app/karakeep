@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import { toggleTodoCheckbox } from "./toggle-todo-checkbox";
 
 type HighlighterComponent = React.ComponentType<{
   language: string;
@@ -91,34 +92,16 @@ export function MarkdownReadonly({
 }) {
   /**
    * This method is triggered when a checkbox is toggled from the masonry view
-   * It finds the index of the clicked checkbox inside of the note
-   * It then finds the corresponding markdown and changes it accordingly
+   * The clicked checkbox belongs to the task list item that remark-gfm
+   * rendered it for, so the list item's source offset identifies the markdown
+   * to change.
    */
   const handleTodoClick = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const parent = e.target.closest(".prose");
-    if (!parent) return;
-    const allCheckboxes = parent.querySelectorAll(".todo-checkbox");
-    let checkboxIndex = 0;
-    allCheckboxes.forEach((cb, i) => {
-      if (cb === e.target) checkboxIndex = i;
-    });
-    let i = 0;
-    const todoPattern = /^(\s*[-*+]\s*\[)( |x|X)(\])/gm;
-    const newMarkdown = markdown.replace(
-      todoPattern,
-      (match, prefix: string, state: string, suffix: string) => {
-        const currentIndex = i++;
-        if (currentIndex !== checkboxIndex) {
-          return match;
-        }
-        const isDone = state.toLowerCase() === "x";
-        const nextState = isDone ? " " : "x";
-        return `${prefix}${nextState}${suffix}`;
-      },
-    );
-    if (onSave) {
-      onSave(newMarkdown);
+    const listItem = e.target.closest("li[data-source-offset]");
+    const listItemOffset = listItem?.getAttribute("data-source-offset");
+    if (onSave && listItemOffset != null) {
+      onSave(toggleTodoCheckbox(markdown, Number(listItemOffset)));
     }
   };
 
@@ -132,6 +115,14 @@ export function MarkdownReadonly({
         className,
       )}
       components={{
+        li({ node, ...props }) {
+          const offset = node?.position?.start?.offset;
+          return typeof offset === "number" ? (
+            <li data-source-offset={offset} {...props} />
+          ) : (
+            <li {...props} />
+          );
+        },
         input: (props) =>
           props.type === "checkbox" ? (
             <input
