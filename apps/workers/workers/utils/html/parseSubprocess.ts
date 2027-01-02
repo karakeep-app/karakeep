@@ -50,10 +50,6 @@ export async function runParseSubprocess(
         `[Crawler][${jobId}] Spawning parse subprocess for "${truncateUrl(url)}" ...`,
       );
 
-      const { cmd, args } = getScriptCommand(
-        "parseHtmlSubprocess",
-        serverConfig.crawler.parserMemLimitMb,
-      );
       const timeoutMs = serverConfig.crawler.parseTimeoutSec * 1000;
 
       // Hand the HTML to the subprocess via a temp file instead of stdin, and
@@ -66,6 +62,11 @@ export async function runParseSubprocess(
       const htmlPath = path.join(tmpDir, "page.html");
       const readableContentPath = path.join(tmpDir, "content.html");
       try {
+        const { cmd, args } = await getScriptCommand(
+          "parseHtmlSubprocess",
+          serverConfig.crawler.parserMemLimitMb,
+          tmpDir,
+        );
         await fs.writeFile(htmlPath, htmlContent, "utf8");
         const result = await execa({
           input: JSON.stringify({
