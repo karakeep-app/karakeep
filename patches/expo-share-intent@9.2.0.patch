@@ -1,8 +1,8 @@
 diff --git a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
-index ff5b1001e7bb3443482727cec48c22579465c73b..e9c385108f6cebd7cc987d0a65a734f3e8305786 100644
+index f3698d1..dbdb6a0 100644
 --- a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
 +++ b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
-@@ -41,6 +41,9 @@ class ExpoShareIntentModule : Module() {
+@@ -42,6 +42,9 @@ class ExpoShareIntentModule : Module() {
      private val currentActivity: Activity?
          get() = appContext.currentActivity
  
@@ -12,10 +12,10 @@ index ff5b1001e7bb3443482727cec48c22579465c73b..e9c385108f6cebd7cc987d0a65a734f3
      companion object {
          private var instance: ExpoShareIntentModule? = null
  
-@@ -112,15 +115,9 @@ class ExpoShareIntentModule : Module() {
-         }
- 
+@@ -164,20 +167,14 @@ class ExpoShareIntentModule : Module() {
          fun handleShareIntent(intent: Intent) {
+             // only handle intents carrying a MIME type (a plain deep link has none and must not relaunch the activity)
+             if (intent.type == null) return
 -            val activity = instance?.currentActivity
 -            if (activity != null && !activity.isTaskRoot) {
 -                val newIntent = Intent(intent).apply {
@@ -28,10 +28,28 @@ index ff5b1001e7bb3443482727cec48c22579465c73b..e9c385108f6cebd7cc987d0a65a734f3
 +            // Shares from the share sheet reach the main activity in the app's own task through
 +            // ExpoShareIntentTrampolineActivity. The main activity is still exported, so another app
 +            // can start it directly (e.g. a share target it remembered from an older version).
-             if (intent.type == null) return
-             if (intent.type!!.startsWith("text/plain")) {
-                 // text / urls
-@@ -180,24 +177,40 @@ class ExpoShareIntentModule : Module() {
+             if (intent.action == Intent.ACTION_VIEW && intent.type!!.startsWith("text/plain")) {
+                 notifyShareIntent(mapOf( "text" to intent.dataString, "type" to "text"))
+                 return
+             }
+-            val uris: List<Uri> = when (intent.action) {
++            var uris: List<Uri> = when (intent.action) {
+                 Intent.ACTION_SEND -> listOfNotNull(intent.parcelable<Uri>(Intent.EXTRA_STREAM))
+                 Intent.ACTION_SEND_MULTIPLE -> intent.parcelableArrayList<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                 else -> {
+@@ -186,6 +183,11 @@ class ExpoShareIntentModule : Module() {
+                 }
+             }
+             val text = getSharedText(intent)
++            // In a text share with a file, the file is only a preview (e.g. a song link with its
++            // cover). Without text, the file is what's shared (e.g. a .txt file).
++            if (text != null && intent.type!!.startsWith("text/plain")) {
++                uris = emptyList()
++            }
+             if (uris.isEmpty() && text == null) {
+                 notifyError("No content found for sharing: " + intent.action)
+                 return
+@@ -234,24 +236,40 @@ class ExpoShareIntentModule : Module() {
          Events("onChange", "onStateChange", "onError")
  
          AsyncFunction("getShareIntent") { _: String ->
@@ -78,27 +96,8 @@ index ff5b1001e7bb3443482727cec48c22579465c73b..e9c385108f6cebd7cc987d0a65a734f3
          }
  
          OnCreate {
-@@ -223,15 +236,9 @@ class ExpoShareIntentModule : Module() {
-             if (DocumentsContract.isDocumentUri(context, uri)) {
-                 // ExternalStorageProvider
-                 if (isExternalStorageDocument(uri)) {
--                    val docId = DocumentsContract.getDocumentId(uri)
--                    val split = docId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
--                    val type = split[0]
--
--                    return if ("primary".equals(type, ignoreCase = true)) {
--                        Environment.getExternalStorageDirectory().toString() + "/" + split[1]
--                    } else {
--                        getDataColumn(uri, null, null)
--                    }
-+                    // Copy it like any other content uri: with scoped storage the app can't read
-+                    // the file path of a document in shared storage, even on the primary volume.
-+                    return getDataColumn(uri, null, null)
-                 } else if (isDownloadsDocument(uri)) {
-                     return try {
-                         val id = DocumentsContract.getDocumentId(uri)
 diff --git a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentReactActivityLifecycleListener.kt b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentReactActivityLifecycleListener.kt
-index db573ecbd560de3c71aa443b7ad88d1b5e1c8dc7..4d90556a8640a6d269056d4546591c850e9e8595 100644
+index db573ec..4d90556 100644
 --- a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentReactActivityLifecycleListener.kt
 +++ b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentReactActivityLifecycleListener.kt
 @@ -13,10 +13,20 @@ import expo.modules.core.interfaces.ReactActivityLifecycleListener
@@ -127,7 +126,7 @@ index db573ecbd560de3c71aa443b7ad88d1b5e1c8dc7..4d90556a8640a6d269056d4546591c85
  }
 \ No newline at end of file
 diff --git a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentSingleton.kt b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentSingleton.kt
-index 7f93abe410557d8f909148e57d7311cabbe75b36..809143015a733701ea93dbce90c65f1335b2e119 100644
+index 7f93abe..7f52b0c 100644
 --- a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentSingleton.kt
 +++ b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentSingleton.kt
 @@ -1,5 +1,6 @@
@@ -204,7 +203,7 @@ index 7f93abe410557d8f909148e57d7311cabbe75b36..809143015a733701ea93dbce90c65f13
 +      intent.action,
 +      intent.type,
 +      intent.dataString,
-+      intent.getStringExtra(Intent.EXTRA_TEXT),
++      intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(),
 +      stream?.toString(),
 +    ).joinToString("\u0000")
 +    return "$taskId:${fingerprint.hashCode()}"
@@ -213,7 +212,7 @@ index 7f93abe410557d8f909148e57d7311cabbe75b36..809143015a733701ea93dbce90c65f13
 \ No newline at end of file
 diff --git a/android/src/main/java/expo/modules/shareintent/ExpoShareIntentTrampolineActivity.kt b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentTrampolineActivity.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..8258d653884938fe14eb99e3c16bb512aa109a12
+index 0000000..8258d65
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/shareintent/ExpoShareIntentTrampolineActivity.kt
 @@ -0,0 +1,39 @@
@@ -257,13 +256,19 @@ index 0000000000000000000000000000000000000000..8258d653884938fe14eb99e3c16bb512
 +    }
 +}
 diff --git a/build/utils.js b/build/utils.js
-index 3d343c633b4bb267a1ee994352516997f8e058b3..d528f6563370724abe47e830bd5cccb713ce3c05 100644
+index f50a77d..e82754a 100644
 --- a/build/utils.js
 +++ b/build/utils.js
-@@ -45,6 +45,62 @@ export function parseJson(value, defaultValue = null) {
+@@ -45,12 +45,62 @@ export function parseJson(value, defaultValue = null) {
          return defaultValue;
      }
  }
+-/**
+- * Try to find a web url in a raw text
+- */
+-const findWebUrl = (text) => text
+-    ?.match(/[(http(s)?)://(www.)?-a-zA-Z0-9@:%._+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_+.~#?&//=]*)/gi)
+-    ?.find((link) => link.startsWith("http")) || null;
 +// Extract the first http(s) URL from shared text. The upstream regex stopped at
 +// characters that are valid in URLs (e.g. parentheses), truncating links like
 +// https://en.wikipedia.org/wiki/Bug_(engineering) (karakeep#2219).
@@ -320,22 +325,20 @@ index 3d343c633b4bb267a1ee994352516997f8e058b3..d528f6563370724abe47e830bd5cccb7
 +    const trimmed = url.slice(0, end);
 +    return isValidWebUrl(trimmed) ? trimmed : null;
 +};
- export const parseShareIntent = (value, options) => {
-     let result = SHAREINTENT_DEFAULTVALUE;
-     if (!value)
-@@ -59,9 +115,7 @@ export const parseShareIntent = (value, options) => {
+ /**
+  * Keep only valid files (some values can be empty) and use the same format for both platforms
+  */
+@@ -105,7 +155,7 @@ export const parseShareIntent = (value, options) => {
+     if (weburl && !text?.includes(weburl.url)) {
+         text = text ? `${text}\n${weburl.url}` : weburl.url;
      }
-     if (shareIntent?.text) {
-         // Try to find the webURL in the SharedIntent text
--        const webUrl = shareIntent.text
--            .match(/[(http(s)?)://(www.)?-a-zA-Z0-9@:%._+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_+.~#?&//=]*)/gi)
--            ?.find((link) => link.startsWith("http")) || null;
-+        const webUrl = extractWebUrl(shareIntent.text);
-         result = {
-             ...SHAREINTENT_DEFAULTVALUE,
-             type: webUrl ? "weburl" : "text",
+-    const webUrl = weburl?.url || findWebUrl(text);
++    const webUrl = weburl?.url || (text ? extractWebUrl(text) : null);
+     // FILES: can be shared with a text and/or a web url
+     const files = parseFiles(shareIntent?.files);
+     result = {
 diff --git a/plugin/build/android/withAndroidIntentFilters.js b/plugin/build/android/withAndroidIntentFilters.js
-index 8814220cab965a7393bc422873cfdf6be29b13a6..9c1f09acf391de61c6565cff8640c41e4a6f9ccd 100644
+index 8814220..9c1f09a 100644
 --- a/plugin/build/android/withAndroidIntentFilters.js
 +++ b/plugin/build/android/withAndroidIntentFilters.js
 @@ -46,7 +46,7 @@ function renderIntentFilterCategory(category) {
@@ -376,3 +379,17 @@ index 8814220cab965a7393bc422873cfdf6be29b13a6..9c1f09acf391de61c6565cff8640c41e
      return androidManifest;
  }
  const withAndroidIntentFilters = (config, parameters) => {
+diff --git a/plugin/build/ios/writeIosShareExtensionFiles.js b/plugin/build/ios/writeIosShareExtensionFiles.js
+index 031cb1f..7d6c13e 100644
+--- a/plugin/build/ios/writeIosShareExtensionFiles.js
++++ b/plugin/build/ios/writeIosShareExtensionFiles.js
+@@ -170,7 +170,8 @@ function getPreprocessorContent(parameters) {
+ 
+     // Call the completion function with the extracted data
+     completionFunction({
+-      baseURI: document.baseURI,
++      // document.baseURI is not the page URL when the page has a <base> tag.
++      baseURI: document.URL,
+       meta: JSON.stringify(metas),
+     });
+   }
